@@ -1,4 +1,4 @@
-export type RegionFamily = 'wisp' | 'compaxy' | 'rh'
+export type RegionFamily = 'wisp' | 'compaxy'
 
 export type RegionServer = {
   id: string
@@ -32,16 +32,8 @@ export const COMPAXY_SERVERS: RegionServer[] = [
   { id: 'asia', label: 'Asia', location: 'Singapore', host: 'compaxy-asia.plutoniumnet.work', flag: '/img/flags/sg.png', lat: 1.3521, lon: 103.8198 },
 ]
 
-export const RH_SERVERS: RegionServer[] = [
-  { id: 'us-east', label: 'US East', location: 'Virginia, USA', host: 'rh-us-east.plutoniumnet.work', flag: '/img/flags/us.png', lat: 37.4316, lon: -78.6569 },
-  { id: 'us-west', label: 'US West', location: 'Oregon, USA', host: 'rh-us-west.plutoniumnet.work', flag: '/img/flags/us.png', lat: 43.8041, lon: -120.5542 },
-  { id: 'europe', label: 'Europe', location: 'Frankfurt, Germany', host: 'rh-europe.plutoniumnet.work', flag: '/img/flags/eu.png', lat: 50.1109, lon: 8.6821 },
-  { id: 'asia', label: 'Asia', location: 'Singapore', host: 'rh-asia.plutoniumnet.work', flag: '/img/flags/sg.png', lat: 1.3521, lon: 103.8198 },
-]
-
 export function serversFor(family: RegionFamily): RegionServer[] {
   if (family === 'compaxy') return COMPAXY_SERVERS
-  if (family === 'rh') return RH_SERVERS
   return WISP_REGIONS
 }
 

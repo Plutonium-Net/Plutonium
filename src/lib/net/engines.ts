@@ -1,7 +1,7 @@
 import { embedded } from '@/lib/embedded'
 import { hostFor, wispUrl, type RegionFamily } from './regions'
 
-export type EngineId = 'core' | 'runtime' | 'runtimev2' | 'compaxy' | 'rh' | 'remote'
+export type EngineId = 'core' | 'runtime' | 'runtimev2' | 'compaxy' | 'remote'
 
 export type EngineOption = {
   id: EngineId
@@ -16,7 +16,6 @@ const ALL_ENGINES: EngineOption[] = [
   { id: 'core', label: '\u054d\u217ctr\u0430\u2174\u0456\u043e\u217c\u0435t', family: 'wisp', hint: 'Wisp relay', logo: '/img/3rd-party/core.png' },
   { id: 'runtime', label: '\u054f\u0441r\u0430\u217f\u0458\u0435t V1', family: 'wisp', hint: 'Wisp relay', logo: '/img/3rd-party/runtime.png' },
   { id: 'runtimev2', label: '\u054f\u0441r\u0430\u217f\u0458\u0435t V2', family: 'wisp', hint: 'Wisp relay', logo: '/img/3rd-party/runtime.png' },
-  { id: 'rh', label: '\u0154\u0430\u217f\u217f\u0435r\u1e23\u0435\u0430\u1e0b', family: 'rh', hint: 'Host proxy', logo: '/img/3rd-party/rh.png' },
   { id: 'remote', label: 'Hyperbeam', family: null, hint: 'Remote session', logo: '/img/3rd-party/remote.png' },
 ]
 
@@ -183,7 +182,7 @@ export function isEngineReady(engine: EngineId) {
 
 export function encodeUrl(engine: EngineId, url: string, region: string) {
   const family = familyFor(engine)
-  if (family === 'compaxy' || family === 'rh') {
+  if (family === 'compaxy') {
     const host = hostFor(family, region)
     return host ? `https://${host}/?url=${encodeURIComponent(url)}` : url
   }
@@ -198,13 +197,11 @@ export function encodeUrl(engine: EngineId, url: string, region: string) {
 
 export function decodeUrl(engine: EngineId, frameUrl: string) {
   const family = familyFor(engine)
-  if (family === 'compaxy' || family === 'rh') {
+  if (family === 'compaxy') {
     try {
       const absolute = new URL(frameUrl, window.location.origin)
       const viaQuery = absolute.searchParams.get('url')
       if (viaQuery) return viaQuery
-      const viaPath = absolute.pathname.match(/^\/[0-9a-f]{32}\/(.+)$/i)
-      if (family === 'rh' && viaPath) return decodeURIComponent(viaPath[1]) + absolute.search + absolute.hash
     } catch {
     }
     return frameUrl

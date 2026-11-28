@@ -31,7 +31,7 @@ type StoredChoice = {
 function readPrefs() {
   const fallback = {
     engine: DEFAULT_ENGINE,
-    regions: { wisp: serversFor('wisp')[0].id, compaxy: serversFor('compaxy')[0].id, rh: serversFor('rh')[0].id },
+    regions: { wisp: serversFor('wisp')[0].id, compaxy: serversFor('compaxy')[0].id },
     customWisp: null as string | null,
     useCustom: false,
   }

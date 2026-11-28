@@ -14,7 +14,6 @@ export default function ProxySwitcher() {
   useEffect(() => {
     if (!net.pings.wisp) void probeRegions('wisp')
     if (!net.pings.compaxy) void probeRegions('compaxy')
-    if (!net.pings.rh) void probeRegions('rh')
   }, [net.pings])
 
   function availability(engine: EngineOption): boolean | null {

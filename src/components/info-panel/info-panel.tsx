@@ -33,7 +33,6 @@ const TEAM = [
 const TECHNOLOGY = [
   { name: engineLabel('core'), sub: 'Browsing technology' },
   { name: `${engineLabel('runtime')} and V2`, sub: 'Browsing technology' },
-  { name: engineLabel('rh'), sub: 'Browsing technology' },
   { name: engineLabel('remote'), sub: 'Browsing technology' },
   { name: 'Cloudflare', sub: 'Site hosting & DDoS protection' },
   { name: 'GitHub', sub: 'File hosting' },

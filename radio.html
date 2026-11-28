@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<title>Plutonium Radio — RAPI client</title>
+<style>
+  :root{
+    --bg:#07060b;
+    --ink:#f5f2f8;
+    --muted:#a49fae;
+    --faint:#6f6a7a;
+    --panel:rgba(255,255,255,.045);
+    --panel-2:rgba(255,255,255,.03);
+    --line:rgba(255,255,255,.09);
+    --accent:#ff2d6b;
+    --accent-2:#ff8a3d;
+    --radius:18px;
+    --ok:#39d98a;
+    --bad:#ff5d5d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--ink);
+    font:15px/1.5 "Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:130px;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:-20%;
+    background:
+      radial-gradient(48% 42% at 18% 0%, rgba(255,45,107,.18), transparent 70%),
+      radial-gradient(42% 40% at 88% 12%, rgba(120,80,255,.16), transparent 72%),
+      radial-gradient(50% 40% at 50% 100%, rgba(255,138,61,.08), transparent 70%);
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:34px 22px 60px}
+
+  header.top{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+  .brand{display:flex;gap:14px;align-items:center}
+  .brand__mark{
+    width:52px;height:52px;border-radius:15px;flex:none;
+    background:linear-gradient(140deg,var(--accent),#a12dff 55%,var(--accent-2));
+    display:grid;place-items:center;font-weight:800;font-size:20px;letter-spacing:-.02em;
+    box-shadow:0 10px 30px rgba(255,45,107,.28);
+  }
+  h1{font-size:clamp(22px,3.4vw,30px);margin:0;letter-spacing:-.02em;line-height:1.15}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel);color:var(--muted);white-space:nowrap;
+  }
+  .chip b{color:var(--ink);font-weight:600}
+  .chip--ok{border-color:rgba(57,217,138,.35);color:#9ff0c4}
+  .chip--bad{border-color:rgba(255,93,93,.4);color:#ffb3b3}
+
+  .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0 24px}
+  .search{
+    display:flex;align-items:center;gap:9px;flex:1 1 240px;min-width:200px;
+    background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:10px 13px;
+  }
+  .search svg{flex:none;opacity:.5}
+  .search input{all:unset;flex:1;color:var(--ink);font-size:14px;min-width:0}
+  .search input::placeholder{color:var(--faint)}
+  .filters{display:flex;flex-wrap:wrap;gap:7px}
+  .pill{
+    all:unset;cursor:pointer;font-size:12.5px;padding:9px 13px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--muted);
+    transition:background .18s,border-color .18s,color .18s;
+  }
+  .pill:hover{background:var(--panel);color:var(--ink)}
+  .pill[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#0b0910;font-weight:600}
+  .pill:focus-visible,.card:focus-visible,.player button:focus-visible,.server input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .server{
+    display:flex;align-items:center;gap:7px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:11px;padding:8px 11px;font-size:11.5px;color:var(--faint);
+  }
+  .server input{all:unset;width:172px;color:var(--muted);font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  .banner{
+    display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+    border:1px solid rgba(255,93,93,.35);background:rgba(255,93,93,.07);
+    border-radius:14px;padding:14px 16px;margin-bottom:22px;color:#ffd7d7;font-size:13px;
+  }
+  .banner[hidden]{display:none}
+  .banner code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#ffe9e9}
+  .banner button{
+    all:unset;cursor:pointer;border:1px solid rgba(255,255,255,.22);border-radius:9px;
+    padding:7px 12px;font-size:12px;color:#fff;background:rgba(0,0,0,.18);
+  }
+
+  .shelf{margin:0 0 30px}
+  .shelf__head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+  .shelf__head h2{font-size:15px;letter-spacing:.01em;margin:0;font-weight:650}
+  .shelf__head span{font-size:12px;color:var(--faint)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:11px}
+
+  .card{
+    all:unset;cursor:pointer;position:relative;display:flex;gap:11px;align-items:center;
+    padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--panel-2);
+    transition:background .18s,border-color .18s,transform .12s;min-width:0;
+  }
+  .card:hover{background:var(--panel);border-color:rgba(255,255,255,.16)}
+  .card:active{transform:scale(.988)}
+  .card.is-active{
+    border-color:color-mix(in srgb, var(--tint) 70%, transparent);
+    background:color-mix(in srgb, var(--tint) 12%, rgba(255,255,255,.03));
+    box-shadow:0 0 0 1px color-mix(in srgb, var(--tint) 22%, transparent),0 12px 30px -18px var(--tint);
+  }
+  .card.is-down{opacity:.5}
+  .card__art{
+    position:relative;flex:none;width:46px;height:46px;border-radius:11px;overflow:hidden;
+    background:
+      radial-gradient(120% 120% at 20% 0%, color-mix(in srgb, var(--tint) 92%, #fff 8%), transparent 62%),
+      linear-gradient(150deg, color-mix(in srgb, var(--tint) 72%, #14121b), #14121b);
+    display:grid;place-items:center;
+  }
+  .card__mark{font-size:11px;font-weight:800;letter-spacing:.02em;color:#fff;opacity:.92;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+  .card__text{display:flex;flex-direction:column;min-width:0;gap:1px}
+  .card__text strong{font-size:13.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card__text span{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card__badge{
+    position:absolute;top:8px;right:8px;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--muted);background:rgba(0,0,0,.42);border-radius:6px;padding:2px 5px;opacity:0;transition:opacity .18s;
+  }
+  .card:hover .card__badge,.card.is-active .card__badge{opacity:1}
+
+  .eq{position:absolute;inset:auto 0 0 0;height:100%;display:none;align-items:flex-end;justify-content:center;gap:2px;padding:6px;background:rgba(6,5,10,.42)}
+  .eq i{display:block;width:3px;border-radius:2px;background:#fff;height:30%;animation:eq .9s ease-in-out infinite}
+  .eq i:nth-child(2){animation-delay:.18s;height:65%}
+  .eq i:nth-child(3){animation-delay:.36s;height:45%}
+  .eq i:nth-child(4){animation-delay:.54s;height:80%}
+  .card.is-playing .eq{display:flex}
+  @keyframes eq{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+
+  .empty{color:var(--faint);font-size:13.5px;padding:18px 2px}
+  .skeleton{height:66px;border-radius:14px;background:linear-gradient(100deg,rgba(255,255,255,.04),rgba(255,255,255,.07),rgba(255,255,255,.04));background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+  @keyframes shimmer{to{background-position:-200% 0}}
+
+  .docs{margin-top:44px}
+  .docs > h2{font-size:15px;margin:0 0 4px}
+  .docs > p{margin:0 0 18px;color:var(--muted);font-size:13px;max-width:70ch}
+  .providers{display:grid;grid-template-columns:repeat(auto-fit,minmax(248px,1fr));gap:12px}
+  .provider{border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:var(--panel-2);display:flex;flex-direction:column;gap:8px}
+  .provider h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .provider p{margin:0;font-size:12.5px;color:var(--muted)}
+  .provider code{
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;color:#cfc9da;
+    background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:8px;padding:6px 8px;overflow-x:auto;white-space:nowrap;
+  }
+  .provider a{color:#ff8fae;font-size:12px;text-decoration:none;border-bottom:1px solid rgba(255,143,174,.3);align-self:flex-start}
+  .provider a:hover{color:#ffb6c9}
+  .snippet{margin-top:16px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(0,0,0,.34);padding:14px 16px;overflow:auto}
+  .snippet pre{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;color:#bdb6cc;line-height:1.55}
+  .snippet .k{color:#ff8fae}
+  .snippet .s{color:#9ad7a0}
+  .foot{margin:34px 2px 0;color:var(--faint);font-size:11.5px;line-height:1.6;max-width:80ch}
+
+  .player{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;align-items:center;gap:14px;
+    padding:12px clamp(12px,3vw,26px);background:rgba(10,8,14,.78);border-top:1px solid var(--line);
+    backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);
+  }
+  .player__art{
+    flex:none;width:50px;height:50px;border-radius:12px;overflow:hidden;
+    background:linear-gradient(150deg,#241f30,#14121b);background-size:cover;background-position:center;
+    display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;border:1px solid var(--line);
+  }
+  .player__text{display:flex;flex-direction:column;min-width:0;gap:2px;flex:1}
+  .player__text strong{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .player__text span{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .player__control{
+    all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;
+    color:#0b0910;background:linear-gradient(140deg,#fff,#e6e0ee);transition:transform .12s,opacity .18s;
+  }
+  .player__control:hover{transform:scale(1.045)}
+  .player__control:active{transform:scale(.97)}
+  .player__control[disabled]{opacity:.35;cursor:default;transform:none}
+  .player__vol{display:flex;align-items:center;gap:9px;flex:none}
+  .player__vol svg{opacity:.5}
+  .player__vol input{-webkit-appearance:none;appearance:none;width:104px;height:4px;border-radius:99px;background:rgba(255,255,255,.16);outline:none;cursor:pointer}
+  .player__vol input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.09)}
+  .player__vol input::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#fff}
+  .live{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);flex:none}
+  .live i{width:6px;height:6px;border-radius:50%;background:#4a4553;display:block}
+  body.is-playing .live{color:#ff6f95}
+  body.is-playing .live i{background:var(--accent);box-shadow:0 0 9px var(--accent);animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .player__note{font-size:11px;color:var(--faint);max-width:34ch;text-align:right;display:none}
+  @media(min-width:960px){.player__note{display:block}}
+
+  .toast{
+    position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);
+    background:rgba(22,18,28,.96);border:1px solid rgba(255,93,93,.35);color:#ffd7d7;
+    padding:11px 16px;border-radius:12px;font-size:12.5px;max-width:min(440px,88vw);
+    opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30;
+  }
+  .toast.is-on{opacity:1;transform:translate(-50%,0)}
+
+  @media(max-width:640px){
+    .wrap{padding:22px 15px 40px}
+    .player__vol{display:none}
+    .player__art{width:44px;height:44px}
+    .player__control{width:42px;height:42px}
+    .player{padding:10px 14px;gap:11px}
+    body{padding-bottom:112px}
+    .server{display:none}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="brand__mark" aria-hidden="true">P</div>
+      <div>
+        <h1>Plutonium Radio</h1>
+        <p>Driven entirely by RAPI — catalogue, filters, SSE metadata and proxied audio.</p>
+      </div>
+    </div>
+    <div class="chips" id="chips">
+      <span class="chip" id="serverChip">connecting…</span>
+    </div>
+  </header>
+
+  <div class="bar">
+    <label class="search">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Filter stations, genres, providers" autocomplete="off" aria-label="Filter stations" />
+    </label>
+    <div class="filters" id="filters" role="group" aria-label="Filter by provider">
+      <button class="pill" data-src="all" aria-pressed="true">All</button>
+    </div>
+    <label class="server" title="RAPI base URL">
+      <span>API</span>
+      <input id="api" spellcheck="false" aria-label="RAPI base URL" />
+    </label>
+  </div>
+
+  <div class="banner" id="banner" hidden>
+    <span>
+      <strong id="bannerTitle">RAPI is not answering.</strong>
+      <span id="bannerDetail"></span>
+      Start it with <code>cd ../RAPI &amp;&amp; PORT=8099 ORIGINS='*' npm start</code>
+    </span>
+    <button id="retry" type="button">Retry</button>
+  </div>
+
+  <main id="shelves">
+    <section class="shelf"><div class="grid">
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    </div></section>
+  </main>
+
+  <section class="docs">
+    <h2>How this page talks to RAPI</h2>
+    <p>The station list, the filters and every track title come from the API at the address in the toolbar. Audio is requested from the same origin through the server's proxy, so nothing here knows a provider URL.</p>
+    <div class="providers">
+      <div class="provider">
+        <h3><span class="dot"></span>Catalogue</h3>
+        <p>One call returns every channel, already normalised across four providers, with ids like <code>rp:2</code>.</p>
+        <code>GET /v1/channels?limit=100</code>
+        <a href="/v1/channels" data-api-link>Catalogue →</a>
+      </div>
+      <div class="provider">
+        <h3><span class="dot"></span>Filters</h3>
+        <p>Genres and provider counts come from the server, so a provider added to RAPI appears here without a client change.</p>
+        <code>GET /v1/genres · GET /v1/providers</code>
+        <a href="/v1/providers" data-api-link>Providers →</a>
+      </div>
+      <div class="provider">
+        <h3><span class="dot"></span>Audio</h3>
+        <p>The player sets <code>&lt;audio&gt;</code> to the channel's stream URL. RAPI pipes the provider's bytes, so the browser only ever talks to the API.</p>
+        <code>GET /v1/channels/:id/stream</code>
+        <a href="/v1/channels/rp%3A2/stream" data-api-link>Open a stream →</a>
+      </div>
+      <div class="provider">
+        <h3><span class="dot"></span>Now playing</h3>
+        <p>An EventSource per playing channel. RAPI reads ICY titles or Radio Paradise's JSON and pushes a <code>now-playing</code> event on every change.</p>
+        <code>GET /v1/events?channel=rp%3A2</code>
+        <a href="/v1/status" data-api-link>Server status →</a>
+      </div>
+    </div>
+    <div class="snippet">
+<pre><span class="k">const</span> api = <span class="s">"http://127.0.0.1:8099"</span>;
+<span class="k">const</span> { channels } = <span class="k">await</span> (<span class="k">await</span> fetch(api + <span class="s">"/v1/channels"</span>)).json();
+
+audio.src = api + channels[0].streamUrl;     <span class="k">// proxied by RAPI</span>
+audio.play();
+
+<span class="k">const</span> events = <span class="k">new</span> EventSource(api + channels[0].eventsUrl);
+events.addEventListener(<span class="s">"now-playing"</span>, (e) =&gt; {
+  <span class="k">const</span> track = JSON.parse(e.data);          <span class="k">// artist, title, cover, endsIn</span>
+});</pre>
+    </div>
+    <p class="foot">Streams are licensed broadcasts: play them in place, do not cache or rehost the audio, and check each provider's terms before any commercial use. Radio Paradise asks to be contacted about public or business playback.</p>
+  </section>
+</div>
+
+<footer class="player" id="player">
+  <div class="player__art" id="art" aria-hidden="true">—</div>
+  <div class="player__text">
+    <strong id="nowTitle">Nothing playing</strong>
+    <span id="nowSub">Pick a station above</span>
+  </div>
+  <button class="player__control" id="toggle" aria-label="Play" disabled>
+    <svg id="iconPlay" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.9l11-6.86a1.05 1.05 0 0 0 0-1.8l-11-6.86A1.05 1.05 0 0 0 8 5.14Z"/></svg>
+    <svg id="iconPause" width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:none"><rect x="6" y="5" width="4" height="14" rx="1.4"/><rect x="14" y="5" width="4" height="14" rx="1.4"/></svg>
+  </button>
+  <div class="player__vol">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>
+    <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+  </div>
+  <div class="live" id="live"><i></i><span>live</span></div>
+  <p class="player__note" id="note"></p>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<audio id="audio" preload="none"></audio>
+
+<script>
+(function () {
+  'use strict';
+
+  var DEFAULT_API = 'http://127.0.0.1:8099';
+  var PROVIDER_MARK = { '181fm': '181', radioparadise: 'RP', fip: 'FIP', radiobrowser: 'LOFI' };
+  var TINTS = {
+    '181fm': ['#ff4d4d', '#e0562f', '#d93a5c', '#c07a24'],
+    radioparadise: ['#7b5cff', '#ff2d6b', '#e8a33d', '#6b4dff'],
+    fip: ['#4b8dff', '#3a9bff', '#5f7cff', '#7d5cff'],
+    radiobrowser: ['#8a6cff', '#6f7dff', '#9b6bff', '#5f7cff']
+  };
+
+  var audio = document.getElementById('audio');
+  var shelves = document.getElementById('shelves');
+  var query = document.getElementById('q');
+  var filters = document.getElementById('filters');
+  var apiInput = document.getElementById('api');
+  var toggle = document.getElementById('toggle');
+  var iconPlay = document.getElementById('iconPlay');
+  var iconPause = document.getElementById('iconPause');
+  var art = document.getElementById('art');
+  var nowTitle = document.getElementById('nowTitle');
+  var nowSub = document.getElementById('nowSub');
+  var note = document.getElementById('note');
+  var vol = document.getElementById('vol');
+  var toastEl = document.getElementById('toast');
+  var banner = document.getElementById('banner');
+  var bannerDetail = document.getElementById('bannerDetail');
+  var retry = document.getElementById('retry');
+  var chips = document.getElementById('chips');
+  var serverChip = document.getElementById('serverChip');
+
+  var state = {
+    api: readPref('rapi-url', DEFAULT_API),
+    channels: [],
+    providers: [],
+    genres: [],
+    status: null,
+    source: 'all',
+    q: '',
+    currentId: null,
+    playing: false,
+    loading: false
+  };
+
+  var events = null;
+  var pollTimer = null;
+  var toastTimer = null;
+  var ready = false;
+
+  /* ---------------- storage ---------------- */
+
+  function readPref(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (error) {
+      return fallback;
+    }
+  }
+  function writePref(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) {}
+  }
+
+  /* ---------------- api ---------------- */
+
+  function base() {
+    return String(state.api || DEFAULT_API).replace(/\/+$/, '');
+  }
+
+  function resolve(path) {
+    if (/^https?:\/\//i.test(path)) return path;
+    return base() + (path.charAt(0) === '/' ? path : '/' + path);
+  }
+
+  function apiFetch(path) {
+    return fetch(resolve(path), { headers: { accept: 'application/json' } }).then(function (response) {
+      if (!response.ok) throw new Error(path + ' answered ' + response.status);
+      return response.json();
+    });
+  }
+
+  function tintFor(channel) {
+    var list = TINTS[channel.provider] || ['#ff2d6b'];
+    var hash = 0;
+    for (var index = 0; index < channel.id.length; index += 1) {
+      hash = (hash * 31 + channel.id.charCodeAt(index)) >>> 0;
+    }
+    return list[hash % list.length];
+  }
+
+  /* ---------------- load ---------------- */
+
+  function load() {
+    state.loading = true;
+    banner.hidden = true;
+    serverChip.className = 'chip';
+    serverChip.textContent = 'connecting…';
+
+    return Promise.all([
+      apiFetch('/v1/channels?limit=100'),
+      apiFetch('/v1/providers').catch(function () { return { providers: [] }; }),
+      apiFetch('/v1/genres').catch(function () { return { genres: [] }; }),
+      apiFetch('/v1/status').catch(function () { return null; })
+    ]).then(function (results) {
+      state.channels = Array.isArray(results[0].channels) ? results[0].channels : [];
+      state.providers = results[1].providers || [];
+      state.genres = results[2].genres || [];
+      state.status = results[3];
+      state.loading = false;
+      ready = true;
+
+      renderFilters();
+      renderChips();
+      render();
+
+      var saved = readPref('rapi-station', null);
+      if (saved) {
+        var station = stationById(saved);
+        if (station) showStation(station);
+      }
+    }).catch(function (error) {
+      state.loading = false;
+      ready = false;
+      showBanner(error && error.message ? error.message : 'Request failed');
+      shelves.innerHTML = '';
+    });
+  }
+
+  function showBanner(detail) {
+    banner.hidden = false;
+    bannerDetail.textContent = detail ? '(' + detail + ')' : '';
+    serverChip.className = 'chip chip--bad';
+    serverChip.textContent = 'offline';
+  }
+
+  /* ---------------- rendering ---------------- */
+
+  function stationById(id) {
+    for (var index = 0; index < state.channels.length; index += 1) {
+      if (state.channels[index].id === id) return state.channels[index];
+    }
+    return null;
+  }
+
+  function matches(channel) {
+    if (state.source !== 'all' && channel.provider !== state.source) return false;
+    if (!state.q) return true;
+    var haystack = [channel.name, channel.genre, channel.providerLabel, (channel.tags || []).join(' ')]
+      .join(' ')
+      .toLowerCase();
+    return haystack.indexOf(state.q) !== -1;
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (character) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
+    });
+  }
+
+  function cardHtml(channel) {
+    var mark = PROVIDER_MARK[channel.provider] || channel.provider.slice(0, 3).toUpperCase();
+    var badge = (channel.tags || []).indexOf('no-ads') !== -1 ? 'no ads' : (channel.healthy === false ? 'down' : '');
+    return '' +
+      '<button class="card' + (channel.healthy === false ? ' is-down' : '') + '" data-id="' + escapeHtml(channel.id) + '"' +
+        ' style="--tint:' + tintFor(channel) + '"' +
+        ' aria-label="Play ' + escapeHtml(channel.name) + ' — ' + escapeHtml(channel.providerLabel) + '">' +
+        '<span class="card__art">' +
+          '<span class="card__mark">' + escapeHtml(mark) + '</span>' +
+          '<span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+        '</span>' +
+        '<span class="card__text"><strong>' + escapeHtml(channel.name) + '</strong>' +
+          '<span>' + escapeHtml(channel.providerLabel) + ' · ' + escapeHtml(channel.genre) + '</span></span>' +
+        (badge ? '<span class="card__badge">' + escapeHtml(badge) + '</span>' : '') +
+      '</button>';
+  }
+
+  function genreLabel(genre) {
+    return genre.charAt(0).toUpperCase() + genre.slice(1);
+  }
+
+  function render() {
+    var visible = state.channels.filter(matches);
+    var order = state.genres.map(function (entry) { return entry.genre; });
+    var groups = new Map();
+
+    visible.forEach(function (channel) {
+      if (!groups.has(channel.genre)) groups.set(channel.genre, []);
+      groups.get(channel.genre).push(channel);
+    });
+
+    var genres = [...groups.keys()].sort(function (a, b) {
+      var left = order.indexOf(a);
+      var right = order.indexOf(b);
+      if (left === -1) left = order.length;
+      if (right === -1) right = order.length;
+      return left - right;
+    });
+
+    if (!genres.length) {
+      shelves.innerHTML = '<p class="empty">Nothing matches that filter. Try clearing the search or picking another source.</p>';
+      return;
+    }
+
+    shelves.innerHTML = genres.map(function (genre) {
+      var list = groups.get(genre);
+      return '<section class="shelf"><div class="shelf__head"><h2>' + escapeHtml(genreLabel(genre)) + '</h2>' +
+        '<span>' + list.length + ' station' + (list.length === 1 ? '' : 's') + '</span></div>' +
+        '<div class="grid">' + list.map(cardHtml).join('') + '</div></section>';
+    }).join('');
+
+    syncCards();
+  }
+
+  function renderFilters() {
+    if (!state.providers.length) return;
+    filters.innerHTML = '<button class="pill" data-src="all" aria-pressed="' + (state.source === 'all') + '">All</button>' +
+      state.providers.map(function (provider) {
+        return '<button class="pill" data-src="' + escapeHtml(provider.id) + '" aria-pressed="' +
+          (state.source === provider.id) + '">' + escapeHtml(provider.label) +
+          ' <span style="opacity:.55">' + provider.channels + '</span></button>';
+      }).join('');
+  }
+
+  function renderChips() {
+    var total = state.channels.length;
+    var directory = state.status && state.status.channels && state.status.channels.directory;
+    var uptime = state.status ? state.status.uptimeSeconds : 0;
+    var version = state.status ? state.status.version : '';
+
+    var html = '<span class="chip chip--ok" id="serverChip"><b>RAPI</b> ' +
+      escapeHtml(version || '') + ' · ' + total + ' channels' +
+      (directory ? ' · ' + directory.count + ' from the directory' : '') + '</span>';
+
+    html += state.providers.map(function (provider) {
+      return '<span class="chip"><b>' + escapeHtml(provider.label) + '</b> · ' + provider.channels + '</span>';
+    }).join('');
+
+    if (uptime) html += '<span class="chip">up ' + Math.floor(uptime / 60) + 'm</span>';
+
+    chips.innerHTML = html;
+    serverChip = document.getElementById('serverChip');
+  }
+
+  function syncCards() {
+    var cards = shelves.querySelectorAll('.card');
+    for (var index = 0; index < cards.length; index += 1) {
+      var card = cards[index];
+      var active = card.getAttribute('data-id') === state.currentId;
+      card.classList.toggle('is-active', active);
+      card.classList.toggle('is-playing', active && state.playing);
+    }
+    document.body.classList.toggle('is-playing', state.playing);
+  }
+
+  /* ---------------- transport ---------------- */
+
+  function setPlaying(playing) {
+    state.playing = playing;
+    iconPlay.style.display = playing ? 'none' : '';
+    iconPause.style.display = playing ? '' : 'none';
+    toggle.disabled = !state.currentId;
+    toggle.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+
+    var station = state.currentId ? stationById(state.currentId) : null;
+    document.title = playing && station ? station.name + ' · Plutonium Radio' : 'Plutonium Radio — RAPI client';
+    syncCards();
+    updateMediaSession();
+  }
+
+  function showStation(channel) {
+    nowTitle.textContent = channel.name;
+    nowSub.textContent = channel.providerLabel + ' · ' + channel.genre;
+    art.style.backgroundImage = '';
+    art.textContent = PROVIDER_MARK[channel.provider] || '—';
+    note.textContent = 'RAPI · ' + (channel.codec || 'audio') + (channel.bitrate ? ' ' + channel.bitrate + 'k' : '');
+    toggle.disabled = false;
+    syncCards();
+  }
+
+  function play(channel) {
+    if (!channel) return;
+
+    var same = state.currentId === channel.id;
+    if (same && !audio.paused) {
+      audio.pause();
+      return;
+    }
+
+    if (!same) {
+      state.currentId = channel.id;
+      writePref('rapi-station', channel.id);
+      audio.src = resolve(channel.streamUrl);
+      showStation(channel);
+      watchNowPlaying(channel);
+    }
+
+    toggle.disabled = false;
+    var started = audio.play();
+    if (started && typeof started.catch === 'function') {
+      started.catch(function (error) {
+        if (error && error.name === 'AbortError') return;
+        toast('That stream would not start. Try another station or check the RAPI logs.');
+        setPlaying(false);
+      });
+    }
+    setPlaying(true);
+  }
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('is-on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('is-on'); }, 4200);
+  }
+
+  /* ---------------- now playing ---------------- */
+
+  function stopNowPlaying() {
+    if (events) {
+      events.close();
+      events = null;
+    }
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
+  function applyNowPlaying(channel, track) {
+    if (!track || state.currentId !== channel.id) return;
+
+    var label = track.artist && track.title
+      ? track.artist + ' — ' + track.title
+      : (track.title || track.raw || channel.name);
+    nowTitle.textContent = label;
+
+    var parts = [];
+    if (track.album) parts.push(track.album);
+    if (track.year) parts.push(track.year);
+    parts.push(channel.name);
+    nowSub.textContent = parts.join(' · ');
+
+    if (track.cover) {
+      var cover = /^https?:\/\//i.test(track.cover) ? track.cover : 'https://' + track.cover;
+      art.style.backgroundImage = 'url("' + cover.replace(/"/g, '%22') + '")';
+      art.textContent = '';
+    }
+
+    note.textContent = track.source === 'radioparadise'
+      ? 'Radio Paradise · RAPI'
+      : (track.source === 'icy' ? 'ICY metadata · RAPI' : 'RAPI');
+
+    updateMediaSession(track);
+  }
+
+  function watchNowPlaying(channel) {
+    stopNowPlaying();
+    if (!channel.eventsUrl) return;
+
+    try {
+      events = new EventSource(resolve(channel.eventsUrl));
+      events.addEventListener('now-playing', function (event) {
+        var track;
+        try { track = JSON.parse(event.data); } catch (error) { return; }
+        applyNowPlaying(channel, track);
+      });
+      events.onerror = function () {
+        stopNowPlaying();
+        startPolling(channel);
+      };
+    } catch (error) {
+      startPolling(channel);
+    }
+  }
+
+  function startPolling(channel) {
+    if (pollTimer || !channel.nowPlayingUrl) return;
+    note.textContent = 'Polling now-playing · RAPI';
+
+    var tick = function () {
+      apiFetch(channel.nowPlayingUrl).then(function (body) {
+        applyNowPlaying(channel, body.nowPlaying);
+      }).catch(function () {
+        /* the station may simply have no metadata */
+      });
+    };
+
+    tick();
+    pollTimer = setInterval(tick, 20000);
+  }
+
+  /* ---------------- media session ---------------- */
+
+  function updateMediaSession(track) {
+    if (!('mediaSession' in navigator) || !state.currentId) return;
+    var channel = stationById(state.currentId);
+    if (!channel) return;
+
+    try {
+      var artwork = track && track.cover
+        ? [{ src: /^https?:\/\//i.test(track.cover) ? track.cover : 'https://' + track.cover }]
+        : [];
+      navigator.mediaSession.metadata = new window.MediaMetadata({
+        title: track && track.title ? track.title : channel.name,
+        artist: track && track.artist ? track.artist : channel.providerLabel,
+        album: track && track.album ? track.album : channel.genre,
+        artwork: artwork
+      });
+      navigator.mediaSession.playbackState = state.playing ? 'playing' : 'paused';
+    } catch (error) {}
+  }
+
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('play', function () {
+        var channel = stationById(state.currentId);
+        if (channel) play(channel);
+      });
+      navigator.mediaSession.setActionHandler('pause', function () { audio.pause(); });
+    } catch (error) {}
+  }
+
+  /* ---------------- audio events ---------------- */
+
+  audio.addEventListener('playing', function () {
+    setPlaying(true);
+    var channel = stationById(state.currentId);
+    if (channel) note.textContent = 'Playing · RAPI proxy';
+  });
+  audio.addEventListener('pause', function () { setPlaying(false); });
+  audio.addEventListener('waiting', function () { note.textContent = 'Buffering…'; });
+  audio.addEventListener('error', function () {
+    if (!state.currentId) return;
+    setPlaying(false);
+    note.textContent = 'Stream unavailable';
+    toast('That station is not answering. Check the RAPI logs or pick another one.');
+  });
+
+  /* ---------------- volume ---------------- */
+
+  var savedVolume = readPref('rapi-volume', 0.8);
+  audio.volume = typeof savedVolume === 'number' ? Math.min(1, Math.max(0, savedVolume)) : 0.8;
+  vol.value = audio.volume;
+  vol.addEventListener('input', function () {
+    audio.volume = Number(vol.value);
+    writePref('rapi-volume', audio.volume);
+  });
+
+  /* ---------------- interactions ---------------- */
+
+  shelves.addEventListener('click', function (event) {
+    var card = event.target.closest('.card');
+    if (!card) return;
+    var channel = stationById(card.getAttribute('data-id'));
+    if (channel) play(channel);
+  });
+
+  toggle.addEventListener('click', function () {
+    var channel = stationById(state.currentId);
+    if (channel) play(channel);
+  });
+
+  query.addEventListener('input', function () {
+    state.q = query.value.trim().toLowerCase();
+    render();
+  });
+
+  filters.addEventListener('click', function (event) {
+    var pill = event.target.closest('.pill');
+    if (!pill) return;
+    state.source = pill.getAttribute('data-src');
+    var pills = filters.querySelectorAll('.pill');
+    for (var index = 0; index < pills.length; index += 1) {
+      pills[index].setAttribute('aria-pressed', pills[index] === pill ? 'true' : 'false');
+    }
+    render();
+  });
+
+  apiInput.value = state.api;
+  apiInput.addEventListener('change', function () {
+    var next = apiInput.value.trim() || DEFAULT_API;
+    state.api = next;
+    apiInput.value = next;
+    writePref('rapi-url', next);
+    stopNowPlaying();
+    audio.pause();
+    state.currentId = null;
+    audio.removeAttribute('src');
+    setPlaying(false);
+
+    var links = document.querySelectorAll('[data-api-link]');
+    for (var index = 0; index < links.length; index += 1) {
+      links[index].href = resolve(links[index].getAttribute('href'));
+    }
+    load();
+  });
+
+  retry.addEventListener('click', function () { load(); });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== ' ' || event.repeat) return;
+    var tag = (event.target && event.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+    event.preventDefault();
+    toggle.click();
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !ready) return;
+    var channel = stationById(state.currentId);
+    if (channel && state.playing) watchNowPlaying(channel);
+  });
+
+  /* ---------------- boot ---------------- */
+
+  var links = document.querySelectorAll('[data-api-link]');
+  for (var index = 0; index < links.length; index += 1) {
+    links[index].href = resolve(links[index].getAttribute('href'));
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
