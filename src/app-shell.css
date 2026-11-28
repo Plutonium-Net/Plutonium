@@ -28,6 +28,17 @@
   z-index: 2;
 }
 
+/* Keep the strip clear of the radio widget so tabs never run underneath it.
+   The rule only applies while the widget is on screen, so the strip widens
+   back as soon as it has faded out. */
+.app-shell .app-shell__tabs:has(.radio-widget) .chrome-tabs {
+  padding-right: 208px;
+}
+
+.app-shell .app-shell__tabs .chrome-tabs {
+  transition: padding-right 260ms ease;
+}
+
 /* The blur ramp lives inside the tab-bar stacking context (z-index 10),
    so the address bar needs its own layer above it. */
 .app-shell .address-bar {

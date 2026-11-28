@@ -1,12 +1,12 @@
 .quick-apps {
   position: fixed;
   left: 50%;
-  top: calc(50% + 64px);
+  top: calc(50% + 38px);
   transform: translateX(-50%);
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
   z-index: 10;
   transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.34, 1.2, 0.64, 1);
 }
@@ -15,6 +15,14 @@
   opacity: 0;
   transform: translateX(-50%) translateY(-8px) scale(0.94);
   pointer-events: none;
+}
+
+.quick-apps .quick-apps__row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 .quick-apps .quick-apps__btn {
@@ -37,6 +45,76 @@
   display: block;
 }
 
+.quick-apps .quick-apps__toggle {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: #ffffff;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.quick-apps .quick-apps__toggle:hover,
+.quick-apps .quick-apps__toggle:focus-visible {
+  color: var(--accent);
+}
+
+.quick-apps .quick-apps__toggle:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), 0.65);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.quick-apps .quick-apps__chevron {
+  width: 18px;
+  height: 18px;
+  display: block;
+  transition: transform 0.24s cubic-bezier(0.34, 1.2, 0.64, 1);
+}
+
+.quick-apps .quick-apps__toggle.is-open .quick-apps__chevron {
+  transform: rotate(180deg);
+}
+
+.quick-apps .quick-apps__row.is-sub {
+  gap: 6px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateY(-4px);
+  transition: max-height 0.24s ease, opacity 0.16s ease, transform 0.24s ease;
+}
+
+.quick-apps .quick-apps__row.is-sub.is-open {
+  max-height: 44px;
+  opacity: 1;
+  overflow: visible;
+  pointer-events: auto;
+  transform: none;
+}
+
+.quick-apps .quick-apps__row.is-sub .quick-apps__btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.quick-apps .quick-apps__row.is-sub .quick-apps__icon {
+  width: 19px;
+  height: 19px;
+}
+
+/*
+ * Performance Mode ("UI animations" off) zeroes every transition and keyframe
+ * from src/index.css, so the fold-out, the chevron turn and the label fade all
+ * snap to their end state instead of animating. QuickApps also swaps the
+ * split-flap hover label for the static .quick-apps__label-text below.
+ */
 .quick-apps .quick-apps__label {
   position: absolute;
   top: calc(100% + 1px);
@@ -46,6 +124,13 @@
   white-space: nowrap;
   pointer-events: none;
   animation: quick-apps-label-in 0.1s linear both;
+}
+
+.quick-apps .quick-apps__label-text {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 @keyframes quick-apps-label-in {

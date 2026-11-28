@@ -8,6 +8,22 @@
   gap: 4px;
 }
 
+/* The users-online chip rides along in the bottom-right cluster instead of
+   floating under the search bar, so drop its fixed placement here. */
+.social-links .online-count {
+  position: static;
+  z-index: auto;
+  transform: none;
+  margin-right: 10px;
+  font-size: 11px;
+}
+
+.social-links .online-count.is-hidden {
+  opacity: 0;
+  transform: none;
+  pointer-events: none;
+}
+
 .social-links .social-links__lite {
   display: inline-flex;
   align-items: center;

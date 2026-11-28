@@ -21,6 +21,7 @@ const PLUTO_APPS = [
   { id: 'vms', title: 'VMs', sub: 'Remote virtual machines' },
   { id: 'apps', title: 'Apps', sub: 'Launch web apps through a server' },
   { id: 'cloud-gaming', title: 'Cloud Gaming', sub: 'Stream games from the CGAPI regions' },
+  { id: 'radio', title: 'Radio', sub: 'Always-on music stations' },
 ]
 
 const COMMANDS = [

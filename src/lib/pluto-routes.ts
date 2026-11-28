@@ -8,6 +8,7 @@ const PLUTO_PAGES: Record<string, string> = {
   'cloud-gaming': 'Cloud Gaming',
   ptransfer: 'pTransfer',
   clips: 'Clips',
+  radio: 'Radio',
 }
 
 export type PlutoRoute = {

@@ -211,6 +211,22 @@ export function useTabs() {
     [goTo],
   )
 
+  const openPage = useCallback((input: string) => {
+    const page = resolveUrl(input)
+    if (!page) return false
+
+    const current = stateRef.current
+    const existing = current.tabs.find((tab) => tab.url === page.url)
+    if (existing) {
+      if (current.activeId !== existing.id) setState((prev) => ({ ...prev, activeId: existing.id }))
+      return true
+    }
+
+    const tab = createTab({ url: page.url, title: page.title, active: true })
+    setState((prev) => ({ tabs: [...prev.tabs, tab], activeId: tab.id }))
+    return true
+  }, [])
+
   const moveTab = useCallback((from: number, to: number) => {
     setState((prev) => {
       if (from === to || from < 0 || from >= prev.tabs.length) return prev
@@ -221,5 +237,5 @@ export function useTabs() {
     })
   }, [])
 
-  return { tabs, activeId, addTab, selectTab, closeTab, moveTab, navigate, back, forward }
+  return { tabs, activeId, addTab, selectTab, closeTab, moveTab, navigate, openPage, back, forward }
 }

@@ -3,6 +3,7 @@ import AppsPage from '@/components/apps-page/apps-page'
 import ClipsPage from '@/components/clips-page/clips-page'
 import CloudGamingPage from '@/components/cloud-gaming-page/cloud-gaming-page'
 import PTransferPage from '@/components/ptransfer-page/ptransfer-page'
+import RadioPage from '@/components/radio-page/radio-page'
 import GamesPage from '@/components/games-page/games-page'
 import MediaPage from '@/components/media-page/media-page'
 import PlayablesPage from '@/components/playables-page/playables-page'
@@ -45,6 +46,10 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'clips') {
     return <ClipsPage />
+  }
+
+  if (page.id === 'radio') {
+    return <RadioPage />
   }
 
   return (

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import OnlineCount from '@/components/online-count/online-count'
 import './social-links.css'
 
 const LINKS: { id: string; label: string; href: string; icon: ReactNode }[] = [
@@ -38,9 +39,16 @@ const LINKS: { id: string; label: string; href: string; icon: ReactNode }[] = [
   },
 ]
 
-export default function SocialLinks({ showLite = false }: { showLite?: boolean }) {
+export default function SocialLinks({
+  showLite = false,
+  onlineHidden = false,
+}: {
+  showLite?: boolean
+  onlineHidden?: boolean
+}) {
   return (
     <nav className="social-links" aria-label="Plutonium on social media">
+      <OnlineCount hidden={onlineHidden} />
       {showLite ? (
         <a
           className="social-links__lite"

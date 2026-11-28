@@ -16,7 +16,6 @@ import GlowCursor from '@/components/glow-cursor/GlowCursor'
 import GradualBlur from '@/components/gradual-blur/gradual-blur'
 import InfoPanel from '@/components/info-panel/info-panel'
 import LegalPanel from '@/components/legal-panel/legal-panel'
-import OnlineCount from '@/components/online-count/online-count'
 import type { LegalSection } from '@/lib/legal'
 import PageFrame from '@/components/page-frame/page-frame'
 import PageView from '@/components/page-view/page-view'
@@ -24,6 +23,7 @@ import PerformancePanel from '@/components/performance-panel/performance-panel'
 import Pins from '@/components/pins/pins'
 import ProxySwitcher from '@/components/proxy-switcher/proxy-switcher'
 import QuickApps from '@/components/quick-apps/quick-apps'
+import RadioWidget from '@/components/radio-widget/radio-widget'
 import RegionMenu from '@/components/region-menu/region-menu'
 import SearchBar from '@/components/search-bar/search-bar'
 import SideMenu from '@/components/side-menu/side-menu'
@@ -38,10 +38,11 @@ import { familyFor } from '@/lib/net/engines'
 import { ensureConnected } from '@/lib/net/net-store'
 import { isWebUrl } from '@/lib/net/url'
 import { resolveUrl } from '@/lib/pluto-routes'
+import '@/lib/radio/sync'
 import './app-shell.css'
 
 export default function App() {
-  const { tabs, activeId, addTab, selectTab, closeTab, moveTab, navigate, back, forward } = useTabs()
+  const { tabs, activeId, addTab, selectTab, closeTab, moveTab, navigate, openPage, back, forward } = useTabs()
   const net = useNet()
   const accent = useAccent()
   const performance = usePerformance()
@@ -175,6 +176,7 @@ export default function App() {
               ) : null
             }
           />
+          <RadioWidget onOpen={() => void openPage('pluto://radio')} />
           {!topBlurOff && (
             <div className="app-shell__tabs-blur">
               {/* Ramp hugs the top of the viewport and eases downward behind the tab bar. */}
@@ -239,11 +241,10 @@ export default function App() {
             />
           )}
           <SearchBar onNavigate={searchWithWave} onActiveChange={setSearchActive} />
-          <OnlineCount hidden={searchActive} />
           <QuickApps hidden={searchActive} onOpen={(href) => void navigate(href)} />
           <SideMenu activePanel={panel} onTogglePanel={(next) => setPanel(panel === next ? null : next)} />
           <Pins minimized={searchActive} onOpen={(href) => void navigate(href)} />
-          <SocialLinks showLite />
+          <SocialLinks showLite onlineHidden={searchActive} />
         </>
       )}
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import SplitFlapText from '@/components/split-flap-text/SplitFlapText'
+import { usePerformance } from '@/hooks/use-performance'
 import './quick-apps.css'
 
 type AppItem = {
@@ -9,6 +10,7 @@ type AppItem = {
   words: string[]
   href: string
   icon: ReactNode
+  row?: 'sub'
 }
 
 const ITEMS: AppItem[] = [
@@ -67,6 +69,20 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
+    id: 'radio',
+    label: 'Radio',
+    words: ['RADIO'],
+    href: 'pluto://radio',
+    icon: (
+      <>
+        <rect x="2.5" y="7.5" width="19" height="12.5" rx="2.5" />
+        <path d="m7 7.5 8.7-4.3" />
+        <circle cx="8" cy="13.8" r="2.6" />
+        <path d="M13.6 11.6h4.4M13.6 14h4.4M13.6 16.4h4.4" />
+      </>
+    ),
+  },
+  {
     id: 'media',
     label: 'Movies, TV and anime',
     words: ['MOVIES, TELEVISION, ANIME'],
@@ -75,18 +91,6 @@ const ITEMS: AppItem[] = [
       <>
         <circle cx="12" cy="12" r="9.5" />
         <path d="M10 8.4 16 12l-6 3.6Z" />
-      </>
-    ),
-  },
-  {
-    id: 'clips',
-    label: 'Clips',
-    words: ['CLIPS'],
-    href: 'pluto://clips',
-    icon: (
-      <>
-        <rect x="3" y="4.5" width="18" height="15" rx="3" />
-        <path d="M7.5 4.5v15M16.5 4.5v15M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21" />
       </>
     ),
   },
@@ -105,10 +109,24 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
+    id: 'clips',
+    label: 'Clips',
+    words: ['CLIPS'],
+    href: 'pluto://clips',
+    row: 'sub',
+    icon: (
+      <>
+        <rect x="3" y="4.5" width="18" height="15" rx="3" />
+        <path d="M7.5 4.5v15M16.5 4.5v15M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21" />
+      </>
+    ),
+  },
+  {
     id: 'apps',
     label: 'Applications',
     words: ['APPLICATIONS'],
     href: 'pluto://apps',
+    row: 'sub',
     icon: (
       <>
         <rect width="7" height="7" x="3" y="3" rx="1.4" />
@@ -123,6 +141,7 @@ const ITEMS: AppItem[] = [
     label: 'pTransfer',
     words: ['PTRANSFER'],
     href: 'pluto://ptransfer',
+    row: 'sub',
     icon: (
       <>
         <path d="M17 3v18" />
@@ -133,65 +152,107 @@ const ITEMS: AppItem[] = [
   },
 ]
 
+const MAIN_ITEMS = ITEMS.filter((item) => item.row !== 'sub')
+const SUB_ITEMS = ITEMS.filter((item) => item.row === 'sub')
+
 export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: string) => void; hidden?: boolean }) {
+  const performance = usePerformance()
   const [hovered, setHovered] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
   const active = ITEMS.find((item) => item.id === hovered) ?? null
+  // Performance Mode keeps the hover label, but as plain text instead of the animated tiles.
+  const labelEffectOff = performance.enabled && performance.features.animations
 
   const label = (id: string) => setHovered((current) => (current === id ? current : id))
   const clear = (id: string) => setHovered((current) => (current === id ? null : current))
 
+  const renderItem = (item: AppItem) => (
+    <button
+      key={item.id}
+      type="button"
+      className="quick-apps__btn"
+      aria-label={item.label}
+      onClick={() => onOpen(item.href)}
+      onPointerEnter={() => label(item.id)}
+      onPointerLeave={() => clear(item.id)}
+      onFocus={() => label(item.id)}
+      onBlur={() => clear(item.id)}
+    >
+      <svg
+        className="quick-apps__icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {item.icon}
+      </svg>
+    </button>
+  )
+
   return (
     <nav className={`quick-apps${hidden ? ' is-hidden' : ''}`} aria-label="Pages" aria-hidden={hidden || undefined}>
-      {ITEMS.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className="quick-apps__btn"
-          aria-label={item.label}
-          onClick={() => onOpen(item.href)}
-          onPointerEnter={() => label(item.id)}
-          onPointerLeave={() => clear(item.id)}
-          onFocus={() => label(item.id)}
-          onBlur={() => clear(item.id)}
+      <div className="quick-apps__row">{MAIN_ITEMS.map(renderItem)}</div>
+      <button
+        type="button"
+        className={`quick-apps__toggle${open ? ' is-open' : ''}`}
+        aria-expanded={open}
+        aria-controls="quick-apps-sub"
+        aria-label={open ? 'Hide more pages' : 'Show more pages'}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <svg
+          className="quick-apps__chevron"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <svg
-            className="quick-apps__icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            {item.icon}
-          </svg>
-        </button>
-      ))}
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <div
+        id="quick-apps-sub"
+        className={`quick-apps__row is-sub${open ? ' is-open' : ''}`}
+        aria-hidden={open ? undefined : true}
+        inert={open ? undefined : true}
+      >
+        {SUB_ITEMS.map(renderItem)}
+      </div>
       {active && (
         <span className="quick-apps__label" aria-hidden="true">
-          <SplitFlapText
-            key={active.id}
-            words={active.words}
-            flipDuration={0.07}
-            stagger={0.012}
-            cycleDelay={1500}
-            charset="alphanumeric"
-            flipsPerChar={3}
-            order="center"
-            align="center"
-            tileStyle="minimal"
-            tileColor="#111827"
-            textColor="currentColor"
-            glare={0}
-            depth={0.6}
-            tileRadius={8}
-            gap={1}
-            fontSize={10}
-            padTo={active.words.reduce((max, word) => Math.max(max, word.length), 1)}
-            loop={active.words.length > 1}
-            intro
-          />
+          {labelEffectOff ? (
+            <span className="quick-apps__label-text">{active.words.join(' ')}</span>
+          ) : (
+            <SplitFlapText
+              key={active.id}
+              words={active.words}
+              flipDuration={0.07}
+              stagger={0.012}
+              cycleDelay={1500}
+              charset="alphanumeric"
+              flipsPerChar={3}
+              order="center"
+              align="center"
+              tileStyle="minimal"
+              tileColor="#111827"
+              textColor="currentColor"
+              glare={0}
+              depth={0.6}
+              tileRadius={8}
+              gap={1}
+              fontSize={10}
+              padTo={active.words.reduce((max, word) => Math.max(max, word.length), 1)}
+              loop={active.words.length > 1}
+              intro
+            />
+          )}
         </span>
       )}
     </nav>
