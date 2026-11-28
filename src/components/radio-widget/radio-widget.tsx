@@ -39,15 +39,28 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
   const [faded, setFaded] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [position, setPosition] = useState<{ top: number; right: number } | null>(null)
+  // Kept mounted for one beat after closing so its exit animation can play.
+  const [menuClosing, setMenuClosing] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
+  const menuWasOpen = useRef(false)
+
+  useEffect(() => {
+    if (open) {
+      menuWasOpen.current = true
+      setMenuClosing(false)
+      return undefined
+    }
+    if (!menuWasOpen.current) return undefined
+    menuWasOpen.current = false
+    setMenuClosing(true)
+    const timer = window.setTimeout(() => setMenuClosing(false), 160)
+    return () => window.clearTimeout(timer)
+  }, [open])
 
   // The menu lives in a body portal, so it is placed against the widget's box.
   useLayoutEffect(() => {
-    if (!open) {
-      setPosition(null)
-      return undefined
-    }
+    if (!open) return undefined
     const place = () => {
       const rect = rootRef.current?.getBoundingClientRect()
       if (!rect) return
@@ -159,15 +172,17 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
           aria-label="Volume"
           aria-expanded={open}
         >
-          <SpeakerIcon muted={muted} volume={volume} />
+          <span key={muted ? 'muted' : 'live'} className="radio-widget__icon">
+            <SpeakerIcon muted={muted} volume={volume} />
+          </span>
         </button>
       </div>
 
-      {open &&
+      {(open || menuClosing) &&
         position &&
         createPortal(
           <div
-            className="radio-widget__menu"
+            className={`radio-widget__menu${open ? '' : ' is-closing'}`}
             ref={menuRef}
             style={{ top: position.top, right: position.right }}
           >
@@ -204,7 +219,9 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
                 aria-label={muted ? 'Unmute' : 'Mute'}
                 aria-pressed={muted}
               >
-                <SpeakerIcon muted={muted} volume={volume} />
+                <span key={muted ? 'muted' : 'live'} className="radio-widget__icon">
+                  <SpeakerIcon muted={muted} volume={volume} />
+                </span>
               </button>
             </div>
           </div>,
