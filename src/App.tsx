@@ -30,11 +30,14 @@ import SearchBar from '@/components/search-bar/search-bar'
 import SideMenu from '@/components/side-menu/side-menu'
 import SidePanelHost from '@/components/side-panel-host/side-panel-host'
 import SocialLinks from '@/components/social-links/social-links'
+import TabCloakMenu from '@/components/tab-cloak/tab-cloak-menu'
 import TransferOverlay from '@/components/transfer-overlay/transfer-overlay'
 import { useAccent } from '@/hooks/use-accent'
+import { useCloak } from '@/hooks/use-cloak'
 import { useNet } from '@/hooks/use-net'
 import { usePerformance } from '@/hooks/use-performance'
 import { useTabs } from '@/hooks/use-tabs'
+import { applyCloak } from '@/lib/cloak-disguise'
 import { familyFor } from '@/lib/net/engines'
 import { ensureConnected } from '@/lib/net/net-store'
 import { isWebUrl } from '@/lib/net/url'
@@ -47,11 +50,12 @@ export default function App() {
   const net = useNet()
   const accent = useAccent()
   const performance = usePerformance()
+  const cloak = useCloak()
   const glowCursorOff = performance.enabled && performance.features.glowCursor
   const topBlurOff = performance.enabled && performance.features.topBlur
-  const [panel, setPanel] = useState<'history' | 'info' | 'proxy' | 'region' | 'customize' | 'performance' | null>(
-    null,
-  )
+  const [panel, setPanel] = useState<
+    'history' | 'info' | 'proxy' | 'region' | 'customize' | 'performance' | 'cloak' | null
+  >(null)
   const [dialog, setDialog] = useState<'feedback' | 'legal' | null>(null)
   const [legalSection, setLegalSection] = useState<LegalSection>('terms')
   const [reloadToken, setReloadToken] = useState(0)
@@ -111,6 +115,10 @@ export default function App() {
   }, [net.engine])
 
   useEffect(() => {
+    applyCloak(cloak)
+  }, [cloak.tab, cloak.global, cloak.target])
+
+  useEffect(() => {
     if (!panel && !dialog) return
     function onPointerDown(event: PointerEvent) {
       const target = event.target as HTMLElement | null
@@ -122,6 +130,7 @@ export default function App() {
         target.closest('.performance-panel') ||
         target.closest('.info-panel') ||
         target.closest('.region-menu') ||
+        target.closest('.tab-cloak-menu') ||
         target.closest('.side-menu') ||
         target.closest('.glass-modal')
       )
@@ -255,6 +264,7 @@ export default function App() {
           if (id === 'region') return <RegionMenu />
           if (id === 'customize') return <CustomizePanel onClose={() => setPanel(null)} />
           if (id === 'performance') return <PerformancePanel onClose={() => setPanel(null)} />
+          if (id === 'cloak') return <TabCloakMenu onClose={() => setPanel(null)} />
           if (id === 'info')
             return (
               <InfoPanel

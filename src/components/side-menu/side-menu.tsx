@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import './side-menu.css'
 
-type PanelId = 'history' | 'info' | 'proxy' | 'region' | 'customize' | 'performance'
+type PanelId = 'history' | 'info' | 'proxy' | 'region' | 'customize' | 'performance' | 'cloak'
 
 type MenuItem = {
   id: string
@@ -60,6 +60,18 @@ const ITEMS: MenuItem[] = [
     ),
   },
   {
+    id: 'cloak',
+    label: 'Cloaking',
+    panel: 'cloak',
+    icon: (
+      <>
+        <path d="M9 10h.01" />
+        <path d="M15 10h.01" />
+        <path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z" />
+      </>
+    ),
+  },
+  {
     id: 'performance',
     label: 'Performance Mode',
     panel: 'performance',
@@ -84,38 +96,76 @@ const ITEMS: MenuItem[] = [
   },
 ]
 
+// History, the proxy controls and Customize stay on the bar; the rest folds
+// behind the chevron.
+const PINNED = ITEMS.slice(0, 4)
+const FOLDED = ITEMS.slice(4)
+
 type SideMenuProps = {
   activePanel: PanelId | null
   onTogglePanel: (panel: PanelId) => void
 }
 
 export default function SideMenu({ activePanel, onTogglePanel }: SideMenuProps) {
+  const [expanded, setExpanded] = useState(false)
+
+  function renderItem(item: MenuItem) {
+    return (
+      <button
+        key={item.id}
+        className={`side-menu__btn${item.panel && item.panel === activePanel ? ' is-open' : ''}`}
+        type="button"
+        aria-label={item.label}
+        title={item.label}
+        aria-pressed={item.panel ? item.panel === activePanel : undefined}
+        onClick={item.panel ? () => onTogglePanel(item.panel!) : undefined}
+      >
+        <svg
+          className="side-menu__icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {item.icon}
+        </svg>
+      </button>
+    )
+  }
+
   return (
     <nav className="side-menu" aria-label="Home menu">
-      {ITEMS.map((item) => (
-        <button
-          key={item.id}
-          className={`side-menu__btn${item.panel && item.panel === activePanel ? ' is-open' : ''}`}
-          type="button"
-          aria-label={item.label}
-          title={item.label}
-          aria-pressed={item.panel ? item.panel === activePanel : undefined}
-          onClick={item.panel ? () => onTogglePanel(item.panel!) : undefined}
+      {PINNED.map(renderItem)}
+
+      <div id="side-menu-more" className={`side-menu__more${expanded ? ' is-open' : ''}`} inert={!expanded}>
+        <div className="side-menu__more-inner">{FOLDED.map(renderItem)}</div>
+      </div>
+
+      <button
+        className={`side-menu__btn side-menu__chevron${expanded ? ' is-open' : ''}`}
+        type="button"
+        aria-label={expanded ? 'Show less' : 'Show more'}
+        title={expanded ? 'Show less' : 'Show more'}
+        aria-expanded={expanded}
+        aria-controls="side-menu-more"
+        onClick={() => setExpanded((value) => !value)}
+      >
+        <svg
+          className="side-menu__icon side-menu__chevron-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          <svg
-            className="side-menu__icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            {item.icon}
-          </svg>
-        </button>
-      ))}
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
     </nav>
   )
 }

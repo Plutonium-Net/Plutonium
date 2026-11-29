@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dashboard | Plutonium Education</title>
+    <meta name="description" content="Plutonium Education student portal: courses, assignments, grades and term announcements." />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c4f8b'/%3E%3Cpath d='M9 22V10l7 8 7-8v12' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      :root {
+        --ink: #16202c;
+        --muted: #5b6b7c;
+        --faint: #8898a8;
+        --line: #e3e8ef;
+        --bg: #f4f6f9;
+        --card: #ffffff;
+        --brand: #1c4f8b;
+        --brand-soft: #eaf1f9;
+        --accent: #2f6fed;
+        --good: #1e8a5f;
+        --warn: #b45309;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font: 15px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      }
+
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 28px;
+        background: #12203a;
+        color: #c9d6e6;
+        font-size: 12px;
+      }
+
+      .topbar__links {
+        display: flex;
+        gap: 14px;
+      }
+
+      .topbar a {
+        color: #c9d6e6;
+      }
+
+      .site-header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 24px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 28px;
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--ink);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      .brand:hover {
+        text-decoration: none;
+      }
+
+      .brand__mark {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+        background: var(--brand);
+      }
+
+      .brand__name {
+        font-size: 16px;
+      }
+
+      .brand__name span {
+        color: var(--faint);
+        font-weight: 500;
+      }
+
+      .site-nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .site-nav a {
+        padding: 6px 11px;
+        border-radius: 6px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .site-nav a:hover {
+        background: var(--brand-soft);
+        color: var(--brand);
+        text-decoration: none;
+      }
+
+      .site-nav a[aria-current='page'] {
+        background: var(--brand-soft);
+        color: var(--brand);
+        font-weight: 600;
+      }
+
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 26px 28px 48px;
+      }
+
+      .welcome {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 24px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+
+      .welcome h1 {
+        margin: 0 0 4px;
+        font-size: 21px;
+        letter-spacing: -0.01em;
+      }
+
+      .welcome p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .stats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 26px;
+        margin: 0;
+      }
+
+      .stats div {
+        min-width: 82px;
+      }
+
+      .stats dt {
+        margin: 0 0 2px;
+        color: var(--faint);
+        font-size: 11px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .stats dd {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        gap: 22px;
+        margin-top: 22px;
+        align-items: start;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0 0 10px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 15px;
+        letter-spacing: 0.01em;
+      }
+
+      .section-head a {
+        font-size: 12px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+
+      .course {
+        display: flex;
+        gap: 14px;
+        padding: 15px 16px;
+      }
+
+      .course + .course {
+        border-top: 1px solid var(--line);
+      }
+
+      .course__badge {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 9px;
+        background: var(--brand-soft);
+        color: var(--brand);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+      }
+
+      .course__body {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .course__title {
+        margin: 0 0 1px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .course__meta {
+        margin: 0 0 9px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .bar {
+        position: relative;
+        height: 5px;
+        overflow: hidden;
+        border-radius: 3px;
+        background: #eef1f6;
+      }
+
+      .bar span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--brand);
+      }
+
+      .course__foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 6px;
+        color: var(--faint);
+        font-size: 11px;
+      }
+
+      .stack > .card + .card {
+        margin-top: 22px;
+      }
+
+      .due {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px 16px;
+      }
+
+      .due + .due {
+        border-top: 1px solid var(--line);
+      }
+
+      .due__date {
+        flex: none;
+        width: 38px;
+        padding: 4px 0;
+        border-radius: 7px;
+        background: #f2f5f9;
+        text-align: center;
+        font-size: 10px;
+        line-height: 1.25;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+
+      .due__date b {
+        display: block;
+        font-size: 15px;
+        color: var(--ink);
+      }
+
+      .due__body p {
+        margin: 0;
+      }
+
+      .due__title {
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .due__course {
+        color: var(--faint);
+        font-size: 11.5px;
+      }
+
+      .pill {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: #fdf1e3;
+        color: var(--warn);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        vertical-align: 1px;
+      }
+
+      .note {
+        padding: 13px 16px;
+      }
+
+      .note + .note {
+        border-top: 1px solid var(--line);
+      }
+
+      .note__head {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 3px;
+      }
+
+      .note__from {
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--faint);
+      }
+
+      .note__time {
+        color: var(--faint);
+        font-size: 11px;
+      }
+
+      .note p {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--muted);
+      }
+
+      .note strong {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--ink);
+        font-size: 13px;
+      }
+
+      .advisor {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 14px 16px;
+      }
+
+      .avatar {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        background: #dfe8f4;
+        color: var(--brand);
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      .advisor p {
+        margin: 0;
+        font-size: 12.5px;
+      }
+
+      .advisor small {
+        display: block;
+        color: var(--faint);
+        font-size: 11.5px;
+      }
+
+      footer {
+        border-top: 1px solid var(--line);
+        background: var(--card);
+        padding: 18px 28px;
+        color: var(--faint);
+        font-size: 12px;
+      }
+
+      .foot-inner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 18px;
+        justify-content: space-between;
+        max-width: 1120px;
+        margin: 0 auto;
+      }
+
+      .foot-links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      .foot-links a {
+        color: var(--muted);
+      }
+
+      @media (max-width: 880px) {
+        .columns {
+          grid-template-columns: minmax(0, 1fr);
+        }
+
+        main,
+        .site-header,
+        .topbar,
+        footer {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <span>Spring 2026 term &middot; Student portal</span>
+      <span class="topbar__links">
+        <a href="#">Help center</a>
+        <a href="#">Accessibility</a>
+        <a href="#">Sign out</a>
+      </span>
+    </div>
+
+    <header class="site-header">
+      <a class="brand" href="#">
+        <span class="brand__mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 32 32" fill="none">
+            <path
+              d="M9 23V9l7 9 7-9v14"
+              stroke="#ffffff"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+        <span class="brand__name">Plutonium <span>Education</span></span>
+      </a>
+
+      <nav class="site-nav" aria-label="Main">
+        <a href="#" aria-current="page">Dashboard</a>
+        <a href="#">Courses</a>
+        <a href="#">Assignments</a>
+        <a href="#">Grades</a>
+        <a href="#">Calendar</a>
+        <a href="#">Library</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="welcome">
+        <div>
+          <h1>Welcome back, Jordan</h1>
+          <p>Student ID PE-448120 &middot; Bachelor of Science, Computer Science &middot; Year 3</p>
+        </div>
+        <dl class="stats">
+          <div>
+            <dt>Term GPA</dt>
+            <dd>3.72</dd>
+          </div>
+          <div>
+            <dt>Credits</dt>
+            <dd>84 / 120</dd>
+          </div>
+          <div>
+            <dt>Attendance</dt>
+            <dd>96%</dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="columns">
+        <section>
+          <div class="section-head">
+            <h2>My courses</h2>
+            <a href="#">View all</a>
+          </div>
+
+          <div class="card">
+            <article class="course">
+              <span class="course__badge">MATH</span>
+              <div class="course__body">
+                <h3 class="course__title">Linear Algebra &amp; Applications</h3>
+                <p class="course__meta">MATH 204-01 &middot; Dr. Priya Raman &middot; Mon/Wed 10:00</p>
+                <div class="bar"><span style="width: 72%"></span></div>
+                <div class="course__foot">
+                  <span>72% complete</span>
+                  <span>Next: Problem set 7</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="course">
+              <span class="course__badge">BIO</span>
+              <div class="course__body">
+                <h3 class="course__title">Cell Biology</h3>
+                <p class="course__meta">BIO 110-02 &middot; Prof. Marcus Feld &middot; Tue/Thu 08:30</p>
+                <div class="bar"><span style="width: 58%"></span></div>
+                <div class="course__foot">
+                  <span>58% complete</span>
+                  <span>Next: Lab report 4</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="course">
+              <span class="course__badge">HIST</span>
+              <div class="course__body">
+                <h3 class="course__title">World History since 1500</h3>
+                <p class="course__meta">HIST 150-04 &middot; Dr. Lena Ortiz &middot; Mon/Wed 13:00</p>
+                <div class="bar"><span style="width: 81%"></span></div>
+                <div class="course__foot">
+                  <span>81% complete</span>
+                  <span>Next: Essay outline</span>
+                </div>
+              </div>
+            </article>
+
+            <article class="course">
+              <span class="course__badge">ENG</span>
+              <div class="course__body">
+                <h3 class="course__title">Composition &amp; Rhetoric</h3>
+                <p class="course__meta">ENG 101-11 &middot; Ms. Adele Kim &middot; Fri 11:00</p>
+                <div class="bar"><span style="width: 64%"></span></div>
+                <div class="course__foot">
+                  <span>64% complete</span>
+                  <span>Next: Peer review</span>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <div class="stack">
+          <section>
+            <div class="section-head">
+              <h2>Upcoming</h2>
+              <a href="#">Calendar</a>
+            </div>
+
+            <div class="card">
+              <div class="due">
+                <span class="due__date">Feb<b>24</b></span>
+                <div class="due__body">
+                  <p class="due__title">Problem set 7 <span class="pill">Due soon</span></p>
+                  <p class="due__course">MATH 204 &middot; 11:59 PM</p>
+                </div>
+              </div>
+              <div class="due">
+                <span class="due__date">Feb<b>26</b></span>
+                <div class="due__body">
+                  <p class="due__title">Lab report 4 &mdash; Osmosis</p>
+                  <p class="due__course">BIO 110 &middot; 09:00 AM</p>
+                </div>
+              </div>
+              <div class="due">
+                <span class="due__date">Mar<b>01</b></span>
+                <div class="due__body">
+                  <p class="due__title">Unit 5 quiz</p>
+                  <p class="due__course">HIST 150 &middot; in class</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <div class="section-head">
+              <h2>Announcements</h2>
+              <a href="#">All</a>
+            </div>
+
+            <div class="card">
+              <div class="note">
+                <div class="note__head">
+                  <span class="note__from">Registrar's Office</span>
+                  <span class="note__time">2h ago</span>
+                </div>
+                <strong>Summer registration opens March 3</strong>
+                <p>Enrollment windows are assigned by credit total. Check your holds before your window opens.</p>
+              </div>
+              <div class="note">
+                <div class="note__head">
+                  <span class="note__from">IT Help Desk</span>
+                  <span class="note__time">Yesterday</span>
+                </div>
+                <strong>Scheduled maintenance Saturday</strong>
+                <p>The portal will be unavailable 02:00&ndash;04:00 while the gradebook database is updated.</p>
+              </div>
+              <div class="note">
+                <div class="note__head">
+                  <span class="note__from">Academic Advising</span>
+                  <span class="note__time">Feb 20</span>
+                </div>
+                <strong>Degree audits are open</strong>
+                <p>Book a 20-minute review with your advisor before the add/drop deadline on March 6.</p>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <div class="section-head">
+              <h2>Your advisor</h2>
+            </div>
+            <div class="card">
+              <div class="advisor">
+                <span class="avatar">HC</span>
+                <p>
+                  Hannah Cho
+                  <small>Academic Advisor &middot; Engineering &amp; Sciences</small>
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="foot-inner">
+        <span>&copy; 2026 Plutonium Education. All rights reserved.</span>
+        <span class="foot-links">
+          <a href="#">Privacy policy</a>
+          <a href="#">Terms of use</a>
+          <a href="#">Student handbook</a>
+          <a href="#">Contact</a>
+        </span>
+      </div>
+    </footer>
+  </body>
+</html>

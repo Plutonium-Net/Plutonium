@@ -29,6 +29,60 @@
   display: block;
 }
 
+/* Chevron folds the rest of the bar away. The negative margin cancels the
+   parent's 12px gap while collapsed so no dead space is left behind. */
+.side-menu .side-menu__more {
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: -12px;
+  opacity: 0;
+  transition:
+    grid-template-rows 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+.side-menu .side-menu__more.is-open {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+  opacity: 1;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-top 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease;
+}
+
+.side-menu .side-menu__more-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.side-menu .side-menu__chevron-icon {
+  width: 20px;
+  height: 20px;
+  color: rgba(255, 255, 255, 0.55);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+}
+
+.side-menu .side-menu__chevron:hover .side-menu__chevron-icon {
+  color: var(--accent);
+}
+
+.side-menu .side-menu__chevron.is-open .side-menu__chevron-icon {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-menu .side-menu__more,
+  .side-menu .side-menu__chevron-icon {
+    transition: none;
+  }
+}
+
 @media (hover: hover) {
   .side-menu .side-menu__btn:hover {
     color: var(--accent);
