@@ -8,6 +8,7 @@ function clockParts(now: Date) {
   return {
     time: `${hours % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`,
     ampm: hours >= 12 ? 'PM' : 'AM',
+    date: now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
   }
 }
 
@@ -22,9 +23,12 @@ export default function Clock() {
   const clock = clockParts(now)
 
   return (
-    <div className="clock" id="clock">
-      {clock.time}
-      <span className="clock-ampm">{clock.ampm}</span>
+    <div className="clock-block">
+      <div className="clock" id="clock">
+        {clock.time}
+        <span className="clock-ampm">{clock.ampm}</span>
+      </div>
+      <span className="clock-date">{clock.date}</span>
     </div>
   )
 }

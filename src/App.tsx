@@ -11,6 +11,7 @@ import DesktopGate from '@/components/desktop-gate/desktop-gate'
 import DistortionWave from '@/components/distortion-wave/distortion-wave'
 import type { WaveOrigin, WavePhase } from '@/components/distortion-wave/distortion-wave'
 import HistoryPanel from '@/components/history-panel/history-panel'
+import HomeStatus from '@/components/home-status/home-status'
 import FeedbackPanel from '@/components/feedback-panel/feedback-panel'
 import GlowCursor from '@/components/glow-cursor/GlowCursor'
 import HandleGate from '@/components/handle-gate/handle-gate'
@@ -251,6 +252,7 @@ export default function App() {
             />
           )}
           <SearchBar onNavigate={searchWithWave} onActiveChange={setSearchActive} />
+          <HomeStatus />
           <Pins minimized={searchActive} onOpen={(href) => void navigate(href)} />
           <QuickApps hidden={searchActive} onOpen={(href) => void navigate(href)} />
           <SideMenu activePanel={panel} onTogglePanel={(next) => setPanel(panel === next ? null : next)} />
