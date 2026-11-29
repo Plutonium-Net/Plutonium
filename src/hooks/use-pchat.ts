@@ -28,6 +28,8 @@ export type ChatMessage = {
   at: number
   text: string
   verified: boolean
+  /** 0 unless the author rewrote it. */
+  editedAt: number
 }
 
 type PchatState = {
@@ -75,6 +77,7 @@ export function usePchat() {
   const userRef = useRef<CloudUser | null>(null)
   const threadBusy = useRef(false)
   const sending = useRef(false)
+  const pollTicks = useRef(0)
 
   const patch = useCallback((changes: Partial<PchatState>) => {
     setState((current) => ({ ...current, ...changes }))
@@ -319,6 +322,7 @@ export function usePchat() {
         at: row.at,
         text: result?.text ?? '',
         verified: result?.verified ?? false,
+        editedAt: row.editedAt,
       })
       lastSeen = Math.max(lastSeen, row.at)
     }
@@ -333,8 +337,22 @@ export function usePchat() {
 
     threadBusy.current = true
     try {
-      const since = Math.max(0, current.lastSeen - 1)
+      // Edits and deletions leave `at` untouched, so a tail-only fetch never
+      // sees them. Every eighth poll re-reads the whole thread instead.
+      pollTicks.current += 1
+      const full = pollTicks.current % 8 === 0
+      const since = full ? 0 : Math.max(0, current.lastSeen - 1)
       const { messages, lastSeen } = await loadThread(current.activeId, since)
+
+      if (full) {
+        setState((latest) =>
+          latest.activeId === current.activeId
+            ? { ...latest, messages, lastSeen: Math.max(latest.lastSeen, lastSeen) }
+            : latest,
+        )
+        return
+      }
+
       const known = new Set(stateRef.current.messages.map((message) => message.id))
       const fresh = messages.filter((message) => !known.has(message.id))
       if (!fresh.length) return
@@ -422,13 +440,75 @@ export function usePchat() {
         ),
         messages: latest.messages.some((message) => message.id === id)
           ? latest.messages
-          : [...latest.messages, { id, from: user.uid, at, text, verified: true }],
+          : [...latest.messages, { id, from: user.uid, at, text, verified: true, editedAt: 0 }],
         lastSeen: Math.max(latest.lastSeen, at),
       }))
       void api.markRead(user.uid, conversation.id, at)
     } finally {
       sending.current = false
     }
+  }, [])
+
+  const editMessage = useCallback(async (id: string, rawText: string) => {
+    const text = rawText.trim()
+    const current = stateRef.current
+    const user = userRef.current
+    if (!text || !user || !current.keys || !current.activeId || sending.current) return
+
+    const message = current.messages.find((entry) => entry.id === id)
+    if (!message || message.from !== user.uid) throw new Error('You can only edit your own messages.')
+    if (!message.text) throw new Error('That message cannot be read, so it cannot be edited.')
+    if (message.text === text) return
+
+    const conversation = current.conversations.find((entry) => entry.id === current.activeId)
+    if (!conversation) throw new Error('That chatspace is gone.')
+    if (conversation.state !== 'open') throw new Error('This chatspace is closed.')
+
+    const peerUid = api.peerUidOf(user.uid, conversation.members)
+    const peer = await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
+
+    sending.current = true
+    try {
+      const editedAt = await api.editMessage({
+        uid: user.uid,
+        identity: current.keys,
+        conversation,
+        peer,
+        message: {
+          id: message.id,
+          members: conversation.members,
+          from: message.from,
+          at: message.at,
+          sig: '',
+          editedAt: message.editedAt,
+        },
+        text,
+      })
+
+      setState((latest) => ({
+        ...latest,
+        messages: latest.messages.map((entry) =>
+          entry.id === id ? { ...entry, text, editedAt } : entry,
+        ),
+      }))
+    } finally {
+      sending.current = false
+    }
+  }, [])
+
+  const removeMessage = useCallback(async (id: string) => {
+    const current = stateRef.current
+    const user = userRef.current
+    if (!user || !current.activeId) return
+
+    const message = current.messages.find((entry) => entry.id === id)
+    if (!message || message.from !== user.uid) throw new Error('You can only delete your own messages.')
+
+    await api.deleteMessage(current.activeId, id)
+    setState((latest) => ({
+      ...latest,
+      messages: latest.messages.filter((entry) => entry.id !== id),
+    }))
   }, [])
 
   const lookupHandle = useCallback(async (raw: string): Promise<api.Account> => {
@@ -576,6 +656,8 @@ export function usePchat() {
     openConversation,
     closeConversation,
     send,
+    editMessage,
+    removeMessage,
     lookupHandle,
     requestFriend,
     acceptFriend,

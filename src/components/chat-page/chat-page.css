@@ -270,6 +270,7 @@
   gap: 8px;
   align-items: center;
   width: 100%;
+  margin: 8px 2px;
   padding: 9px 10px;
   border: 0;
   border-radius: 12px;
@@ -667,6 +668,68 @@
 
 .chat-page .chat-page__msg.is-mine .chat-page__meta {
   text-align: right;
+}
+
+.chat-page .chat-page__msg-delete,
+.chat-page .chat-page__msg-edit {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.chat-page .chat-page__msg:hover .chat-page__msg-delete,
+.chat-page .chat-page__msg:hover .chat-page__msg-edit,
+.chat-page .chat-page__msg-delete:focus-visible,
+.chat-page .chat-page__msg-edit:focus-visible {
+  opacity: 1;
+}
+
+.chat-page .chat-page__msg-delete:hover {
+  color: #ff8a9f;
+}
+
+.chat-page .chat-page__msg-edit:hover {
+  color: #ffffff;
+}
+
+@media (hover: none) {
+  .chat-page .chat-page__msg-delete,
+  .chat-page .chat-page__msg-edit {
+    opacity: 1;
+  }
+}
+
+.chat-page .chat-page__editing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 14px 6px;
+  padding: 5px 10px;
+  border-left: 2px solid rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.chat-page .chat-page__editing button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.chat-page .chat-page__editing button:hover {
+  color: #ffffff;
 }
 
 .chat-page .chat-page__composer {

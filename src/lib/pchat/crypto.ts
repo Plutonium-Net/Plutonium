@@ -226,6 +226,7 @@ export function signaturePayload(
   at: number,
   peer: { uid: string; encPub: PublicKey; sigPub: PublicKey },
   self: { uid: string; encPub: PublicKey; sigPub: PublicKey },
+  editedAt = 0,
 ): string {
   return [
     'pchat/v1',
@@ -235,6 +236,8 @@ export function signaturePayload(
     String(at),
     identityLine(peer.uid, peer),
     identityLine(self.uid, self),
+    // Only appended for edited messages, so untouched payloads stay identical.
+    ...(editedAt ? [`edited:${editedAt}`] : []),
   ].join('\n')
 }
 

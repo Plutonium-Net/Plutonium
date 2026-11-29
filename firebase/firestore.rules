@@ -170,9 +170,27 @@ service cloud.firestore {
           && !hasBlock(request.resource.data.members[0], request.resource.data.members[1])
           && !hasBlock(request.resource.data.members[1], request.resource.data.members[0]);
 
-        // Used by account deletion. The v1 UI does not expose message delete.
+        // Senders may delete their own messages; also used by account deletion.
         allow delete: if signedIn() && request.auth.uid == resource.data.from;
-        allow update: if false;
+
+        // Edits rewrite only the two sealed copies, their signature and the
+        // edited stamp. Members, author and timestamp are pinned in place.
+        allow update: if signedIn()
+          && request.auth.uid == resource.data.from
+          && request.resource.data.members == resource.data.members
+          && request.resource.data.from == resource.data.from
+          && request.resource.data.at == resource.data.at
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['peer', 'self', 'sig', 'editedAt'])
+          && request.resource.data.editedAt is int
+          && request.resource.data.editedAt > resource.data.at
+          && request.resource.data.sig is string
+          && request.resource.data.sig.size() < 300
+          && request.resource.data.peer is map
+          && request.resource.data.self is map
+          && request.resource.data.peer.ct is string
+          && request.resource.data.self.ct is string
+          && request.resource.data.peer.ct.size() < 12000
+          && request.resource.data.self.ct.size() < 12000;
       }
     }
   }

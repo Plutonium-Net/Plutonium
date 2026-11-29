@@ -30,7 +30,9 @@ export default function ChatPage() {
   const [error, setError] = useState('')
   const [safety, setSafety] = useState('')
   const [busy, setBusy] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLInputElement>(null)
 
   const uid = chat.account?.uid ?? ''
   const peerOf = (members: string[]) => members.find((member) => member !== uid) ?? ''
@@ -47,6 +49,7 @@ export default function ChatPage() {
     setDraft('')
     setError('')
     setSafety('')
+    setEditingId(null)
   }, [chat.activeId])
 
   async function run(action: () => Promise<void>) {
@@ -462,11 +465,52 @@ export default function ChatPage() {
                   </div>
                   <div className="chat-page__meta">
                     {timeLabel(message.at)}
+                    {message.editedAt ? ' · edited' : ''}
                     {message.from !== uid && message.text && !message.verified ? ' · unverified' : ''}
+                    {message.from === uid && activeOpen && message.text && (
+                      <button
+                        type="button"
+                        className="chat-page__msg-edit"
+                        onClick={() => {
+                          setEditingId(message.id)
+                          setDraft(message.text)
+                          composer.current?.focus()
+                        }}
+                      >
+                        Edit
+                      </button>
+                    )}
+                    {message.from === uid && (
+                      <button
+                        type="button"
+                        className="chat-page__msg-delete"
+                        onClick={() => {
+                          if (confirm('Delete this message for both of you?'))
+                            void run(() => chat.removeMessage(message.id))
+                        }}
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
+
+            {editingId && (
+              <div className="chat-page__editing">
+                <span>Editing message</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingId(null)
+                    setDraft('')
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
 
             <form
               className="chat-page__composer"
@@ -474,12 +518,16 @@ export default function ChatPage() {
                 event.preventDefault()
                 const text = draft
                 if (!text.trim()) return
+                const target = editingId
                 setDraft('')
+                setEditingId(null)
                 void run(async () => {
                   try {
-                    await chat.send(text)
+                    if (target) await chat.editMessage(target, text)
+                    else await chat.send(text)
                   } catch (err) {
                     setDraft(text)
+                    setEditingId(target)
                     throw err
                   }
                 })
@@ -487,14 +535,17 @@ export default function ChatPage() {
             >
               <PillGlass radius={12} />
               <input
+                ref={composer}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder={activeOpen ? 'Message' : 'This chatspace is closed'}
+                placeholder={
+                  editingId ? 'Edit your message' : activeOpen ? 'Message' : 'This chatspace is closed'
+                }
                 maxLength={4000}
                 disabled={!activeOpen}
               />
               <button type="submit" disabled={!activeOpen || busy}>
-                Send
+                {editingId ? 'Save' : 'Send'}
               </button>
             </form>
           </>

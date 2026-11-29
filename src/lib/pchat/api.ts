@@ -65,6 +65,8 @@ export type MessageRow = {
   from: string
   at: number
   sig: string
+  /** 0 for an untouched message; the rewrite time otherwise. */
+  editedAt: number
   peer?: Sealed
   self?: Sealed
 }
@@ -123,6 +125,7 @@ function toMessageRow(doc: Record<string, unknown>): MessageRow {
     from: text(doc.from),
     at: num(doc.at),
     sig: text(doc.sig),
+    editedAt: num(doc.editedAt),
     peer: blob(doc.peer),
     self: blob(doc.self),
   }
@@ -458,7 +461,7 @@ export async function decryptMessage(input: {
   let verified = await verifyPayload(
     writer.sigPub,
     row.sig,
-    signaturePayload(convId, row.from, row.id, row.at, recipient, writer),
+    signaturePayload(convId, row.from, row.id, row.at, recipient, writer, row.editedAt),
   )
 
   if (!writerIsMe) {
@@ -467,6 +470,55 @@ export async function decryptMessage(input: {
   }
 
   return { text, verified }
+}
+
+/**
+ * Rewrites the body of a message the caller wrote. The author, timestamp and
+ * document id stay put, so the thread keeps its shape; only the two sealed
+ * copies, the signature and the edited stamp change.
+ */
+export async function editMessage(input: {
+  uid: string
+  identity: Identity
+  conversation: Conversation
+  peer: Account
+  message: MessageRow
+  text: string
+}): Promise<number> {
+  const { uid, identity, conversation, peer, message } = input
+  const convId = conversation.id
+  const editedAt = Date.now()
+
+  const key = await conversationKey(identity.encPrivate, peer.encPub!, convId, peer.uid)
+  const mine = { uid, encPub: identity.encPub, sigPub: identity.sigPub }
+  const peerIdentity = { uid: peer.uid, encPub: peer.encPub!, sigPub: peer.sigPub! }
+
+  const [peerBlob, selfBlob] = await Promise.all([
+    sealBlob(key, convId, uid, message.at, input.text),
+    sealBlob(key, convId, uid, message.at, input.text),
+  ])
+
+  const sig = await signPayload(
+    identity.sigPrivate,
+    signaturePayload(convId, uid, message.id, message.at, peerIdentity, mine, editedAt),
+  )
+
+  await setPathDoc(`pchat_conversations/${convId}/messages/${message.id}`, {
+    members: conversation.members,
+    from: uid,
+    at: message.at,
+    sig,
+    peer: peerBlob,
+    self: selfBlob,
+    editedAt,
+  })
+
+  return editedAt
+}
+
+/** Removes a message the caller wrote from the shared chatspace (rules: sender only). */
+export async function deleteMessage(convId: string, messageId: string) {
+  await deletePathDoc(`pchat_conversations/${convId}/messages/${messageId}`)
 }
 
 export async function sendMessage(input: {
