@@ -1,7 +1,7 @@
 .quick-apps {
   position: fixed;
   left: 50%;
-  top: calc(50% + 38px);
+  bottom: 22px;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -13,26 +13,61 @@
 
 .quick-apps.is-hidden {
   opacity: 0;
-  transform: translateX(-50%) translateY(-8px) scale(0.94);
+  transform: translateX(-50%) translateY(8px) scale(0.94);
   pointer-events: none;
 }
 
 .quick-apps .quick-apps__row {
   display: flex;
   flex-direction: row;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 10px;
 }
 
+.quick-apps .quick-apps__group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The capsule itself is a GlassSurface (via PillGlass), so no fill or border here. */
+.quick-apps .quick-apps__pill {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+}
+
+.quick-apps .quick-apps__caption {
+  margin-top: 5px;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.62);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  user-select: none;
+  transition: color 0.2s ease;
+}
+
+.quick-apps .quick-apps__group:hover .quick-apps__caption,
+.quick-apps .quick-apps__group:focus-within .quick-apps__caption {
+  color: var(--accent);
+}
+
 .quick-apps .quick-apps__btn {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   background: none;
   color: #ffffff;
   cursor: pointer;
@@ -40,84 +75,20 @@
 }
 
 .quick-apps .quick-apps__icon {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   display: block;
-}
-
-.quick-apps .quick-apps__toggle {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: #ffffff;
-  cursor: pointer;
-  transition: color 0.2s ease;
-}
-
-.quick-apps .quick-apps__toggle:hover,
-.quick-apps .quick-apps__toggle:focus-visible {
-  color: var(--accent);
-}
-
-.quick-apps .quick-apps__toggle:focus-visible {
-  outline: 2px solid rgba(var(--accent-rgb), 0.65);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-.quick-apps .quick-apps__chevron {
-  width: 18px;
-  height: 18px;
-  display: block;
-  transition: transform 0.24s cubic-bezier(0.34, 1.2, 0.64, 1);
-}
-
-.quick-apps .quick-apps__toggle.is-open .quick-apps__chevron {
-  transform: rotate(180deg);
-}
-
-.quick-apps .quick-apps__row.is-sub {
-  gap: 6px;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  pointer-events: none;
-  transform: translateY(-4px);
-  transition: max-height 0.24s ease, opacity 0.16s ease, transform 0.24s ease;
-}
-
-.quick-apps .quick-apps__row.is-sub.is-open {
-  max-height: 44px;
-  opacity: 1;
-  overflow: visible;
-  pointer-events: auto;
-  transform: none;
-}
-
-.quick-apps .quick-apps__row.is-sub .quick-apps__btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-}
-
-.quick-apps .quick-apps__row.is-sub .quick-apps__icon {
-  width: 19px;
-  height: 19px;
 }
 
 /*
  * Performance Mode ("UI animations" off) zeroes every transition and keyframe
- * from src/index.css, so the fold-out, the chevron turn and the label fade all
- * snap to their end state instead of animating. QuickApps also swaps the
- * split-flap hover label for the static .quick-apps__label-text below.
+ * from src/index.css, so the label fade snaps to its end state instead of
+ * animating. QuickApps also swaps the split-flap hover label for the static
+ * .quick-apps__label-text below.
  */
 .quick-apps .quick-apps__label {
   position: absolute;
-  top: calc(100% + 1px);
+  bottom: calc(100% + 2px);
   left: 50%;
   transform: translateX(-50%);
   color: var(--accent);
@@ -157,4 +128,60 @@
 .quick-apps .quick-apps__btn:focus-visible {
   outline: 2px solid rgba(var(--accent-rgb), 0.65);
   outline-offset: 2px;
+}
+
+/* Keep clear of the bottom-right social cluster, which sits at 20px until it
+   hops up to 96px on phones. Below 720px the row can drop back down. */
+@media (max-width: 900px) {
+  .quick-apps {
+    bottom: 74px;
+  }
+}
+
+@media (max-width: 720px) {
+  .quick-apps {
+    bottom: 20px;
+  }
+
+  .quick-apps .quick-apps__row {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .quick-apps .quick-apps__pill {
+    gap: 1px;
+    padding: 2px;
+  }
+
+  .quick-apps .quick-apps__btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .quick-apps .quick-apps__icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .quick-apps .quick-apps__caption {
+    margin-top: 4px;
+    font-size: 9px;
+  }
+}
+
+@media (max-width: 420px) {
+  .quick-apps .quick-apps__row {
+    gap: 4px;
+  }
+
+  .quick-apps .quick-apps__btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .quick-apps .quick-apps__icon {
+    width: 17px;
+    height: 17px;
+  }
 }

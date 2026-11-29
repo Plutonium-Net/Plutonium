@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { getCloak, subscribeCloak } from '@/lib/cloak'
 import './cloak-cover.css'
 
-/** How long the cover site is held before the app is swapped in. */
-const COVER_HOLD_MS = 5000
 const COVER_FADE_MS = 320
 
 const COVER_TITLE = 'Dashboard | Plutonium Education'
@@ -52,13 +50,19 @@ export default function CloakCover() {
 
   useEffect(() => {
     if (phase !== 'show') return
-    const timer = window.setTimeout(() => setPhase('leaving'), COVER_HOLD_MS)
+    // Swap the app in as soon as the DOM is parsed. No hold.
+    const start = () => setPhase('leaving')
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start, { once: true })
+    } else {
+      start()
+    }
     // The account may have global cloaking off; its saved settings win.
     const unsubscribe = subscribeCloak(() => {
       if (!getCloak().global) setPhase((current) => (current === 'show' ? 'leaving' : current))
     })
     return () => {
-      window.clearTimeout(timer)
+      document.removeEventListener('DOMContentLoaded', start)
       unsubscribe()
     }
   }, [phase])

@@ -36,6 +36,10 @@
   animation: none;
 }
 
+.online-count .online-count__label {
+  color: #ffffff;
+}
+
 .online-count .online-count__value {
   color: rgba(255, 255, 255, 0.82);
   font-weight: 600;

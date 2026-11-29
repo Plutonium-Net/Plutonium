@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ReactNode } from 'react'
+import PillGlass from '@/components/glass-pill/pill-glass'
 import SplitFlapText from '@/components/split-flap-text/SplitFlapText'
 import { usePerformance } from '@/hooks/use-performance'
 import './quick-apps.css'
@@ -10,7 +11,6 @@ type AppItem = {
   words: string[]
   href: string
   icon: ReactNode
-  row?: 'sub'
 }
 
 const ITEMS: AppItem[] = [
@@ -125,7 +125,6 @@ const ITEMS: AppItem[] = [
     label: 'Clips',
     words: ['CLIPS'],
     href: 'pluto://clips',
-    row: 'sub',
     icon: (
       <>
         <rect x="3" y="4.5" width="18" height="15" rx="3" />
@@ -138,7 +137,6 @@ const ITEMS: AppItem[] = [
     label: 'Applications',
     words: ['APPLICATIONS'],
     href: 'pluto://apps',
-    row: 'sub',
     icon: (
       <>
         <rect width="7" height="7" x="3" y="3" rx="1.4" />
@@ -153,7 +151,6 @@ const ITEMS: AppItem[] = [
     label: 'pTransfer',
     words: ['PTRANSFER'],
     href: 'pluto://ptransfer',
-    row: 'sub',
     icon: (
       <>
         <path d="M17 3v18" />
@@ -164,13 +161,20 @@ const ITEMS: AppItem[] = [
   },
 ]
 
-const MAIN_ITEMS = ITEMS.filter((item) => item.row !== 'sub')
-const SUB_ITEMS = ITEMS.filter((item) => item.row === 'sub')
+const PILL_IDS: string[][] = [
+  ['games', 'playables', 'cloud-gaming', 'ai', 'vms'],
+  ['radio', 'media'],
+  ['chat', 'clips', 'apps', 'ptransfer'],
+]
+
+const PILL_LABELS = ['Interact', 'Entertain', 'Empower']
+
+const BY_ID = new Map(ITEMS.map((item) => [item.id, item]))
+const PILLS = PILL_IDS.map((ids) => ids.map((id) => BY_ID.get(id)).filter((item) => item !== undefined))
 
 export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: string) => void; hidden?: boolean }) {
   const performance = usePerformance()
   const [hovered, setHovered] = useState<string | null>(null)
-  const [open, setOpen] = useState(false)
   const active = ITEMS.find((item) => item.id === hovered) ?? null
   // Performance Mode keeps the hover label, but as plain text instead of the animated tiles.
   const labelEffectOff = performance.enabled && performance.features.animations
@@ -207,35 +211,16 @@ export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: s
 
   return (
     <nav className={`quick-apps${hidden ? ' is-hidden' : ''}`} aria-label="Pages" aria-hidden={hidden || undefined}>
-      <div className="quick-apps__row">{MAIN_ITEMS.map(renderItem)}</div>
-      <button
-        type="button"
-        className={`quick-apps__toggle${open ? ' is-open' : ''}`}
-        aria-expanded={open}
-        aria-controls="quick-apps-sub"
-        aria-label={open ? 'Hide more pages' : 'Show more pages'}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <svg
-          className="quick-apps__chevron"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      <div
-        id="quick-apps-sub"
-        className={`quick-apps__row is-sub${open ? ' is-open' : ''}`}
-        aria-hidden={open ? undefined : true}
-        inert={open ? undefined : true}
-      >
-        {SUB_ITEMS.map(renderItem)}
+      <div className="quick-apps__row">
+        {PILLS.map((group, index) => (
+          <div className="quick-apps__group" key={PILL_LABELS[index]}>
+            <div className="quick-apps__pill" role="group" aria-label={PILL_LABELS[index]}>
+              <PillGlass />
+              {group.map(renderItem)}
+            </div>
+            <span className="quick-apps__caption">{PILL_LABELS[index]}</span>
+          </div>
+        ))}
       </div>
       {active && (
         <span className="quick-apps__label" aria-hidden="true">

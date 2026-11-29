@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
+import SplitFlapText from '@/components/split-flap-text/SplitFlapText'
+import { usePerformance } from '@/hooks/use-performance'
 import { usePins } from '@/hooks/use-pins'
 import { loadPins, unpin } from '@/lib/pins'
 import './pins.css'
@@ -22,6 +24,7 @@ export default function Pins({
   minimized?: boolean
 }) {
   const pins = usePins()
+  const performance = usePerformance()
   const rowRef = useRef<HTMLDivElement>(null)
   const tileRefs = useRef<Array<HTMLDivElement | null>>([])
   const targetsRef = useRef<Pose[]>([])
@@ -139,7 +142,19 @@ export default function Pins({
     ensureFrame()
   }
 
+  /** Focus names the tile too, so keyboard users get the same label. */
+  function showName(index: number) {
+    if (hoveredRef.current === index) return
+    hoveredRef.current = index
+    setHovered(index)
+  }
+
   if (!pins.length) return null
+
+  const activePin = hovered === null ? null : pins[hovered] ?? null
+  const activeWords = activePin ? [activePin.name.toUpperCase()] : []
+  // Performance Mode keeps the name, but as plain text instead of the animated tiles.
+  const labelEffectOff = performance.enabled && performance.features.animations
 
   return (
     <div
@@ -163,8 +178,14 @@ export default function Pins({
           className={`pins__pin${hovered === index ? ' is-hovered' : ''}`}
           role="listitem"
         >
-          <button type="button" className="pins__open" title={pin.name} onClick={() => onOpen(pin.href)}>
-            <span className="pins__title">{pin.name}</span>
+          <button
+            type="button"
+            className="pins__open"
+            aria-label={pin.name}
+            onClick={() => onOpen(pin.href)}
+            onFocus={() => showName(index)}
+            onBlur={resetRow}
+          >
             <span className="pins__tile">
               <PinThumb src={pin.image} />
             </span>
@@ -183,6 +204,36 @@ export default function Pins({
           </button>
         </div>
       ))}
+      {activePin && (
+        <span className="pins__label" aria-hidden="true">
+          {labelEffectOff ? (
+            <span className="pins__label-text">{activePin.name}</span>
+          ) : (
+            <SplitFlapText
+              key={activePin.id}
+              words={activeWords}
+              flipDuration={0.07}
+              stagger={0.012}
+              cycleDelay={1500}
+              charset="alphanumeric"
+              flipsPerChar={3}
+              order="center"
+              align="center"
+              tileStyle="minimal"
+              tileColor="#111827"
+              textColor="currentColor"
+              glare={0}
+              depth={0.6}
+              tileRadius={8}
+              gap={1}
+              fontSize={10}
+              padTo={activeWords[0].length}
+              loop={false}
+              intro
+            />
+          )}
+        </span>
+      )}
     </div>
   )
 }
