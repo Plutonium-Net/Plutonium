@@ -50,7 +50,7 @@ export async function handle(request, env, url, path) {
   }
 
   if (path.startsWith('/firestore/')) {
-    return handleFirestore(request, env, path);
+    return handleFirestore(request, env, path, url);
   }
 
   if (path.startsWith('/rtdb/')) {
@@ -574,12 +574,29 @@ function oauthPopupPage(siteUrl, user, error, messageType = 'plu_oauth') {
   });
 }
 
-async function handleFirestore(request, env, path) {
+async function handleFirestore(request, env, path, url) {
   const firestorePath = path.replace(/^\/firestore/, '');
-  const upstream = `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents${firestorePath}`;
+  const base = `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
+  const query = forwardableQuery(url.search);
+
+  // `/firestore/query` and `/firestore/<doc path>/query` map to Firestore's
+  // structured-query endpoint, at the database or at a document parent.
+  const upstream = firestorePath.endsWith('/query')
+    ? `${base}${firestorePath.slice(0, -'/query'.length)}:runQuery${query}`
+    : `${base}${firestorePath}${query}`;
 
   const resp = await fetch(buildUpstreamRequest(request, upstream));
   return proxiedResponse(resp);
+}
+
+// Query strings carry pagination, ordering and create-only preconditions. The
+// project key is dropped: callers authenticate with their own ID token, never
+// with the deployment's API key.
+function forwardableQuery(search) {
+  const params = new URLSearchParams(search || '');
+  params.delete('key');
+  const query = params.toString();
+  return query ? `?${query}` : '';
 }
 
 async function handleRTDB(request, env, path, url) {

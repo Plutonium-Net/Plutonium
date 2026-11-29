@@ -1,0 +1,179 @@
+rules_version = '2';
+
+// pChat security rules.
+//
+// The first four blocks are the live production rules; the pChat block below
+// them only adds permissions. If a path is not matched here, Firestore denies
+// it by default.
+//
+// Consent model: a chatspace exists only when the requester has a record in
+// their own tree and the accepter has a record in theirs. Neither person can
+// write the other's tree, so neither can manufacture both halves.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function hasBlock(a, b) {
+      return exists(/databases/$(database)/documents/users/$(a)/blocks/$(b));
+    }
+
+    function sentRequest(fromUid, toUid) {
+      return exists(/databases/$(database)/documents/users/$(fromUid)/friend_requests_sent/$(toUid));
+    }
+
+    function accepted(accepterUid, convId) {
+      return exists(/databases/$(database)/documents/users/$(accepterUid)/pchat_accepts/$(convId));
+    }
+
+    function consented(a, b, convId) {
+      return (sentRequest(a, b) && accepted(b, convId))
+          || (sentRequest(b, a) && accepted(a, convId));
+    }
+
+    function acceptedSince(accepterUid, convId, since) {
+      return exists(/databases/$(database)/documents/users/$(accepterUid)/pchat_accepts/$(convId))
+        && get(/databases/$(database)/documents/users/$(accepterUid)/pchat_accepts/$(convId)).data.acceptedAt > since;
+    }
+
+    function consentedSince(a, b, convId, since) {
+      return (sentRequest(a, b) && accepted(b, convId) && acceptedSince(b, convId, since))
+          || (sentRequest(b, a) && accepted(a, convId) && acceptedSince(a, convId, since));
+    }
+
+    // ------------------------------------------------- existing, unchanged
+
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // The control plane. Readable by everyone, written only by the console.
+    match /global/public/{document=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Audit log: no client access at all.
+    match /global/private/{document=**} {
+      allow read, write: if false;
+    }
+
+    // Snapshots: readable by their owner, written only by the server.
+    match /global/backups/{uid}/{document=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ------------------------------------------ pChat: request inbox
+
+    // The only cross-user write. Reading and deleting stay owner-only via the
+    // /users wildcard above.
+    match /users/{toUid}/friend_requests/{fromUid} {
+      allow create: if signedIn()
+        && request.auth.uid == fromUid
+        && request.resource.data.from == fromUid
+        && request.resource.data.to == toUid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is int
+        && exists(/databases/$(database)/documents/accounts/$(fromUid))
+        && !hasBlock(toUid, fromUid)
+        && !hasBlock(fromUid, toUid);
+    }
+
+    // ------------------------------------------ pChat: public identity
+
+    // Exact get only: handles cannot be listed or enumerated.
+    match /handles/{handle} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isMe(request.resource.data.uid)
+        && request.resource.data.createdAt is int;
+      allow update: if false;
+      allow delete: if isMe(resource.data.uid);
+    }
+
+    match /accounts/{uid} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isMe(uid)
+        && request.resource.data.handle is string
+        && request.resource.data.handle.size() >= 3
+        && request.resource.data.handle.size() <= 20
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 32
+        && request.resource.data.updatedAt is int
+        && get(/databases/$(database)/documents/handles/$(request.resource.data.handle)).data.uid == uid;
+      allow update: if isMe(uid)
+        && request.resource.data.handle == resource.data.handle;
+      allow delete: if isMe(uid);
+    }
+
+    // ------------------------------------------ pChat: chatspaces
+
+    match /pchat_conversations/{convId} {
+      allow get, list: if signedIn() && request.auth.uid in resource.data.members;
+
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() == 2
+        && request.resource.data.state == 'open'
+        && request.resource.data.closedAt == 0
+        && request.resource.data.createdAt is int
+        && request.resource.data.lastAt is int
+        && request.resource.data.lastFrom is string
+        && consented(request.resource.data.members[0], request.resource.data.members[1], convId)
+        && !hasBlock(request.resource.data.members[0], request.resource.data.members[1])
+        && !hasBlock(request.resource.data.members[1], request.resource.data.members[0]);
+
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.members
+        && request.resource.data.members == resource.data.members
+        && (
+          (resource.data.state == 'open'
+            && request.resource.data.state in ['open', 'closed']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastAt', 'lastFrom', 'state', 'closedAt'])
+            && request.resource.data.closedAt >= resource.data.closedAt)
+          ||
+          (resource.data.state == 'closed'
+            && request.resource.data.state == 'open'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+            && consentedSince(resource.data.members[0], resource.data.members[1], convId, resource.data.closedAt))
+        );
+
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get, list: if signedIn() && request.auth.uid in resource.data.members;
+
+        allow create: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/pchat_conversations/$(convId)).data.members
+          && get(/databases/$(database)/documents/pchat_conversations/$(convId)).data.state == 'open'
+          && request.resource.data.members == get(/databases/$(database)/documents/pchat_conversations/$(convId)).data.members
+          && request.resource.data.members.size() == 2
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.at is int
+          && request.resource.data.sig is string
+          && request.resource.data.sig.size() < 300
+          && request.resource.data.peer is map
+          && request.resource.data.self is map
+          && request.resource.data.peer.ct is string
+          && request.resource.data.self.ct is string
+          && request.resource.data.peer.ct.size() < 12000
+          && request.resource.data.self.ct.size() < 12000
+          && !hasBlock(request.resource.data.members[0], request.resource.data.members[1])
+          && !hasBlock(request.resource.data.members[1], request.resource.data.members[0]);
+
+        // Used by account deletion. The v1 UI does not expose message delete.
+        allow delete: if signedIn() && request.auth.uid == resource.data.from;
+        allow update: if false;
+      }
+    }
+  }
+}
