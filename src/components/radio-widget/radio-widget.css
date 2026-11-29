@@ -7,7 +7,7 @@
   cursor: pointer;
   align-items: center;
   gap: 6px;
-  width: 190px;
+  width: 212px;
   height: 36px;
   padding: 0 6px 0 10px;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -113,7 +113,7 @@
   left: 0;
   z-index: 1;
   width: 100%;
-  height: 13px;
+  height: 10px;
   border-radius: 0 0 11px 11px;
   pointer-events: none;
 }
@@ -121,9 +121,13 @@
 .radio-widget__name {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0;
+  padding: 0 0 3px;
   border: 0;
   background: transparent;
   overflow: hidden;
@@ -133,8 +137,32 @@
   font: inherit;
   font-size: 11.5px;
   font-weight: 500;
+  line-height: 1.15;
   color: rgba(255, 255, 255, 0.92);
   cursor: pointer;
+}
+
+/* Song and artist sit in place of the station name while a track is known. */
+.radio-widget__track-title,
+.radio-widget__track-artist {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.radio-widget__track-title {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.radio-widget__track-artist {
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.58);
 }
 
 .radio-widget__actions {
@@ -202,7 +230,7 @@
   z-index: 55;
   display: flex;
   align-items: center;
-  width: 190px;
+  width: 212px;
   height: 52px;
   padding: 0 6px 0 12px;
   border-radius: 12px;

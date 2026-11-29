@@ -32,7 +32,7 @@
    The rule only applies while the widget is on screen, so the strip widens
    back as soon as it has faded out. */
 .app-shell .app-shell__tabs:has(.radio-widget) .chrome-tabs {
-  padding-right: 208px;
+  padding-right: 230px;
 }
 
 .app-shell .app-shell__tabs .chrome-tabs {

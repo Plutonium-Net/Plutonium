@@ -34,7 +34,7 @@ type RadioWidgetProps = {
 }
 
 export default function RadioWidget({ onOpen }: RadioWidgetProps) {
-  const { channel, base, state, volume, muted } = useRadioPlayer()
+  const { channel, base, state, volume, muted, track } = useRadioPlayer()
   const [open, setOpen] = useState(false)
   const [faded, setFaded] = useState(false)
   const [hidden, setHidden] = useState(false)
@@ -117,6 +117,12 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
   const playing = state === 'playing'
   const counting = state !== 'playing' && !faded
 
+  // Live streams report the current song separately from the station name.
+  const trackTitle = track?.title?.trim() || null
+  const trackArtist = track?.artist?.trim() || null
+  const showTrack = Boolean(trackTitle || trackArtist)
+  const nameTitle = showTrack ? [channel.name, trackTitle, trackArtist].filter(Boolean).join(' · ') : channel.name
+
   // Anywhere that is not a control opens the radio page.
   const handleOpen = (event: MouseEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('button, .radio-widget__menu')) return
@@ -140,8 +146,20 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
       <svg className={`radio-widget__rim${counting ? ' is-counting' : ''}`} viewBox="0 0 190 36" preserveAspectRatio="none" aria-hidden="true">
         <rect x="0.75" y="0.75" width="188.5" height="34.5" rx="11.25" pathLength="1" />
       </svg>
-      <button type="button" className="radio-widget__name" title={channel.name} onClick={() => onOpen?.()}>
-        {channel.name}
+      <button
+        type="button"
+        className={`radio-widget__name${showTrack ? ' has-track' : ''}`}
+        title={nameTitle}
+        onClick={() => onOpen?.()}
+      >
+        {showTrack ? (
+          <>
+            <span className="radio-widget__track-title">{trackTitle ?? channel.name}</span>
+            <span className="radio-widget__track-artist">{trackArtist ?? channel.name}</span>
+          </>
+        ) : (
+          channel.name
+        )}
       </button>
 
       <div className="radio-widget__actions">
