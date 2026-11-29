@@ -9,6 +9,7 @@ const PLUTO_PAGES: Record<string, string> = {
   ptransfer: 'pTransfer',
   clips: 'Clips',
   radio: 'Radio',
+  chat: 'Chat',
 }
 
 export type PlutoRoute = {

@@ -272,6 +272,9 @@ const state = {
   listBusy: false,
   pendingPassphrase: '',
   resetIdentity: false,
+  listError: '',
+  lastListError: '',
+  sending: false,
 };
 
 /* --------------------------------------------------------------- utilities */
@@ -449,9 +452,12 @@ async function errorMessage(res) {
   }
 }
 
-async function fsGet(path) {
+async function fsGet(path, options = {}) {
   const res = await apiFetch(`/firestore/${path}`);
   if (res.status === 404) return null;
+  // Rules that read resource.data answer 403 for a document that does not
+  // exist yet, so callers that expect that case can opt into null.
+  if (res.status === 403 && options.optional) return null;
   if (!res.ok) throw new Error(await errorMessage(res));
   const body = await res.json();
   return { id: docId(body.name), ...fromFields(body.fields || {}) };
@@ -472,10 +478,11 @@ async function fsSet(path, fields) {
   return fromFields(body.fields || {});
 }
 
-async function fsPatch(path, fields, mask) {
+async function fsPatch(path, fields, mask = []) {
   const params = new URLSearchParams();
   for (const field of mask) params.append('updateMask.fieldPaths', field);
-  const res = await apiFetch(`/firestore/${path}?${params.toString()}`, {
+  const query = params.toString();
+  const res = await apiFetch(`/firestore/${path}${query ? `?${query}` : ''}`, {
     method: 'PATCH',
     body: { fields: toFields(fields) },
   });
@@ -508,7 +515,16 @@ async function fsRunQuery(parentPath, structuredQuery) {
     method: 'POST',
     body: { structuredQuery },
   });
-  if (!res.ok) throw new Error(await errorMessage(res));
+  if (!res.ok) {
+    const message = await errorMessage(res);
+    const error = new Error(message);
+    // A Worker that predates the :runQuery mapping parses this body as a
+    // document, and Firestore rejects the field name.
+    if (res.status === 400) {
+      error.code = /Unknown name/i.test(message) ? 'STALE_GATEWAY' : 'NEEDS_INDEX';
+    }
+    throw error;
+  }
   const rows = await res.json();
   if (!Array.isArray(rows)) return [];
   return rows
@@ -592,6 +608,20 @@ async function unwrapVault(passphrase, vault) {
     b64uToBytes(vault.ct)
   );
   return JSON.parse(dec.decode(plain));
+}
+
+/**
+ * Vaults created before the passphrase was saved have no `pass` field. Writing
+ * it on the next successful unlock makes pChat auto-open from then on.
+ */
+async function rememberPassphrase(passphrase) {
+  if (!state.vault || state.vault.pass === passphrase) return;
+  const next = { ...state.vault, pass: passphrase, updatedAt: Date.now() };
+  delete next.id;
+  try {
+    await fsSet(`users/${state.uid}/pchat_identity/_default`, next);
+    state.vault = next;
+  } catch (_) { /* still usable this session */ }
 }
 
 async function importPublic(pub) {
@@ -749,8 +779,29 @@ function conversationFor(peerUid) {
   return state.conversations.find((conversation) => peerUidOf(conversation) === peerUid) || null;
 }
 
+// Conversation documents are always written whole. The rules compare the
+// resulting document against the stored one, so sending every field back (with
+// only the intended changes) works with or without an update mask.
+// A missing index comes back as a plain 400, so treat any non-Worker 400 on a
+// query as "retry without the ordering" rather than failing the list.
+function isIndexProblem(error) {
+  return Boolean(error) && (error.code === 'NEEDS_INDEX'
+    || /index|FAILED_PRECONDITION|INVALID_ARGUMENT/i.test(error.message || ''));
+}
+
+function conversationFields(conversation, changes = {}) {
+  return {
+    members: conversation.members,
+    state: changes.state ?? conversation.state,
+    closedAt: Number(changes.closedAt ?? conversation.closedAt) || 0,
+    createdAt: Number(conversation.createdAt) || 0,
+    lastAt: Number(conversation.lastAt) || 0,
+    lastFrom: changes.lastFrom ?? conversation.lastFrom ?? '',
+  };
+}
+
 async function loadConversations() {
-  const rows = await fsRunQuery('', {
+  const base = {
     from: [{ collectionId: 'pchat_conversations' }],
     where: {
       fieldFilter: {
@@ -759,10 +810,25 @@ async function loadConversations() {
         value: { stringValue: state.uid },
       },
     },
-    orderBy: [{ field: { fieldPath: 'lastAt' }, direction: 'DESCENDING' }],
     limit: 50,
-  });
-  state.conversations = rows.filter((row) => (row.members || []).length === 2);
+  };
+
+  let rows;
+  try {
+    rows = await fsRunQuery('', {
+      ...base,
+      orderBy: [{ field: { fieldPath: 'lastAt' }, direction: 'DESCENDING' }],
+    });
+  } catch (error) {
+    // Sort here if the composite index is not built yet; the members filter is
+    // what the rules need, and ordering is only cosmetic.
+    if (!isIndexProblem(error)) throw error;
+    rows = await fsRunQuery('', base);
+  }
+
+  state.conversations = rows
+    .filter((row) => (row.members || []).length === 2)
+    .sort((a, b) => (Number(b.lastAt) || 0) - (Number(a.lastAt) || 0));
 }
 
 async function loadRequests() {
@@ -862,7 +928,9 @@ function renderPassphrase(mode) {
         <button class="btn" type="submit">${creating ? 'Create keys' : 'Unlock'}</button>
       </form>
       <p class="err" id="pass-error" hidden></p>
-      <p class="note">Your passphrase is saved in your Plutonium account so pChat can reopen on any device you sign in to. Anyone who can read your account data can read it.</p>
+      <p class="note">${saved
+        ? 'Your passphrase is saved in your Plutonium account, so pChat reopens on any device you sign in to without asking. Anyone who can read your account data can read it.'
+        : 'The passphrase is not saved yet: unlocking once stores it in your Plutonium account so pChat stops asking.'}</p>
       ${creating ? '' : `<p style="margin:14px 0 0"><button class="linkish" data-act="reset">I lost my passphrase</button></p>`}
     </div>`;
 }
@@ -911,6 +979,11 @@ function renderList() {
 }
 
 function renderChats(list) {
+  if (state.listError) {
+    list.innerHTML = `<p class="empty">Chats could not load.<br /><span class="small">${esc(state.listError)}</span></p>`;
+    return;
+  }
+
   const visible = state.conversations
     .filter((conversation) => !state.hidden.has(conversation.id))
     .filter((conversation) => !state.blocks.has(peerUidOf(conversation)))
@@ -1078,7 +1151,12 @@ function renderMessages() {
     return;
   }
 
-  msgs.innerHTML = state.messages.map((message) => {
+  const seen = new Set();
+  const ordered = [...new Map(state.messages.map((message) => [message.id, message])).values()]
+    .filter((message) => !seen.has(message.id) && seen.add(message.id))
+    .sort((a, b) => a.at - b.at);
+
+  msgs.innerHTML = ordered.map((message) => {
     const mine = message.from === state.uid;
     const warn = !message.text;
     const body = message.text || 'Cannot read this message (message keys do not match).';
@@ -1098,13 +1176,37 @@ function renderMessages() {
 
 /* ------------------------------------------------------------------- flows */
 
+function describeListError(error) {
+  if (error && error.code === 'STALE_GATEWAY') {
+    return 'The API Worker is older than this page and cannot run chat queries. Deploy it: cd api && npx wrangler deploy.';
+  }
+  if (error && error.code === 'NEEDS_INDEX') {
+    return 'Firestore still needs an index for this query. Deploy firebase/firestore.indexes.json and wait for it to finish building.';
+  }
+  if (error && /PERMISSION_DENIED|Missing or insufficient permissions/i.test(error.message)) {
+    return 'Firestore rules do not allow this yet — deploy firebase/firestore.rules.';
+  }
+  return (error && error.message) || 'Could not load chats.';
+}
+
 async function refreshLists() {
   if (!state.keys || state.listBusy) return;
   state.listBusy = true;
   try {
-    await Promise.all([loadConversations(), loadRequests(), loadLocal()]);
+    // One failing read must not blank the rest of the page.
+    const results = await Promise.allSettled([loadConversations(), loadRequests(), loadLocal()]);
+    const failure = results.find((result) => result.status === 'rejected');
+
     await preloadAccounts();
+    state.listError = failure ? describeListError(failure.reason) : '';
     renderList();
+
+    if (state.listError && state.listError !== state.lastListError) {
+      state.lastListError = state.listError;
+      toast(state.listError, true);
+    }
+    if (!state.listError) state.lastListError = '';
+
     if (state.active) {
       const fresh = state.conversations.find((conversation) => conversation.id === state.active.id);
       if (fresh) {
@@ -1112,10 +1214,6 @@ async function refreshLists() {
         state.active = fresh;
         if (changed) renderThreadShell();
       }
-    }
-  } catch (error) {
-    if (error && /PERMISSION_DENIED/i.test(error.message)) {
-      toast('Firestore rules do not allow this yet — deploy firebase/firestore.rules.', true);
     }
   } finally {
     state.listBusy = false;
@@ -1186,6 +1284,22 @@ async function loadThread(initial) {
       },
       orderBy: [{ field: { fieldPath: 'at' }, direction: 'ASCENDING' }],
       limit: 300,
+    }).catch(async (error) => {
+      // Without the composite index, the members filter alone satisfies the
+      // rules; filter and order the page here instead.
+      if (!isIndexProblem(error)) throw error;
+      const rows = await fsRunQuery(`pchat_conversations/${conversation.id}`, {
+        from: [{ collectionId: 'messages' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'members' },
+            op: 'ARRAY_CONTAINS',
+            value: { stringValue: state.uid },
+          },
+        },
+        limit: 300,
+      });
+      return rows.filter((row) => (Number(row.at) || 0) > since).sort((a, b) => a.at - b.at);
     });
 
     const known = new Set(state.messages.map((message) => message.id));
@@ -1216,17 +1330,20 @@ async function readMessage(conversationId, row) {
   const base = { id: row.id, from: row.from, at: Number(row.at) || 0, members: row.members };
   try {
     const writerIsMe = row.from === state.uid;
-    const peerUid = (row.members || []).find((member) => member !== row.from) || '';
-    const otherAccount = peerUid ? await loadAccount(peerUid) : null;
-    if (!otherAccount || !otherAccount.encPub || !otherAccount.sigPub) return base;
+    // My counterpart: the member that is not me. The shared secret is always
+    // my private key against theirs, but the HKDF target is whoever the writer
+    // encrypted for — them when I wrote it, me when they did.
+    const peerUid = (row.members || []).find((member) => member !== state.uid) || '';
+    const peerAccount = peerUid ? await loadAccount(peerUid) : null;
+    if (!peerAccount || !peerAccount.encPub || !peerAccount.sigPub) return base;
 
-    const writer = writerIsMe ? myIdentity() : { uid: row.from, encPub: otherAccount.encPub, sigPub: otherAccount.sigPub };
-    const other = writerIsMe
-      ? { uid: peerUid, encPub: otherAccount.encPub, sigPub: otherAccount.sigPub }
-      : myIdentity();
+    const mine = myIdentity();
+    const peerIdentity = { uid: peerUid, encPub: peerAccount.encPub, sigPub: peerAccount.sigPub };
+    const writer = writerIsMe ? mine : peerIdentity;
+    const recipient = writerIsMe ? peerIdentity : mine;
 
-    const targetUid = writerIsMe ? other.uid : state.uid;
-    const key = await conversationKey(other.encPub, conversationId, targetUid);
+    const targetUid = writerIsMe ? peerUid : state.uid;
+    const key = await conversationKey(peerAccount.encPub, conversationId, targetUid);
 
     let text = '';
     for (const blob of [writerIsMe ? row.self : row.peer, row.peer, row.self]) {
@@ -1244,7 +1361,7 @@ async function readMessage(conversationId, row) {
         { name: 'ECDSA', hash: 'SHA-256' },
         verifyKey,
         b64uToBytes(row.sig),
-        enc.encode(signaturePayload(conversationId, row.from, row.id, base.at, other, writer))
+        enc.encode(signaturePayload(conversationId, row.from, row.id, base.at, recipient, writer))
       );
     } catch (_) {}
 
@@ -1313,7 +1430,10 @@ async function sendMessage(text) {
 
   conversation.lastAt = at;
   conversation.lastFrom = state.uid;
-  state.messages.push({ id, from: state.uid, at, members: conversation.members, text, verified: true });
+  // A concurrent poll may already have pulled this message back.
+  if (!state.messages.some((message) => message.id === id)) {
+    state.messages.push({ id, from: state.uid, at, members: conversation.members, text, verified: true });
+  }
   state.lastSeen = Math.max(state.lastSeen, at);
   renderMessages();
   renderList();
@@ -1373,6 +1493,7 @@ async function unlockWith(passphrase) {
   }
 
   const identity = await importIdentity(plain);
+  await rememberPassphrase(passphrase);
 
   // Publish the public halves if this account has none yet, or if the vault no
   // longer matches them (a reset identity).
@@ -1492,9 +1613,11 @@ async function acceptRequest(fromUid, convId) {
 
   await fsSet(`users/${state.uid}/pchat_accepts/${id}`, { peer: fromUid, acceptedAt: now });
 
-  const existing = await fsGet(`pchat_conversations/${id}`);
+  // Rules read resource.data.members, so a conversation that does not exist
+  // yet answers 403 rather than 404. That just means nothing is there.
+  const existing = await fsGet(`pchat_conversations/${id}`, { optional: true });
   if (existing && existing.state !== 'open') {
-    await fsPatch(`pchat_conversations/${id}`, { state: 'open' }, ['state']);
+    await fsPatch(`pchat_conversations/${id}`, conversationFields(existing, { state: 'open' }));
   } else if (!existing) {
     await fsCreate(`pchat_conversations/${id}`, {
       members: [fromUid, state.uid],
@@ -1532,13 +1655,14 @@ async function unfriend() {
   if (!conversation) return;
   if (!confirm('Close this chatspace for both of you? History stays readable; sending stops until you both agree again.')) return;
 
-  await fsPatch(`pchat_conversations/${conversation.id}`, {
-    state: 'closed',
-    closedAt: Date.now(),
-  }, ['state', 'closedAt']);
+  const closedAt = Date.now();
+  await fsPatch(
+    `pchat_conversations/${conversation.id}`,
+    conversationFields(conversation, { state: 'closed', closedAt })
+  );
 
   conversation.state = 'closed';
-  conversation.closedAt = Date.now();
+  conversation.closedAt = closedAt;
   await refreshLists();
   renderThreadShell();
   renderMessages();
@@ -1552,10 +1676,11 @@ async function blockPeer(peerUid) {
 
   const conversation = conversationFor(peerUid);
   if (conversation && conversation.state === 'open') {
-    await fsPatch(`pchat_conversations/${conversation.id}`, {
-      state: 'closed',
-      closedAt: Date.now(),
-    }, ['state', 'closedAt']);
+    await fsPatch(
+      `pchat_conversations/${conversation.id}`,
+      conversationFields(conversation, { state: 'closed', closedAt: Date.now() })
+    );
+    conversation.state = 'closed';
   }
 
   await fsDelete(`users/${state.uid}/friend_requests/${peerUid}`).catch(() => {});
@@ -1671,8 +1796,9 @@ main.addEventListener('submit', async (event) => {
     event.preventDefault();
     const input = document.getElementById('msg-input');
     const text = input.value.trim();
-    if (!text) return;
+    if (!text || state.sending) return;
 
+    state.sending = true;
     input.value = '';
     try {
       await sendMessage(text.slice(0, MAX_TEXT));
@@ -1689,6 +1815,8 @@ main.addEventListener('submit', async (event) => {
       } else {
         toast(error.message, true);
       }
+    } finally {
+      state.sending = false;
     }
   }
 });

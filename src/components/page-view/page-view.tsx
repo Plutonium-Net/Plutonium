@@ -1,5 +1,6 @@
 import AiPage from '@/components/ai-page/ai-page'
 import AppsPage from '@/components/apps-page/apps-page'
+import ChatPage from '@/components/chat-page/chat-page'
 import ClipsPage from '@/components/clips-page/clips-page'
 import CloudGamingPage from '@/components/cloud-gaming-page/cloud-gaming-page'
 import PTransferPage from '@/components/ptransfer-page/ptransfer-page'
@@ -50,6 +51,10 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'radio') {
     return <RadioPage />
+  }
+
+  if (page.id === 'chat') {
+    return <ChatPage />
   }
 
   return (

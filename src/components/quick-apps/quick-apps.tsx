@@ -83,6 +83,18 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
+    id: 'chat',
+    label: 'Encrypted chat',
+    words: ['ENCRYPTED CHAT'],
+    href: 'pluto://chat',
+    icon: (
+      <>
+        <path d="M20.5 11.6a8.5 8.5 0 0 1-8.5 8.5 8.9 8.9 0 0 1-3.8-.85L4 21l1.75-4.2A8.5 8.5 0 1 1 20.5 11.6Z" />
+        <path d="M9.2 11.2h5.6M9.2 14.2h3.4" />
+      </>
+    ),
+  },
+  {
     id: 'media',
     label: 'Movies, TV and anime',
     words: ['MOVIES, TELEVISION, ANIME'],

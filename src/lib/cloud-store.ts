@@ -312,6 +312,111 @@ export async function getDoc(collection: string): Promise<Record<string, unknown
   return doc.fields ? fromFirestoreFields(doc.fields) : null
 }
 
+// Document access outside the caller's own tree, used by handles and the
+// public account records. Rules restrict both to signed-in reads.
+function firestorePath(path: string) {
+  return path.startsWith('/') ? path : `/${path}`
+}
+
+export async function getPathDoc(path: string): Promise<Record<string, unknown> | null> {
+  const auth = await authHeader()
+  const res = await firestoreFetch(firestorePath(path), { headers: auth }, null)
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`getPathDoc failed: ${res.status}`)
+  const doc = (await res.json()) as { fields?: Record<string, FirestoreValue> }
+  return doc.fields ? fromFirestoreFields(doc.fields) : null
+}
+
+export type CreatePathResult = { ok: true } | { ok: false; exists: boolean }
+
+export async function createPathDoc(
+  path: string,
+  data: Record<string, unknown>,
+): Promise<CreatePathResult> {
+  const auth = await authHeader()
+  const body = JSON.stringify({ fields: toFirestoreFields(data) })
+  const res = await firestoreFetch(
+    `${firestorePath(path)}?currentDocument.exists=false`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...auth },
+      body,
+    },
+    body,
+  )
+  if (res.ok) return { ok: true }
+  return { ok: false, exists: res.status === 409 || res.status === 400 }
+}
+
+export type PathError = Error & { status?: number }
+
+function pathError(prefix: string, res: Response): PathError {
+  const error = new Error(`${prefix} failed: ${res.status}`) as PathError
+  error.status = res.status
+  return error
+}
+
+function docIdFromName(name: string) {
+  return decodeURIComponent(String(name).split('/').pop() || '')
+}
+
+function decodeDocuments(body: unknown): Record<string, unknown>[] {
+  const documents = (body as { documents?: { name: string; fields?: Record<string, FirestoreValue> }[] }).documents
+  return (documents || []).map((doc) => ({
+    id: docIdFromName(doc.name),
+    ...(doc.fields ? fromFirestoreFields(doc.fields) : {}),
+  }))
+}
+
+export async function setPathDoc(path: string, data: Record<string, unknown>) {
+  const auth = await authHeader()
+  const body = JSON.stringify({ fields: toFirestoreFields(data) })
+  const res = await firestoreFetch(
+    firestorePath(path),
+    { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...auth }, body },
+    body,
+  )
+  if (!res.ok) throw pathError('setPathDoc', res)
+  const doc = (await res.json().catch(() => ({}))) as { fields?: Record<string, FirestoreValue> }
+  return doc.fields ? fromFirestoreFields(doc.fields) : {}
+}
+
+export async function deletePathDoc(path: string) {
+  const auth = await authHeader()
+  const res = await firestoreFetch(firestorePath(path), { method: 'DELETE', headers: auth }, null)
+  if (!res.ok && res.status !== 404) throw pathError('deletePathDoc', res)
+}
+
+export async function listPathDocs(path: string): Promise<Record<string, unknown>[]> {
+  const auth = await authHeader()
+  const res = await firestoreFetch(firestorePath(path), { headers: auth }, null)
+  if (res.status === 404) return []
+  if (!res.ok) throw pathError('listPathDocs', res)
+  return decodeDocuments(await res.json())
+}
+
+export async function runQuery(
+  parentPath: string,
+  structuredQuery: Record<string, unknown>,
+): Promise<Record<string, unknown>[]> {
+  const auth = await authHeader()
+  const path = parentPath ? `${firestorePath(parentPath)}/query` : '/query'
+  const body = JSON.stringify({ structuredQuery })
+  const res = await firestoreFetch(
+    path,
+    { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth }, body },
+    body,
+  )
+  if (!res.ok) throw pathError('runQuery', res)
+  const rows = (await res.json()) as { document?: { name: string; fields?: Record<string, FirestoreValue> } }[]
+  return (rows || [])
+    .filter((row) => row && row.document)
+    .map((row) => ({
+      id: docIdFromName(row.document!.name),
+      ...(row.document!.fields ? fromFirestoreFields(row.document!.fields) : {}),
+    }))
+}
+
 export async function deleteDoc(collection: string) {
   const user = currentUser
   if (!user) throw new Error('Not signed in')

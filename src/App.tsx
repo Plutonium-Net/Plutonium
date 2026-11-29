@@ -13,6 +13,7 @@ import type { WaveOrigin, WavePhase } from '@/components/distortion-wave/distort
 import HistoryPanel from '@/components/history-panel/history-panel'
 import FeedbackPanel from '@/components/feedback-panel/feedback-panel'
 import GlowCursor from '@/components/glow-cursor/GlowCursor'
+import HandleGate from '@/components/handle-gate/handle-gate'
 import GradualBlur from '@/components/gradual-blur/gradual-blur'
 import InfoPanel from '@/components/info-panel/info-panel'
 import LegalPanel from '@/components/legal-panel/legal-panel'
@@ -302,6 +303,7 @@ export default function App() {
           onFinished={onWaveFinished}
         />
       )}
+      <HandleGate />
     </>
   )
 }
