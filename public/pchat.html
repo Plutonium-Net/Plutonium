@@ -217,7 +217,7 @@
  * Everything lives in the user's Plutonium (Firebase) account:
  *   handles/{handle}                              public -> uid
  *   accounts/{uid}                                public handle, name, keys
- *   users/{uid}/pchat_identity/_default           passphrase-wrapped private keys
+ *   users/{uid}/pchat_identity/_default           passphrase-wrapped keys + saved passphrase
  *   users/{uid}/pchat_peers/{peerUid}             pinned peer keys (TOFU)
  *   users/{uid}/pchat_reads/{convId}              read cursor
  *   users/{uid}/pchat_threads/{convId}            per-user thread hiding
@@ -573,6 +573,8 @@ async function wrapVault(passphrase, identityJson) {
     v: 1,
     kdf: 'PBKDF2-SHA256',
     iterations: PBKDF2_ITERATIONS,
+    // Kept so pChat can reopen on any signed-in device without asking again.
+    pass: passphrase,
     salt: bytesToB64u(salt),
     iv: bytesToB64u(iv),
     ct: bufferToB64u(ct),
@@ -833,21 +835,25 @@ function renderHandleGate() {
 
 function renderPassphrase(mode) {
   const creating = mode === 'create';
+  const saved = !creating && state.vault && typeof state.vault.pass === 'string' && Boolean(state.vault.pass);
   main.className = 'center';
   main.innerHTML = `
     <div class="card">
       <h1>${creating ? (state.resetIdentity ? 'Reset pChat identity' : 'Set up pChat') : 'Unlock pChat'}</h1>
       <p>${creating
-        ? 'Your encryption keys are wrapped with a passphrase only you know. Plutonium never sees it and cannot recover it.'
-        : 'Your encryption keys are stored wrapped with your passphrase. Nothing can be read until it is unlocked.'}</p>
+        ? 'Choose a passphrase for your encryption keys. It is saved with your account, so pChat opens without asking again.'
+        : (saved
+          ? 'Unlocking with the passphrase saved to your Plutonium account.'
+          : 'Your encryption keys are stored wrapped with your passphrase.')}</p>
       ${creating && state.resetIdentity
         ? `<p class="note" style="margin:0 0 14px">This replaces your keys. Everything you already sent stays unreadable, and everyone will see a new key for you.</p>`
         : ''}
       <form id="pass-form" autocomplete="off" data-mode="${creating ? 'create' : 'unlock'}">
+        ${saved ? '' : `
         <label class="field">
           <span>Passphrase</span>
           <input id="pass-input" type="password" autocomplete="new-password" />
-        </label>
+        </label>`}
         ${creating ? `
         <label class="field">
           <span>Confirm passphrase</span>
@@ -856,7 +862,7 @@ function renderPassphrase(mode) {
         <button class="btn" type="submit">${creating ? 'Create keys' : 'Unlock'}</button>
       </form>
       <p class="err" id="pass-error" hidden></p>
-      <p class="note">The passphrase is never stored. Closing this tab locks pChat again.</p>
+      <p class="note">Your passphrase is saved in your Plutonium account so pChat can reopen on any device you sign in to. Anyone who can read your account data can read it.</p>
       ${creating ? '' : `<p style="margin:14px 0 0"><button class="linkish" data-act="reset">I lost my passphrase</button></p>`}
     </div>`;
 }
@@ -1358,9 +1364,40 @@ async function submitHandle(form) {
   }
 }
 
+async function unlockWith(passphrase) {
+  let plain;
+  try {
+    plain = await unwrapVault(passphrase, state.vault);
+  } catch (_) {
+    throw new Error('Wrong passphrase.');
+  }
+
+  const identity = await importIdentity(plain);
+
+  // Publish the public halves if this account has none yet, or if the vault no
+  // longer matches them (a reset identity).
+  if (!state.account.encPub || !sameKey(state.account.encPub, identity.encPub)) {
+    await fsSet(`accounts/${state.uid}`, {
+      handle: state.account.handle,
+      name: state.account.name || '',
+      encPub: identity.encPub,
+      sigPub: identity.sigPub,
+      updatedAt: Date.now(),
+    });
+    state.account = await fsGet(`accounts/${state.uid}`);
+  }
+
+  state.keys = identity;
+  state.resetIdentity = false;
+  renderApp();
+  await refreshLists();
+  startPolling();
+}
+
 async function submitPassphrase(form) {
   const creating = form.dataset.mode === 'create';
-  const passphrase = document.getElementById('pass-input').value;
+  const input = document.getElementById('pass-input');
+  const passphrase = input ? input.value : ((state.vault && state.vault.pass) || '');
   const errorEl = document.getElementById('pass-error');
   const button = form.querySelector('button[type="submit"]');
 
@@ -1370,8 +1407,11 @@ async function submitPassphrase(form) {
   };
 
   if (passphrase.length < 8) return fail('Use at least 8 characters.');
-  if (creating && passphrase !== document.getElementById('pass-confirm').value) {
-    return fail('The two passphrases do not match.');
+  if (creating) {
+    const confirmInput = document.getElementById('pass-confirm');
+    if (!confirmInput || passphrase !== confirmInput.value) {
+      return fail('The two passphrases do not match.');
+    }
   }
 
   errorEl.hidden = true;
@@ -1379,48 +1419,16 @@ async function submitPassphrase(form) {
   button.textContent = creating ? 'Creating keys…' : 'Unlocking…';
 
   try {
-    let identity;
-    if (creating) {
-      const created = await createIdentity();
-      const wrapped = await wrapVault(passphrase, created.json);
-      await fsSet(`users/${state.uid}/pchat_identity/_default`, wrapped);
-      identity = created;
-      state.vault = wrapped;
-
-      // Publish the public halves so others can encrypt to this account.
-      await fsSet(`accounts/${state.uid}`, {
-        handle: state.account.handle,
-        name: state.account.name || '',
-        encPub: identity.encPub,
-        sigPub: identity.sigPub,
-        updatedAt: Date.now(),
-      });
-      state.account = await fsGet(`accounts/${state.uid}`);
-    } else {
-      let plain;
-      try {
-        plain = await unwrapVault(passphrase, state.vault);
-      } catch (_) {
-        throw new Error('Wrong passphrase.');
-      }
-      identity = await importIdentity(plain);
-      if (!state.account.encPub || !sameKey(state.account.encPub, identity.encPub)) {
-        await fsSet(`accounts/${state.uid}`, {
-          handle: state.account.handle,
-          name: state.account.name || '',
-          encPub: identity.encPub,
-          sigPub: identity.sigPub,
-          updatedAt: Date.now(),
-        });
-        state.account = await fsGet(`accounts/${state.uid}`);
-      }
+    if (!creating) {
+      await unlockWith(passphrase);
+      return;
     }
 
-    state.keys = identity;
-    state.resetIdentity = false;
-    renderApp();
-    await refreshLists();
-    startPolling();
+    const created = await createIdentity();
+    const wrapped = await wrapVault(passphrase, created.json);
+    await fsSet(`users/${state.uid}/pchat_identity/_default`, wrapped);
+    state.vault = wrapped;
+    await unlockWith(passphrase);
   } catch (error) {
     fail(error.message);
     button.disabled = false;
@@ -1768,6 +1776,15 @@ main.addEventListener('click', async (event) => {
       return;
     }
     state.vault = await fsGet(`users/${state.uid}/pchat_identity/_default`);
+
+    // The passphrase is saved with the account, so opening pChat does not ask.
+    if (state.vault && typeof state.vault.pass === 'string' && state.vault.pass) {
+      try {
+        await unlockWith(state.vault.pass);
+        return;
+      } catch (_) { /* fall through to the unlock card */ }
+    }
+
     renderPassphrase(state.vault ? 'unlock' : 'create');
   } catch (error) {
     renderFatal(error);
