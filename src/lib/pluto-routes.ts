@@ -10,6 +10,7 @@ const PLUTO_PAGES: Record<string, string> = {
   clips: 'Clips',
   radio: 'Radio',
   chat: 'Chat',
+  mc: 'Plutonium Client',
 }
 
 export type PlutoRoute = {

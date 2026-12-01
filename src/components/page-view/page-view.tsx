@@ -6,6 +6,7 @@ import CloudGamingPage from '@/components/cloud-gaming-page/cloud-gaming-page'
 import PTransferPage from '@/components/ptransfer-page/ptransfer-page'
 import RadioPage from '@/components/radio-page/radio-page'
 import GamesPage from '@/components/games-page/games-page'
+import McPage from '@/components/mc-page/mc-page'
 import MediaPage from '@/components/media-page/media-page'
 import PlayablesPage from '@/components/playables-page/playables-page'
 import VmsPage from '@/components/vms-page/vms-page'
@@ -47,6 +48,10 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'clips') {
     return <ClipsPage />
+  }
+
+  if (page.id === 'mc') {
+    return <McPage url={page.params.get('url') ?? ''} />
   }
 
   if (page.id === 'radio') {

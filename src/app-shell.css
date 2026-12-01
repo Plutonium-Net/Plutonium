@@ -7,6 +7,12 @@
   pointer-events: none;
 }
 
+/* The Plutonium Client owns the whole viewport, so the tab strip and its blur
+   ramp step out of the way while that page is open. */
+.app-shell.is-client .app-shell__tabs {
+  display: none;
+}
+
 .app-shell .app-shell__tabs {
   position: relative;
   z-index: 10;

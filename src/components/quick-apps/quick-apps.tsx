@@ -30,6 +30,18 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
+    id: 'mc',
+    label: 'Plutonium Client',
+    words: ['PLUTONIUM CLIENT'],
+    href: 'pluto://mc',
+    icon: (
+      <>
+        <path d="M12 3 21 7.5v9L12 21 3 16.5v-9z" />
+        <path d="M3 7.5 12 12l9-4.5M12 12v9" />
+      </>
+    ),
+  },
+  {
     id: 'ai',
     label: 'Artificial intelligence',
     words: ['ARTIFICIAL INTELLIGENCE'],
@@ -162,7 +174,7 @@ const ITEMS: AppItem[] = [
 ]
 
 const PILL_IDS: string[][] = [
-  ['games', 'playables', 'cloud-gaming', 'ai', 'vms'],
+  ['games', 'mc', 'playables', 'cloud-gaming', 'ai', 'vms'],
   ['radio', 'media'],
   ['chat', 'clips', 'apps', 'ptransfer'],
 ]

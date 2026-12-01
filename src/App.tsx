@@ -110,10 +110,20 @@ export default function App() {
   const clipReady = useClipAvailability() === 'ready'
   const family = familyFor(net.engine)
   const home = !onWeb && !page
+  const clientPage = page?.id === 'mc'
 
   useEffect(() => {
     void ensureConnected()
   }, [net.engine])
+
+  // The Plutonium Client asks for this from inside its frame.
+  useEffect(() => {
+    function onCloseTab() {
+      if (activeTab) closeTab(activeTab.id)
+    }
+    window.addEventListener('plu:close-tab', onCloseTab)
+    return () => window.removeEventListener('plu:close-tab', onCloseTab)
+  }, [activeTab, closeTab])
 
   useEffect(() => {
     applyCloak(cloak)
@@ -166,7 +176,7 @@ export default function App() {
   return (
     <>
       <Background />
-      <div className="app-shell">
+      <div className={clientPage ? 'app-shell is-client' : 'app-shell'}>
         <div className="app-shell__tabs">
           <ChromeTabs
             tabs={tabs}
