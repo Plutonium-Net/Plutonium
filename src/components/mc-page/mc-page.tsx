@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createClientSyncBridge } from '@/lib/client-sync'
 import './mc-page.css'
 
 // The client build this page embeds. Also overridable per visit with
@@ -13,6 +14,11 @@ export default function McPage({ url = '' }: { url?: string }) {
   const frameRef = useRef<HTMLIFrameElement>(null)
 
   useEffect(() => {
+    // Cloud sync for the client: the signed-in account lives here, so the page
+    // stores and restores the client's document instead of the client holding
+    // any credentials of its own.
+    const sync = createClientSyncBridge(() => frameRef.current)
+
     function onMessage(event: MessageEvent) {
       const frame = frameRef.current
       if (!frame || !frame.contentWindow || event.source !== frame.contentWindow) return
@@ -20,8 +26,12 @@ export default function McPage({ url = '' }: { url?: string }) {
       if (!data || data.type !== BACK_MESSAGE) return
       window.dispatchEvent(new Event('plu:close-tab'))
     }
+
     window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
+    return () => {
+      window.removeEventListener('message', onMessage)
+      sync.dispose()
+    }
   }, [])
 
   return (
