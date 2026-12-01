@@ -110,6 +110,9 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
   }
 
   function scheduleSnapshot() {
+    // Nothing is written without an account, and a pending collect request
+    // would only time out into a misleading error.
+    if (!isSignedIn()) return
     if (snapshotTimer) window.clearTimeout(snapshotTimer)
     snapshotTimer = window.setTimeout(() => {
       snapshotTimer = null
