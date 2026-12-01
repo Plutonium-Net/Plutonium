@@ -34,13 +34,15 @@ const ITEMS: AppItem[] = [
     label: 'Plutonium Client',
     words: ['PLUTONIUM CLIENT'],
     href: 'pluto://mc',
-    // A grass block in the same stroke-only style as the other icons: the cube
-    // and one line marking where the grass ends and the dirt starts.
+    // Rounded take on the pixel grass-block mark: a rounded tile, a stepped
+    // pixel edge across the top and a few loose dirt pixels below it.
     icon: (
       <>
-        <path d="M12 3 21 7.5v9L12 21 3 16.5v-9Z" />
-        <path d="M3 7.5 12 12l9-4.5M12 12v9" />
-        <path d="M4.8 9.6 12 13.3l7.2-3.7" />
+        <rect x="3" y="3" width="18" height="18" rx="4.5" />
+        <path d="M5 9.5h2V8h2v1.5h2V8h2v1.5h2V8h2v1.5h2V8h2" />
+        <rect x="8.4" y="12.6" width="2.4" height="2.4" rx="0.6" />
+        <rect x="13.2" y="12.6" width="2.4" height="2.4" rx="0.6" />
+        <rect x="10.8" y="16" width="2.4" height="2.4" rx="0.6" />
       </>
     ),
   },
