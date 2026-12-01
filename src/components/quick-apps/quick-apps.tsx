@@ -41,34 +41,41 @@ const ITEMS: AppItem[] = [
     icon: (
       <g transform="translate(0.35 0.35) scale(0.72)">
         <defs>
-          <pattern id="pluto-mc-cell" width="1" height="1" patternUnits="userSpaceOnUse">
-            <rect width="1" height="1" fill="currentColor" fillOpacity="0.14" />
-            <rect x="0.5" width="0.5" height="0.5" fill="currentColor" fillOpacity="0.12" />
+          {/* stroke="none" matters: these cells inherit the 1.6 stroke of the
+              icon, which is larger than a cell and would paint pure white. */}
+          {/* A 4x4 tile of texture pixels, repeated across each 16x16 face:
+              sparse speckle rather than a checker, which moires at small sizes. */}
+          <pattern id="pluto-mc-cell" width="4" height="4" patternUnits="userSpaceOnUse">
+            <rect x="0" y="1" width="1" height="1" fill="currentColor" fillOpacity="0.3" stroke="none" />
+            <rect x="2" y="0" width="1" height="1" fill="currentColor" fillOpacity="0.24" stroke="none" />
+            <rect x="3" y="2" width="1" height="1" fill="currentColor" fillOpacity="0.3" stroke="none" />
+            <rect x="1" y="3" width="1" height="1" fill="currentColor" fillOpacity="0.26" stroke="none" />
+            <rect x="2" y="2" width="1" height="1" fill="currentColor" fillOpacity="0.16" stroke="none" />
           </pattern>
           <linearGradient id="pluto-mc-top" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.96" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.8" />
+            <stop offset="0" stopColor="currentColor" stopOpacity="1" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0.88" />
           </linearGradient>
           <linearGradient id="pluto-mc-left" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.6" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.44" />
+            <stop offset="0" stopColor="currentColor" stopOpacity="0.52" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0.36" />
           </linearGradient>
           <linearGradient id="pluto-mc-right" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.4" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.24" />
+            <stop offset="0" stopColor="currentColor" stopOpacity="0.3" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0.17" />
           </linearGradient>
         </defs>
         <g transform="matrix(1 0.5 0 1 0 8)">
-          <rect width="16" height="16" fill="url(#pluto-mc-left)" />
-          <rect width="16" height="16" fill="url(#pluto-mc-cell)" />
+          <rect width="16" height="16" fill="url(#pluto-mc-left)" stroke="none" />
+          <rect width="16" height="16" fill="url(#pluto-mc-cell)" stroke="none" />
         </g>
         <g transform="matrix(1 -0.5 0 1 16 16)">
-          <rect width="16" height="16" fill="url(#pluto-mc-right)" />
-          <rect width="16" height="16" fill="url(#pluto-mc-cell)" />
+          <rect width="16" height="16" fill="url(#pluto-mc-right)" stroke="none" />
+          <rect width="16" height="16" fill="url(#pluto-mc-cell)" stroke="none" />
         </g>
         <g transform="matrix(1 0.5 -1 0.5 16 0)">
-          <rect width="16" height="16" fill="url(#pluto-mc-top)" />
-          <rect width="16" height="16" fill="url(#pluto-mc-cell)" />
+          <rect width="16" height="16" fill="url(#pluto-mc-top)" stroke="none" />
+          <rect width="16" height="16" fill="url(#pluto-mc-cell)" stroke="none" />
         </g>
         <path
           d="M16 0 32 8v16L16 32 0 24V8Z"
