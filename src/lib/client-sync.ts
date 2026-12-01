@@ -182,7 +182,10 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
           pushPending()
         }
         setState({ status: 'ready', restored: true })
-        scheduleSnapshot()
+        // A document is only pushed once the client says it applied it; with
+        // nothing to restore there is nothing to overwrite, so the local state
+        // can go up straight away.
+        if (!doc) scheduleSnapshot()
       })
       .catch((err: unknown) => {
         if (disposed) return
@@ -201,7 +204,13 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
       pushPending()
       publish()
       if (!state.restored && isSignedIn()) restore()
-      else scheduleSnapshot()
+      return
+    }
+
+    if (data.type === 'plu_sync_applied') {
+      // The client consumed the restored document. Only now is its state a
+      // safe thing to upload.
+      scheduleSnapshot()
       return
     }
 

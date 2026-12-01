@@ -34,11 +34,22 @@ const ITEMS: AppItem[] = [
     label: 'Plutonium Client',
     words: ['PLUTONIUM CLIENT'],
     href: 'pluto://mc',
+    // The Minecraft grass block, drawn on the same 24px isometric grid as the
+    // other icons: grass top and overhang, dirt sides, a few pixel specks. The
+    // edges still inherit currentColor so the icon tracks the theme.
     icon: (
-      <>
-        <path d="M12 3 21 7.5v9L12 21 3 16.5v-9z" />
-        <path d="M3 7.5 12 12l9-4.5M12 12v9" />
-      </>
+      <g strokeWidth="1.1" strokeLinejoin="miter">
+        <path d="M12 11.8 3 7.1v9.4l9 4.7Z" fill="#8b5c35" />
+        <path d="M12 11.8 21 7.1v9.4l-9 4.7Z" fill="#74492a" />
+        <path d="M12 2.4 21 7.1 12 11.8 3 7.1Z" fill="#7cbc57" />
+        <path d="M3 7.1 12 11.8v2.2L3 9.3Z" fill="#6aab48" />
+        <path d="M21 7.1 12 11.8v2.2l9-2.6Z" fill="#5b983c" />
+        <path d="M9.1 6.1 10 5.6l1 .5-1 .6Z" fill="#639e42" stroke="none" />
+        <path d="M13.4 8.1 14.4 7.6l1 .5-1 .6Z" fill="#639e42" stroke="none" />
+        <path d="M7.2 8.1 8 7.7l.8.4-.8.5Z" fill="#6fae4c" stroke="none" />
+        <path d="M6.2 12.4 7.4 13v1L6.2 13.4Z" fill="#9c6a3c" stroke="none" />
+        <path d="M15.4 13.6 16.8 13v1l-1.4.7Z" fill="#5e3a20" stroke="none" />
+      </g>
     ),
   },
   {
