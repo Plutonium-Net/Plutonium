@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClientSyncBridge } from '@/lib/client-sync'
 import './mc-page.css'
 
@@ -12,12 +12,20 @@ const BACK_MESSAGE = 'pluto:back-to-plutonium'
 export default function McPage({ url = '' }: { url?: string }) {
   const src = url || CLIENT_URL
   const frameRef = useRef<HTMLIFrameElement>(null)
+  // The client is not created until the account document is in hand, so it
+  // starts up with the player's name and skin instead of being corrected after
+  // it already booted on the default profile.
+  const [accountReady, setAccountReady] = useState(false)
 
   useEffect(() => {
     // Cloud sync for the client: the signed-in account lives here, so the page
     // stores and restores the client's document instead of the client holding
     // any credentials of its own.
     const sync = createClientSyncBridge(() => frameRef.current)
+    let mounted = true
+    void sync.initialLoad.then(() => {
+      if (mounted) setAccountReady(true)
+    })
 
     function onMessage(event: MessageEvent) {
       const frame = frameRef.current
@@ -29,20 +37,23 @@ export default function McPage({ url = '' }: { url?: string }) {
 
     window.addEventListener('message', onMessage)
     return () => {
+      mounted = false
       window.removeEventListener('message', onMessage)
       sync.dispose()
     }
   }, [])
 
   return (
-    <div className="mc-page">
-      <iframe
-        ref={frameRef}
-        className="mc-page__frame"
-        src={src || 'about:blank'}
-        title="Plutonium Client"
-        allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
-      />
+    <div className="mc-page" aria-busy={accountReady ? undefined : true}>
+      {accountReady && (
+        <iframe
+          ref={frameRef}
+          className="mc-page__frame"
+          src={src || 'about:blank'}
+          title="Plutonium Client"
+          allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
+        />
+      )}
     </div>
   )
 }

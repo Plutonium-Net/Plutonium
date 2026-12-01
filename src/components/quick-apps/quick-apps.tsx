@@ -34,58 +34,14 @@ const ITEMS: AppItem[] = [
     label: 'Plutonium Client',
     words: ['PLUTONIUM CLIENT'],
     href: 'pluto://mc',
-    // The Minecraft grass block, white only. Every face is a 16x16 texture
-    // grid sheared into the isometric projection (the same block the game
-    // draws, just without colour), graded light on top to dark on the right so
-    // the cube still reads as solid.
+    // A grass block in the same stroke-only style as the other icons: the cube
+    // and one line marking where the grass ends and the dirt starts.
     icon: (
-      <g transform="translate(0.35 0.35) scale(0.72)">
-        <defs>
-          {/* stroke="none" matters: these cells inherit the 1.6 stroke of the
-              icon, which is larger than a cell and would paint pure white. */}
-          {/* A 4x4 tile of texture pixels, repeated across each 16x16 face:
-              sparse speckle rather than a checker, which moires at small sizes. */}
-          <pattern id="pluto-mc-cell" width="4" height="4" patternUnits="userSpaceOnUse">
-            <rect x="0" y="1" width="1" height="1" fill="currentColor" fillOpacity="0.3" stroke="none" />
-            <rect x="2" y="0" width="1" height="1" fill="currentColor" fillOpacity="0.24" stroke="none" />
-            <rect x="3" y="2" width="1" height="1" fill="currentColor" fillOpacity="0.3" stroke="none" />
-            <rect x="1" y="3" width="1" height="1" fill="currentColor" fillOpacity="0.26" stroke="none" />
-            <rect x="2" y="2" width="1" height="1" fill="currentColor" fillOpacity="0.16" stroke="none" />
-          </pattern>
-          <linearGradient id="pluto-mc-top" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="1" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.88" />
-          </linearGradient>
-          <linearGradient id="pluto-mc-left" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.52" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.36" />
-          </linearGradient>
-          <linearGradient id="pluto-mc-right" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.3" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.17" />
-          </linearGradient>
-        </defs>
-        <g transform="matrix(1 0.5 0 1 0 8)">
-          <rect width="16" height="16" fill="url(#pluto-mc-left)" stroke="none" />
-          <rect width="16" height="16" fill="url(#pluto-mc-cell)" stroke="none" />
-        </g>
-        <g transform="matrix(1 -0.5 0 1 16 16)">
-          <rect width="16" height="16" fill="url(#pluto-mc-right)" stroke="none" />
-          <rect width="16" height="16" fill="url(#pluto-mc-cell)" stroke="none" />
-        </g>
-        <g transform="matrix(1 0.5 -1 0.5 16 0)">
-          <rect width="16" height="16" fill="url(#pluto-mc-top)" stroke="none" />
-          <rect width="16" height="16" fill="url(#pluto-mc-cell)" stroke="none" />
-        </g>
-        <path
-          d="M16 0 32 8v16L16 32 0 24V8Z"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          strokeLinejoin="miter"
-        />
-        <path d="M0 8 16 16l16-8M16 16v16" fill="none" stroke="currentColor" strokeWidth="0.9" />
-      </g>
+      <>
+        <path d="M12 3 21 7.5v9L12 21 3 16.5v-9Z" />
+        <path d="M3 7.5 12 12l9-4.5M12 12v9" />
+        <path d="M4.8 9.6 12 13.3l7.2-3.7" />
+      </>
     ),
   },
   {

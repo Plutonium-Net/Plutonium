@@ -29,6 +29,12 @@ type ClientMessage = { plu?: boolean; type?: string; doc?: unknown }
 export type ClientSyncBridge = {
   getState(): ClientSyncState
   subscribe(listener: () => void): () => void
+  /**
+   * Resolves once the account document has been fetched - or found absent,
+   * refused, or slow enough to give up on. The client is only mounted after
+   * this, so it never boots on a default profile and gets patched afterwards.
+   */
+  initialLoad: Promise<void>
   dispose(): void
 }
 
@@ -70,6 +76,25 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
   let retryAfter = 0
   let disposed = false
   const listeners = new Set<() => void>()
+
+  // One-shot gate for mounting the client. Every path out of the first restore
+  // (found, empty, signed out, failed, or timed out) opens it.
+  let releaseInitialLoad: () => void = () => {}
+  const initialLoad = new Promise<void>((resolve) => {
+    releaseInitialLoad = resolve
+  })
+  let initialLoadDone = false
+  let initialLoadTimer: number | null = null
+
+  function completeInitialLoad() {
+    if (initialLoadDone) return
+    initialLoadDone = true
+    if (initialLoadTimer) {
+      window.clearTimeout(initialLoadTimer)
+      initialLoadTimer = null
+    }
+    releaseInitialLoad()
+  }
 
   function frameWindow() {
     return getFrame()?.contentWindow ?? null
@@ -167,6 +192,7 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
       pendingDoc = null
       applied = false
       setState({ status: 'signedout', signedIn: false, restored: false })
+      completeInitialLoad()
       return
     }
 
@@ -191,6 +217,9 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
         if (disposed) return
         setState({ status: 'error', restored: false, detail: errorText(err, 'Could not load the save') })
       })
+      .finally(() => {
+        if (!disposed) completeInitialLoad()
+      })
   }
 
   function onMessage(event: MessageEvent) {
@@ -204,6 +233,10 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
       pushPending()
       publish()
       if (!state.restored && isSignedIn()) restore()
+      // Nothing queued to apply and the client waited for the fetch: the
+      // snapshot request made before the frame existed went nowhere, so ask
+      // again now that it can hear it.
+      else if (!pendingDoc) scheduleSnapshot()
       return
     }
 
@@ -245,8 +278,11 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
   })
 
   restore()
+  // A stalled network must not leave the client on a blank screen forever.
+  initialLoadTimer = window.setTimeout(completeInitialLoad, 8000)
 
   return {
+    initialLoad,
     getState: () => state,
     subscribe(listener) {
       listeners.add(listener)
@@ -261,6 +297,7 @@ export function createClientSyncBridge(getFrame: () => HTMLIFrameElement | null)
       stopAuth()
       if (writeTimer) window.clearTimeout(writeTimer)
       if (snapshotTimer) window.clearTimeout(snapshotTimer)
+      completeInitialLoad()
       listeners.clear()
     },
   }
