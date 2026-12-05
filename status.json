@@ -14,22 +14,10 @@
       "url": "https://about.plutoniumnet.work/"
     },
     {
-      "id": "legal",
-      "name": "Plutonium Legal / privacy",
+      "id": "lite",
+      "name": "Plutonium Lite Page",
       "group": "Website pages",
-      "url": "https://plutoniumnet.work/legal.html"
-    },
-    {
-      "id": "bg",
-      "name": "Custom Background Service",
-      "group": "Website pages",
-      "url": "https://plutoniumnet.work/bg.html"
-    },
-    {
-      "id": "defaultbg",
-      "name": "Default Background Service",
-      "group": "Website pages",
-      "url": "https://plutoniumnet.work/bg-default.html"
+      "url": "https://lite.plutoniumnet.work/"
     },
     {
       "id": "status",
@@ -61,29 +49,17 @@
       "group": "Wisp Servers",
       "url": "https://wisp-asia.plutoniumnet.work/"
     },
-    {
-      "id": "rammerhead-us-west",
-        "name": "Rammerhead US West",
-        "group": "Rammerhead Servers",
-        "url": "https://rh-us-west.plutoniumnet.work/"
+        {
+      "id": "wisp-us-west-backup",
+      "name": "Wisp US West Backup",
+      "group": "Wisp Servers",
+      "url": "https://wisp-us-west-backup.plutoniumnet.work/"
     },
     {
-      "id": "rammerhead-us-east",
-      "name": "Rammerhead US East",
-      "group": "Rammerhead Servers",
-      "url": "https://rh-us-east.plutoniumnet.work/"
-    },
-    {
-      "id": "rammerhead-europe",
-      "name": "Rammerhead Europe",
-      "group": "Rammerhead Servers",
-      "url": "https://rh-europe.plutoniumnet.work/"
-    },
-    {
-      "id": "rammerhead-asia",
-      "name": "Rammerhead Asia",
-      "group": "Rammerhead Servers",
-      "url": "https://rh-asia.plutoniumnet.work/"
+      "id": "wisp-us-east-backup",
+      "name": "Wisp US East Backup",
+      "group": "Wisp Servers",
+      "url": "https://wisp-us-east-backup.plutoniumnet.work/"
     },
     {
       "id": "compaxy-us-west",
@@ -114,6 +90,72 @@
       "name": "Compaxy Asia",
       "group": "Compaxy Servers",
       "url": "https://compaxy-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "radio-asia",
+      "name": "Radio Asia",
+      "group": "Radio Servers",
+      "url": "https://rapi-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "radio-asia",
+      "name": "Radio Asia",
+      "group": "Radio Servers",
+      "url": "https://rapi-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "radio-europe",
+      "name": "Radio Europe",
+      "group": "Radio Servers",
+      "url": "https://rapi-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "radio-us-west",
+      "name": "Radio US West",
+      "group": "Radio Servers",
+      "url": "https://rapi-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "radio-us-east",
+      "name": "Radio US East 1",
+      "group": "Radio Servers",
+      "url": "https://rapi-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "radio-us-east-2",
+      "name": "Radio US East 2",
+      "group": "Radio Servers",
+      "url": "https://rapi-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-asia",
+      "name": "CGAPI Asia",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-europe",
+      "name": "CGAPI Europe",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-us-east-1",
+      "name": "CGAPI US East 1",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-us-east-2",
+      "name": "CGAPI US East 2",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-west",
+      "name": "CGAPI US West",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-us-west.plutoniumnet.work/"
     },
         {
       "id": "stelena",
