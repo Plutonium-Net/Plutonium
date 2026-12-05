@@ -1,0 +1,26 @@
+{
+  "name": "compaxy",
+  "version": "0.2.0",
+  "private": true,
+  "description": "A three-engine web proxy: fetch-and-rewrite base, Scramjet v2 and Ultraviolet, routed per site.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node tools/check-sites.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@mercuryworkshop/bare-mux": "^2.1.9",
+    "@mercuryworkshop/epoxy-transport": "^3.0.2",
+    "@mercuryworkshop/scramjet": "2.1.0",
+    "@mercuryworkshop/scramjet-controller": "^0.1.0",
+    "@mercuryworkshop/wisp-js": "^0.5.3",
+    "@titaniumnetwork-dev/ultraviolet": "^3.2.10",
+    "epoxy-uv": "npm:@mercuryworkshop/epoxy-transport@^2.1.29"
+  },
+  "devDependencies": {
+    "dotenv-flow": "^4.1.0"
+  }
+}
