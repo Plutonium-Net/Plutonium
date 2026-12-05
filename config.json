@@ -1,0 +1,201 @@
+{
+  "site": {
+    "name": "Plutonium GCDN",
+    "description": "A collection of browser-playable games.",
+    "gamesDir": "games"
+  },
+  "games": [
+    {
+      "id": "10-minutes-till-dawn",
+      "name": "10 Minutes Till Dawn",
+      "path": "games/10-minutes-till-dawn/index.html",
+      "image": "images/10-minutes-till-dawn.png"
+    },
+    {
+      "id": "backrooms-3d",
+      "name": "Backrooms 3D",
+      "path": "games/backrooms-3d/index.html",
+      "image": "images/backrooms-3d.png"
+    },
+    {
+      "id": "bacon-may-die",
+      "name": "Bacon May Die",
+      "path": "games/bacon-may-die/index.html",
+      "image": "images/bacon-may-die.png"
+    },
+    {
+      "id": "big-flappy-tower-tiny-square",
+      "name": "Big Flappy Tower Tiny Square",
+      "path": "games/big-flappy-tower-tiny-square/index.html",
+      "image": "images/big-flappy-tower-tiny-square.png"
+    },
+    {
+      "id": "big-ice-tower-tiny-square",
+      "name": "Big Ice Tower Tiny Square",
+      "path": "games/big-ice-tower-tiny-square/index.html",
+      "image": "images/big-ice-tower-tiny-square.png"
+    },
+    {
+      "id": "big-neon-tower-tiny-square",
+      "name": "Big Neon Tower Tiny Square",
+      "path": "games/big-neon-tower-tiny-square/index.html",
+      "image": "images/big-neon-tower-tiny-square.png"
+    },
+    {
+      "id": "big-tower-tiny-square-2",
+      "name": "Big Tower Tiny Square 2",
+      "path": "games/big-tower-tiny-square-2/index.html",
+      "image": "images/big-tower-tiny-square-2.png"
+    },
+    {
+      "id": "buckshot-roulette",
+      "name": "Buckshot Roulette",
+      "path": "games/buckshot-roulette/index.html",
+      "image": "images/buckshot-roulette.png"
+    },
+    {
+      "id": "cluster-rush",
+      "name": "Cluster Rush",
+      "path": "games/cluster-rush/index.html",
+      "image": "images/cluster-rush.png"
+    },
+    {
+      "id": "cookie-clicker",
+      "name": "Cookie Clicker",
+      "path": "games/cookie-clicker/index.html",
+      "image": "images/cookie-clicker.png"
+    },
+    {
+      "id": "core-ball",
+      "name": "Core Ball",
+      "path": "games/core-ball/index.html",
+      "image": "images/core-ball.png"
+    },
+    {
+      "id": "crossy-road",
+      "name": "Crossy Road",
+      "path": "games/crossy-road/index.html",
+      "image": "images/crossy-road.png"
+    },
+    {
+      "id": "drive-mad",
+      "name": "Drive Mad",
+      "path": "games/drive-mad/index.html",
+      "image": "images/drive-mad.png"
+    },
+    {
+      "id": "duck-life",
+      "name": "Duck Life",
+      "path": "games/duck-life/index.html",
+      "image": "images/duck-life.png"
+    },
+    {
+      "id": "duck-life-2",
+      "name": "Duck Life 2",
+      "path": "games/duck-life-2/index.html",
+      "image": "images/duck-life-2.png"
+    },
+    {
+      "id": "duck-life-3",
+      "name": "Duck Life 3",
+      "path": "games/duck-life-3/index.html",
+      "image": "images/duck-life-3.png"
+    },
+    {
+      "id": "funny-shooter-2",
+      "name": "Funny Shooter 2",
+      "path": "games/funny-shooter-2/index.html",
+      "image": "images/funny-shooter-2.png"
+    },
+    {
+      "id": "granny",
+      "name": "Granny",
+      "path": "games/granny/index.html",
+      "image": "images/granny.png"
+    },
+    {
+      "id": "learn-to-fly",
+      "name": "Learn to Fly",
+      "path": "games/learn-to-fly/index.html",
+      "image": "images/learn-to-fly.png"
+    },
+    {
+      "id": "learn-to-fly-2",
+      "name": "Learn to Fly 2",
+      "path": "games/learn-to-fly-2/index.html",
+      "image": "images/learn-to-fly-2.png"
+    },
+    {
+      "id": "learn-to-fly-3",
+      "name": "Learn to Fly 3",
+      "path": "games/learn-to-fly-3/index.html",
+      "image": "images/learn-to-fly-3.png"
+    },
+    {
+      "id": "motox3m",
+      "name": "Moto X3M",
+      "path": "games/motox3m/index.html",
+      "image": "images/motox3m.png"
+    },
+    {
+      "id": "motox3m-2",
+      "name": "Moto X3M 2",
+      "path": "games/motox3m-2/index.html",
+      "image": "images/motox3m-2.png"
+    },
+    {
+      "id": "motox3m-3",
+      "name": "Moto X3M 3",
+      "path": "games/motox3m-3/index.html",
+      "image": "images/motox3m-3.png"
+    },
+    {
+      "id": "motox3m-spookyland",
+      "name": "Moto X3M Spookyland",
+      "path": "games/motox3m-spookyland/index.html",
+      "image": "images/motox3m-spookyland.png"
+    },
+    {
+      "id": "motox3m-winter",
+      "name": "Moto X3M Winter",
+      "path": "games/motox3m-winter/index.html",
+      "image": "images/motox3m-winter.png"
+    },
+    {
+      "id": "snow-rider-3d",
+      "name": "Snow Rider 3D",
+      "path": "games/snow-rider-3d/index.html",
+      "image": "images/snow-rider-3d.png"
+    },
+    {
+      "id": "soccer-random",
+      "name": "Soccer Random",
+      "path": "games/soccer-random/index.html",
+      "image": "images/soccer-random.png"
+    },
+    {
+      "id": "super-hot",
+      "name": "Superhot",
+      "path": "games/super-hot/index.html",
+      "image": "images/super-hot.png"
+    },
+    {
+      "id": "the-binding-of-isaac",
+      "name": "The Binding of Isaac",
+      "path": "games/the-binding-of-isaac/index.html",
+      "image": "images/the-binding-of-isaac.png"
+    },
+    {
+      "id": "the-worlds-hardest-game",
+      "name": "The World's Hardest Game",
+      "path": "games/the-worlds-hardest-game/index.html",
+      "image": "images/the-worlds-hardest-game.png"
+    },
+    {
+      "id": "tiny-fishing",
+      "name": "Tiny Fishing",
+      "path": "games/tiny-fishing/index.html",
+      "image": "images/tiny-fishing.png"
+    }
+  ]
+}
