@@ -8,6 +8,15 @@ import { loadProfilePhoto, saveProfilePhoto } from '@/lib/cloud-store'
 import './account-center.css'
 
 const AVATAR_KEY = 'plu_avatar_'
+const GREETINGS_URL = '/data/greetings.json'
+const DEFAULT_GREETING = 'Welcome back'
+
+function pickGreeting(list: unknown) {
+  if (!Array.isArray(list)) return null
+  const options = list.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+  if (options.length === 0) return null
+  return options[Math.floor(Math.random() * options.length)]
+}
 
 function initials(name: string) {
   return (
@@ -24,7 +33,24 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
   const { user } = useAccount()
   const [open, setOpen] = useState(false)
   const [photo, setPhoto] = useState('')
+  // One pick per page load, from the greetings list.
+  const [greeting, setGreeting] = useState(DEFAULT_GREETING)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let alive = true
+    void fetch(GREETINGS_URL)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((list: unknown) => {
+        const choice = pickGreeting(list)
+        if (alive && choice) setGreeting(choice)
+      })
+      .catch(() => {
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
 
   useEffect(() => {
     const openDialog = () => setOpen(true)
@@ -107,6 +133,13 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
   return (
     <>
       {showTrigger && (
+        <>
+          {user && (
+            <div className="account-greeting">
+              <span className="account-greeting__hello">{greeting}</span>
+              <span className="account-greeting__name">{name.split(/\s+/)[0]}</span>
+            </div>
+          )}
         <div className="account-corner">
           {user ? (
             <>
@@ -124,10 +157,6 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
                   <span className="account-trigger__initials">{initials(name)}</span>
                 )}
               </button>
-              <span className="account-corner__greeting">
-                <span className="account-corner__hello">Welcome back</span>
-                <span className="account-corner__name">{name.split(/\s+/)[0]}</span>
-              </span>
             </>
           ) : (
             <button type="button" className="account-trigger account-trigger--signin" onClick={() => setOpen(true)}>
@@ -140,6 +169,7 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
             </button>
           )}
         </div>
+        </>
       )}
 
       {open && (
