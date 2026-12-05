@@ -137,7 +137,7 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
           {user && (
             <div className="account-greeting">
               <span className="account-greeting__hello">{greeting}</span>
-              <span className="account-greeting__name">{name.split(/\s+/)[0]}</span>
+              <span className="account-greeting__name">{name.split(/\s+/)[0]}.</span>
             </div>
           )}
         <div className="account-corner">

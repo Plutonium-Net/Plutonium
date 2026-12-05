@@ -60,7 +60,7 @@
 }
 
 .account-greeting .account-greeting__name {
-  color: #ffffff;
+  color: var(--accent);
 }
 
 @media (max-width: 480px) {
