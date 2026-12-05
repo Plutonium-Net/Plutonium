@@ -25,9 +25,9 @@ The page has four states: checking the link, no link, ready, and result.
 Everything deploy specific is in `config.js`:
 
 ```js
-window.PLUTONIUM_VERIFY = {
+window.VERIFY_CONFIG = {
   botBaseUrl: "https://stelena.example.com",
-  turnstileSiteKey: "1x00000000000000000000AA",
+  turnstileSiteKey: "<your site key>",
   firebase: { /* web config */ }
 };
 ```
@@ -49,7 +49,7 @@ The Firebase web config and the Turnstile site key are public by design. The Tur
 3. **Bot URL.** Point `botBaseUrl` at the deployed bot.
 4. **HTTPS.** Firebase will not sign in from an insecure origin other than localhost.
 
-Until a real site key is set, the page uses Cloudflare's documented test key `1x00000000000000000000AA`, which always passes and works on any hostname. Do not ship that to production.
+`config.js` ships the production key for `verify.plutoniumnet.work`. A production key only renders on hostnames registered to its widget, so deploying elsewhere needs your own widget. Cloudflare's test key `1x00000000000000000000AA` always passes and is fine for local work, but it must not ship to production.
 
 ## Deploying
 
