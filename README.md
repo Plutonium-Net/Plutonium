@@ -127,7 +127,7 @@ The bot needs View Channel, Send Messages, Manage Messages and Read Message Hist
 
 Commands and actions are appended to `botLogs` in the verification Firebase project. `/logs` reads them back with a category or user filter.
 
-Two background tickers write one entry per tick, which is roughly 4.5k writes a day. `AUDIT_LOG=false` turns the log off. Retention is set by `AUDIT_LOG_RETENTION_DAYS` and deleted by a Firestore TTL policy on `expireAt`; the bot deletes nothing itself.
+Two background tickers write one entry per tick, which is about 4.3k writes a day. `AUDIT_LOG=false` turns the log off. Retention is set by `AUDIT_LOG_RETENTION_DAYS` and deleted by a Firestore TTL policy on `expireAt`; the bot deletes nothing itself.
 
 ## Configuration
 
