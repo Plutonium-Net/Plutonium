@@ -1,0 +1,47 @@
+[package]
+name = "cfwisp"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bytes = "1.6.0"
+event-listener = "5.3.1"
+flume = "0.11.0"
+futures-util = "0.3.30"
+regex = "1.10.5"
+send_wrapper = "0.6.0"
+thiserror = "2.0.12"
+tokio = { version = "1.38.0", features = ["io-util"] }
+tokio-util = { version = "0.7.15", features = ["compat"] }
+wisp-mux = { git = "https://github.com/MercuryWorkshop/epoxy-tls", features = ["wasm"] }
+worker = "0.5.0"
+
+[profile.release]
+opt-level = "s" # optimize for size in release builds
+lto = true
+strip = true
+codegen-units = 1
+
+# The wasm-opt bundled with worker-build 0.1.x predates bulk-memory being a
+# default target feature of rustc's wasm32-unknown-unknown, so it rejects the
+# module unless the flag is passed explicitly.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = [
+	"-O",
+	"--enable-bulk-memory",
+	"--enable-nontrapping-float-to-int",
+	"--enable-sign-ext",
+	"--enable-mutable-globals",
+]
+
+[package.metadata.wasm-pack.profile.dev]
+wasm-opt = [
+	"-O",
+	"--enable-bulk-memory",
+	"--enable-nontrapping-float-to-int",
+	"--enable-sign-ext",
+	"--enable-mutable-globals",
+]
