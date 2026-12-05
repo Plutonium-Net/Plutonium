@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- Pluto Game 9/11/2026 -->
+<html lang="en-us">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Snow Rider 3D</title>
+
+  <script src="../../js/plustore.js"></script>
+  <script>PluStore.configure({ game: 'snow-rider-3d', key: 'plu:text:snow-rider-3d' });</script>
+
+  <link rel="stylesheet" href="TemplateData/style.css">
+  <script src="TemplateData/UnityProgress.js"></script>
+  <script src="Build/UnityLoader.js"></script>
+</head>
+<body>
+  <div class="webgl-content">
+    <div id="gameContainer" style="width: 100%; height: 100%; margin: auto"></div>
+  </div>
+
+  <script>
+    var gameInstance = UnityLoader.instantiate("gameContainer", "Build/SnowRider3D-gd-1.json", {
+      onProgress: UnityProgress,
+      Module: {
+        onRuntimeInitialized: function () {
+          UnityProgress(gameInstance, "complete")
+        }
+      }
+    });
+  </script>
+</body>
+</html>
