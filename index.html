@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Plutonium Verification</title>
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <link rel="apple-touch-icon" href="./favicon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+    <main class="card">
+        <header class="card-head">
+            <img class="logo" src="./favicon.png" alt="" width="72" height="72" />
+            <h1>Verification</h1>
+            <p class="sub" id="subtitle">Human check for the Plutonium Discord server</p>
+        </header>
+
+        <section id="state-loading" class="state">
+            <p>Checking your link…</p>
+        </section>
+
+        <section id="state-nolink" class="state hidden">
+            <h2>No link found in this address</h2>
+            <p>
+                Open Discord, go to the verification channel, and select <strong>Verify me</strong>.
+                Each link is personal to you and returns you to this page.
+            </p>
+        </section>
+
+        <section id="state-ready" class="state hidden">
+            <p class="hint" id="link-hint"></p>
+            <div id="captcha" class="captcha"></div>
+            <p class="fine hidden" id="captcha-hint"></p>
+            <button id="verify" class="primary" disabled>Verify</button>
+            <p class="fine">
+                The check runs on this page, but the decision belongs to the bot. This page cannot
+                grant a role on its own, and each link works once.
+            </p>
+        </section>
+
+        <section id="state-result" class="state hidden">
+            <h2 id="result-title"></h2>
+            <p id="result-body"></p>
+            <button id="retry" class="secondary hidden">Try again</button>
+        </section>
+    </main>
+
+    <script src="./config.js"></script>
+    <script>
+        // The Turnstile script loads async, so whichever of the two arrives first
+        // starts the widget.
+        window.__turnstileReady = false;
+        window.onTurnstileReady = function () {
+            window.__turnstileReady = true;
+            if (typeof window.__startVerificationWidget === "function") {
+                window.__startVerificationWidget();
+            }
+        };
+    </script>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileReady&render=explicit"
+        async defer></script>
+    <script type="module" src="./app.js"></script>
+</body>
+
+</html>

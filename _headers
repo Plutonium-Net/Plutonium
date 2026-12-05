@@ -1,0 +1,8 @@
+# Cloudflare Pages honours this file. It exists because config.js holds values
+# that change per deployment (the bot URL, the Turnstile site key, the Firebase
+# project): a cached copy means a visitor keeps calling the old bot URL or
+# renders an old site key after a redeploy.
+#
+# Everything else keeps the host's default caching.
+/config.js
+  Cache-Control: no-cache
