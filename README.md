@@ -103,7 +103,7 @@ The client owns the negotiation: it receives the `offer`, produces an answer and
 { "id": "server", "type": "answer", "sdp": "..." }
 ```
 
-Video and audio flow peer to peer after that. The API only carries the handshake.
+After that, media flows between the client and the game server, directly or through their own relay, and the API only carries the handshake.
 
 ## Configuration
 
