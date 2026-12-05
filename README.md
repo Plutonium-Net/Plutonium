@@ -107,7 +107,6 @@ firebase/     Firestore rules and indexes
 public/       Static assets, proxy runtime, icons
 scripts/      Build, icon, extension and publish scripts
 src/          React client
-docs/         Design notes and specs
 index.html    App entry
 download.html Single-file download page
 ```
