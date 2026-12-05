@@ -2,11 +2,11 @@
 
 Minecraft 1.12.2 in the browser. This branch is the Eaglercraft 1.12 workspace with Plutonium branding: a TeaVM build of the game client, a desktop runtime for testing the same code in Java, and a branded loader page.
 
-The compiled client runs at protocol 775 in a WebGL2 canvas, with the Plutonium title theme, custom main menu, an in-game client menu and a trimmed resource pack.
+The compiled client runs in a WebGL2 canvas (the loader banner labels it Protocol 775), with the Plutonium title theme, custom main menu, an in-game client menu and a trimmed resource pack.
 
 ## Requirements
 
-- Java 17 for the TeaVM JavaScript build
+- Java 17 recommended for the TeaVM JavaScript build
 - Java 8 or newer for the desktop runtime
 - Java on your `PATH`
 - On Windows, the bundled `gradlew.bat` handles Gradle; no separate install is needed
@@ -28,7 +28,7 @@ On Windows, run `CompileEPK.bat` and `CompileJS.bat`. The Gradle task behind the
 
 Both commands write to `javascript/`. Serve that folder over HTTP; opening the files directly does not work because the client loads its asset pack with `fetch`.
 
-`CompileEPK.sh` prefers `desktopRuntime/CompileEPK.jar`. That jar is a gitignored upstream artefact and is absent from a fresh clone, so the script falls back to `compile-epk.py`, which writes the same EPK v2.0 format.
+`CompileEPK.sh` prefers `desktopRuntime/CompileEPK.jar`. That jar is not included in this repository and is absent from a fresh clone, so the script falls back to `compile-epk.py`, which writes the same EPK v2.0 format.
 
 ## Build an offline download
 
@@ -38,7 +38,7 @@ Run the two steps above, then:
 ./MakeOfflineDownload.sh
 ```
 
-This produces a single HTML file in `javascript/`, in English and International variants. It needs the two jars in `desktopRuntime/` (`MakeOfflineDownload.jar` and `CompileEPK.jar`), so it only works on a checkout that has them.
+This produces two HTML files in `javascript/`, one English and one International. It needs the two jars in `desktopRuntime/` (`MakeOfflineDownload.jar` and `CompileEPK.jar`), so it only works on a checkout that has them.
 
 ## Run the desktop runtime
 
@@ -57,7 +57,7 @@ The runtime uses the same sources with LWJGL instead of TeaVM, which makes debug
 - Locale files come from `lang/`, worlds and resource packs are stored in IndexedDB under `worlds` and `resourcePacks`.
 - The server list and relay list are in that options object. Replace them with your own servers before deploying.
 
-Deploy `site/` and `javascript/` together, with the EPKs beside `index.html`. The page also shows an F6 client menu with a creative kit and module list; that menu reads live game state through the client's telemetry bridge.
+Copy `javascript/classes.js` and the EPK files beside `site/index.html`, then deploy `site/`. The page also shows an F6 client menu with a creative kit and module list; that menu reads live game state through the client's telemetry bridge.
 
 ## Branding assets
 
@@ -66,16 +66,16 @@ The theme is built by scripts in the repository root:
 | Script | Purpose |
 | --- | --- |
 | `make-font.py` | Builds the bundled font |
-| `make-logo.py` | Renders the logo from `pluto-logo-src.webp` |
+| `make-logo.py` | Renders `site/pluto-logo.png` from `site/pluto-logo.webp` |
 | `make-theme-epk.py` | Packs `pluto.epk` with the theme, font and artwork |
 | `patch-logo.py` | Swaps the logo inside the client shell |
-| `patch-shell.py` | Applies the loader page shell |
+| `patch-shell.py` | Patches `site/index.html` with readiness polling and the HUD fallback |
 
-`Inter_24pt-Bold.ttf`, `pluto-mainmenu.png` and `resourcepacks/BareBones-1.11-1.12.zip` are the sources those scripts use. Re-run the ones you changed, then rebuild the EPK and the JavaScript.
+`Inter_24pt-Bold.ttf` and `resourcepacks/BareBones-1.11-1.12.zip` are the sources those scripts use. Re-run the ones you changed, then rebuild the EPK and the JavaScript.
 
 ## Multiplayer
 
-The client connects to Eaglercraft servers over WebSocket. To host one, run BungeeCord (or a compatible fork) with the EaglerXBungee plugin, which lets browser clients join a normal Java 1.12.2 server. The plugin is available from the Eaglercraft project, and the client's Multiplayer screen links to the current build.
+The client connects to Eaglercraft servers over WebSocket. To host one, run BungeeCord (or a compatible fork) with the EaglerXBungee plugin, which lets browser clients join a normal Java 1.12.2 server. The plugin is published with the Eaglercraft project.
 
 Configuration is written to `plugins/EaglercraftXBungee`. The plugin prints the BungeeCord build it was tested against at startup; if you see reflection errors after a proxy update, move to a BungeeCord build near that number.
 
