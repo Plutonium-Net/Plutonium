@@ -15,7 +15,7 @@ For local use, load the folder unpacked:
 
 Pin the toolbar icon if you want it within reach. Clicking it starts or stops a clip for the current tab without using the page controls.
 
-`dist.zip` is the same folder packaged for the Chrome Web Store. Install from the zip only if you are uploading a release; unpacked installs should use the folder.
+`dist.zip` is a zip of this whole folder, documentation included. It is not the Chrome Web Store package: the store upload is built from the runtime files only by the `pack:extension` script on the app branch. Unpacked installs should use the folder.
 
 ## Using it
 
