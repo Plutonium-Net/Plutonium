@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
 /**
- * Builds the split-asset single-file bundle (dist-cdn) and publishes it to a
- * dedicated GitHub repo, then purges the jsDelivr copies that public/client.html
- * reads. Auth is a GitHub App only: PLU_GITHUB_APP_ID and
+ * Builds the split-asset single-file bundle (dist-cdn) and publishes it to the
+ * Singlefile branch of the Plutonium repo, then purges the jsDelivr copies that
+ * public/client.html reads. Auth is a GitHub App only: PLU_GITHUB_APP_ID and
  * PLU_GITHUB_APP_PRIVATE_KEY_BASE64. See SINGLEFILE.md for setup.
  *
  *   node scripts/publish-single.mjs             build, push, purge
@@ -20,8 +20,8 @@ import { build } from 'vite'
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const OUT_DIR = join(ROOT, 'dist-cdn')
 
-const REPO = (process.env.PLU_CDN_REPO || 'Plutonium-Net/SingleFile-SRC').trim()
-const BRANCH = (process.env.PLU_CDN_BRANCH || 'main').trim()
+const REPO = (process.env.PLU_CDN_REPO || 'Plutonium-Net/Plutonium').trim()
+const BRANCH = (process.env.PLU_CDN_BRANCH || 'Singlefile').trim()
 const APP_ID = (process.env.PLU_GITHUB_APP_ID || '').trim()
 const APP_KEY = (process.env.PLU_GITHUB_APP_PRIVATE_KEY_BASE64 || '').trim()
 
@@ -255,7 +255,7 @@ async function createBlob(token, repoPath, file) {
 async function seed(token, repoPath) {
   console.log(`[publish] ${REPO} has no commits yet; seeding one so the Git data API accepts the build`)
   const readme = [
-    '# SingleFile-SRC',
+    '# Plutonium (Singlefile branch)',
     '',
     'Generated build output for the Plutonium single-file client.',
     'Published by `npm run publish:single` from the Plutonium repo; do not edit by hand.',

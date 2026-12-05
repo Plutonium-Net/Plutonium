@@ -14,7 +14,7 @@ stale - and they need a network connection. `npm run build:single` still produce
 self-contained 13 MB `dist-single/index.html` when an offline copy is wanted.
 
 `public/client.html` is stable: it reads `owner/repo@branch` from its
-`plutonium-cdn` meta tag (default `Plutonium-Net/SingleFile-SRC@main`), fetches
+`plutonium-cdn` meta tag (default `Plutonium-Net/Plutonium@Singlefile`), fetches
 `payload.json`, then loads `app.css` and `app.js` from
 `https://cdn.jsdelivr.net/gh/<owner>/<repo>@<branch>/`.
 
@@ -35,22 +35,22 @@ Test overrides on the client: `client.html?source=<owner>/<repo>@<ref>` and
 - `PLU_GITHUB_APP_ID` - the App's numeric ID
 - `PLU_GITHUB_APP_PRIVATE_KEY_BASE64` - the downloaded `.pem`, base64 encoded
   (`base64 -w0 app.pem`, macOS: `base64 -i app.pem`)
-- `PLU_CDN_REPO` - default `Plutonium-Net/SingleFile-SRC`
-- `PLU_CDN_BRANCH` - default `main`
+- `PLU_CDN_REPO` - default `Plutonium-Net/Plutonium`
+- `PLU_CDN_BRANCH` - default `Singlefile`
 
 No personal access token is used. The script signs a JWT, exchanges it for a
 one-hour installation token, and never prints either.
 
 ## Repo and App setup
 
-1. Create `Plutonium-Net/SingleFile-SRC` as a public repo (jsDelivr only reads
-   public repos, and a Contents-only App cannot create one).
+1. The build lives on the `Singlefile` branch of `Plutonium-Net/Plutonium` (jsDelivr only reads
+   public repos; the first publish creates the branch if it is missing).
 2. Org → Settings → Developer settings → GitHub Apps → **New GitHub App**.
    Webhook: inactive. Homepage: the repo.
 3. Repository permissions: **Contents: Read and write**. Everything else: no access.
 4. Generate a private key, then install the App on the org and select only
-   `SingleFile-SRC`.
-5. Leave `main` unprotected. Each publish force-updates it with a parentless
+   `Plutonium`.
+5. Leave `Singlefile` unprotected. Each publish force-updates it with a parentless
    commit, so old 13 MB builds do not accumulate in history.
 
 ## Limits

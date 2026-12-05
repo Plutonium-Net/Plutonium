@@ -14,7 +14,7 @@
       This file does not change between releases. `npm run publish:single` writes
       app.js, app.css and payload.json to that repo and purges their jsDelivr copies.
     -->
-    <meta name="plutonium-cdn" content="Plutonium-Net/SingleFile-SRC@main" />
+    <meta name="plutonium-cdn" content="Plutonium-Net/Plutonium@Singlefile" />
     <style>
       :root {
         color-scheme: dark;
@@ -113,7 +113,7 @@
     <script>
       ;(() => {
         const BOOT_TIMEOUT = 60000
-        const FALLBACK = 'Plutonium-Net/SingleFile-SRC@main'
+        const FALLBACK = 'Plutonium-Net/Plutonium@Singlefile'
         const boot = document.getElementById('plu-boot')
         const status = document.getElementById('plu-status')
         const params = new URLSearchParams(location.search)
