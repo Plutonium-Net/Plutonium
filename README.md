@@ -2,7 +2,7 @@
 
 A browser-style web platform that runs in a tab: its own tabs, address bar and history, with games, a web proxy, an AI assistant, media, cloud gaming, virtual machines and a Minecraft client in one window. Accounts sync supported settings through Firebase.
 
-This is the default branch of the repository and it carries the same Vite and React client as the `Plutonium` branch. The API it calls lives in `api/` and deploys as a separate Cloudflare Worker.
+This branch carries the same Vite and React client as the `Plutonium` branch, which is the repository's default. The API it calls lives in `api/` and deploys as a separate Cloudflare Worker.
 
 ## Requirements
 
@@ -35,12 +35,12 @@ npm run preview
 | `typecheck` | `tsc --noEmit` |
 | `build:single` | One self-contained HTML file in `dist-single/` |
 | `build:cdn` | `app.js`, `app.css` and `payload.json` for the CDN build |
-| `build:pages` | Download page wrappers in `dist-download/` |
+| `build:pages` | Site build by default; `build:pages download` writes the wrappers to `dist-download/` |
 | `build:icons` | Extension icons |
 | `pack:extension` | Package the browser extension |
 | `publish:single` | Build, push and purge the CDN build |
 
-The CDN and publish scripts need GitHub App credentials. `SINGLEFILE.md` describes them.
+`publish:single` needs GitHub App credentials; `build:cdn` does not. `SINGLEFILE.md` describes them.
 
 ## What is in the app
 
@@ -51,16 +51,17 @@ The CDN and publish scripts need GitHub App credentials. `SINGLEFILE.md` describ
 | Playables | Chess, checkers, connect four, battleship, minesweeper and wordle, with online rooms |
 | Internet | Proxied browsing through the Compaxy engines, with a search server picker |
 | AI | Stelena chat and voice mode, streamed from the API |
-| Media | Film and series catalogue, plus a radio player |
+| Media | Film, series and anime catalogue |
+| Radio | Live stations, now-playing metadata and a mini player |
 | Cloud gaming | Session based game streaming over WebRTC |
-| Virtual machines | Streamed Chromium desktops |
+| Virtual machines | Streamed browser desktops |
 | Minecraft | The Pluto Minecraft client in a frame |
 | Clips | Recording and editing gameplay, using the Plutonium Clip extension |
 | Chat | Direct messages with client-side encryption |
 | File transfer | Live handoff of one file between two people |
 | Account | Sign in, profile and sync of supported data |
-| Customise | Themes, backgrounds, accent colour, clock, cloak and panic key |
-| Performance | Frame timing and memory readout |
+| Customise | Themes, backgrounds, accent colour, clock and cloak |
+| Performance | Performance Mode: switches that turn off heavier visual effects |
 
 Components live in `src/components/`, shared logic in `src/lib/`, and React hooks in `src/hooks/`.
 
@@ -86,7 +87,7 @@ npx wrangler deploy   # production
 
 `api/wrangler.toml` sets the Worker name, its route, the rate limit KV namespace and the `GAME_ROOM` Durable Object.
 
-| Variable | Used for |
+| Name | Used for |
 | --- | --- |
 | `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID` | Project access and token checks |
 | `FIREBASE_DATABASE_URL` | Realtime Database gateway |
@@ -118,7 +119,7 @@ download.html Single-file download page
 3. Deploy `api/` and point the client at its URL.
 4. Apply `firebase/firestore.rules` and `firebase/firestore.indexes.json` if you run your own Firebase project.
 
-Serve the app from the root of its origin. The proxy registers service workers under paths like `/scram/` and `/uv/`, so a subdirectory deploy needs those paths adjusted.
+Serve the app from the root of its origin. It registers service workers at `/sw.js` (scope `/`) and `/runtimev2/sw.js` (scope `/runtimev2/`), so a subdirectory deploy needs those scopes changed.
 
 The two log files (`*.log`) and screenshots in this branch are local artefacts from development. They are not used by the build and can be deleted.
 
