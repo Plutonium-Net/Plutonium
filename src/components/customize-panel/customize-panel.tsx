@@ -3,14 +3,22 @@ import { BACKGROUNDS } from '@/components/backgrounds/registry'
 import GlassHighlight from '@/components/glass-highlight/glass-highlight'
 import GlassPanel from '@/components/glass-panel/glass-panel'
 import { useAccent } from '@/hooks/use-accent'
+import { useDock } from '@/hooks/use-dock'
 import { useSeasonal } from '@/hooks/use-season'
 import { ACCENTS, selectAccent } from '@/lib/accent'
+import { setDockVisible, type DockSectionId } from '@/lib/dock'
 import { seasonFor, setSeasonal } from '@/lib/season'
 import { useSyncExternalStore, type CSSProperties } from 'react'
 import './customize-panel.css'
 
+const DOCK_SECTIONS: { id: DockSectionId; label: string }[] = [
+  { id: 'weather', label: 'Weather' },
+  { id: 'system', label: 'System' },
+]
+
 export default function CustomizePanel({ onClose }: { onClose: () => void }) {
   const choice = useSyncExternalStore(subscribeBackground, getBackgroundChoice, getBackgroundChoice)
+  const dock = useDock()
   const accent = useAccent()
   const seasonal = useSeasonal()
   const preset = seasonal ? seasonFor() : null
@@ -81,6 +89,32 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
               >
                 {Preview && <Preview />}
                 <span className="customize-panel__preview-name">{option.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      <div className="customize-panel__group">
+        <div className="customize-panel__label">Dock</div>
+        <div className="customize-panel__list">
+          {DOCK_SECTIONS.map((section) => {
+            const shown = dock[section.id]
+            return (
+              <button
+                key={section.id}
+                type="button"
+                role="switch"
+                aria-checked={shown}
+                aria-label={`${section.label} dock section`}
+                className="customize-panel__row customize-panel__switch-row"
+                onClick={() => setDockVisible(section.id, !shown)}
+              >
+                <span className="customize-panel__name">{section.label}</span>
+                <span className="customize-panel__hint">{shown ? 'Shown' : 'Hidden'}</span>
+                <span className={`customize-panel__switch${shown ? ' is-on' : ''}`} aria-hidden="true">
+                  <span className="customize-panel__knob" />
+                </span>
               </button>
             )
           })}

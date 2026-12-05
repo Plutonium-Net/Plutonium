@@ -2,6 +2,9 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import PillGlass from '@/components/glass-pill/pill-glass'
 import SplitFlapText from '@/components/split-flap-text/SplitFlapText'
+import SystemDock from '@/components/system-dock/system-dock'
+import WeatherDock from '@/components/weather-dock/weather-dock'
+import { useDock } from '@/hooks/use-dock'
 import { usePerformance } from '@/hooks/use-performance'
 import './quick-apps.css'
 
@@ -191,6 +194,7 @@ const PILLS = PILL_IDS.map((ids) => ids.map((id) => BY_ID.get(id)).filter((item)
 
 export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: string) => void; hidden?: boolean }) {
   const performance = usePerformance()
+  const dock = useDock()
   const [hovered, setHovered] = useState<string | null>(null)
   const active = ITEMS.find((item) => item.id === hovered) ?? null
   // Performance Mode keeps the hover label, but as plain text instead of the animated tiles.
@@ -226,9 +230,25 @@ export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: s
     </button>
   )
 
+  // Reserved section pills either side of the grouped ones; contents come later.
+  const renderSection = (id: 'weather' | 'system', label: string) => {
+    if (!dock[id]) return null
+    return (
+      <div className="quick-apps__group quick-apps__group--empty" key={id} role="group" aria-label={label}>
+        <div className={`quick-apps__pill quick-apps__pill--${id}`}>
+          <PillGlass />
+          {id === 'weather' && <WeatherDock />}
+          {id === 'system' && <SystemDock />}
+        </div>
+        <span className="quick-apps__caption">{label}</span>
+      </div>
+    )
+  }
+
   return (
     <nav className={`quick-apps${hidden ? ' is-hidden' : ''}`} aria-label="Pages" aria-hidden={hidden || undefined}>
       <div className="quick-apps__row">
+        {renderSection('weather', 'Weather')}
         {PILLS.map((group, index) => (
           <div className="quick-apps__group" key={PILL_LABELS[index]}>
             <div className="quick-apps__pill" role="group" aria-label={PILL_LABELS[index]}>
@@ -238,6 +258,7 @@ export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: s
             <span className="quick-apps__caption">{PILL_LABELS[index]}</span>
           </div>
         ))}
+        {renderSection('system', 'System')}
       </div>
       {active && (
         <span className="quick-apps__label" aria-hidden="true">

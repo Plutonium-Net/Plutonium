@@ -5,7 +5,22 @@
   z-index: 10;
   display: flex;
   align-items: center;
+  gap: 10px;
+}
+
+.social-links .social-links__icons {
+  display: flex;
+  align-items: center;
   gap: 4px;
+}
+
+/* Users online, the Lite link and the build stamp stack up to the right of
+   the social icons. */
+.social-links .social-links__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
 }
 
 /* The users-online chip rides along in the bottom-right cluster instead of
@@ -14,7 +29,7 @@
   position: static;
   z-index: auto;
   transform: none;
-  margin-right: 10px;
+  margin-right: 0;
   font-size: 11px;
 }
 
@@ -28,7 +43,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-right: 8px;
+  margin-right: 0;
   font-size: 11px;
   letter-spacing: 0.02em;
   color: #ffffff;
@@ -60,7 +75,7 @@
 }
 
 .social-links .social-links__build {
-  margin-right: 6px;
+  margin-right: 0;
   font-size: 11px;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;

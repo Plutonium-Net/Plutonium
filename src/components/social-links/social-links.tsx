@@ -48,57 +48,63 @@ export default function SocialLinks({
 }) {
   return (
     <nav className="social-links" aria-label="Plutonium on social media">
-      <OnlineCount hidden={onlineHidden} />
-      {showLite ? (
-        <a
-          className="social-links__lite"
-          href="https://lite.plutoniumnet.work"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Lite version: a tiny client that loads the latest build from the CDN"
-        >
-          Lite version
-          <svg
-            className="social-links__lite-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+      <div className="social-links__icons">
+        {LINKS.map((link) => (
+          <a
+            key={link.id}
+            className="social-links__btn"
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={link.label}
+            title={link.label}
           >
-            <path d="M7 17 17 7M9 7h8v8" />
-          </svg>
-        </a>
-      ) : null}
-      <span className="social-links__build" title={`Commit ${__PLU_COMMIT__}`}>
-        Build: {__PLU_COMMIT__}
-      </span>
-      {LINKS.map((link) => (
-        <a
-          key={link.id}
-          className="social-links__btn"
-          href={link.href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={link.label}
-          title={link.label}
-        >
-          <svg
-            className="social-links__icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+            <svg
+              className="social-links__icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {link.icon}
+            </svg>
+          </a>
+        ))}
+      </div>
+
+      {/* Status lines stacked beside the icons. */}
+      <div className="social-links__meta">
+        <OnlineCount hidden={onlineHidden} />
+        {showLite ? (
+          <a
+            className="social-links__lite"
+            href="https://lite.plutoniumnet.work"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Lite version: a tiny client that loads the latest build from the CDN"
           >
-            {link.icon}
-          </svg>
-        </a>
-      ))}
+            Lite version
+            <svg
+              className="social-links__lite-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 17 17 7M9 7h8v8" />
+            </svg>
+          </a>
+        ) : null}
+        <span className="social-links__build" title={`Commit ${__PLU_COMMIT__}`}>
+          Build: {__PLU_COMMIT__}
+        </span>
+      </div>
     </nav>
   )
 }

@@ -21,7 +21,8 @@
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  align-items: center;
+  /* Pills carry captions underneath, so line the capsules up by their tops. */
+  align-items: flex-start;
   justify-content: center;
   gap: 10px;
 }
@@ -41,6 +42,34 @@
   gap: 2px;
   padding: 3px;
   border-radius: 999px;
+}
+
+/* Reserved section pills: same capsule, no captioned group inside yet. */
+.quick-apps .quick-apps__pill--weather,
+.quick-apps .quick-apps__pill--system {
+  min-width: 96px;
+  min-height: 46px;
+  box-sizing: border-box;
+}
+
+/* The weather capsule widens to its readings, and keeps the reserved slot's
+   width while there is nothing to show yet. */
+.quick-apps .quick-apps__pill--weather {
+  padding: 3px 12px 3px 10px;
+  gap: 8px;
+}
+
+.quick-apps .quick-apps__pill--weather:has(.weather-dock) {
+  min-width: 0;
+}
+
+.quick-apps .quick-apps__pill--system {
+  padding: 3px 12px 3px 10px;
+  gap: 8px;
+}
+
+.quick-apps .quick-apps__pill--system:has(.system-dock) {
+  min-width: 0;
 }
 
 .quick-apps .quick-apps__caption {
@@ -146,6 +175,11 @@
   .quick-apps .quick-apps__row {
     gap: 6px;
   }
+
+  /* Not enough width for the reserved pills beside the real groups. */
+  .quick-apps .quick-apps__group--empty {
+    display: none;
+  }
 }
 
 @media (max-width: 560px) {
@@ -174,6 +208,7 @@
   .quick-apps .quick-apps__row {
     gap: 4px;
   }
+
 
   .quick-apps .quick-apps__btn {
     width: 28px;
