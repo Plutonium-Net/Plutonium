@@ -48,7 +48,7 @@ The host filter line reports whether `allowed_host_regex` is set, and prints the
 
 ## Host filtering
 
-Set a Worker variable named `allowed_host_regex` to a Rust regular expression. Hostnames that do not match are closed with `ServerStreamBlockedAddress`, and the refusal is logged.
+Set a Worker variable named `allowed_host_regex` to a Rust regular expression. Hostnames that do not match are closed with `ServerStreamBlockedAddress`. The close is not logged, and the current `src/lib.rs` still dials after closing the stream, so this filters what the client sees rather than blocking the network path.
 
 ```
 name = "cf-wisp"
