@@ -37,7 +37,7 @@ COMPAXY_DEV_CORS=1 npm start     # permissive CORS for local development
 COMPAXY_SITES=./my-sites.json npm start
 ```
 
-`COMPAXY_DEV_CORS=1` allows wildcard CORS and answers preflight requests. It only takes effect when the server is bound to `localhost`, `127.0.0.1` or `::1`, and it does not allow credentialed cross-origin requests. Leave it off outside local development.
+`COMPAXY_DEV_CORS=1` allows wildcard CORS and answers preflight requests. The server refuses to start with this flag unless `HOST` is `localhost`, `127.0.0.1` or `::1`. It does not allow credentialed cross-origin requests. Leave it off outside local development.
 
 ## Use it
 
@@ -52,7 +52,7 @@ Point an iframe at the `?url=` address. That is the entire interface:
 ```
 http://127.0.0.1:5201/?url=https://duckduckgo.com/   ->  /proxy/https/duckduckgo.com/
 http://127.0.0.1:5201/?url=https://netflix.com/      ->  /proxy/https/netflix.com/
-http://127.0.0.1:5201/?url=https://example.com/      ->  /go/scramjet#...
+http://127.0.0.1:5201/?url=https://example.com/      ->  /go/scramjet?url=https%3A%2F%2Fexample.com%2F
 ```
 
 The base engine keeps the target path on this origin as `/proxy/<scheme>/<host>/<path>`. The worker engines are entered through a bootstrapper at `/go/<engine>`, because a service worker has to install and activate before the navigation it is meant to intercept.
@@ -131,7 +131,7 @@ BASE=http://127.0.0.1:5201 node tools/check-sites.js
 node tools/check-sites.js --json
 ```
 
-The check loads each target through `?url=`, follows the redirect to the mirrored address, confirms the document was rewritten, samples subresources and reports which engine each site was routed to. Results are written to `reports/`.
+The check loads each target through `?url=` and records which engine the redirect chose. For base-engine sites it follows the redirect to the mirrored address, confirms the document was rewritten and samples subresources. Sites routed to a worker engine are reported as needing a real browser. Results are written to `reports/`.
 
 ## Security
 
