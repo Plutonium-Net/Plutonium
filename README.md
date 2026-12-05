@@ -53,4 +53,4 @@ By using, copying, modifying, forking or redistributing it, you accept these ter
 
 ## Questions
 
-Commercial licensing, code incorporation and branding permissions need written approval from Plutonium-Net. Ask in the project Discord or open an issue in the repository before you build on those assumptions.
+Commercial licensing, code incorporation and branding permissions need written approval from Plutonium-Net. Get that approval before you build on those assumptions.
