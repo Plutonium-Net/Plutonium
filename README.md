@@ -34,7 +34,7 @@ The background changes every ten seconds. Thirteen themes are defined in `script
 | `style.css` | Layout, theme variables and the light/dark treatments |
 | `script.js` | Theme rotation, pixel transition and canvas background |
 | `img/` | Logo variants, team photos and background artwork |
-| `fa/` | A trimmed Font Awesome build (CSS and three webfonts) |
+| `fa/` | A trimmed Font Awesome build (CSS and four webfonts) |
 | `fonts/curly.otf` | Display font used for headings |
 
 ## Editing the content
