@@ -1,0 +1,25 @@
+output
+.idea
+.settings
+.gradle
+.classpath
+.project
+build
+bin
+desktopRuntime/eaglercraft.jar
+desktopRuntime/_eagstorage*
+desktopRuntime/eclipseProject/bin*
+desktopRuntime/hs_err_*
+desktopRuntime/options.txt
+desktopRuntime/_eagstorage.g.dat
+desktopRuntime/filesystem/*
+desktopRuntime/crash-reports/*
+desktopRuntime/downloads/*
+desktopRuntime/screenshots/*
+# --- Plutonium client build output (not source) ---
+javascript/
+wasm_gc_teavm/
+site/classes.js
+site/assets.epk
+site/pluto.epk
+site/packs.epk

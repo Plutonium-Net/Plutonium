@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="Pluto Client - Minecraft 1.12.2 in your browser">
+    <meta name="theme-color" content="#0a0814">
+    <meta property="og:title" content="Pluto Client">
+    <meta property="og:description" content="Pluto Client - Minecraft 1.12.2 in your browser">
+    <meta property="og:type" content="website">
+    <title>Plutonium Client</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; overflow: hidden; background: #07060d; }
+
+        :root {
+            --pluto-bg: #07060d;
+            --pluto-panel: rgba(20, 17, 33, 0.92);
+            --pluto-line: rgba(148, 128, 255, 0.18);
+            --pluto-text: #ece9ff;
+            --pluto-muted: #9a93b8;
+            --pluto-accent: #a98cff;
+            --pluto-accent-2: #4fe3ff;
+            --pluto-good: #58e08a;
+            --pluto-font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            --pluto-mono: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+        }
+
+        #game_frame { width: 100vw; height: 100vh; display: block; background: #000; outline: none; }
+        #game_frame canvas { width: 100%; height: 100%; display: block; outline: none; }
+
+        /* Loading screen (kept element ids: the boot path gates on them) */
+        #loading-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 1000; color: var(--pluto-text); font-family: var(--pluto-font);
+            transition: opacity 0.5s ease-out;
+        }
+        #loading-screen.hidden { opacity: 0; pointer-events: none; }
+        #pluto-start-hint {
+            font-family: var(--pluto-mono); font-size: 0.72rem; letter-spacing: 3px;
+            color: #ffffff; user-select: none;
+        }
+
+        .loading-title {
+            font-size: 2.5rem; font-weight: 800; letter-spacing: 3px; margin-bottom: 0.35rem;
+            background: linear-gradient(90deg, #a98cff, #4fe3ff, #a98cff);
+            background-size: 200% auto;
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: shimmer 4s linear infinite;
+        }
+        .loading-subtitle { font-size: 0.95rem; letter-spacing: 1px; color: var(--pluto-muted); margin-bottom: 2rem; }
+
+        .progress-container {
+            width: 340px; max-width: 78vw; height: 5px; background: rgba(255,255,255,0.08);
+            border-radius: 3px; overflow: hidden; margin-bottom: 0.75rem;
+        }
+        .progress-bar {
+            height: 100%; width: 0%; border-radius: 3px;
+            background: linear-gradient(90deg, #7c5cff, #4fe3ff);
+            transition: width 0.3s ease;
+        }
+        .progress-text { font-size: 0.78rem; letter-spacing: 0.6px; color: var(--pluto-muted); font-family: var(--pluto-mono); }
+
+        @keyframes shimmer { to { background-position: 200% center; } }
+
+        /* Pluto launcher */
+        #pluto-launcher {
+            position: fixed; inset: 0; z-index: 1100; overflow: auto;
+            display: flex; align-items: center; justify-content: center;
+            padding: 3vh 3vw;
+            background:
+                radial-gradient(900px 520px at 12% 8%, rgba(124, 92, 255, 0.20), transparent 62%),
+                radial-gradient(760px 460px at 88% 92%, rgba(79, 227, 255, 0.10), transparent 60%),
+                radial-gradient(1200px 700px at 50% 50%, #0d0a1c 0%, #07060d 72%);
+            color: var(--pluto-text); font-family: var(--pluto-font);
+            transition: opacity 0.35s ease;
+        }
+        #pluto-launcher.leaving { opacity: 0; pointer-events: none; }
+
+        .pluto-launch-grid {
+            width: min(1120px, 96vw);
+            display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px;
+            align-items: stretch;
+        }
+        @media (max-width: 900px) {
+            .pluto-launch-grid { grid-template-columns: 1fr; }
+            #pluto-launcher { align-items: flex-start; padding-top: 5vh; }
+        }
+
+        .pluto-brand-card, .pluto-info-card {
+            position: relative;
+            border: 1px solid var(--pluto-line);
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(26, 21, 44, 0.88), rgba(15, 12, 26, 0.92));
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .pluto-wordmark { display: flex; align-items: center; gap: 14px; }
+        .pluto-planet {
+            width: 46px; height: 46px; border-radius: 50%; flex: none;
+            background: radial-gradient(circle at 32% 30%, #e6dcff, #a98cff 42%, #6b48e0 72%, #3a2478);
+            box-shadow: 0 0 26px rgba(169, 140, 255, 0.55);
+            position: relative;
+        }
+        .pluto-planet::after {
+            content: ''; position: absolute; left: -12px; right: -12px; top: 50%; height: 8px;
+            transform: translateY(-50%) rotate(-18deg);
+            border-radius: 50%;
+            border: 2px solid rgba(79, 227, 255, 0.65);
+            box-shadow: 0 0 14px rgba(79, 227, 255, 0.45);
+        }
+        .pluto-title { font-size: 2.15rem; font-weight: 800; letter-spacing: 2px; line-height: 1.05; }
+        .pluto-title span { color: var(--pluto-accent); }
+        .pluto-version { font-family: var(--pluto-mono); font-size: 0.72rem; letter-spacing: 1.6px; color: var(--pluto-muted); margin-top: 6px; }
+
+        .pluto-tagline { margin-top: 22px; font-size: 0.95rem; line-height: 1.6; color: #c9c3e4; max-width: 42ch; }
+
+        .pluto-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+        .pluto-badge {
+            font-family: var(--pluto-mono); font-size: 0.68rem; letter-spacing: 0.8px;
+            padding: 4px 9px; border-radius: 999px;
+            border: 1px solid rgba(169, 140, 255, 0.35);
+            color: #d7ccff; background: rgba(124, 92, 255, 0.12);
+        }
+        .pluto-badge.cyan { border-color: rgba(79, 227, 255, 0.35); color: #c7f4ff; background: rgba(79, 227, 255, 0.10); }
+
+        .pluto-play-row { display: flex; align-items: center; gap: 14px; margin-top: 26px; flex-wrap: wrap; }
+        .pluto-play {
+            appearance: none; border: 0; cursor: pointer;
+            font-family: var(--pluto-font); font-size: 1rem; font-weight: 700; letter-spacing: 1.4px;
+            color: #100c1e; padding: 15px 40px; border-radius: 12px;
+            background: linear-gradient(135deg, #b79cff, #7c5cff 55%, #4fe3ff 140%);
+            box-shadow: 0 12px 34px rgba(124, 92, 255, 0.45);
+            transition: transform 0.12s ease, box-shadow 0.2s ease, filter 0.2s ease;
+        }
+        .pluto-play:hover { transform: translateY(-1px); box-shadow: 0 16px 42px rgba(124, 92, 255, 0.55); filter: brightness(1.05); }
+        .pluto-play:active { transform: translateY(1px); }
+        .pluto-play:focus-visible { outline: 2px solid var(--pluto-accent-2); outline-offset: 3px; }
+
+        .pluto-status { font-family: var(--pluto-mono); font-size: 0.76rem; color: var(--pluto-muted); display: flex; align-items: center; gap: 8px; }
+        .pluto-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--pluto-good); box-shadow: 0 0 10px rgba(88, 224, 138, 0.8); animation: pulse 1.8s ease-in-out infinite; }
+        @keyframes pulse { 50% { opacity: 0.35; } }
+
+        .pluto-keys { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 18px; }
+        .pluto-key { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #b7b0d2; }
+        kbd {
+            font-family: var(--pluto-mono); font-size: 0.72rem; letter-spacing: 0.5px;
+            padding: 3px 8px; border-radius: 6px; color: #e8e2ff;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-bottom-width: 2px;
+        }
+
+        .pluto-card-head {
+            display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+            font-size: 0.72rem; font-family: var(--pluto-mono); letter-spacing: 1.8px;
+            text-transform: uppercase; color: var(--pluto-muted); margin-bottom: 12px;
+        }
+        .pluto-card-head b { color: #cdc4f5; font-weight: 600; letter-spacing: 1.8px; }
+
+        .pluto-section + .pluto-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.06); }
+
+        .pluto-module-list {
+            display: flex; flex-direction: column; gap: 8px;
+            max-height: 44vh; overflow-y: auto; padding-right: 4px;
+        }
+        .pluto-module {
+            display: flex; align-items: center; gap: 12px; justify-content: space-between;
+            padding: 10px 12px; border-radius: 10px;
+            background: rgba(255, 255, 255, 0.025);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+        }
+        .pluto-module:hover { border-color: rgba(169, 140, 255, 0.35); background: rgba(124, 92, 255, 0.08); }
+        .pluto-module-name { font-size: 0.86rem; font-weight: 600; }
+        .pluto-module-desc { font-size: 0.72rem; color: var(--pluto-muted); margin-top: 2px; }
+
+        .pluto-switch { position: relative; width: 40px; height: 22px; flex: none; }
+        .pluto-switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
+        .pluto-knob {
+            position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+            background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255,255,255,0.14);
+            transition: background 0.18s ease, border-color 0.18s ease;
+        }
+        .pluto-knob::after {
+            content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+            background: #b8b0d6; transition: transform 0.18s ease, background 0.18s ease;
+        }
+        .pluto-switch input:checked + .pluto-knob { background: linear-gradient(90deg, #7c5cff, #a98cff); border-color: rgba(169, 140, 255, 0.7); }
+        .pluto-switch input:checked + .pluto-knob::after { transform: translateX(18px); background: #ffffff; }
+        .pluto-switch input:focus-visible + .pluto-knob { outline: 2px solid var(--pluto-accent-2); outline-offset: 2px; }
+
+        .pluto-server { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 2px; border-bottom: 1px dashed rgba(255,255,255,0.07); }
+        .pluto-server:last-child { border-bottom: 0; }
+        .pluto-server-name { font-size: 0.84rem; }
+        .pluto-server-addr { font-family: var(--pluto-mono); font-size: 0.7rem; color: var(--pluto-muted); }
+
+        .pluto-news { display: flex; flex-direction: column; gap: 10px; }
+        .pluto-news-item { font-size: 0.8rem; color: #bbb4d6; line-height: 1.5; display: flex; gap: 10px; }
+        .pluto-news-item b { color: var(--pluto-accent); font-family: var(--pluto-mono); font-size: 0.7rem; letter-spacing: 1px; flex: none; padding-top: 2px; }
+
+        .pluto-foot { margin-top: 18px; font-family: var(--pluto-mono); font-size: 0.66rem; letter-spacing: 1.2px; color: #6f6889; }
+
+
+        /* Title screen overlay */
+        #title-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 100; display: none;
+            font-family: var(--pluto-font);
+        }
+        .pluto-title-banner { position: absolute; top: 12%; left: 50%; transform: translateX(-50%); text-align: center; }
+        .pluto-title-banner .main {
+            font-size: 3rem; font-weight: 800; color: #fff; letter-spacing: 3px;
+            text-shadow: 0 2px 18px rgba(124, 92, 255, 0.55), 0 2px 8px rgba(0,0,0,0.5);
+        }
+        .pluto-title-banner .sub { font-size: 1.05rem; color: rgba(255,255,255,0.78); margin-top: 4px; letter-spacing: 1px; }
+        .pluto-title-foot { position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%); text-align: center; }
+        .pluto-title-foot .line { font-size: 0.85rem; color: rgba(255,255,255,0.6); }
+
+        /* In-game client menu (F6) */
+        #pluto-menu {
+            position: fixed; inset: 0; z-index: 1200;
+            display: flex; align-items: center; justify-content: center;
+            padding: 4vh 4vw;
+            background: radial-gradient(900px 600px at 50% 20%, rgba(124, 92, 255, 0.18), transparent 65%), rgba(5, 4, 10, 0.72);
+            font-family: var(--pluto-font); color: var(--pluto-text);
+            backdrop-filter: blur(3px);
+        }
+        #pluto-menu[hidden] { display: none !important; }
+
+        .pluto-menu-panel {
+            width: min(940px, 94vw); max-height: 90vh; overflow: auto;
+            border: 1px solid var(--pluto-line); border-radius: 16px;
+            background: linear-gradient(180deg, rgba(28, 23, 46, 0.97), rgba(16, 13, 28, 0.98));
+            box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255,255,255,0.05);
+            padding: 22px 24px 18px;
+        }
+        .pluto-menu-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .pluto-menu-brand { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; font-weight: 800; letter-spacing: 2px; }
+        .pluto-menu-brand .dot { width: 10px; height: 10px; border-radius: 50%; background: linear-gradient(135deg, #a98cff, #4fe3ff); box-shadow: 0 0 12px rgba(169,140,255,0.8); }
+        .pluto-menu-brand em { font-style: normal; color: var(--pluto-muted); font-family: var(--pluto-mono); font-size: 0.66rem; letter-spacing: 1.4px; margin-left: 4px; }
+
+        .pluto-close {
+            appearance: none; cursor: pointer; font-family: var(--pluto-font); font-size: 0.76rem; font-weight: 600;
+            letter-spacing: 0.8px; color: #ded7ff; padding: 8px 14px; border-radius: 9px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+        }
+        .pluto-close:hover { background: rgba(169, 140, 255, 0.16); border-color: rgba(169, 140, 255, 0.45); }
+
+        .pluto-menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+        @media (max-width: 760px) { .pluto-menu-grid { grid-template-columns: 1fr; } }
+
+        .pluto-panel {
+            border: 1px solid rgba(255,255,255,0.06); border-radius: 12px;
+            background: rgba(255,255,255,0.02); padding: 16px;
+        }
+        .pluto-panel-title {
+            font-family: var(--pluto-mono); font-size: 0.68rem; letter-spacing: 1.8px; text-transform: uppercase;
+            color: var(--pluto-muted); margin-bottom: 12px; display: flex; justify-content: space-between; gap: 10px;
+        }
+        .pluto-panel-title b { color: #d5ccfa; font-weight: 600; letter-spacing: 1.8px; }
+
+        .pluto-kit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .pluto-kit button {
+            appearance: none; cursor: pointer; text-align: left; font-family: var(--pluto-font); font-size: 0.78rem;
+            color: #ded7ff; padding: 9px 11px; border-radius: 9px;
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+            display: flex; justify-content: space-between; gap: 8px;
+        }
+        .pluto-kit button:hover { border-color: rgba(169, 140, 255, 0.5); background: rgba(124, 92, 255, 0.14); }
+        .pluto-kit button span { font-family: var(--pluto-mono); font-size: 0.64rem; color: var(--pluto-muted); }
+
+        .pluto-menu-foot {
+            margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07);
+            display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+            font-size: 0.72rem; color: var(--pluto-muted);
+        }
+        .pluto-toast { font-family: var(--pluto-mono); font-size: 0.7rem; color: var(--pluto-good); min-height: 1em; }
+        .pluto-toast.warn { color: #ffcf6b; }
+
+        /* Title artwork (pointer transparent - never steals a canvas click) */
+        #pluto-title-logo {
+            position: absolute;
+            display: none;
+            pointer-events: none;
+            z-index: 4;
+            filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.6));
+        }
+        /* Error overlay */
+        #error-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.88); display: none; z-index: 2000;
+            color: #ff4444; font-family: 'Courier New', monospace;
+            padding: 2rem; overflow: auto;
+        }
+        #error-overlay.visible { display: flex; flex-direction: column; }
+        .error-title { font-size: 1.5rem; font-weight: bold; margin-bottom: 1rem; color: #ff6666; }
+        .error-msg { font-size: 0.9rem; color: #ccc; white-space: pre-wrap; word-break: break-all; }
+    </style>
+</head>
+<body>
+    <!-- Game canvas: the real TeaVM canvas is appended inside this container -->
+    <div id="game_frame" tabindex="1"></div>
+    <img id="pluto-title-logo" src="pluto-logo.png?v=3" alt="Minecraft Plutonium Edition">
+
+    <!-- Loading screen -->
+    <div id="loading-screen"><div id="pluto-start-hint">CLICK TO START</div></div>
+
+    <!-- Title Screen Overlay (shown after WebGL2 initializes) -->
+    <div id="title-overlay" style="display:none">
+        <div class="pluto-title-banner">
+            <div class="main">PLUTO CLIENT</div>
+            <div class="sub">Minecraft 1.12.2</div>
+        </div>
+        <div class="pluto-title-foot">
+            <div class="line">WebGL2 Client - Protocol 775</div>
+        </div>
+    </div>
+
+    <!-- In-game client menu -->
+    <div id="pluto-menu" hidden>
+        <div class="pluto-menu-panel" role="dialog" aria-label="Pluto Client menu">
+            <div class="pluto-menu-head">
+                <div class="pluto-menu-brand">
+                    <span class="dot"></span>PLUTO <span style="color:#a98cff">CLIENT</span>
+                    <em id="pluto-menu-state">waiting for world</em>
+                </div>
+                <button class="pluto-close" id="pluto-menu-close" type="button">CLOSE &middot; F6</button>
+            </div>
+
+            <div class="pluto-menu-grid">
+                <div class="pluto-panel">
+                    <div class="pluto-panel-title"><b>Creative kit</b><span>hotbar 1-8 &middot; creative</span></div>
+                    <div class="pluto-kit" id="pluto-kit"></div>
+                </div>
+
+                <div class="pluto-panel">
+                    <div class="pluto-panel-title"><b>Client</b><span id="pluto-client-version">v0.1.454</span></div>
+                    <div class="pluto-module-list" id="pluto-menu-modules"></div>
+                    <div style="font-size:0.76rem;line-height:1.6;color:#a49cc2;margin-top:12px">
+                        Opening this menu releases the mouse pointer; click the game canvas to
+                        recapture it and look around again. In singleplayer the game pauses
+                        while the menu is open.
+                    </div>
+                </div>
+            </div>
+
+            <div class="pluto-menu-foot">
+                <div class="pluto-toast" id="pluto-toast"></div>
+                <div id="pluto-menu-hint"><kbd>F6</kbd> menu &middot; <kbd>ESC</kbd> close</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Overlay -->
+    <div id="error-overlay">
+        <div class="error-title">Game Crashed</div>
+        <div class="error-msg" id="error-msg"></div>
+    </div>
+
+    <script>
+        // ============================================================
+        // Pluto Client configuration
+        // ============================================================
+        // - "servers": List of WebSocket servers the client can connect to.
+        // - "relays": Shared world (LAN) relay servers for invite codes.
+        // - "assetsURI": Path to the compiled assets EPK file.
+        // - "localesURI": Path to language files directory.
+        // ============================================================
+
+        var relayId = Math.floor(Math.random() * 3);
+
+        window.eaglercraftXOpts = {
+            container: "game_frame",
+            // Load order matters: later EPKs override earlier ones. The built-in
+            // texture packs sit above vanilla assets but below the Pluto theme,
+            // so pack textures apply while Pluto keeps its own font and artwork.
+            assetsURI: [{ url: "assets.epk" }, { url: "packs.epk" }, { url: "pluto.epk?v=3" }],
+            localesURI: "lang/",
+            worldsDB: "worlds",
+            resourcePacksDB: "resourcePacks",
+
+            servers: [
+                { addr: "wss://plutonium.eagler.host", name: "Plutonium Server" },
+                { addr: "wss://top.bagelsmp.com", name: "BagelSMP" },
+                { addr: "wss://mc.archyverse.org", name: "ArchyverseV" },
+                { addr: "wss://vanillamc.org", name: "Vanilla Network" },
+                { addr: "wss://eagler.carrot-craft.org", name: "CarrotCraft Network" },
+                { addr: "wss://galacticpvp.eagler.host", name: "GalacticPVP" },
+                { addr: "wss://ggsmp.net", name: "GG SMP" }
+            ],
+
+            relays: [
+                { addr: "wss://relay.deev.is/", comment: "lax1dude relay #1", primary: relayId == 0 },
+                { addr: "wss://relay.lax1dude.net/", comment: "lax1dude relay #2", primary: relayId == 1 },
+                { addr: "wss://relay.shhnowisnottheti.me/", comment: "ayunami relay #1", primary: relayId == 2 }
+            ],
+
+            demoMode: false,
+            allowVoiceClient: true,
+            allowFNAWSkins: true,
+            enableDownloadOfflineButton: true,
+            html5CursorSupport: true,
+            enableMinceraft: true,
+            localStorageNamespace: "_eaglercraft12"
+        };
+
+        // ============================================================
+        // Pluto Client modules
+        // ============================================================
+        // The only client setting left is the title theme; the creative kit is
+        // backed by the game's real telemetry bridge (window.__eaglercraftGame)
+        // and rides setHotbarSlot() - the same entry point the creative item
+        // path uses. Nothing here fakes its own world state.
+        var PLUTO = (function () {
+            var VERSION = "0.1.454";
+            var STORE_KEY = "pluto.client.settings.v1";
+
+            // No extras are shipped: the only client setting is the title theme.
+            var MODULES = [
+                { id: "darkMode", name: "Dark title theme", desc: "Night main menu; off for the daylight artwork" }
+            ];
+
+            // Block ids verified against the port's registry
+            // (net.minecraft.world.level.block.Blocks).
+            var KIT = [
+                { id: 1, name: "Stone" },
+                { id: 4, name: "Cobblestone" },
+                { id: 5, name: "Oak planks" },
+                { id: 3, name: "Dirt" },
+                { id: 2, name: "Grass block" },
+                { id: 12, name: "Sand" },
+                { id: 17, name: "Oak log" },
+                { id: 18, name: "Oak leaves" }
+            ];
+
+            var DEFAULTS = {
+                darkMode: true
+            };
+            var state = load();
+            pushTheme();
+
+            function load() {
+                var out = {};
+                for (var key in DEFAULTS) out[key] = DEFAULTS[key];
+                try {
+                    var raw = window.localStorage.getItem(STORE_KEY);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (parsed && typeof parsed === "object") {
+                            for (var saved in DEFAULTS) {
+                                if (typeof parsed[saved] === typeof DEFAULTS[saved]) out[saved] = parsed[saved];
+                            }
+                        }
+                    }
+                } catch (e) { /* storage can be disabled - defaults are fine */ }
+                return out;
+            }
+
+            function save() {
+                try { window.localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+            }
+
+            function game() {
+                return window.__eaglercraftGame || null;
+            }
+
+            function pushTheme() {
+                // The game reads this every tick and swaps the title background.
+                window.__plutoTheme = state.darkMode ? "dark" : "light";
+            }
+
+            function moduleRowsHtml() {
+                var html = "";
+                for (var i = 0; i < MODULES.length; i++) {
+                    var m = MODULES[i];
+                    html += '<label class="pluto-module">'
+                        + '<span><span class="pluto-module-name">' + m.name + '</span>'
+                        + '<div class="pluto-module-desc">' + m.desc + '</div></span>'
+                        + '<span class="pluto-switch"><input type="checkbox" data-pluto-mod="' + m.id + '"'
+                        + (state[m.id] ? " checked" : "") + ' aria-label="' + m.name + '">'
+                        + '<span class="pluto-knob"></span></span></label>';
+                }
+                return html;
+            }
+
+            function syncCheckboxes() {
+                var boxes = document.querySelectorAll('input[data-pluto-mod]');
+                for (var i = 0; i < boxes.length; i++) {
+                    var id = boxes[i].getAttribute("data-pluto-mod");
+                    boxes[i].checked = !!state[id];
+                }
+            }
+
+            function setModule(id, on) {
+                if (!(id in state)) return;
+                state[id] = !!on;
+                save();
+                syncCheckboxes();
+                if (id === "darkMode") pushTheme();
+            }
+
+            // The in-game Client Settings screen reads and writes the same store,
+            // so a toggle there shows up in this menu (and vice versa).
+            window.__plutoClientSettings = {
+                // Comma separated enabled ids - the game reads this every tick.
+                snapshot: function () {
+                    var ids = [];
+                    for (var i = 0; i < MODULES.length; i++) {
+                        if (state[MODULES[i].id]) ids.push(MODULES[i].id);
+                    }
+                    return ids.join(",");
+                },
+                setModule: function (id, on) { setModule(id, on === true || on === 1 || on === "1" || on === "true"); }
+            };
+
+            // ---------- launcher ----------
+            var launcher = document.getElementById("pluto-launcher");
+            var launchStatus = document.getElementById("pluto-launch-status");
+            var launcherHidden = false;
+
+            function hideLauncher() {
+                if (launcherHidden || !launcher) return;
+                launcherHidden = true;
+                launcher.classList.add("leaving");
+                window.setTimeout(function () { launcher.style.display = "none"; }, 400);
+            }
+
+            var playButton = document.getElementById("pluto-play");
+            if (playButton) {
+                playButton.addEventListener("click", function () {
+                    hideLauncher();
+                    // Booting after the click matters: browsers only unlock
+                    // the AudioContext from a real user gesture, and this
+                    // client initialises its sound engine during boot.
+                    if (window.plutoStartClient) {
+                        window.plutoStartClient();
+                    }
+                });
+            }
+
+            var launchModules = document.getElementById("pluto-launch-modules");
+            if (launchModules) launchModules.innerHTML = moduleRowsHtml();
+
+            var serverList = document.getElementById("pluto-server-list");
+            var serverCount = document.getElementById("pluto-server-count");
+            if (serverList) {
+                var servers = (window.eaglercraftXOpts && window.eaglercraftXOpts.servers) || [];
+                var relays = (window.eaglercraftXOpts && window.eaglercraftXOpts.relays) || [];
+                if (servers.length === 0) {
+                    serverList.innerHTML = '<div class="pluto-server"><span class="pluto-server-name">No servers configured</span><span class="pluto-server-addr">singleplayer only</span></div>';
+                } else {
+                    var rows = "";
+                    for (var s = 0; s < servers.length; s++) {
+                        var entry = servers[s] || {};
+                        var host = String(entry.addr || "");
+                        rows += '<div class="pluto-server"><span class="pluto-server-name">'
+                            + String(entry.name || host) + '</span><span class="pluto-server-addr">'
+                            + host.replace(/^wss?:\/\//, "").replace(/\/$/, "") + '</span></div>';
+                    }
+                    serverList.innerHTML = rows;
+                }
+                if (serverCount) {
+                    serverCount.textContent = servers.length + " game &middot; " + relays.length + " relay";
+                }
+            }
+
+            // ---------- in-game menu ----------
+            var menu = document.getElementById("pluto-menu");
+            var toast = document.getElementById("pluto-toast");
+            var menuState = document.getElementById("pluto-menu-state");
+            var kitRoot = document.getElementById("pluto-kit");
+
+            var menuModules = document.getElementById("pluto-menu-modules");
+            if (menuModules) menuModules.innerHTML = moduleRowsHtml();
+
+            var toastTimer = 0;
+            function showToast(text, warn) {
+                if (!toast) return;
+                toast.textContent = text;
+                toast.className = "pluto-toast" + (warn ? " warn" : "");
+                window.clearTimeout(toastTimer);
+                toastTimer = window.setTimeout(function () { toast.textContent = ""; }, 2600);
+            }
+
+            if (kitRoot) {
+                var kitHtml = "";
+                for (var k = 0; k < KIT.length; k++) {
+                    kitHtml += '<button type="button" data-pluto-block="' + KIT[k].id + '">'
+                        + KIT[k].name + '<span>#' + (k + 1) + '</span></button>';
+                }
+                kitRoot.innerHTML = kitHtml;
+                kitRoot.addEventListener("click", function (ev) {
+                    var btn = ev.target && ev.target.closest ? ev.target.closest("button[data-pluto-block]") : null;
+                    if (!btn) return;
+                    var g = game();
+                    if (!g || !g.inWorld) { showToast("Enter a world first", true); return; }
+                    if (typeof g.setHotbarSlot !== "function") { showToast("Item bridge unavailable", true); return; }
+                    var blockId = Number(btn.getAttribute("data-pluto-block"));
+                    var slot = KIT.length;
+                    for (var i = 0; i < KIT.length; i++) if (KIT[i].id === blockId) slot = i;
+                    g.setHotbarSlot(slot, blockId, 64);
+                    showToast("Kit loaded - slot " + (Math.min(slot, 8) + 1) + " x64");
+                });
+            }
+
+            // One delegated listener keeps the launcher copies and the menu
+            // copies in lockstep.
+            document.addEventListener("change", function (ev) {
+                var box = ev.target;
+                if (!box || !box.getAttribute) return;
+                var id = box.getAttribute("data-pluto-mod");
+                if (!id) return;
+                setModule(id, box.checked);
+                if (menu && !menu.hidden) refreshMenuState();
+            });
+
+            var isOpen = false;
+            function openMenu() {
+                if (!menu || isOpen) return;
+                isOpen = true;
+                menu.hidden = false;
+                syncCheckboxes();
+                if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+                refreshMenuState();
+            }
+            function closeMenu() {
+                if (!menu || !isOpen) return;
+                isOpen = false;
+                menu.hidden = true;
+            }
+            function toggleMenu() { if (isOpen) closeMenu(); else openMenu(); }
+
+            function refreshMenuState() {
+                if (!menuState) return;
+                var g = game();
+                if (!g) { menuState.textContent = "waiting for client"; return; }
+                if (!g.inWorld) { menuState.textContent = "no world loaded"; return; }
+                var creative = g.gameplay && g.gameplay.creative ? "creative" : "survival";
+                menuState.textContent = creative + " · " + (g.ticks | 0) + " ticks";
+            }
+
+            var closeBtn = document.getElementById("pluto-menu-close");
+            if (closeBtn) closeBtn.addEventListener("click", closeMenu);
+
+            // F6 toggles the client menu. The listener runs in the capture
+            // phase so the game's own key handler never sees the press, and
+            // Escape closes the menu instead of opening the pause screen.
+            window.addEventListener("keydown", function (ev) {
+                if (ev.key === "F6") {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    toggleMenu();
+                    return;
+                }
+                if (ev.key === "Escape" && isOpen) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    closeMenu();
+                }
+            }, true);
+
+            // ---------- title artwork ----------
+            var titleLogo = document.getElementById("pluto-title-logo");
+
+            // The title artwork replaces the vanilla logo. It is positioned in
+            // game GUI units, using the scaled resolution the bridge reports,
+            // so it stays put when the window is resized.
+            function updateTitleLogo() {
+                if (!titleLogo) return;
+                var g = game();
+                var onTitle = !!(g && g.gui && g.screen && g.screen.indexOf("GuiMainMenu") !== -1);
+                var canvas = document.querySelector("#game_frame canvas");
+                if (!onTitle || !canvas) {
+                    titleLogo.style.display = "none";
+                    return;
+                }
+                var rect = canvas.getBoundingClientRect();
+                var guiW = g.gui.w || 1;
+                var guiH = g.gui.h || 1;
+                // 274 GUI pixels is the vanilla logo's footprint; never let the
+                // artwork overflow narrow windows.
+                var logoGuiWidth = Math.min(240, guiW * 0.75);
+                var width = (logoGuiWidth / guiW) * rect.width;
+                titleLogo.style.display = "block";
+                titleLogo.style.width = width + "px";
+                titleLogo.style.left = (rect.left + rect.width / 2 - width / 2) + "px";
+                titleLogo.style.top = (rect.top + (38 / guiH) * rect.height) + "px";
+            }
+            function frame() {
+                updateTitleLogo();
+                window.requestAnimationFrame(frame);
+            }
+            window.requestAnimationFrame(frame);
+
+            var api = {
+                version: VERSION,
+                open: openMenu,
+                close: closeMenu,
+                toggle: toggleMenu,
+                isOpen: function () { return isOpen; },
+                modules: MODULES,
+                state: state,
+                set: setModule,
+                hideLauncher: hideLauncher
+            };
+
+            // Boot handoff: the launcher gives way to the client as soon as
+            // the game is ready (the title screen then paints unobstructed).
+            api.onReady = function () {
+                if (launchStatus) launchStatus.textContent = "Client ready";
+                hideLauncher();
+            };
+            api.onProgress = function (pct, text) {
+                if (launchStatus) launchStatus.textContent = text ? text : ("Loading " + Math.round(pct) + "%");
+            };
+
+            return api;
+        })();
+
+        window.plutoClient = PLUTO;
+
+        // ============================================================
+        // Pluto Client - cloud sync
+        // ============================================================
+        // The client never talks to the backend itself. When it runs inside
+        // Plutonium (pluto://mc) the page hosting it owns the account: this
+        // block hands that page the client's document and applies whatever
+        // comes back, and the page stores it in the signed-in Plutonium
+        // account with the same document storage the HTML games use. Opened on
+        // its own there is no account, so the buttons point at Plutonium.
+        //
+        // From the page:  plu_sync_state   {status, mode, account, signedIn, restored}
+        //                 plu_sync_restore {doc}
+        //                 plu_sync_request
+        // To the page:    plu_sync_ready   hello, repeated until answered
+        //                 plu_sync_data    {doc} snapshot to store
+        //                 plu_sync_applied the restored copy was applied
+        //                 plu_sync_pull    Download button
+        //                 plu_sync_signin  needs the Plutonium account panel
+        var PLUTO_SYNC = {
+            autoPushOnChange: true,
+            timeoutMs: 15000
+        };
+
+        window.__plutoSyncState = {
+            cmd: "",
+            out: "",
+            input: "",
+            endpoint: "Plutonium account",
+            mode: "idle",
+            status: "Waiting for Plutonium..."
+        };
+
+        (function () {
+            var S = window.__plutoSyncState;
+            var parentWin = (window.parent && window.parent !== window) ? window.parent : null;
+            var pendingSince = 0;
+            var readySentAt = 0;
+            // Nothing is pushed before the shell restored the cloud copy, or
+            // the local state would land on top of it.
+            var bootSynced = false;
+            var signedIn = false;
+            var known = false;
+            // A document from the account waits here until the game is up:
+            // applying it earlier lets the client's own startup overwrite the
+            // restored profile with its defaults.
+            var pendingRestore = null;
+            var applyingRestore = false;
+
+            function embedded() {
+                return !!parentWin;
+            }
+
+            function post(message) {
+                if (!parentWin) return;
+                try {
+                    message.plu = true;
+                    parentWin.postMessage(message, "*");
+                } catch (e) { /* the shell went away */ }
+            }
+
+            function setStatus(mode, text) {
+                S.mode = mode;
+                S.status = text;
+            }
+
+            function requestSnapshot() {
+                if (S.cmd) return;
+                S.cmd = "collect";
+                pendingSince = Date.now();
+            }
+
+            function sayHello() {
+                var now = Date.now();
+                if (now - readySentAt < 2000) return;
+                readySentAt = now;
+                post({ type: "plu_sync_ready" });
+            }
+
+            function needsAccount() {
+                setStatus("signedout", "Sign in to Plutonium to sync");
+                post({ type: "plu_sync_signin" });
+            }
+
+            window.addEventListener("message", function (ev) {
+                if (!parentWin || ev.source !== parentWin) return;
+                var data = ev.data;
+                if (!data || data.plu !== true) return;
+
+                if (data.type === "plu_sync_state") {
+                    known = true;
+                    signedIn = !!data.signedIn;
+                    if (typeof data.account === "string" && data.account) S.endpoint = data.account;
+                    S.mode = typeof data.mode === "string" ? data.mode : "idle";
+                    S.status = typeof data.status === "string" ? data.status : "";
+                    if (data.restored === true && !pendingRestore) bootSynced = true;
+                    return;
+                }
+
+                if (data.type === "plu_sync_restore") {
+                    if (typeof data.doc !== "string" || !data.doc) return;
+                    pendingRestore = data.doc;
+                    return;
+                }
+
+                if (data.type === "plu_sync_request") {
+                    requestSnapshot();
+                }
+            });
+
+                        // First contact without waiting for a timer that a hidden
+            // tab would throttle.
+            if (embedded()) sayHello();
+
+window.setInterval(function () {
+                if (!embedded()) {
+                    // Standalone: nothing to sync with, and no account to ask.
+                    if (S.mode !== "error") {
+                        setStatus("error", "Cloud sync needs Pluto: open this from the Plutonium client page");
+                    }
+                    S.cmd = "";
+                    S.out = "";
+                    return;
+                }
+
+                if (!known) sayHello();
+
+                if (pendingRestore && !S.cmd && window.__eaglercraftGame) {
+                    S.input = pendingRestore;
+                    pendingRestore = null;
+                    S.cmd = "apply";
+                    applyingRestore = true;
+                    setStatus("pulling", "Restoring your account...");
+                }
+
+                // The bridge clears the command once it ran the document, so an
+                // empty command means the restore has actually been applied.
+                if (applyingRestore && !S.cmd) {
+                    applyingRestore = false;
+                    bootSynced = true;
+                    setStatus("ok", "Restored from your Plutonium account");
+                    post({ type: "plu_sync_applied" });
+                }
+
+                if (S.out) {
+                    var payload = S.out;
+                    S.out = "";
+                    pendingSince = 0;
+                    if (known && signedIn) {
+                        setStatus("pushing", "Saving...");
+                        post({ type: "plu_sync_data", doc: payload });
+                    }
+                }
+
+                if (pendingSince && Date.now() - pendingSince > 4000) {
+                    pendingSince = 0;
+                    setStatus("error", "Timed out waiting for the client snapshot");
+                }
+
+                if (S.cmd === "upload") {
+                    S.cmd = "";
+                    if (known && !signedIn) { needsAccount(); return; }
+                    requestSnapshot();
+                } else if (S.cmd === "upload-auto") {
+                    S.cmd = "";
+                    if (PLUTO_SYNC.autoPushOnChange && bootSynced && signedIn) requestSnapshot();
+                } else if (S.cmd === "download") {
+                    S.cmd = "";
+                    if (known && !signedIn) { needsAccount(); return; }
+                    setStatus("pulling", "Downloading...");
+                    post({ type: "plu_sync_pull" });
+                }
+            }, 200);
+
+            window.plutoSync = {
+                state: S,
+                config: PLUTO_SYNC,
+                upload: requestSnapshot,
+                download: function () { S.cmd = "download"; },
+                setStatus: setStatus
+            };
+        })();
+
+        // ============================================================
+        // Loading screen logic
+        // ============================================================
+        var progressBar = document.getElementById("progress-bar");
+        var progressText = document.getElementById("progress-text");
+        var loadingScreen = document.getElementById("loading-screen");
+        var errorOverlay = document.getElementById("error-overlay");
+        var errorMsg = document.getElementById("error-msg");
+
+        function setProgress(pct, text) {
+            if (progressBar) progressBar.style.width = pct + "%";
+            if (text && progressText) progressText.textContent = text;
+            if (window.plutoClient && window.plutoClient.onProgress) {
+                window.plutoClient.onProgress(pct, text);
+            }
+        }
+
+        window.__eaglercraftLoadingProgress = function(pct, text) {
+            setProgress(pct, text);
+        };
+
+        // Called by the real game when it's ready to show the canvas
+        window.__eaglercraftReady = function() {
+            if (window.plutoClient && window.plutoClient.onReady) {
+                window.plutoClient.onReady();
+            }
+            setTimeout(function() {
+                if (loadingScreen) loadingScreen.classList.add("hidden");
+                setTimeout(function() {
+                    if (loadingScreen) loadingScreen.style.display = "none";
+                    // Show the title screen overlay
+                    var titleOverlay = document.getElementById("title-overlay");
+                    if (titleOverlay) titleOverlay.style.display = "block";
+                    var overlayEl = document.getElementById("title-overlay");
+                    function syncOverlay() {
+                        // The DOM banner is the boot-frame stand-in for the
+                        // vanilla logo: it belongs on the title screen only.
+                        // Any sub-screen (Select World, Options, ...) and the
+                        // in-world view must render without DOM chrome, so the
+                        // overlay visibility tracks the bridge's screen state.
+                        // The style is only written on CHANGE - a same-value
+                        // display write every frame keeps the element on the
+                        // compositor's dirty list for no reason. The loop also
+                        // stays alive in-world so the banner comes back when a
+                        // world is quit to the title screen.
+                        var game = window.__eaglercraftGame;
+                        if (game) {
+                            var screenId = String(game.screen || "none");
+                            var onTitle = !game.inWorld
+                                && (screenId === "none" || screenId.indexOf("TitleScreen") !== -1);
+                            var want = onTitle ? "block" : "none";
+                            if (overlayEl.style.display !== want) {
+                                overlayEl.style.display = want;
+                            }
+                        }
+                        requestAnimationFrame(syncOverlay);
+                    }
+                    requestAnimationFrame(syncOverlay);
+                }, 500);
+            }, 300);
+        };
+
+        // Also listen for the CustomEvent dispatched by TeaVM-compiled code
+        window.addEventListener('eaglercraftReady', function() {
+            if (typeof window.__eaglercraftReady === 'function') {
+                window.__eaglercraftReady();
+            }
+        });
+
+        window.onerror = function(msg, url, line, col, err) {
+            errorOverlay.classList.add("visible");
+            errorMsg.textContent = "Error: " + msg + "\n\n" +
+                "File: " + url + "\n" +
+                "Line: " + line + ", Col: " + col + "\n\n" +
+                (err && err.stack ? err.stack : "");
+            return true;
+        };
+
+        // Boot starts as soon as the page loads; there is no launcher screen.
+        var bootStarted = false;
+
+        // The 1.12 client does not dispatch eaglercraftReady: it sizes its own
+        // canvas once the renderer is live. That is the readiness signal here.
+        var readyPoll = window.setInterval(function () {
+            var c = document.querySelector("#game_frame canvas");
+            if (c && c.width > 0 && c.height > 0) {
+                window.clearInterval(readyPoll);
+                if (window.plutoClient && window.plutoClient.onReady) {
+                    window.plutoClient.onReady();
+                }
+                if (loadingScreen) {
+                    loadingScreen.classList.add("hidden");
+                    window.setTimeout(function () { loadingScreen.style.display = "none"; }, 500);
+                }
+            }
+        }, 250);
+
+        window.plutoStartClient = function () {
+        if (bootStarted) return;
+        bootStarted = true;
+
+        var startHint = document.getElementById("pluto-start-hint");
+        if (startHint) startHint.style.display = "none";
+
+        setProgress(5, "Downloading game (~15MB)...");
+
+        // Load the compiled game script
+        var script = document.createElement("script");
+        // Never serve a stale build after a rebuild.
+        script.src = "classes.js?v=" + Date.now();
+        script.onload = function() {
+            console.log("[Pluto Client] classes.js loaded, calling main()...");
+            setProgress(50, "Starting game engine...");
+            // TeaVM exports a UMD module with main() — call it
+            setTimeout(function() {
+                try {
+                    if (typeof self.main === 'function') {
+                        console.log("[Pluto Client] Calling self.main()...");
+                        self.main();
+                    } else {
+                        console.error("[Pluto Client] main() not found in global scope!");
+                    }
+                } catch(e) {
+                    console.error("[Pluto Client] Error: " + e.message);
+                    console.error(e.stack);
+                }
+            }, 100);
+        };
+        script.onerror = function() {
+            errorOverlay.classList.add("visible");
+            errorMsg.textContent = "Failed to load classes.js!\n\n" +
+                "Make sure the game is compiled and classes.js is in the same directory as index.html.\n\n" +
+                "Run: ./build_compile.sh to compile the client.";
+        };
+        document.head.appendChild(script);
+        };
+
+        // Browsers only unlock audio from a real user gesture and this client
+        // initialises its sound engine during boot, so the first click or key
+        // starts it. There is no launcher UI, just a black screen.
+        function plutoArmStart() {
+            document.removeEventListener("pointerdown", plutoArmStart);
+            document.removeEventListener("keydown", plutoArmStart);
+            window.plutoStartClient();
+        }
+        document.addEventListener("pointerdown", plutoArmStart);
+        document.addEventListener("keydown", plutoArmStart);
+    </script>
+</body>
+</html>
