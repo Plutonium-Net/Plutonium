@@ -2,7 +2,7 @@
 
 A static status page for Plutonium services. It reads the Stelena status API, shows each target as up, slow or down, and counts down to the next check.
 
-There is no build step and no framework. Three files plus a logo.
+There is no build step and no framework. Four files plus a logo.
 
 ## Run it
 
@@ -12,7 +12,7 @@ npx serve .
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080`. The page talks to the bot at `https://stelena.plutoniumnet.work` by default, so it shows live data as soon as it loads.
+Open the address the server prints; the Python command uses port 8080. The page talks to the bot at `https://stelena.plutoniumnet.work` by default, so it shows live data as soon as it loads.
 
 ## Pointing it at another bot
 
@@ -33,11 +33,11 @@ The bot URL is public, so it is safe to commit. Leave the value empty to keep th
 
 ## What the page shows
 
-- A connection pill: Live, Polling, Reconnecting or Offline.
+- A connection pill: Connecting or Reconnecting, Live, Polling, Offline.
 - An overall level from the snapshot: operational, partially degraded, major outage or unknown, with the bot's note.
 - A countdown to the next check, recomputed locally every 200 ms against the server clock, so it stays accurate between pushes.
-- Counts of targets that are up, slow, down, the total number of checks and when the last one ran.
-- Filters by status and sections grouped the way the target list defines them.
+- Counts of targets that are up, slow and down, the number of targets in the list (the UI labels it checks) and when the last check ran.
+- Filter chips built from the target list's group names, and sections grouped the same way.
 - A banner when an operator is running a simulated state, so nobody mistakes a rehearsal for an outage.
 - A footer with the target list source, last update time and check interval.
 
@@ -45,7 +45,7 @@ The bot URL is public, so it is safe to commit. Leave the value empty to keep th
 
 1. Opens a WebSocket to `<api>/status/ws`.
 2. Applies `snapshot` frames as they arrive, and `tick` frames once a second for the countdown.
-3. If the socket fails five times in a row, it falls back to polling `GET <api>/status` every five seconds.
+3. If the socket fails more than five times in a row, it falls back to polling `GET <api>/status` every five seconds.
 4. While polling, it retries the socket every 30 seconds and returns to it when it reconnects.
 
 Frames carry `sentAt`, so the page can correct for clock drift between the visitor and the server.
@@ -62,7 +62,7 @@ Frames carry `sentAt`, so the page can correct for clock drift between the visit
 
 ## Deploying
 
-Upload the four files to any static host. HTTPS is required if the bot is served over HTTPS, because a browser will not open a `ws://` socket from an HTTPS page.
+Upload the five files (`index.html`, `styles.css`, `app.js`, `config.js`, `logo.png`) to any static host. HTTPS is required if the bot is served over HTTPS, because a browser will not open a `ws://` socket from an HTTPS page.
 
 The bot answers cross-origin requests and reflects the request origin, so the page does not need a proxy. Keep that in mind if you host it somewhere unexpected; anyone can read the public status data.
 
@@ -72,4 +72,4 @@ The bot answers cross-origin requests and reflects the request origin, so the pa
 
 **It shows Polling instead of Live.** The WebSocket is being blocked, often by a proxy or a host that strips upgrade headers. Polling keeps the page working; fixing the upgrade path restores live updates.
 
-**The countdown sits at zero.** The snapshot has no `nextCheckAt` while a check pass is running. That is expected and the page shows the pass in progress.
+**The countdown shows a dash.** The snapshot has no `nextCheckAt` while a check pass is running. That is expected; the page shows a dash and an empty bar.
