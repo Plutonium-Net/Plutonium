@@ -1,62 +1,65 @@
 # Compaxy
 
-A web proxy with three interchangeable engines behind one origin. Ask it for a
-site with a query parameter, and it picks the engine that site is assigned to in
-`sites.json`, then serves the site through it.
+A self-hosted web proxy with three engines behind one origin. Ask it for a site with a query parameter, and it picks the engine that site is assigned to in `sites.json`, then serves the site through that engine.
 
-```text
-iframe / browser  ->  this process  ->  one of three engines  ->  upstream site
-   ?url=...            routing table
+```
+browser or iframe  ->  this process  ->  one of three engines  ->  upstream site
+   ?url=...             routing table
 ```
 
 | Engine | How it proxies | Needs |
 | --- | --- | --- |
-| `base` | fetches, rewrites and re-emits pages server-side | nothing |
-| `scramjet` | Scramjet v2 in a service worker, frames driven by its controller | Wisp transport, https or localhost |
-| `ultraviolet` | Ultraviolet 3 in a service worker | Wisp transport, https or localhost |
+| `base` | Fetches, rewrites and returns pages server-side | Nothing |
+| `scramjet` | Scramjet v2 in a service worker | Wisp transport, HTTPS or localhost |
+| `ultraviolet` | Ultraviolet 3 in a service worker | Wisp transport, HTTPS or localhost |
+
+Compaxy is the browsing engine used by Plutonium. It runs as a single Node process and needs no database.
+
+## Requirements
+
+- Node.js 20 or newer
+- Network access to the sites you intend to open
 
 ## Run it
 
 ```bash
-npm install              # fetches the engine packages
+npm install
 npm start                # http://127.0.0.1:5201
-PORT=8080 npm start      # pick a port
-HOST=0.0.0.0 npm start   # bind elsewhere (read the security note first)
-COMPAXY_LOG=1 npm start  # log each proxied request
-COMPAXY_DEV_CORS=1 npm start  # permissive CORS for local development only
 ```
 
-`COMPAXY_DEV_CORS=1` enables wildcard CORS and answers preflight requests. It
-requires the server to bind to `localhost`, `127.0.0.1` or `::1`; it does not
-allow credentialed cross-origin requests. Leave it unset outside local
-development.
+Useful variations:
+
+```bash
+PORT=8080 npm start              # another port
+HOST=0.0.0.0 npm start           # bind elsewhere; read the security section first
+COMPAXY_LOG=1 npm start          # log every proxied request
+COMPAXY_DEV_CORS=1 npm start     # permissive CORS for local development
+COMPAXY_SITES=./my-sites.json npm start
+```
+
+`COMPAXY_DEV_CORS=1` allows wildcard CORS and answers preflight requests. It only takes effect when the server is bound to `localhost`, `127.0.0.1` or `::1`, and it does not allow credentialed cross-origin requests. Leave it off outside local development.
 
 ## Use it
 
-Point an iframe at the `?url=` address. That is the whole interface:
+Point an iframe at the `?url=` address. That is the entire interface:
 
 ```html
 <iframe src="http://127.0.0.1:5201/?url=https://duckduckgo.com/?q=compaxy"></iframe>
 ```
 
-`?url=` looks the site up in the routing table and answers with a redirect to the
-engine that owns it:
+`?url=` looks the host up in the routing table and redirects to the engine that owns it:
 
-```text
-http://127.0.0.1:5201/?url=https://duckduckgo.com/      ->  /proxy/https/duckduckgo.com/
-http://127.0.0.1:5201/?url=https://netflix.com/         ->  /proxy/https/netflix.com/
-http://127.0.0.1:5201/?url=https://example.com/         ->  /go/scramjet#...
+```
+http://127.0.0.1:5201/?url=https://duckduckgo.com/   ->  /proxy/https/duckduckgo.com/
+http://127.0.0.1:5201/?url=https://netflix.com/      ->  /proxy/https/netflix.com/
+http://127.0.0.1:5201/?url=https://example.com/      ->  /go/scramjet#...
 ```
 
-The base engine keeps the target's own path on this origin
-(`/proxy/<scheme>/<host>/<path>`). The other two are entered through a small
-bootstrapper at `/go/<engine>`, because a service-worker proxy has to install and
-activate its worker before the navigation it is meant to intercept.
+The base engine keeps the target path on this origin as `/proxy/<scheme>/<host>/<path>`. The worker engines are entered through a bootstrapper at `/go/<engine>`, because a service worker has to install and activate before the navigation it is meant to intercept.
 
 ## Routing table
 
-`sites.json` at the project root decides which engine serves which site.
-`COMPAXY_SITES=/path/to/table.json` points the server at a different file.
+`sites.json` in the project root decides which engine serves which host.
 
 ```json
 {
@@ -69,190 +72,73 @@ activate its worker before the navigation it is meant to intercept.
 }
 ```
 
-- A bare host matches the domain and every subdomain; `*.example.com` matches
-  subdomains only.
+- A bare host matches the domain and every subdomain. `*.example.com` matches subdomains only.
 - Entries are tried in order, so list specific hosts before broad ones.
-- Sites not listed use `default` (Scramjet v2 unless the file says otherwise).
-- **There is no fallback.** A site is served by one engine; if it does not work
-  there, the fix is a table edit, not a retry. This keeps a site's cookies and
-  storage on one engine instead of migrating between them mid-session. The one
-  exception is where the request came from: a frame is served by the base engine
-  (see below), because a worker engine cannot start inside one.
-- A malformed or missing table is reported and every site uses the default, so a
-  bad edit cannot take the proxy down. The table is read once at startup.
+- Unlisted sites use `default`.
+- There is no fallback. A site is served by one engine, so a site that misbehaves on that engine is fixed by editing the table, not by retrying. Keeping a site on one engine also keeps its cookies and storage in one place.
+- A missing or malformed table is reported at startup and every site uses the default, so a bad edit does not take the proxy down. The table is read once at startup; restart after editing it.
 
-The entry page shows the current table, with the engine each site maps to.
+The entry page prints the current table with the engine each site maps to.
 
-## Engine routes
+## Routes
 
 | Route | Serves |
 | --- | --- |
-| `/proxy/<scheme>/<host>/<path>` | base engine: the mirrored target path |
-| `/scram/` | Scramjet v2 frame host; proxied pages under `/scram/<frame>/<url>` |
+| `/proxy/<scheme>/<host>/<path>` | Base engine, mirroring the target path |
+| `/scram/` | Scramjet v2 frame host; pages under `/scram/<frame>/<url>` |
 | `/uv/service/` | Ultraviolet proxied pages |
-| `/go/scramjet`, `/go/ultraviolet` | bootstrappers |
-| `/wisp/scram/`, `/wisp/uv/` | Wisp WebSocket endpoints (one per worker engine) |
+| `/go/scramjet`, `/go/ultraviolet` | Bootstrappers |
+| `/wisp/scram/`, `/wisp/uv/` | Wisp WebSocket endpoints, one per worker engine |
+| `/healthz` | Health JSON |
 
-Engine code is vendored from `node_modules` and served by name only:
-`/sj/` (Scramjet bundle, wasm, controller), `/uv/` (Ultraviolet), `/baremux/`,
-`/epoxy/` (Ultraviolet's transport), `/epoxy3/` (Scramjet's transport). The
-workers and configs at `/scram/sw.js`, `/uv/sw.js` and `/uv/uv.config.js` are
-generated by this server so their prefixes always match the routes it serves.
+Engine code is vendored from `node_modules` and served by fixed names: `/sj/` for the Scramjet bundle, wasm and controller, `/uv/` for Ultraviolet, `/baremux/` and `/epoxy/` for the Ultraviolet transport, `/epoxy3/` for the Scramjet transport. The service workers and configs at `/scram/sw.js`, `/uv/sw.js` and `/uv/uv.config.js` are generated so their prefixes match the routes this server serves.
 
-## What the process owns
+## What each file owns
 
-- `server.js` — routing: brand assets, `/healthz`, engine surfaces and
-  bootstrappers, `/proxy/...`, Wisp upgrades, the
-  `?url=` entry point and the single entry form.
-- `sites.json` — the site → engine table.
-- `src/engines.js` — the table loader, engine registry and host matching.
-- `src/pages.js` — the engine bootstrappers, the Scramjet frame host, and the
-  generated service workers and configs.
-- `src/static-files.js` — traversal-safe mounts for the vendored engine code.
-- `src/urls.js` — the `/proxy/...` scheme, `?url=` normalisation, and SSRF
-  protection (private/loopback ranges are refused, including via DNS).
-- `src/blocklist.js` — the domain blocklist and per-domain block messages, plus
-  the `403` page that shows them.
-- `src/headers.js` — request/response header and cookie translation. Strips CSP,
-  X-Frame-Options, HSTS and cross-origin isolation (which is also what makes the
-  proxy embeddable); re-scopes `Set-Cookie` to the proxied origin; rewrites
-  `Location`, `Refresh` and `Link`; rewrites `Origin`/`Referer` back to the real
-  target.
-- `src/rewrite.js` — HTML and CSS rewriting with correct charset decoding.
-- `src/shim.js` — the runtime shim injected into every base-engine document.
-- `src/proxy.js` — upstream fetch for the base engine: manual redirects, text
-  buffering for rewriteable types, byte streaming for everything else, ranges.
-- `src/websocket.js` — base-engine WebSocket relay (raw Upgrade, no framing).
-- `src/cache.js` — LRU response cache (4 MB entry / 64 MB total caps).
-- `tools/check-sites.js` — the site check: loads each target through `?url=`,
-  verifies the base-engine document was rewritten, samples subresources, and
-  reports which engine each site was routed to.
+| File | Responsibility |
+| --- | --- |
+| `server.js` | Routing, brand assets, engine surfaces, `/proxy/...`, Wisp upgrades, the `?url=` entry point |
+| `sites.json` | The site to engine table |
+| `src/engines.js` | Table loader, engine registry, host matching |
+| `src/pages.js` | Bootstrappers, Scramjet frame host, generated workers and configs |
+| `src/static-files.js` | Traversal-safe mounts for vendored engine code |
+| `src/urls.js` | `/proxy/...` scheme handling, `?url=` normalisation, SSRF checks |
+| `src/blocklist.js` | Domain blocklist, per-domain messages, the `403` page |
+| `src/headers.js` | Header and cookie translation |
+| `src/rewrite.js` | HTML and CSS rewriting with charset decoding |
+| `src/shim.js` | Runtime shim injected into every base-engine document |
+| `src/proxy.js` | Upstream fetch: manual redirects, buffering for rewriteable types, streaming for the rest, range requests |
+| `src/websocket.js` | Base-engine WebSocket relay |
+| `src/cache.js` | LRU response cache, 4 MB per entry and 64 MB total |
+| `tools/check-sites.js` | Conformance check against a running instance |
 
 ## Behaviour worth knowing
 
-**Service workers need a trustworthy origin.** Scramjet and Ultraviolet register
-service workers, which browsers only allow on `https` or on localhost. Over plain
-HTTP on a LAN address both bootstrappers will say so instead of half-working.
+**Service workers need a trustworthy origin.** Scramjet and Ultraviolet register service workers, which browsers allow only on HTTPS or localhost. Over plain HTTP on a LAN address, both bootstrappers show an error instead of half-working.
 
-**Cross-origin isolation is scoped and `credentialless`.** Both worker engines
-need `SharedArrayBuffer` for their Wisp transport, so their surfaces send
-`Cross-Origin-Opener-Policy: same-origin` and
-`Cross-Origin-Embedder-Policy: credentialless`. The Ultraviolet worker adds the
-same pair to the pages it serves. `credentialless` (not `require-corp`) keeps
-third-party subresources and framed pages loading, which a proxy that is itself
-embedded cannot give up.
+**Cross-origin isolation is scoped and credentialless.** Both worker engines need `SharedArrayBuffer` for their Wisp transport, so their surfaces send `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`. Ultraviolet adds the same pair to the pages it serves. `credentialless` keeps third-party subresources and framed pages loading, which a proxy that is itself embedded cannot give up.
 
-**A frame is never isolated, so framed traffic uses the base engine.** Isolation
-belongs to the whole frame tree: a document framed by a host that is not
-isolated can never be isolated itself, whatever COOP/COEP it sends, and a host
-page usually cannot be isolated because COEP would stop it framing anything.
-Scramjet and Ultraviolet need `SharedArrayBuffer` from that isolation, so
-neither can boot in a frame - which leaves the frame on the bootstrapper's error
-screen. A request that arrives from a frame (`Sec-Fetch-Dest: iframe`) is served
-by the server-side engine instead; the table still decides for top-level visits.
-The bootstrappers also fall back on their own when `crossOriginIsolated` is
-false, which covers browsers that send no fetch metadata.
+**A frame is never isolated, so framed traffic uses the base engine.** A document framed by a host that is not isolated cannot be isolated itself, and a host page usually cannot be isolated without losing the ability to frame anything. Scramjet and Ultraviolet need that isolation, so a request arriving with `Sec-Fetch-Dest: iframe` is served by the server-side engine. The table still decides for top-level visits. The bootstrappers also fall back when `crossOriginIsolated` is false, which covers browsers that send no fetch metadata.
 
-**Wisp is shared but has two endpoints.** `/wisp/scram/` and `/wisp/uv/` both
-reach the same Wisp server, so each engine's connections are distinguishable in
-logs and proxy configuration. Private and loopback destinations are refused by
-the transport, and per-connection stream counts are capped.
+**Wisp is shared but has two endpoints.** `/wisp/scram/` and `/wisp/uv/` reach the same Wisp server, so each engine's connections are distinguishable in logs and proxy configuration. Private and loopback destinations are refused by the transport, and per-connection stream counts are capped.
 
-## Blocklist
+## Checking a deployment
 
-Domains can be blocked, each with its own message. When a request tries to
-reach one, the proxy answers with a `403` page whose body is that message (the
-entry point `/?url=`, direct base-engine navigation and WebSocket upgrades are
-all covered).
-
-Edit `src/blocklist.js`:
-
-```js
-import { BLOCKLIST } from "./src/blocklist.js";
-
-export const BLOCKLIST = [
-  {
-    domains: ["facebook.com", "www.facebook.com"],
-    message: "Facebook is blocked on this network."
-  },
-  {
-    domains: ["*.ads.example"],
-    message: "Advertising domains are blocked."
-  }
-];
-```
-
-A bare domain (`facebook.com`) blocks that domain and all of its subdomains; a
-`*.`-prefixed entry blocks subdomains only. Alternatively, point
-`COMPAXY_BLOCKLIST` at a JSON file with the same array shape to keep the list
-out of source:
+With the server running:
 
 ```bash
-COMPAXY_BLOCKLIST=./blocklist.json npm start
+BASE=http://127.0.0.1:5201 node tools/check-sites.js
+node tools/check-sites.js --json
 ```
 
-A missing or malformed override file is reported and the built-in list is used.
-
-## Why the base engine mirrors paths
-
-The base engine serves each target at a path that *mirrors the target's own
-path* (`/proxy/https/<host>/<path>`), rather than carrying the target in the
-query string on every request. That matters for correctness:
-
-- a relative reference `c.png` on `/proxy/https/example.com/a/b` resolves to
-  `/proxy/https/example.com/a/c.png` in the browser itself, so nothing has to
-  parse or guess it;
-- a form with no `action` posts back to the right place, and a client-side
-  router reading `location.pathname` sees the paths it expects;
-- anything the rewriter happens not to know about still resolves correctly,
-  because the shape of the URL is unchanged.
-
-## Verified
-
-- **base engine, 23-site pass** (report in `reports/compaxy-sites.md`): every
-  tile of the reference launcher rendered its rewritten markup and a sample of
-  its subresources. YouTube, Twitch, Netflix, Disney+, Spotify, Discord, Reddit,
-  X, Instagram, TikTok, Pinterest, GitHub, Roblox, Google, DuckDuckGo, ChatGPT,
-  Duck.ai, Claude, Wikipedia, Steam and GeForce NOW all load; Discord and Claude
-  answer a bare request with a Cloudflare challenge the browser clears.
-- **routing**: `?url=` sends listed hosts to their engine and unlisted hosts to
-  Scramjet; the base engine still redirects to its mirrored path.
-- **Scramjet v2**: bootstrapper installs its worker, opens the Wisp transport and
-  renders `example.com` in its frame through the worker.
-- **Ultraviolet**: bootstrapper installs its worker and navigates into
-  `/uv/service/...`, which serves `example.com` with `crossOriginIsolated` true.
-- Not yet verified: which engine actually suits each of the 23 launcher sites
-  beyond the starter table's guesses. That is the point of the table — adjust it
-  from what you see.
-
-Run the check yourself, against a running proxy:
-
-```bash
-npm start &
-BASE=http://127.0.0.1:5201 npm run check      # full report in reports/
-```
-
-It is a bare HTTP check, so it can only confirm routing for the worker engines:
-those need a real browser to run the engine at all, and are reported as
-`browser` rather than pass/fail.
-
-## Known limits
-
-- **base engine**: YouTube plays only the first ~60 s of a video (googlevideo's
-  stateful SABR stream stalls under proxying). Poki's SDK performs domain-lock
-  checks and aborts some loads. Worker-internal requests are only partially
-  shimmed and service workers are disabled, so GeForce NOW renders blank. A
-  fetch-and-rewrite proxy cannot render a site that refuses non-browser clients.
-- **Scramjet v2** is an alpha build of the engine, and its controller API drives
-  a frame rather than a top-level navigation: the address bar stays on
-  `/scram/#<target>` while the site navigates inside the frame.
-- **Ultraviolet** is unmaintained upstream (superseded by Scramjet). It is kept
-  because individual sites sometimes work better on it, which is exactly what
-  the routing table is for.
-- All three: a proxy cannot make a site that refuses non-browser clients work.
+The check loads each target through `?url=`, follows the redirect to the mirrored address, confirms the document was rewritten, samples subresources and reports which engine each site was routed to. Results are written to `reports/`.
 
 ## Security
 
-Do not expose this unauthenticated on the internet. There is no password gate:
-bind it to loopback (the default), or put authentication in front of it. Private
-networks are blocked from being proxied by the base engine and by Wisp.
+Do not expose Compaxy to the internet without authentication. There is no password gate. Put it behind an authenticating reverse proxy, or keep it on a private network.
+
+Private and loopback ranges are refused, including through DNS resolution, but that is a guardrail and not access control. `HOST=0.0.0.0` makes the proxy reachable from your whole network.
+
+## Licence
+
+Compaxy bundles Scramjet, Ultraviolet, Wisp and Epoxy from Mercury Workshop and Titanium Network. Their licences apply to that code; keep the notices when you redistribute it.
