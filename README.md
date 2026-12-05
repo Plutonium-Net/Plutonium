@@ -1,8 +1,8 @@
 # Plutonium GCDN
 
-A catalogue of browser games served as standalone HTML files. Everything is static: one folder per game, a registry the client reads, and optional metadata for the library view. No server, no database, no build step.
+A catalogue of browser games served as standalone HTML files. Everything is static: one folder per game and a registry the client reads. No server, no database, no build step.
 
-Plutonium's games page loads this catalogue and opens a game in a frame or a new tab. It also works on its own if you point a static host at the folder.
+Plutonium's games page loads this catalogue and opens a game in a frame. It also works on its own if you point a static host at the folder.
 
 ## Layout
 
@@ -21,12 +21,12 @@ Plutonium's games page loads this catalogue and opens a game in a frame or a new
 The catalogue is plain files, so any static server works:
 
 ```bash
-npx serve .
+npx serve . -l 8080
 # or
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080`. Serve it over HTTP rather than opening the files directly; several games use workers, wasm or fetch, and `file://` blocks those.
+Open the address the server prints. Serve it over HTTP rather than opening the files directly; several games use workers, wasm or fetch, and `file://` blocks those.
 
 For production, upload the folder to a CDN or object store. Keep the directory structure intact, because `config.json` paths are relative to the root. Set the usual content types for `.html`, `.js`, `.wasm`, `.json`, `.png` and `.mp3`; a host that serves everything as `text/plain` will break most games.
 
@@ -59,21 +59,21 @@ For production, upload the folder to a CDN or object store. Keep the directory s
 }
 ```
 
-`details.json` is keyed by the same ids and holds what the library card shows:
+`details.json` is keyed by the same ids and holds optional per-game metadata. The current Plutonium client does not fetch it; `config.json` is what the games page reads:
 
 ```json
 {
-  "basket-random": {
-    "description": "Ragdoll basketball for one or two players.",
-    "controls": [{ "keys": "W A S D", "action": "Move" }],
-    "banner": "images/basket-random.png",
+  "cookie-clicker": {
+    "description": "Bake cookies, buy upgrades and watch the numbers climb.",
+    "controls": [{ "keys": "Mouse", "action": "Click to bake" }],
+    "banner": "images/cookie-clicker.png",
     "cloudSync": true,
-    "tags": ["2 Player", "Sports"]
+    "tags": ["Idle"]
   }
 }
 ```
 
-Both files are read by the client, so they need to be valid JSON. A trailing comma takes the whole catalogue down on the games page.
+Both files must be valid JSON. A broken `config.json` leaves the games page with nothing to show.
 
 ## Adding a game
 
@@ -95,7 +95,7 @@ If a game keeps its own saves, leave it alone. PluStore is opt-in and one game u
 
 ## Contents
 
-`GAMES.md` lists the games in the catalogue. The folders under `games/` are third-party builds, each under its own licence; `config.json` and `details.json` are the Plutonium side of the catalogue.
+`GAMES.md` is a title list with 35 entries; `config.json` and `games/` have 32. `crazy-cattle-3d`, `slope-3` and `ultrakill` appear in the list without an entry or folder, so they do not load. The folders under `games/` are third-party builds, each under its own licence; `config.json` and `details.json` are the Plutonium side of the catalogue.
 
 ## Troubleshooting
 
