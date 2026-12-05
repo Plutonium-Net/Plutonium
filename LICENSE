@@ -1,0 +1,35 @@
+Copyright (c) 2026 Plutonium NetworkAll rights reserved.
+
+Plutonium Network: WISP LICENSE
+
+This software and associated infrastructure ("the Software") is provided by
+Plutonium Network under the following terms:
+
+1. PERMITTED USE
+   The Software is made available strictly for testing and non-production
+   purposes. You may use, modify, and inspect the Software in development,
+   staging, or experimental environments only.
+
+2. RESTRICTIONS
+   You may not use the Software to serve live, production traffic or in any
+   environment where real end-users depend on it for active, operational
+   services. Any such use is expressly prohibited without prior written
+   authorization from Plutonium Network.
+
+3. THIRD-PARTY ACKNOWLEDGMENT
+   This Software implements the Wisp protocol, developed by Mercury Workshop.
+   Credit is given to Mercury Workshop for their work on the Wisp protocol
+   specification. This license does not supersede any rights held by
+   Mercury Workshop over the Wisp protocol itself.
+
+4. NO WARRANTY
+    Plutonium Network MAKES NO REPRESENTATIONS AND EXTENDS NO WARRANTIES OF ANY KIND, EITHER
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, 
+    FITNESS FOR A PARTICULAR PURPOSE, AND VALIDITY OF PATENT RIGHTS CLAIMS, ISSUED OR PENDING.
+
+5. RESERVATION OF RIGHTS
+   All rights not expressly granted herein are reserved by Plutonium Network.
+   Unauthorized reproduction, distribution, or commercial use of the
+   Software is strictly prohibited.
+
+Plutonium Network © 2026
