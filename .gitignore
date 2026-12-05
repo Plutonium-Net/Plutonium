@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Secrets (never commit)
+.env
+.env.local
+.env.*.local
+
+# Runtime state (last icon rotation, status embed message id)
+.icon-rotation.json
+.status-message.json
+.profile-sync.json
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Coverage / test output
+coverage/

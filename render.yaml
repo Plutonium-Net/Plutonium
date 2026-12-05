@@ -1,0 +1,78 @@
+# Render Blueprint for Stelena: encodes the exact build/start commands so
+# misconfiguration can't happen. Set secret values when applying the blueprint.
+services:
+  - type: web
+    name: stelena
+    runtime: node
+    plan: free
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    startCommand: node dist/index.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false # prompted for securely on apply, never committed
+      - key: CLIENT_ID
+        sync: false
+      - key: NODE_ENV
+        value: production
+      - key: WELCOME_CHANNEL_ID
+        value: "1447166857994834065"
+      # Feedback intake channel: a plain channel id rather than a secret, so it
+      # is committed like WELCOME_CHANNEL_ID and built into config.js as well.
+      # Self-serve announcements role: the channel that hosts the panel and the
+      # role the buttons hand out. Plain ids, so they are committed like the
+      # other channel ids (this is the announcements role, not a secret).
+      - key: ANNOUNCEMENTS_CHANNEL_ID
+        value: "1557540713334444032"
+      - key: ANNOUNCEMENTS_ROLE_ID
+        value: "1557541085788639332"
+      - key: FEEDBACK_CHANNEL_ID
+        value: "1556823271507234866"
+      - key: FEEDBACK_PING_ROLE_ID
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CONFIG_URL
+        value: https://accounting.cdn.plutoniumnet.work/config
+      # Uptime monitor: pings every target on this interval and serves the
+      # results from /status. It writes nothing to Discord, so it no longer
+      # needs a channel id.
+      - key: STATUS_INTERVAL_MS
+        value: "60000"
+      # Where the list of ping targets is published. Not a secret.
+      - key: STATUS_TARGETS_URL
+        value: https://plutoniumnet.work/status.json
+      # Key that Ari sends to /api/status. Prompted on apply, never committed.
+      - key: STATUS_API_KEY
+        sync: false
+      # Verification panel: the roles the panel hands out and the site it links
+      # to. Plain values, committed like the other ids. The project's public web
+      # API key is not a secret either — it ships in the site's client code.
+      - key: VERIFY_ROLE_ID
+        value: "1447166833592635536"
+      - key: UNVERIFIED_ROLE_ID
+        value: "1560456532708167710"
+      - key: VERIFY_SITE_URL
+        value: https://verify.plutoniumnet.work
+      - key: VERIFY_PING_HOUR_UTC
+        value: "12"
+      - key: VERIFY_FIREBASE_PROJECT_ID
+        value: stelenaondiscord
+      - key: VERIFY_FIREBASE_API_KEY
+        value: AIzaSyB2B8nzInvinWSGZZ8nVbDXC2MUdpva0Xg
+      # Secrets: the link signing key, the callback secret, and the optional
+      # service-account pair that lets the bot keep working after the Firestore
+      # rules stop allowing public access.
+      - key: VERIFY_TOKEN_SECRET
+        sync: false
+      - key: VERIFY_CALLBACK_SECRET
+        sync: false
+      # Turnstile secret: with it set, a completion without a passing captcha is
+      # refused. The matching site key lives in the verification website.
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: VERIFY_FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: VERIFY_FIREBASE_PRIVATE_KEY
+        sync: false

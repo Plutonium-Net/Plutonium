@@ -1,0 +1,137 @@
+{
+  "comment": "What Stelena pings every minute. Edit this file and redeploy, or publish it on the website and point STATUS_TARGETS_URL at it to change the list without a redeploy. Each entry is one ping: any answer below 500 counts as up, so a 401 from an auth-gated endpoint is a healthy service. Optional keys: slowMs (slower than this counts as degraded), timeoutMs, group, id.",
+  "targets": [
+    {
+      "id": "home",
+      "name": "Plutonium Main Site",
+      "group": "Website pages",
+      "url": "https://plutoniumnet.work/"
+    },
+    {
+      "id": "about",
+      "name": "Plutonium About Showcase Page",
+      "group": "Website pages",
+      "url": "https://about.plutoniumnet.work/"
+    },
+    {
+      "id": "legal",
+      "name": "Plutonium Legal / privacy",
+      "group": "Website pages",
+      "url": "https://plutoniumnet.work/legal.html"
+    },
+    {
+      "id": "bg",
+      "name": "Custom Background Service",
+      "group": "Website pages",
+      "url": "https://plutoniumnet.work/bg.html"
+    },
+    {
+      "id": "defaultbg",
+      "name": "Default Background Service",
+      "group": "Website pages",
+      "url": "https://plutoniumnet.work/bg-default.html"
+    },
+    {
+      "id": "status",
+      "name": "Status Page",
+      "group": "Website pages",
+      "url": "https://status.plutoniumnet.work/"
+    },
+    {
+      "id": "wisp-us-west",
+      "name": "Wisp US West",
+      "group": "Wisp Servers",
+      "url": "https://wisp-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "wisp-us-east",
+      "name": "Wisp US East",
+      "group": "Wisp Servers",
+      "url": "https://wisp-us-east.plutoniumnet.work/"
+    },
+    {
+      "id": "wisp-europe",
+      "name": "Wisp Europe",
+      "group": "Wisp Servers",
+      "url": "https://wisp-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "wisp-asia",
+      "name": "Wisp Asia",
+      "group": "Wisp Servers",
+      "url": "https://wisp-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "rammerhead-us-west",
+        "name": "Rammerhead US West",
+        "group": "Rammerhead Servers",
+        "url": "https://rh-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "rammerhead-us-east",
+      "name": "Rammerhead US East",
+      "group": "Rammerhead Servers",
+      "url": "https://rh-us-east.plutoniumnet.work/"
+    },
+    {
+      "id": "rammerhead-europe",
+      "name": "Rammerhead Europe",
+      "group": "Rammerhead Servers",
+      "url": "https://rh-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "rammerhead-asia",
+      "name": "Rammerhead Asia",
+      "group": "Rammerhead Servers",
+      "url": "https://rh-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-us-west",
+      "name": "Compaxy US West",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-us-east-1",
+      "name": "Compaxy US East 1",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-us-east-2",
+      "name": "Compaxy US East 2",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-europe",
+      "name": "Compaxy Europe",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-asia",
+      "name": "Compaxy Asia",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-asia.plutoniumnet.work/"
+    },
+        {
+      "id": "stelena",
+      "name": "Stelena",
+      "group": "Plutonium Features",
+      "url": "https://stelena.plutoniumnet.work/"
+    },
+    {
+      "id": "plutonium-games",
+      "name": "Plutonium Games API",
+      "group": "Plutonium Features",
+      "url": "https://g.cdn.plutoniumnet.work/"
+    },
+    {
+      "id": "plutonium-api",
+      "name": "Plutonium Backend API, Accounts, AI, Vms, Hyperbeam.",
+      "group": "Plutonium Features",
+      "url": "https://api.plutoniumnet.work/"
+    }
+  ]
+}
