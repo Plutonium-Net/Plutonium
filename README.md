@@ -22,8 +22,8 @@ npm run server_cli -- -H 0.0.0.0 -P 8080
 | --- | --- |
 | `npm start` | Server on `0.0.0.0:$PORT` |
 | `npm run server_cli` | Server CLI with defaults |
-| `npm run dev` | Rebuild the client bundle on change |
-| `npm run build` | Build the browser bundle |
+| `npm run dev` | Rebuild the Webpack bundles on change |
+| `npm run build` | Build the Webpack bundles (client, server and full) |
 | `npm run build:prod` | Production bundle |
 
 ## Command line options
@@ -48,11 +48,13 @@ Options set through `-C` or `-O` are merged into `wisp.options` before the serve
 | `GET /background.png`, `/logo.png`, `/favicon.png` | Brand assets |
 | WebSocket upgrade on any path | Wisp connection |
 
-The landing page fills its status card from `/healthz`, so it never claims the service is up before it has asked. With `-S`, files from that directory are served for any path that is not an API route or an asset.
+The landing page fills its status card from `/healthz`, so it never claims the service is up before it has asked. With `-S`, every request is served from that directory. The landing page, `/healthz`, `/license` and the brand asset routes are not mounted.
 
 ```json
 {
   "status": "ok",
+  "version": "1.1.3",
+  "region": null,
   "components": [
     { "name": "http", "ok": true, "detail": "wisp-js v1.1.3" },
     { "name": "wisp", "ok": true, "detail": "protocol v2" },
@@ -67,7 +69,7 @@ The landing page fills its status card from `/healthz`, so it never claims the s
 import { client as wisp } from "@mercuryworkshop/wisp-js/client";
 
 const conn = new wisp.ClientConnection("wss://your-wisp-host/");
-const stream = await conn.createStream("example.com", 80);
+const stream = await conn.create_stream("example.com", 80);
 ```
 
 The server speaks Wisp v1 and v2 and negotiates what the client asks for. It handles the handshake, flow control, stream creation and the TCP and UDP relays that upstream implements.
@@ -82,10 +84,10 @@ The server speaks Wisp v1 and v2 and negotiates what the client asks for. It han
 Server behaviour comes from Wisp options, not environment variables. Pass them with `-O` or a config file:
 
 ```bash
-npm run server_cli -- -O '{"wisp_version": 2, "stream_limit": 64}'
+npm run server_cli -- -O '{"wisp_version": 2, "stream_limit_total": 64}'
 ```
 
-Unknown option names are ignored by the server. Check `/healthz` after a change; it reports the protocol version the server negotiated.
+Unknown option names are ignored by the server. Check `/healthz` after a change; it reports the configured protocol version.
 
 ## Deployment
 
@@ -112,4 +114,4 @@ Any host that can run Node and hold a WebSocket open works. Put it behind TLS: b
 
 ## Licence
 
-This is a deployment copy of `wisp-js` by Mercury Workshop, licensed under AGPL-3.0. Keep the `LICENSE` file and upstream attribution if you redistribute it. The landing page and brand assets belong to Plutonium Network.
+This is a deployment copy of `wisp-js` by Mercury Workshop. The `LICENSE` file in this branch is the Plutonium Network WISP License, which permits testing and non-production use only; `package.json` still declares the upstream AGPL-3.0 field. Keep both the licence file and upstream attribution if you redistribute it. The landing page and brand assets belong to Plutonium Network.
