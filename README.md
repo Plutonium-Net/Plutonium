@@ -13,7 +13,7 @@ browser or iframe  ->  this Worker  ->  one of three engines  ->  upstream site
 | `scramjet` | Scramjet v2 in a service worker | Wisp, secure origin |
 | `ultraviolet` | Ultraviolet 3 in a service worker | Wisp, secure origin |
 
-There is no fourth engine. Unlike the Node build on the `Compaxy` branch, there is no separate Wisp process: `src/wisp/` is mounted on the same Worker at `/wisp/scram/` and `/wisp/uv/`.
+There is no fourth engine. There is no second server to run either: `src/wisp/` is the transport, mounted on the same origin at `/wisp/scram/` and `/wisp/uv/`.
 
 ## Requirements
 
@@ -52,9 +52,9 @@ The Worker looks the host up in the routing table and redirects to the engine as
 
 | Request | Answer |
 | --- | --- |
-| `/?url=https://example.com/` | Redirects to `/proxy/https/example.com/` |
+| `/?url=https://example.com/` | Unlisted, so it redirects to `/go/scramjet?url=https%3A%2F%2Fexample.com%2F` |
 | `/?url=https://duckduckgo.com/` | Redirects to `/proxy/https/duckduckgo.com/` |
-| A host assigned to `scramjet` | Redirects to `/go/scramjet#...` |
+| A host assigned to `scramjet` | Redirects to `/go/scramjet?url=<encoded target>` |
 
 ## Routes
 
@@ -90,18 +90,19 @@ Engine code is shipped as static assets under `public/` and served by fixed name
 - Entries are tried in order, so put specific hosts first.
 - Hosts that are not listed use `default`.
 
-There is no fallback between engines. A site stays on one engine, which keeps its cookies and storage in one place instead of moving them mid-session. A missing or malformed table is reported at deploy time and every site uses the default.
+There is no fallback between engines for a top-level visit. A site stays on one engine, which keeps its cookies and storage in one place instead of moving them mid-session. A request that arrives from a frame is served by the base engine, because a worker engine cannot boot in a frame.
+
+`src/sites.json` is a static import, so invalid JSON fails the build. Entries naming an unknown engine, and a default naming an unknown engine, are skipped with a warning when the Worker loads. Unlisted hosts use `default`.
 
 ## Configuration
 
-No environment variables are required. Two optional Worker variables are read at runtime:
+No environment variables are required. One optional Worker variable is read:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `allowed_host_regex` | unset | If set, only matching hostnames can be opened through Wisp |
-| `wisp` options | built in | Stream limits and blocklist rules in `src/wisp/server/options.mjs` |
+| `BLOCKLIST` | unset | Hostnames the Worker must not reach; it also becomes the Wisp host filter |
 
-Set variables with `wrangler secret put` or a `[vars]` block in `wrangler.jsonc`.
+Stream limits are set in `src/index.js` and blocklist parsing is in `src/blocklist.js`. Set the variable with `wrangler secret put BLOCKLIST` or a `"vars"` object in `wrangler.jsonc`.
 
 ## Limits you will run into
 
