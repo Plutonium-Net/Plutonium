@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="x-ua-compatible" content="ie=edge">
+  <meta name="viewport" content="initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no" />
+  <link rel="stylesheet" href="assets/css/app.css" type="text/css" />
+  <title>Moto X3M 2 Unblocked</title>
+
+  <script src="../../js/plustore.js"></script>
+  <script>
+    PluStore.configure({ game: 'motox3m-2' });
+    var storage = PluStore.installWebStorage();
+    if (!storage) {
+      console.error('Moto X3M 2: window.localStorage could not be swapped - the ' +
+        'save would go to the browser store instead of the document');
+    }
+
+    (function () {
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      var here = location.protocol + '//' + location.host;
+      var refused = [];
+
+      function local(url) {
+        try {
+          var u = new URL(url, here);
+          if (u.protocol === 'data:' || u.protocol === 'blob:') return true;
+          return u.protocol + '//' + u.host === here;
+        } catch (e) {
+          return false;
+        }
+      }
+      function note(url) {
+        if (refused.indexOf(url) < 0) {
+          refused.push(url);
+          console.warn('Moto X3M 2: refused a request outside this folder: ' + url);
+        }
+      }
+
+      var realFetch = window.fetch;
+      window.fetch = function (input, init) {
+        var url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (local(url)) return realFetch.apply(this, arguments);
+        note(url);
+        return Promise.reject(new TypeError('Moto X3M 2: only this folder is reachable (' + url + ')'));
+      };
+
+      var open = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        if (!local(url)) {
+          note(url);
+          throw new TypeError('Moto X3M 2: only this folder is reachable (' + url + ')');
+        }
+        return open.apply(this, arguments);
+      };
+    })();
+  </script>
+</head>
+<body>
+  <div id="content"></div>
+  <div id="orientation"></div>
+  <div id="loader">Loading ...</div>
+
+  <script type="text/javascript" src="assets/box2dweb/nape.min.js">
+    var nape = "assets/box2dweb/nape.min.js";
+  </script>
+  <script type="text/javascript" src="assets/box2dweb/nape-debug-draw.min.js"></script>
+  <script type="text/javascript" src="assets/box2dweb/jquery-3.1.1.min.js"></script>
+  <script type="text/javascript" src="assets/box2dweb/easeljs-0.8.2.combined.js"></script>
+  <script type="text/javascript" src="assets/box2dweb/bluebird.min.js"></script>
+  <script type="text/javascript" src="motox3m2.min.js"></script>
+</body>
+</html>
