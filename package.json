@@ -1,6 +1,6 @@
 {
   "name": "cf-compaxy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Compaxy on Cloudflare Workers: base, Scramjet v2 and Ultraviolet, with Wisp served from the same Worker.",
