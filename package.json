@@ -1,0 +1,17 @@
+{
+  "name": "rapi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One HTTP API for free, presenter-free music radio streams: 181.FM, Radio Paradise, FIP and the Radio Browser directory.",
+  "type": "module",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js",
+    "test": "node --test"
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: rapi
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ORIGINS
+        value: https://plutoniumnet.work,https://www.plutoniumnet.work,http://localhost:5173,http://127.0.0.1:5173
+      - key: MAX_STREAMS
+        value: "64"
