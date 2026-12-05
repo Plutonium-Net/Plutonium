@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta http-equiv="pragma" content="no-cache">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Tiny Fishing</title>
+
+  <style>
+    body {
+      background: #000;
+      color: #cccccc;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    canvas {
+      image-rendering: optimizeSpeed;
+      -webkit-interpolation-mode: nearest-neighbor;
+      -ms-touch-action: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    :-webkit-full-screen #canvas {
+      width: 100%;
+      height: 100%;
+    }
+
+    invisible_button {
+      background-color: rgba(1, 1, 1, 1);
+      background-repeat: no-repeat;
+      border: none;
+      cursor: disabled;
+      overflow: hidden;
+      outline: none;
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      opacity: 0;
+      display: block;
+      z-index: 2;
+      user-select: none;
+    }
+
+    div.gm4html5_div_class {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    div.gm4html5_login {
+      padding: 20px;
+      position: absolute;
+      border: solid 2px #000000;
+      background-color: #404040;
+      color: #00ff00;
+      border-radius: 15px;
+      box-shadow: #101010 20px 20px 40px;
+    }
+    div.gm4html5_cancel_button { float: right; }
+    div.gm4html5_login_button { float: left; }
+    div.gm4html5_login_header { text-align: center; }
+
+    :-webkit-full-screen {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+
+  <script src="../../js/plustore.js"></script>
+  <script>
+    PluStore.configure({ game: 'tiny-fishing', filePrefix: 'TinyFishing.0.' });
+
+    (function () {
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      var here = location.protocol + '//' + location.host;
+      var refused = [];
+
+      function local(url) {
+        try {
+          var u = new URL(url, here);
+          if (u.protocol === 'data:' || u.protocol === 'blob:') return true;
+          return u.protocol + '//' + u.host === here;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function refuse(what, url) {
+        var key = what + ' ' + url;
+        if (refused.indexOf(key) < 0) {
+          refused.push(key);
+          console.warn('Tiny Fishing: refused ' + what + ' outside this folder: ' + url);
+        }
+        try {
+          return location.origin + new URL(url, here).pathname;
+        } catch (e) {
+          return here + '/';
+        }
+      }
+
+      var realFetch = window.fetch;
+      window.fetch = function (input, init) {
+        var url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (local(url)) return realFetch.apply(this, arguments);
+        return Promise.reject(new TypeError('Tiny Fishing: only this folder is reachable (' + refuse('fetch', url) + ')'));
+      };
+
+      var realOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        var rest = [].slice.call(arguments, 2);
+        if (!local(url)) url = refuse('request', url);
+        return realOpen.apply(this, [method, url].concat(rest));
+      };
+
+      function guardURL(proto, prop, what) {
+        var desc = Object.getOwnPropertyDescriptor(proto, prop);
+        if (!desc || !desc.set) return;
+        Object.defineProperty(proto, prop, {
+          configurable: true,
+          enumerable: desc.enumerable,
+          get: desc.get,
+          set: function (value) {
+            if (typeof value === 'string' && !local(value)) value = refuse(what, value);
+            return desc.set.call(this, value);
+          },
+        });
+      }
+      guardURL(HTMLScriptElement.prototype, 'src', 'script');
+      guardURL(HTMLLinkElement.prototype, 'href', 'stylesheet');
+      guardURL(HTMLImageElement.prototype, 'src', 'image');
+      guardURL(HTMLMediaElement.prototype, 'src', 'audio');
+    })();
+  </script>
+</head>
+
+<body dir="ltr" style="overflow: hidden;">
+  <script>
+    if (!Number.isNaN && window.isNaN) Number.isNaN = isNaN;
+  </script>
+
+  <div class="gm4html5_div_class" id="gm4html5_div_id"
+       style="padding-top:20px; position:absolute; height:1059px;">
+    <canvas id="canvas" width="987" height="931"
+            style="position:absolute; left:0; top:0; width:987px; height:931px;">
+      <p>Your browser doesn't support HTML5 canvas.</p>
+    </canvas>
+  </div>
+
+  <script src="gamesnacks.js"></script>
+  <script src="tf.js"></script>
+  <script src="tph_cookieManager.js"></script>
+  <script src="uph_HTML5Func.js"></script>
+  <script src="vph_API_Fullscreen.js"></script>
+  <script src="wph_external.js"></script>
+  <script src="yph_djl.js"></script>
+  <script src="bqh_djs.js"></script>
+  <script src="dqh_gamesnacks.js"></script>
+  <script>
+    GameMaker_Init();
+  </script>
+</body>
+</html>
