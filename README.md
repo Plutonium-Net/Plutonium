@@ -4,7 +4,7 @@ A single HTTP API for free, presenter-free radio. RAPI collects streams from fou
 
 | Provider | What it is | Licence note |
 | --- | --- | --- |
-| 181.FM | 40+ automated genre channels, direct MP3 | Station IDs and occasional ads |
+| 181.FM | 10 automated genre channels, direct MP3 | Station IDs and occasional ads |
 | Radio Paradise | Curated, listener supported, no ads, now-playing API with cover art | Free to play; contact them for public or business use |
 | FIP | Radio France's ad-free genre webradios | Public streams with short French station IDs |
 | Radio Browser | Community directory, used for the lofi shelf | Per-station rights vary |
@@ -95,21 +95,21 @@ A browser cannot read track titles out of an audio stream, so the server does it
 - Radio Paradise: polls its now-playing API every 15 seconds while someone listens.
 - The rest: one ICY reader per active channel. It opens the stream with `Icy-MetaData: 1`, parses `icy-metaint` blocks and publishes `StreamTitle` to every subscriber. One upstream connection per channel, not per listener, closed after `ICY_IDLE_MS` with no listeners.
 
-The event stream sends `retry: 5000`, a `now-playing` event on subscribe and on every change, and a ping comment every 20 seconds so proxies keep the connection open.
+The event stream sends `retry: 5000`, a `now-playing` event on subscribe when a reading is already cached, an event for each metadata block or Radio Paradise poll (the same title repeats while a track plays), and a ping comment every 20 seconds so proxies keep the connection open.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PORT` | `8099` | Listen port |
-| `ORIGINS` | localhost and plutoniumnet.work | Comma separated CORS allowlist; `*` allows everything |
+| `ORIGINS` | localhost and 127.0.0.1 on port 5173, plutoniumnet.work and www.plutoniumnet.work | Comma separated CORS allowlist; `*` allows everything |
 | `MAX_STREAMS` | `64` | Concurrent proxied streams before `503` |
 | `MAX_SSE_PER_IP` | `6` | Concurrent event streams per client IP |
 | `REQUESTS_PER_MINUTE` | `240` | Per-IP request budget on JSON routes |
 | `ICY_IDLE_MS` | `30000` | How long a metadata reader stays open after the last listener |
 | `DIRECTORY_REFRESH_MS` | `21600000` | Radio Browser refresh interval |
 | `DISABLE_DIRECTORY` | unset | `1` skips the directory entirely, for tests or offline use |
-| `USER_AGENT` | `RAPI/1.0` | Sent to upstream providers |
+| `USER_AGENT` | `RAPI/1.0 (+https://plutoniumnet.work)` | Sent to upstream providers |
 
 ## Adding a provider
 
@@ -131,7 +131,7 @@ There is nothing to persist. No database, no disk, no secrets.
 npm test
 ```
 
-The suite covers id encoding, catalogue filtering and paging, the ICY parser across arbitrary chunk boundaries, provider normalisation, the event hub, and the HTTP surface (404s, CORS preflight, channel JSON) against a real listening server with the directory disabled.
+The suite covers id encoding, catalogue filtering and paging, the ICY parser across arbitrary chunk boundaries, provider normalisation, and the HTTP surface (404s, CORS preflight, channel JSON) against a real listening server with the directory disabled.
 
 ## Limits worth stating
 
