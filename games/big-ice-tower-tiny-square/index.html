@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- Pluto Game 9/11/2026 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Big ICE Tower vs Tiny Square</title>
+
+  <script src="../../js/plustore.js"></script>
+  <script>PluStore.configure({ game: 'big-ice-tower-tiny-square' });</script>
+
+  <style type="text/css">
+    background {
+      background-color: #000000;
+    }
+    #button {
+      display: none;
+    }
+    .imgb_vis {
+      animation: imgb-animation 7s linear;
+    }
+    @keyframes imgb-animation {
+      10% { transform: translateX(0); }
+      20% { transform: translateX(100px); }
+      90% { transform: translateX(100px); }
+      100% { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body dir="ltr">
+  <div id="fb-root"></div>
+
+  <script>
+    (function () {
+      if (window.location.protocol.substr(0, 4) === "file") {
+        alert("Exported games won't work until you upload them. (When running on the file:/// protocol, browsers block many features from working for security reasons.)");
+      }
+    })();
+  </script>
+
+  <div id="c2canvasdiv" style="width: 987px; height: 555px; margin-left: 0px; margin-top: 187px;">
+    <canvas height="555" id="c2canvas" width="987" style="width: 987px; height: 555px;">
+      <h1>Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. <a href="http://www.whatbrowser.org">What is a browser?</a>
+      <br><br><a href="http://www.microsoft.com/windows/internet-explorer/default.aspx">Microsoft Internet Explorer</a><br>
+      <a href="http://www.mozilla.com/firefox/">Mozilla Firefox</a><br>
+      <a href="http://www.google.com/chrome/">Google Chrome</a><br>
+      <a href="http://www.apple.com/safari/download/">Apple Safari</a></h1>
+    </canvas>
+    <canvas width="987" height="555" style="width: 987px; height: 555px; top: 187px; left: 0px; position: absolute; pointer-events: none;"></canvas>
+  </div>
+
+  <script src="2min.js"></script>
+  <script src="runtimee.js"></script>
+  <script>
+    jQuery(document).ready(function () {
+      cr_createRuntime("c2canvas");
+    });
+
+    function onVisibilityChanged() {
+      if (document.hidden || document.mozHidden || document.webkitHidden || document.msHidden)
+        cr_setSuspended(true);
+      else
+        cr_setSuspended(false);
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChanged, false);
+    document.addEventListener("mozvisibilitychange", onVisibilityChanged, false);
+    document.addEventListener("webkitvisibilitychange", onVisibilityChanged, false);
+    document.addEventListener("msvisibilitychange", onVisibilityChanged, false);
+  </script>
+</body>
+</html>
