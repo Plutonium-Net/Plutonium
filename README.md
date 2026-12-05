@@ -78,6 +78,7 @@ Interface components are in `src/components/`, shared logic in `src/lib/` and Re
 | `/vm` | Virtual machine sessions |
 | `/net` | Proxy sessions |
 | `/rooms` | Game room state over Durable Objects |
+| `/weather` | Geolocation and current weather for an IPv4 address |
 
 Run it locally with Wrangler from the `api/` directory:
 

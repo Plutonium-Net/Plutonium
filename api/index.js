@@ -5,6 +5,7 @@ import * as ai from './routes/ai.js';
 import * as vm from './routes/vm.js';
 import * as net from './routes/net.js';
 import * as rooms from './routes/rooms.js';
+import * as weather from './routes/weather.js';
 
 export default {
   async fetch(request, env) {
@@ -41,6 +42,10 @@ export default {
 
       if (path === '/rooms' || path.startsWith('/rooms/')) {
         return await rooms.handle(request, env, url, path.slice(6) || '/');
+      }
+
+      if (path === '/weather' || path.startsWith('/weather/')) {
+        return await weather.handle(request, env, url, path.slice(8));
       }
 
       return fail('Not found', 404);
