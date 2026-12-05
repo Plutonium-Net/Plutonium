@@ -1,8 +1,50 @@
 import { json, fail } from '../lib/responses.js';
 
 const CACHE_SECS  = 600;
-const GEO_URL     = 'https://ipwho.is/';
 const WEATHER_URL = 'https://api.open-meteo.com/v1/forecast';
+
+// Keyless geolocation providers, tried in order. Cloudflare's egress addresses
+// are shared, so a single provider can answer 429; the next one usually can.
+const GEO_PROVIDERS = [
+  {
+    name: 'ipwho.is',
+    url:  ip => `https://ipwho.is/${ip}`,
+    normalize: (data, ip) => {
+      if (data.success === false) return null;
+      return {
+        ip:           data.ip || ip,
+        city:         data.city || null,
+        region:       data.region || null,
+        region_code:  data.region_code || null,
+        country:      data.country || null,
+        country_code: data.country_code || null,
+        postal:       data.postal || null,
+        latitude:     Number(data.latitude),
+        longitude:    Number(data.longitude),
+        timezone:     data.timezone?.id || null,
+      };
+    },
+  },
+  {
+    name: 'freeipapi',
+    url:  ip => `https://free.freeipapi.com/api/v1/json/${ip}`,
+    normalize: (data, ip) => {
+      if (!data || !data.countryCode) return null;
+      return {
+        ip:           data.ipAddress || ip,
+        city:         data.cityName || null,
+        region:       data.regionName || null,
+        region_code:  data.regionCode || null,
+        country:      data.countryName || null,
+        country_code: data.countryCode || null,
+        postal:       data.zipCode || null,
+        latitude:     Number(data.latitude),
+        longitude:    Number(data.longitude),
+        timezone:     null,
+      };
+    },
+  },
+];
 
 const CURRENT_FIELDS = [
   'temperature_2m',
@@ -62,14 +104,8 @@ export async function handle(request, env, url, path) {
     if (hit) return hit;
   }
 
-  const geoRes = await fetch(`${GEO_URL}${ip}`, {
-    headers: { Accept: 'application/json' },
-  });
-  const geo = await geoRes.json().catch(() => ({}));
-
-  if (!geoRes.ok || geo.success === false) {
-    return fail(geo.message || 'Could not locate that IP address', geoRes.status === 200 ? 400 : geoRes.status);
-  }
+  const geo = await locate(ip);
+  if (!geo) return fail('Could not locate that IP address', 502);
 
   const lat = Number(geo.latitude);
   const lon = Number(geo.longitude);
@@ -101,15 +137,15 @@ export async function handle(request, env, url, path) {
   const payload = {
     ip: geo.ip || ip,
     location: {
-      city:         geo.city || null,
-      region:       geo.region || null,
-      region_code:  geo.country_code === 'US' ? (geo.region_code || null) : null,
-      country:      geo.country || null,
-      country_code: geo.country_code || null,
-      postal:       geo.postal || null,
+      city:         geo.city,
+      region:       geo.region,
+      region_code:  geo.country_code === 'US' ? geo.region_code : null,
+      country:      geo.country,
+      country_code: geo.country_code,
+      postal:       geo.postal,
       latitude:     lat,
       longitude:    lon,
-      timezone:     geo.timezone?.id || weatherBody.timezone || null,
+      timezone:     geo.timezone || weatherBody.timezone || null,
     },
     weather: {
       condition:        WEATHER_CODES[code] || 'Unknown',
@@ -135,6 +171,26 @@ export async function handle(request, env, url, path) {
   }
 
   return response;
+}
+
+async function locate(ip) {
+  for (const provider of GEO_PROVIDERS) {
+    try {
+      const res = await fetch(provider.url(ip), {
+        headers: { Accept: 'application/json' },
+        signal:  AbortSignal.timeout(5000),
+      });
+      if (!res.ok) continue;
+
+      const data   = await res.json().catch(() => null);
+      const result = data ? provider.normalize(data, ip) : null;
+      if (result && Number.isFinite(result.latitude) && Number.isFinite(result.longitude)) {
+        return result;
+      }
+    } catch (_) {
+    }
+  }
+  return null;
 }
 
 function safeCache() {
