@@ -1,4 +1,4 @@
-import { Backdrop, PixelWipe } from "./components/Backdrop";
+import { Backdrop } from "./components/Backdrop";
 import Engines from "./components/Engines";
 import Faq from "./components/Faq";
 import Features from "./components/Features";
@@ -9,20 +9,17 @@ import SiteNav from "./components/SiteNav";
 import Stack from "./components/Stack";
 import Sync from "./components/Sync";
 import Team from "./components/Team";
-import { useThemeRotation } from "./hooks/useThemeRotation";
+import { THEME } from "./data/theme";
 
 export default function App() {
-  const { theme, wipe } = useThemeRotation();
-
   return (
     <>
-      <Backdrop theme={theme} />
-      <PixelWipe wipe={wipe} />
+      <Backdrop />
       <div className="wrap" id="top">
-        <SiteNav theme={theme} />
+        <SiteNav theme={THEME} />
         <main>
-          <Hero theme={theme} />
-          <Features theme={theme} />
+          <Hero theme={THEME} />
+          <Features theme={THEME} />
           <Engines />
           <Sync />
           <Personalise />

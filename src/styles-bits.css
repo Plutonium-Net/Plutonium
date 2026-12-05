@@ -10,30 +10,58 @@
 }
 
 .site-nav .card-nav__logo {
-  height: 26px;
+  height: auto;
+  gap: 9px;
 }
 
 .site-nav .card-nav__logo img {
+  height: 26px;
   filter: drop-shadow(0 4px 14px rgba(var(--accent-rgb), 0.55));
 }
 
-.hero-glass {
-  margin: 26px auto 12px;
+/* The bar's surface is a GlassSurface layer inside the panel. */
+.site-nav .card-nav__panel {
+  background: none;
+}
+
+/* The dropdown cards carry their own GlassSurface layer as well. */
+.site-nav .card-nav__card {
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.site-nav .card-nav__wordmark {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .site-nav .card-nav__wordmark {
+    font-size: 12.5px;
+  }
 }
 
 .hero-logo {
-  width: 92px;
-  height: 92px;
+  display: block;
+  width: 184px;
+  height: 184px;
+  margin: 26px auto 12px;
   object-fit: contain;
   filter: drop-shadow(0 14px 46px rgba(var(--accent-rgb), 0.5));
 }
 
-.footer-glass .glass-surface__content {
-  padding: 0;
-}
-
 .features-bento {
   position: relative;
+}
+
+/* Bento tiles are transparent; only their contents and hover effects paint. */
+.features-bento .magic-bento__card {
+  background: none;
+  box-shadow: none;
 }
 
 .bento-card {
@@ -85,9 +113,74 @@
 }
 
 .bento-card p {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
   font-size: 13px;
   line-height: 1.6;
   color: rgba(236, 236, 244, 0.66);
+}
+
+/* The copy carries each tile, so the type steps up with the tile: quarter,
+   half and square. */
+.bento-card--quarter h3 {
+  font-size: 15px;
+}
+
+.bento-card--quarter p {
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.bento-card--quarter .bento-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+
+.bento-card--half p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bento-card--square h3 {
+  font-size: 21px;
+}
+
+.bento-card--square p {
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.bento-card--square .bento-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  font-size: 19px;
+}
+
+/* Narrow screens drop to one column, so the type comes down a step to keep the
+   same copy inside the same tiles. */
+@media (max-width: 680px) {
+  .bento-card--square h3 {
+    font-size: 18px;
+  }
+
+  .bento-card--square p {
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .bento-card--half p {
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  .bento-card--quarter p {
+    font-size: 11px;
+    line-height: 1.45;
+  }
 }
 
 .bento-tags {
@@ -100,14 +193,14 @@
 
 .bento-tags span {
   padding: 3px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.045);
   font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.62);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 .stack-loop {
@@ -178,8 +271,8 @@
 
 @media (max-width: 420px) {
   .hero-logo {
-    width: 76px;
-    height: 76px;
+    width: 152px;
+    height: 152px;
   }
 
   .footer-card {

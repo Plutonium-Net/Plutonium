@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { TEAM } from "../data/content";
+import Icon from "./Icon";
+import Glass from "./Glass";
 import Reveal from "./Reveal";
 import SectionHead from "./SectionHead";
 
@@ -9,7 +11,7 @@ function Avatar({ member }) {
   if (failed) {
     return (
       <span className="avatar avatar-fallback" aria-hidden="true">
-        <i className={`fa-solid ${member.icon}`} />
+        <Icon name={member.icon} />
       </span>
     );
   }
@@ -31,20 +33,26 @@ export default function Team() {
 
       <div className="team">
         {TEAM.map((member) => (
-          <article className="member glass" key={member.name}>
+          <Glass className="member" radius={22} key={member.name}>
             <Avatar member={member} />
             <div>
               <div className="m-name">{member.name}</div>
               <div className="m-role">{member.role}</div>
               <div className="m-links">
                 {member.links.map((link) => (
-                  <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer">
+                  <a
+                    className="m-link glass-surface glass-surface--fallback"
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     {link.label}
                   </a>
                 ))}
               </div>
             </div>
-          </article>
+          </Glass>
         ))}
       </div>
     </Reveal>

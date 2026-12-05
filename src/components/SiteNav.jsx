@@ -48,7 +48,12 @@ export default function SiteNav({ theme }) {
   return (
     <div className="site-nav">
       <CardNav
-        logo={theme.logo}
+        logo={
+          <>
+            <img src={theme.logo} alt="" draggable={false} />
+            <span className="card-nav__wordmark">Plutonium Network</span>
+          </>
+        }
         logoAlt="Plutonium Network home"
         logoHref="#top"
         items={ITEMS}

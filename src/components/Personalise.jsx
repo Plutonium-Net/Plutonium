@@ -1,4 +1,6 @@
 import { LOOKS } from "../data/content";
+import Icon from "./Icon";
+import Glass from "./Glass";
 import Reveal from "./Reveal";
 import SectionHead from "./SectionHead";
 
@@ -17,9 +19,9 @@ export default function Personalise() {
       </SectionHead>
 
       <div className="split">
-        <article className="panel glass">
-          <span className="feature-icon">
-            <i className="fa-solid fa-palette" aria-hidden="true" />
+        <Glass className="panel" radius={24}>
+          <span className="feature-icon glass-surface glass-surface--fallback">
+            <Icon name="palette" />
           </span>
           <h3>Customise</h3>
           <p>
@@ -29,16 +31,16 @@ export default function Personalise() {
           <ul className="checklist">
             {LOOKS.map((item) => (
               <li key={item}>
-                <i className="fa-solid fa-check" aria-hidden="true" />
+                <Icon name="check" />
                 {item}
               </li>
             ))}
           </ul>
-        </article>
+        </Glass>
 
-        <article className="panel glass">
-          <span className="feature-icon">
-            <i className="fa-solid fa-gauge-high" aria-hidden="true" />
+        <Glass className="panel" radius={24}>
+          <span className="feature-icon glass-surface glass-surface--fallback">
+            <Icon name="gauge" />
           </span>
           <h3>Performance mode</h3>
           <p>
@@ -48,12 +50,12 @@ export default function Personalise() {
           <ul className="checklist">
             {PERF.map((item) => (
               <li key={item}>
-                <i className="fa-solid fa-check" aria-hidden="true" />
+                <Icon name="check" />
                 {item}
               </li>
             ))}
           </ul>
-        </article>
+        </Glass>
       </div>
     </Reveal>
   );

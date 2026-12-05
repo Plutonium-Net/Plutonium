@@ -20,12 +20,12 @@ npm run preview
 ```
 
 The build lands in `dist/`, which can be uploaded to any static host. Serve it from the root of its
-origin, because assets are referenced with absolute paths (`/img/...`, `/fa/...`).
+origin, because assets are referenced with absolute paths (`/img/...`, `/fonts/...`).
 
 ## What is on the page
 
 - A floating card navigation with grouped section links and the app call to action.
-- A hero with the rotating logo on refractive glass and links to the app, the GitHub repo and
+- A hero with the logo on refractive glass and links to the app, the GitHub repo and
   Discord.
 - A filterable MagicBento grid of what Plutonium does: the shell, proxy engines, virtual machines,
   games, built-in playables, cloud gaming, Minecraft, media, radio, Stelena AI, clips, encrypted
@@ -35,9 +35,9 @@ origin, because assets are referenced with absolute paths (`/img/...`, `/fa/...`
 - Customisation and performance mode.
 - The team, a looping technology marquee, an FAQ and a closing call to action in a glass panel.
 
-The background rotates through thirteen themes every ten seconds. Each theme pairs a logo, an
-accent colour and a wallpaper from `public/img/backgrounds/`, and a pixel wipe covers the change.
-`prefers-reduced-motion` turns the rotation off.
+The background is the SoftAurora canvas from the main app: a WebGL aurora field in the page's accent
+colour, fixed behind the content with no images involved. It holds still, apart from its own slow
+flow, and uses no mouse interaction.
 
 ## Structure
 
@@ -48,12 +48,11 @@ accent colour and a wallpaper from `public/img/backgrounds/`, and a pixel wipe c
 | `src/components/` | One component per section, plus the backdrop, navigation and reveal helpers |
 | `src/components/reactbits/` | The four React Bits components with their stylesheets |
 | `src/data/content.js` | All copy: features, engines, sync list, team, credits, FAQ |
-| `src/data/themes.js` | The rotating themes |
-| `src/hooks/useThemeRotation.js` | Theme timing, pixel wipe and CSS variable updates |
+| `src/data/theme.js` | The single logo and accent |
+| `src/components/backgrounds/soft-aurora/` | The SoftAurora background canvas |
 | `src/styles.css` | Layout, glass panels, wallpapers and responsive rules |
 | `src/styles-bits.css` | Placement and section styling for the React Bits components |
-| `public/img/` | Logo variants, team photos and background artwork |
-| `public/fa/` | A trimmed Font Awesome build (CSS and four webfonts) |
+| `public/img/` | Logo and team photos |
 | `public/fonts/curly.otf` | Display font used for headings |
 
 Most copy changes belong in `src/data/content.js`; layout changes belong in the relevant component.
@@ -71,7 +70,7 @@ dependencies. Placement styles live in `src/styles-bits.css` rather than in the 
 ## Deploying
 
 `npm run build`, then serve `dist/` from any static host. The page has no analytics, cookies or
-third-party scripts: Font Awesome and the fonts are served locally, so the only external requests
+third-party scripts: the icons are inline SVG and the fonts are served locally, so the only external requests
 are links a visitor chooses to follow.
 
 Brand assets, copy and photography belong to Plutonium Network. See the `License` branch of the main

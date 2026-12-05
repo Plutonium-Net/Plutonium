@@ -1,16 +1,13 @@
 import { CREDITS } from "../data/content";
+import Icon from "./Icon";
 import LogoLoop from "./reactbits/LogoLoop";
 import Reveal from "./Reveal";
 import SectionHead from "./SectionHead";
 
-function iconClass(icon) {
-  return icon.startsWith("fa-brands") ? icon : `fa-solid ${icon}`;
-}
-
 const LOGOS = CREDITS.map((credit) => ({
-  node: <i className={iconClass(credit.icon)} aria-hidden="true" />,
+  node: <Icon name={credit.icon} />,
   title: credit.name,
-  ariaLabel: `${credit.name} — ${credit.label}`,
+  ariaLabel: `${credit.name}: ${credit.label}`,
 }));
 
 export default function Stack() {

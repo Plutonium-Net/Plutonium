@@ -68,7 +68,7 @@ const THEMES = {
 };
 
 const INK = { dark: [244, 244, 245], light: [24, 24, 27] };
-const MIN_CELL = 150;
+const MIN_CELL = 215;
 const MIN_PAIR = 200;
 const STAGGER = 80;
 const TILT = 6;
@@ -1055,6 +1055,11 @@ const MagicBento = ({
         };
         const body = (
           <>
+            {entry.glass && (
+              <span className="magic-bento__glass" aria-hidden="true">
+                {entry.glass}
+              </span>
+            )}
             {entry.image && <img className="magic-bento__image" src={entry.image} alt="" draggable={false} />}
             {entry.image && <span className="magic-bento__scrim" />}
             {enableSpotlight && <span className="magic-bento__light" />}

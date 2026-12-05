@@ -97,6 +97,20 @@
     0 0 0 2px var(--mb-focus);
 }
 
+.magic-bento__glass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.magic-bento__glass > .glass-surface {
+  border-radius: inherit;
+}
+
 .magic-bento__image {
   position: absolute;
   inset: 0;

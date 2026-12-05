@@ -191,7 +191,10 @@ const CardNav = ({
     '--cn-logo': '24px',
     '--cn-card': `${cardHeight}px`
   };
-  if (surface === 'glass') vars['--cn-blur'] = 'blur(20px) saturate(1.6)';
+  if (surface === 'glass') {
+    vars['--cn-blur'] = 'none';
+    vars['--cn-panel'] = 'transparent';
+  }
   if (surface === 'solid') {
     vars['--cn-panel'] = palette['--cn-solid'];
     vars['--cn-blur'] = 'none';

@@ -1,4 +1,6 @@
 import { SYNC } from "../data/content";
+import Icon from "./Icon";
+import Glass from "./Glass";
 import Reveal from "./Reveal";
 import SectionHead from "./SectionHead";
 
@@ -12,21 +14,23 @@ export default function Sync() {
 
       <div className="sync-grid">
         {SYNC.map((item) => (
-          <div className="sync-item" key={item.label}>
-            <i className={`fa-solid ${item.icon}`} aria-hidden="true" />
-            <span>{item.label}</span>
-            <i className="fa-solid fa-check synced" aria-hidden="true" />
-          </div>
+          <Glass className="sync-glass" radius={15} refraction={false} key={item.label}>
+            <div className="sync-item">
+              <Icon name={item.icon} />
+              <span>{item.label}</span>
+              <Icon name="check" className="synced" />
+            </div>
+          </Glass>
         ))}
       </div>
 
-      <div className="note glass">
-        <i className="fa-solid fa-circle-info" aria-hidden="true" />
+      <Glass className="note" radius={18}>
+        <Icon name="info" />
         <p>
           <strong>Clips are the exception.</strong> They live on the instance you recorded them on
           rather than in the cloud, so download the ones you want to keep.
         </p>
-      </div>
+      </Glass>
     </Reveal>
   );
 }

@@ -24,6 +24,16 @@
   backdrop-filter: var(--cn-blur);
 }
 
+.card-nav__glass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .card-nav__rim {
   position: absolute;
   inset: 0;
@@ -204,6 +214,7 @@
 
 .card-nav__content {
   position: absolute;
+  z-index: 1;
   top: var(--cn-bar);
   right: 0;
   left: 0;
@@ -226,6 +237,21 @@
 .card-nav__cards {
   display: flex;
   gap: var(--cn-gap);
+}
+
+.card-nav__card-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.card-nav__card > :not(.card-nav__card-glass) {
+  position: relative;
+  z-index: 1;
 }
 
 .card-nav[data-narrow] .card-nav__cards {

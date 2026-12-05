@@ -1,4 +1,6 @@
 import { ENGINES, REGIONS } from "../data/content";
+import Icon from "./Icon";
+import Glass from "./Glass";
 import Reveal from "./Reveal";
 import SectionHead from "./SectionHead";
 
@@ -12,33 +14,39 @@ export default function Engines() {
 
       <div className="engines">
         {ENGINES.map((engine) => (
-          <article className="engine glass" key={engine.name}>
+          <Glass className="engine" radius={24} key={engine.name}>
             <div className="engine-top">
-              <span className="feature-icon">
-                <i className={`fa-solid ${engine.icon}`} aria-hidden="true" />
+              <span className="feature-icon glass-surface glass-surface--fallback">
+                <Icon name={engine.icon} />
               </span>
-              <span className={`engine-tag${engine.tag === "Ours" ? " ours" : ""}`}>{engine.tag}</span>
+              <span
+                className={`engine-tag glass-surface glass-surface--fallback${
+                  engine.tag === "Ours" ? " ours" : ""
+                }`}
+              >
+                {engine.tag}
+              </span>
             </div>
             <h3>{engine.name}</h3>
             <p>{engine.text}</p>
-          </article>
+          </Glass>
         ))}
       </div>
 
-      <div className="regions glass">
+      <Glass className="regions" radius={20}>
         <div>
           <strong>Servers where you are</strong>
           <p>Route through the nearest region, then switch from the search picker inside the proxy.</p>
         </div>
         <div className="regions-list">
           {REGIONS.map((region) => (
-            <span className="region" key={region}>
-              <i className="fa-solid fa-location-dot" aria-hidden="true" />
+            <span className="region glass-surface glass-surface--fallback" key={region}>
+              <Icon name="pin" />
               {region}
             </span>
           ))}
         </div>
-      </div>
+      </Glass>
     </Reveal>
   );
 }
