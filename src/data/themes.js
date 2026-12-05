@@ -1,0 +1,15 @@
+export const THEMES = [
+  { label: "White Coast", hex: "#ffffff", rgb: "255,255,255", deep: "#b9bbcc", logo: "/img/icon-white.png", background: "/img/backgrounds/coast.jpg" },
+  { label: "Plutonium Pink Burst", hex: "#e8175d", rgb: "232,23,93", deep: "#971040", logo: "/img/icon-plutonium-pink.png", background: "/img/backgrounds/color-burst.jpg" },
+  { label: "White Desert", hex: "#ffffff", rgb: "255,255,255", deep: "#b9bbcc", logo: "/img/icon-white.png", background: "/img/backgrounds/desert.jpg" },
+  { label: "White Galaxy", hex: "#ffffff", rgb: "255,255,255", deep: "#b9bbcc", logo: "/img/icon-white.png", background: "/img/backgrounds/galaxy.jpg" },
+  { label: "Blue Lake Dusk", hex: "#3c5085", rgb: "60,80,133", deep: "#22305a", logo: "/img/icon-blue.png", background: "/img/backgrounds/lake-dusk.jpg" },
+  { label: "Purple Lake Twilight", hex: "#7c3aed", rgb: "124,58,237", deep: "#4c1d95", logo: "/img/icon-violet.png", background: "/img/backgrounds/lake-twilight.jpg" },
+  { label: "Emerald Light Stream", hex: "#059669", rgb: "5,150,105", deep: "#04543b", logo: "/img/icon-emerald.png", background: "/img/backgrounds/light-stream.jpg" },
+  { label: "White Lightning", hex: "#ffffff", rgb: "255,255,255", deep: "#b9bbcc", logo: "/img/icon-white.png", background: "/img/backgrounds/lightning.jpg" },
+  { label: "Pink Lines", hex: "#e8175d", rgb: "232,23,93", deep: "#971040", logo: "/img/icon-plutonium-pink.png", background: "/img/backgrounds/lines.png" },
+  { label: "Blue Mojave", hex: "#3c5085", rgb: "60,80,133", deep: "#22305a", logo: "/img/icon-blue.png", background: "/img/backgrounds/mojave.jpg" },
+  { label: "Green Refraction", hex: "#059669", rgb: "5,150,105", deep: "#04543b", logo: "/img/icon-emerald.png", background: "/img/backgrounds/refraction-green.png" },
+  { label: "Purple Refraction", hex: "#7c3aed", rgb: "124,58,237", deep: "#4c1d95", logo: "/img/icon-violet.png", background: "/img/backgrounds/refraction-purple.png" },
+  { label: "Red Swirls", hex: "#dc2626", rgb: "220,38,38", deep: "#7f1d1d", logo: "/img/icon-red.png", background: "/img/backgrounds/swirls.png" },
+];

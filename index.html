@@ -1,223 +1,40 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plutonium Network</title>
+<title>Plutonium Network — a whole browser in one tab</title>
 <link rel="canonical" href="https://plutoniumnet.work/">
-<meta name="description" content="A free, censorship-evading web platform with games, AI, cloud gaming, media and virtual machines, all in your browser.">
-<link rel="icon" href="img/favicon.png" type="image/x-icon">
+<meta name="description" content="Plutonium v2: games, a fast web proxy, cloud gaming, streamed virtual machines, AI, media and clips in one browser window. Free to use, with cloud sync for your account.">
+<link rel="icon" href="/img/favicon.png" type="image/x-icon">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Plutonium Network">
-<meta property="og:title" content="Plutonium Network">
-<meta property="og:description" content="A free, censorship-evading web platform with games, AI, cloud gaming, media and virtual machines, all in your browser.">
+<meta property="og:title" content="Plutonium Network — a whole browser in one tab">
+<meta property="og:description" content="Games, a fast web proxy, cloud gaming, streamed virtual machines, AI, media and clips in one browser window.">
 <meta property="og:url" content="https://plutoniumnet.work/">
-<meta property="og:image" content="https://plutoniumnet.work/img/brand-logo.png">
-<meta property="og:image:secure_url" content="https://plutoniumnet.work/img/brand-logo.png">
+<meta property="og:image" content="https://plutoniumnet.work/img/icon-plutonium-pink.png">
+<meta property="og:image:secure_url" content="https://plutoniumnet.work/img/icon-plutonium-pink.png">
 <meta property="og:image:type" content="image/png">
-<meta property="og:image:width" content="398">
-<meta property="og:image:height" content="398">
 <meta property="og:image:alt" content="Plutonium Network logo">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Plutonium Network">
-<meta name="twitter:description" content="A free, censorship-evading web platform with games, AI, cloud gaming, media and virtual machines, all in your browser.">
-<meta name="twitter:image" content="https://plutoniumnet.work/img/brand-logo.png">
+<meta name="twitter:title" content="Plutonium Network — a whole browser in one tab">
+<meta name="twitter:description" content="Games, a fast web proxy, cloud gaming, streamed virtual machines, AI, media and clips in one browser window.">
+<meta name="twitter:image" content="https://plutoniumnet.work/img/icon-plutonium-pink.png">
 <meta name="theme-color" content="#e8175d">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="/fa/fontawesome.min.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "Plutonium Network",
   "url": "https://plutoniumnet.work/",
-  "description": "A free, censorship-evading web platform with games, AI, cloud gaming, media and virtual machines, all in your browser.",
+  "description": "Games, a fast web proxy, cloud gaming, streamed virtual machines, AI, media and clips in one browser window.",
   "image": "https://plutoniumnet.work/img/icon-plutonium-pink.png"
 }
 </script>
-
-<link rel="stylesheet" href="fa/fontawesome.min.css">
-</head>  <body>
-<canvas id="bg-canvas"></canvas>
-<div class="bg-wall" id="bg-wall"></div>
-<div class="bg-tint" id="bg-tint"></div>
-<div class="theme-pixels" id="theme-pixels" aria-hidden="true"></div>
-
-<div class="wrap">
-  <header class="hero">
-    <div class="logo-stage">
-      <div class="logo-slot" id="hero-logo-slot">
-        <img id="hero-logo" src="img/icon-plutonium-pink.png" alt="Plutonium Network logo">
-      </div>
-    </div>
-
-    <h1><a class="brand-link" href="https://plutoniumnet.work/">Plutonium Network</a></h1>
-    <p class="tagline">
-      Plutonium Network brings games, internet access, AI, media and virtual machines together in one reliable, modern service platform.
-    </p>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="https://plutoniumnet.work/"><i class="fa-solid fa-compass"></i> Open Plutonium</a>
-      <a class="btn btn-ghost" href="#team"><i class="fa-solid fa-users"></i> Meet the Team</a>
-      <a class="btn btn-discord" href="https://discord.gg/R3dJ7hpUXX" target="_blank" rel="noopener noreferrer">
-        <i class="fa-brands fa-discord"></i> Join our Discord
-      </a>
-    </div>
-    <div class="pill-strip">
-      <span class="pill"><i class="fa-solid fa-shield-halved"></i>Web Proxy</span>
-      <span class="pill"><i class="fa-solid fa-robot"></i>Stelena AI</span>
-      <span class="pill"><i class="fa-solid fa-film"></i>Streaming</span>
-      <span class="pill"><i class="fa-solid fa-gift"></i>Free Forever</span>
-    </div>
-  </header>
-  <section id="pages" class="reveal">
-    <div class="section-head">
-      <div class="eyebrow">The platform</div>
-      <h2>Everything in one place</h2>
-      <p>Plutonium Network is a collection of modern web services designed to cover entertainment, browsing, productivity and communication from one clean interface.</p>
-    </div>
-
-    <div class="pages">
-      <div class="page glass">
-        <div class="page-icon"><i class="fa-solid fa-gamepad"></i></div>
-        <h3>Games</h3>
-        <span class="route"><i class="fa-solid fa-link"></i>pluto://games</span>
-        <p>Play a hand-picked library of custom HTML5 games, use games hosted on other CDNs, or upload and play your own browser games.</p>
-      </div>
-
-      <div class="page glass">
-        <div class="page-icon"><i class="fa-solid fa-robot"></i></div>
-        <h3>Internet</h3>
-        <span class="route"><i class="fa-solid fa-link"></i>pluto://internet</span>
-        <p>Browse through Ultraviolet and Scramjet proxy technologies with search servers across the United States, Europe and Asia. Virtual machine streaming also provides a browser-in-browser option that avoids common proxy page-breaking issues.</p>
-      </div>
-
-      <div class="page glass">
-        <div class="page-icon"><i class="fa-solid fa-cloud"></i></div>
-        <h3>AI</h3>
-        <span class="route"><i class="fa-solid fa-link"></i>pluto://ai</span>
-        <p>Chat with a selection of AI models, with voice-to-voice conversation support also in development.</p>
-      </div>
-
-      <div class="page glass">
-        <div class="page-icon"><i class="fa-solid fa-server"></i></div>
-        <h3>Media Services</h3>
-        <span class="route"><i class="fa-solid fa-link"></i>pluto://media</span>
-        <p>Stream movies, television series and anime through one media service built into the platform.</p>
-      </div>
-
-      <div class="page glass">
-        <div class="page-icon"><i class="fa-solid fa-server"></i></div>
-        <h3>Virtual Machines</h3>
-        <span class="route"><i class="fa-solid fa-link"></i>pluto://vms</span>
-        <p>Stream Chromium virtual machines for a browser-in-browser experience through a remote desktop session.</p>
-      </div>
-    </div>
-  </section>
-  <section class="reveal">
-    <div class="mission glass">
-      <p class="quote">Censorship won't shut the internet down  <span>it just made us build a better door.</span></p>
-      <p class="sub">
-        Plutonium Network brings its services together with a clean interface and cloud synchronization,
-        making supported activity and preferences available wherever you use the platform.</p>
-    </div>
-  </section>
-  <section id="team" class="reveal">
-    <div class="section-head">
-      <div class="eyebrow">Who we are</div>
-      <h2>Creators &amp; team</h2>
-    </div>
-    <div class="team">
-      <div class="member glass">
-        <img class="avatar" src="img/crafted.png" alt="Crafted" onerror="this.onerror=null;fbAvatar(this,'fa-gamepad')">
-        <div>
-          <div class="m-name">Crafted</div>
-          <div class="m-role">Co-Owner &amp; Project Creator</div>
-          <div class="m-links">
-            <a href="https://crafted.pages.dev" target="_blank" rel="noopener noreferrer">Portfolio</a>
-            <a href="https://github.com/craf1ed" target="_blank" rel="noopener noreferrer">GitHub</a>
-          </div>
-        </div>
-      </div>
-      <div class="member glass">
-        <img class="avatar" src="img/mizzery.png" alt="Mizzery" onerror="this.onerror=null;fbAvatar(this,'fa-heart')">
-        <div>
-          <div class="m-name">Mizzery</div>
-          <div class="m-role">Co-Owner &amp; Community Manager</div>
-          <div class="m-links">
-            <a href="https://xxmizzeryxx.github.io/mizzery.github.io" target="_blank" rel="noopener noreferrer">Portfolio</a>
-            <a href="https://github.com/xXmizzeryXx" target="_blank" rel="noopener noreferrer">GitHub</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="reveal">
-    <div class="section-head">
-      <div class="eyebrow">Cloud services</div>
-      <h2>Your data, synced</h2>
-      <p>Create an account to keep your Plutonium experience available across devices.</p>
-    </div>
-    <div class="sync-list">
-      <div class="sync-item"><i class="fa-solid fa-check"></i><span>AI chats</span></div>
-      <div class="sync-item"><i class="fa-solid fa-check"></i><span>Search history</span></div>
-      <div class="sync-item"><i class="fa-solid fa-check"></i><span>Open tabs</span></div>
-      <div class="sync-item"><i class="fa-solid fa-check"></i><span>HTML5 game data</span></div>
-      <div class="sync-item"><i class="fa-solid fa-check"></i><span>VM sessions</span></div>
-      <div class="sync-item"><i class="fa-solid fa-check"></i><span>Themes</span></div>
-      <div class="sync-item"><i class="fa-solid fa-check"></i><span>Preferences</span></div>
-      <div class="sync-item"><i class="fa-solid fa-check"></i><span>And more supported data</span></div>
-    </div>
-  </section>
-  <section class="reveal">
-    <div class="section-head">
-      <div class="eyebrow">Powered by</div>
-      <h2>Technology &amp; thanks</h2>
-    </div>
-    <div class="chips">
-      <div class="chip"><i class="fa-solid fa-network-wired"></i><span>Web proxy</span> <b>Ultraviolet</b></div>
-      <div class="chip"><i class="fa-solid fa-network-wired"></i><span>Web proxy</span> <b>Scramjet</b></div>
-      <div class="chip"><i class="fa-solid fa-brain"></i><span>AI inference</span> <b>Groq Cloud</b></div>
-      <div class="chip"><i class="fa-brands fa-cloudflare"></i><span>Hosting</span> <b>Cloudflare</b></div>
-      <div class="chip"><i class="fa-brands fa-font-awesome"></i><span>Icons</span> <b>Font Awesome</b></div>
-      <div class="chip"><i class="fa-brands fa-github"></i><span>File hosting</span> <b>GitHub</b></div>
-      <div class="chip"><i class="fa-solid fa-puzzle-piece"></i><span>Source</span> <b>Titanium Network</b></div>
-      <div class="chip"><i class="fa-solid fa-bolt"></i><span>Wisp hosting</span> <b>Render</b></div>
-      <div class="chip"><i class="fa-solid fa-cloud"></i><span>More services</span> <b>Included</b></div>
-    </div>
-  </section>
-  <section class="reveal">
-    <div class="section-head">
-      <div class="eyebrow">Questions</div>
-      <h2>Frequently asked</h2>
-    </div>
-    <div class="faq">
-      <details class="qa glass" open>
-        <summary>Is Plutonium Network free? <span class="chev">▾</span></summary>
-        <div class="a">Yes  absolutely free, forever. Every feature, from games to AI, is free to use.</div>
-      </details>
-      <details class="qa glass">
-        <summary>Is an account required? <span class="chev">▾</span></summary>
-        <div class="a">No. You can use the services as a guest. Creating an account enables cloud synchronization for supported activity and preferences across devices.</div>
-      </details>
-      <details class="qa glass">
-        <summary>Can I protect my privacy at school or work? <span class="chev">▾</span></summary>
-        <div class="a">That's exactly what the built-in proxy engine is for. With the panic key and clean new-tab page, Plutonium helps you keep your browsing your own business.</div>
-      </details>
-      <details class="qa glass">
-        <summary>How do I get help or suggest features? <span class="chev">▾</span></summary>
-        <div class="a">Join our Discord and say hi  the community and team are always around for feedback and support.</div>
-      </details>
-    </div>
-  </section>
-  <footer>
-    <div class="cta-row" style="margin-bottom:24px;justify-content:center">
-      <a class="btn btn-primary" href="https://discord.gg/R3dJ7hpUXX" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-discord"></i> Find us on Discord</a>
-    </div>
-    <div><a class="ft-tag" href="https://plutoniumnet.work/">Plutonium Network</a> · Browse free. Play forever.</div>
-    <div><a href="https://plutoniumnet.work/">Open Plutonium Network</a></div>
-    <div class="ft-legal">© 2026 Plutonium Network. All rights reserved.</div>
-  </footer>
-
-</div>
-<script src="script.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
