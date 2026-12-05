@@ -1,6 +1,6 @@
 # Stelena
 
-The Plutonium Discord bot. One Node process connects to the Discord gateway and serves a small read-only HTTP API on the same port. That API feeds the public status page, the verification site and the in-app online counter.
+The Plutonium Discord bot. One Node process connects to the Discord gateway and serves a small HTTP API on the same port. That API feeds the public status page, the verification site and the in-app online counter.
 
 Stelena handles verification, welcome cards, announcements, a feedback form, an uptime monitor and an audit log.
 
@@ -9,14 +9,14 @@ Stelena handles verification, welcome cards, announcements, a feedback form, an 
 - Node.js 20 or newer
 - A Discord application with a bot token
 - A Firebase project for verification records, feedback and logs
-- A Cloudflare Turnstile widget for the verification page
+- Optional: a Cloudflare Turnstile widget for the verification page
 - A host that keeps a process and a WebSocket connection alive, such as Render
 
 ## Run it
 
 ```bash
 npm install
-cp .env.example .env    # if you keep one; otherwise set the variables in your host
+# create .env in the project root with the variables below, or set them in your host
 npm run build
 npm start
 ```
@@ -59,7 +59,7 @@ Commands are gated to one staff role id, checked centrally in the interaction di
 | `POST` | `/verify/complete` | Called by the verification page after a captcha pass |
 | `GET` | `/` and `/healthz` | Liveness probe |
 
-Responses are `Cache-Control: no-store`. CORS reflects the request origin, so the status page and verification site can call the bot directly.
+Status, online and verification responses are `Cache-Control: no-store`; `/feedback/types` is cached for five minutes. CORS reflects the request origin, so the status page and verification site can call the bot directly.
 
 ### Status
 
@@ -121,7 +121,7 @@ The page never says who to verify; the signed link token does. A callback secret
 
 New members get the `Unverified` role on join, and the role is pinged once a day at `VERIFY_PING_HOUR_UTC`. Passing the check swaps it for the verified role.
 
-The bot needs View Channel, Send Messages, Manage Messages and Read Message History in the panel channel, Manage Roles with its role above both verification roles, and the Guild Messages intent. It does not need Message Content.
+The bot needs View Channel, Send Messages, Manage Messages and Read Message History in the panel channel, and Manage Roles with its role above both verification roles. It requests the Guilds, Guild Members, Guild Presences and Guild Messages intents; the first two of those privileged intents must be enabled in the developer portal. Message Content is needed for `/say`, not for panel cleanup.
 
 ## Audit log
 
@@ -192,4 +192,4 @@ Both run offline, without Discord or Firestore. They cover link signing and expi
 
 ## Licence
 
-See `LICENSE` if present on your checkout, or the repository licence. Bundled fonts and icons keep their own terms.
+The Plutonium License (PL) v1.0 is on the `License` branch. Bundled fonts and icons keep their own terms.
