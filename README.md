@@ -59,7 +59,7 @@ For production, upload the folder to a CDN or object store. Keep the directory s
 }
 ```
 
-`details.json` is keyed by the same ids and holds optional per-game metadata. The current Plutonium client does not fetch it; `config.json` is what the games page reads:
+`details.json` is keyed by the same ids and holds optional per-game metadata. The current Plutonium client does not fetch it; `config.json` is what the games page reads. A metadata entry looks like this:
 
 ```json
 {
@@ -95,7 +95,7 @@ If a game keeps its own saves, leave it alone. PluStore is opt-in and one game u
 
 ## Contents
 
-`GAMES.md` is a title list with 35 entries; `config.json` and `games/` have 32. `crazy-cattle-3d`, `slope-3` and `ultrakill` appear in the list without an entry or folder, so they do not load. The folders under `games/` are third-party builds, each under its own licence; `config.json` and `details.json` are the Plutonium side of the catalogue.
+`GAMES.md` is a title list with 35 entries; `config.json` and `games/` have 32. `crazy-cattle-3d`, `slope-3` and `ultrakill` appear in the list without an entry or folder, so they do not load. The folders under `games/` are third-party builds with their own terms; `config.json` and `details.json` are the Plutonium side of the catalogue.
 
 ## Troubleshooting
 
