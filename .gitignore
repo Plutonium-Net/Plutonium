@@ -1,1 +1,47 @@
 .freebuff/
+
+# Dependencies
+node_modules/
+.pnpm-store/
+bower_components/
+
+# Build output
+dist/
+build/
+out/
+.cache/
+.vite/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+
+# Environment and local config
+.env
+.env.*
+!.env.example
+.dev.vars
+config.local.js
+
+# Editors
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Misc
+*.tmp
+*.bak
+*.orig
+coverage/

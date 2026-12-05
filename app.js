@@ -21,7 +21,7 @@
   [
     "conn", "conn-text", "sim-banner", "sim-text", "hero", "hero-label",
     "hero-note", "countdown", "countdown-bar", "n-up", "n-slow", "n-down", "n-total",
-    "n-checked", "filters", "groups", "foot-source", "foot-updated", "foot-interval",
+    "n-checked", "filters", "groups", "foot-updated", "foot-interval",
   ].forEach(function (id) {
     el[id] = document.getElementById(id);
   });
@@ -268,7 +268,6 @@
     el["n-total"].textContent = totals.total;
     el["n-checked"].textContent = formatAgo(snap.updatedAt);
 
-    el["foot-source"].textContent = snap.sources ? "targets from " + snap.sources : "no target list";
     el["foot-updated"].textContent = formatAgo(snap.updatedAt);
     el["foot-interval"].textContent = formatInterval(snap.checkSeconds);
 
