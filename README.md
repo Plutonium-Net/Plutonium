@@ -40,7 +40,7 @@ npm start
 | `FIREBASE_PROJECT_ID` | unset | Project whose ID tokens are accepted |
 | `DROP_DEV_AUTH` | unset | `1` accepts `dev:<handle>` bearer tokens. Never set in production |
 
-Rate limits and per-user caps live in `src/sessions.js` and can be overridden when the server is created in code. The HTTP API and the socket share them.
+Caps on open sessions live in `src/sessions.js`: two per user and four per IP by default. They can be overridden when the server is created in code, and the HTTP API and the socket share them.
 
 ## How a transfer works
 
@@ -69,9 +69,9 @@ Rate limits and per-user caps live in `src/sessions.js` and can be overridden wh
    wss://host/sessions/<id>/ws?role=download&token=<download token>
    ```
 
-   The uploader is told when someone claims the transfer and confirms or denies. On confirmation the receiver is queued, then both receive `ready` and the uploader streams chunks. Progress acknowledgements flow back, so a slow receiver slows the sender instead of filling memory.
+   The uploader is told when someone claims the transfer and confirms or denies. After the uploader accepts, the receiver is told it was accepted; when the receiver confirms, it is queued, both sides receive `ready` and the uploader streams chunks. Progress acknowledgements flow back, so a slow receiver slows the sender instead of filling memory.
 
-6. **End.** `done` closes the session. The uploader leaving destroys it immediately; a receiver leaving aborts the transfer, and the session goes back to waiting if the uploader is still connected.
+6. **End.** `done` closes the session. The uploader leaving destroys it immediately. A receiver leaving during an active transfer ends the session; before the transfer starts, it goes back to waiting.
 
 ## Socket messages
 
@@ -84,13 +84,16 @@ Control messages are JSON, under 4 KB. Data frames are binary.
 | `waiting` | server | No receiver yet, or the last one left |
 | `claim` | server | Somebody passed the password |
 | `awaiting-host` | server | Claim received; waiting for the uploader to accept |
-| `joined` | server | Receiver accepted and queued |
+| `joined` | server | Uploader accepted; the receiver can now confirm |
+| `awaiting-receiver` | server | Uploader accepted and is waiting for the receiver to confirm |
+| `queued` | server | Receiver is queued behind another transfer |
 | `confirm`, `deny` | uploader | Accept or refuse the claim |
 | `ready` | server | Transfer may start; includes `resumeFrom` |
 | `ack` | downloader | Bytes received so far |
-| `resume` | either | Continue from an offset after a reconnect |
-| `done` | either | Transfer finished |
+| `resume` | downloader | Continue from an offset after a reconnect |
+| `done` | uploader | Transfer finished; the server echoes it to both sides |
 | `cancel` | either | Abort the session |
+| `declined`, `receiver-cancelled`, `error` | server | The claim was refused, the receiver left, or the session failed |
 
 Data frames carry a 14 byte header and up to 256 KB of payload. Larger writes are split, and the receiver reassembles them.
 
@@ -144,4 +147,4 @@ On `SIGTERM` or `SIGINT` the server stops accepting new sessions, keeps existing
 npm test
 ```
 
-The suite covers frame encoding and decoding, queue ordering, session limits and the end-to-end transfer path, including wrong passwords and disconnects.
+The suite covers frame encoding and decoding, queue ordering, session limits and the end-to-end transfer path, including wrong passwords and a queued second transfer.
