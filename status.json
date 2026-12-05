@@ -157,6 +157,36 @@
       "group": "CGAPI Servers",
       "url": "https://cgapi-us-west.plutoniumnet.work/"
     },
+    {
+      "id": "ptransfer-west",
+      "name": "pTransfer US West",
+      "group": "pTransfer Servers",
+      "url": "https://pt-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "ptransfer-us-east-1",
+      "name": "pTransfer US East 1",
+      "group": "pTransfer Servers",
+      "url": "https://pt-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "ptransfer-us-east-2",
+      "name": "pTransfer US East 2",
+      "group": "pTransfer Servers",
+      "url": "https://pt-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "ptransfer-asia",
+      "name": "pTransfer Asia",
+      "group": "pTransfer Servers",
+      "url": "https://pt-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "ptransfer-europe",
+      "name": "pTransfer Europe",
+      "group": "pTransfer Servers",
+      "url": "https://pt-europe.plutoniumnet.work/"
+    },
         {
       "id": "stelena",
       "name": "Stelena",
