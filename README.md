@@ -1,50 +1,100 @@
-# Eaglercraft 1.12
-(README ripped from 1.8)
+# Pluto Client
 
-### Java 17 is recommended for compiling to TeaVM
+Minecraft 1.12.2 in the browser. This branch is the Eaglercraft 1.12 workspace with Plutonium branding: a TeaVM build of the game client, a desktop runtime for testing the same code in Java, and a branded loader page.
 
-### Java 8 or greater is required for the desktop runtime
+The compiled client runs at protocol 775 in a WebGL2 canvas, with the Plutonium title theme, custom main menu, an in-game client menu and a trimmed resource pack.
 
-**Most Java IDEs will allow you to import this repository as a gradle project for compiling it to JavaScript.**
+## Requirements
 
-Java must be added to your PATH!
+- Java 17 for the TeaVM JavaScript build
+- Java 8 or newer for the desktop runtime
+- Java on your `PATH`
+- On Windows, the bundled `gradlew.bat` handles Gradle; no separate install is needed
 
-**To compile the web client:**
-1. Run `CompileEPK`
-2. Run `CompileJS` (or the `generateJavaScript` gradle task in your IDE)
-3. Check the "javascript" folder
+Most Java IDEs can import the folder as a Gradle project. Use IntelliJ or Gradle directly; importing it as an Eclipse project produces build errors that are specific to that importer.
 
-**To compile an offline download:**
-1. Run `CompileEPK`
-2. Run `CompileJS` (or the `generateJavaScript` gradle task in your IDE)
-3. Run `MakeOfflineDownload`
-4. Check the "javascript" folder
+## Build the web client
 
-**To use the desktop runtime:**
-1. Open a terminal and run `./gradlew runclient`
-2. Run/Debug the client with the included "eaglercraftDebugRuntime" configuration
+```bash
+./CompileEPK.sh     # pack assets and resources into javascript/assets.epk
+./CompileJS.sh      # compile the game to javascript/classes.js
+```
 
-**To setup a multiplayer server:**
+On Windows, run `CompileEPK.bat` and `CompileJS.bat`. The Gradle task behind the second step is `generateJavascript`, so running it from the IDE is equivalent:
 
-Dead simple test server: https://github.com/catfoolyou/EagsTestServer
+```bash
+./gradlew generateJavascript
+```
 
-To make a server for Eaglercraft 1.12 the recommended software to use is EaglercraftXBungee ("EaglerXBungee") which is included [here](https://github.com/lax1dude/eagl3rxbungee/blob/main/EaglerXBungee-Latest.jar). This is a plugin designed to be used with BungeeCord to allow Eaglercraft players to join your BungeeCord server. It is assumed that the reader already knows what BungeeCord is and has a working server set up that is joinable via java edition. If you don't know what BungeeCord is, please research the topic yourself first before continuing. Waterfall and FlameCord have also been tested, but EaglerXBungee was natively compiled against BungeeCord.
+Both commands write to `javascript/`. Serve that folder over HTTP; opening the files directly does not work because the client loads its asset pack with `fetch`.
 
-There is an experimental velocity plugin available [here](https://github.com/lax1dude/eagl3rxbungee/blob/main/EaglerXVelocity-Latest.jar) but it is still in development and not recommended for public servers, so be sure to check for updates regularly if you use it. Configuration files are basically identical to EaglercraftXBungee so its safe to just directy copy in your old EaglercraftXBungee config files to the `plugins/eaglerxvelocity` folder and they should work with a minimal number of edits if you are migrating your network from BungeeCord to Velocity.
+`CompileEPK.sh` prefers `desktopRuntime/CompileEPK.jar`. That jar is a gitignored upstream artefact and is absent from a fresh clone, so the script falls back to `compile-epk.py`, which writes the same EPK v2.0 format.
 
-**Warning:** Both EaglerXBungee and EaglerXVelocity perform a lot of reflection that will inevitably break after a while when BungeeCord or Velocity is updated upstream. Both plugins will display the precise build number of BungeeCord and Velocity that has been tested by the developers and known to be compatible with EaglerXBungee and EaglerXVelocity when the proxy first starts up. If you are experiencing issues, try checking the BungeeCord or Velocity website for old versions and find the closest version number to whatever the current compatible version number is that is printed by EaglerXBungee/EaglerXVelocity, it will probably fix whatever missing functions the error messages are complaining about.
+## Build an offline download
 
-### Installation
+Run the two steps above, then:
 
-Obtain the latest version of the EaglerXBungee JAR file (it can be downloaded in the 1.8 client from the "Multiplayer" screen) and place it in the "plugins" folder of your BungeeCord server. It's recommended to only join native Minecraft 1.12.2 servers through an EaglerXBungee server but plugins like ProtocolSupport have allowed some people to join newer servers too.
+```bash
+./MakeOfflineDownload.sh
+```
 
-Configuration files and other plugin data will be written in `plugins/EaglercraftXBungee`
+This produces a single HTML file in `javascript/`, in English and International variants. It needs the two jars in `desktopRuntime/` (`MakeOfflineDownload.jar` and `CompileEPK.jar`), so it only works on a checkout that has them.
 
-For more information about EaglerXBungee/Velocity and how to setup a multiplayer server look at the 1.8 readme [here](https://git.eaglercraft.rip/eaglercraft/eaglercraft-1.8#making-a-server)
+## Run the desktop runtime
 
-**Note:** 
-This is eclipse-specific problem, just import it into IntelliJ as a Gradle project (NOT as an Eclipse project!) and it will work fine
+```bash
+./gradlew runclient
+```
 
-If you are trying to use the desktop runtime on Linux, make sure you add the "desktopRuntime" folder to the `LD_LIBRARY_PATH` environment variable of the Java process. This should be done automatically by the Eclipse project's default run configuration, but it might not work properly on every system ~~or when the Eclipse project is imported into IntelliJ.~~
+The runtime uses the same sources with LWJGL instead of TeaVM, which makes debugging far easier than in the browser. On Linux, add `desktopRuntime` to `LD_LIBRARY_PATH` for the Java process if the native libraries are not found. The Eclipse run configuration does this automatically; other setups may not.
 
-The source codes of EaglercraftXBungee and EaglercraftXVelocity are not included here.
+## The loader page
+
+`site/` holds the branded page that loads the client:
+
+- `site/index.html` sets `window.eaglercraftXOpts` and starts the game.
+- Asset packs load in order: `assets.epk`, then `packs.epk`, then `pluto.epk`. Later packs override earlier ones, so the Plutonium theme keeps its font and artwork while pack textures still apply.
+- Locale files come from `lang/`, worlds and resource packs are stored in IndexedDB under `worlds` and `resourcePacks`.
+- The server list and relay list are in that options object. Replace them with your own servers before deploying.
+
+Deploy `site/` and `javascript/` together, with the EPKs beside `index.html`. The page also shows an F6 client menu with a creative kit and module list; that menu reads live game state through the client's telemetry bridge.
+
+## Branding assets
+
+The theme is built by scripts in the repository root:
+
+| Script | Purpose |
+| --- | --- |
+| `make-font.py` | Builds the bundled font |
+| `make-logo.py` | Renders the logo from `pluto-logo-src.webp` |
+| `make-theme-epk.py` | Packs `pluto.epk` with the theme, font and artwork |
+| `patch-logo.py` | Swaps the logo inside the client shell |
+| `patch-shell.py` | Applies the loader page shell |
+
+`Inter_24pt-Bold.ttf`, `pluto-mainmenu.png` and `resourcepacks/BareBones-1.11-1.12.zip` are the sources those scripts use. Re-run the ones you changed, then rebuild the EPK and the JavaScript.
+
+## Multiplayer
+
+The client connects to Eaglercraft servers over WebSocket. To host one, run BungeeCord (or a compatible fork) with the EaglerXBungee plugin, which lets browser clients join a normal Java 1.12.2 server. The plugin is available from the Eaglercraft project, and the client's Multiplayer screen links to the current build.
+
+Configuration is written to `plugins/EaglercraftXBungee`. The plugin prints the BungeeCord build it was tested against at startup; if you see reflection errors after a proxy update, move to a BungeeCord build near that number.
+
+An experimental Velocity plugin exists upstream and is not recommended for public servers. Its configuration is close enough to EaglerXBungee that existing files can be copied and adjusted.
+
+Relays in `site/index.html` are used for LAN worlds and invite codes. They are third-party services; replace them if you run your own.
+
+## Troubleshooting
+
+**`generateJavascript` fails immediately.** Check `java -version`. TeaVM needs Java 17, and the build reads `JAVA_HOME` or whichever Java is first on `PATH`.
+
+**The client loads but the world is black.** The asset pack did not load. Confirm `assets.epk` sits beside the page, that your host returns `application/octet-stream` or a binary type for it, and that the page is served over HTTP.
+
+**The EPK step fails on a fresh clone.** `CompileEPK.sh` should fall back to `compile-epk.py`. Check that Python 3 is available, or drop `CompileEPK.jar` into `desktopRuntime/`.
+
+**The desktop runtime cannot find natives on Linux.** Export `LD_LIBRARY_PATH` with `desktopRuntime` included before starting the JVM.
+
+**The game crashes on start.** The loader page shows the exception in its error overlay. A missing EPK, a blocked WebSocket or a WebGL2 context that failed to initialise are the common causes.
+
+## Licence
+
+The client derives from Eaglercraft by lax1dude and contributors; their licence is in `LICENSE` and applies to the game code. Plutonium branding, theme assets and the loader page belong to Plutonium Network.
