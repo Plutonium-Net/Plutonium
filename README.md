@@ -35,12 +35,12 @@ npm run preview
 | `typecheck` | `tsc --noEmit` |
 | `build:single` | One self-contained HTML file, around 13 MB, in `dist-single/` |
 | `build:cdn` | `app.js`, `app.css` and `payload.json` for the CDN build |
-| `build:pages` | The download page wrappers in `dist-download/` |
+| `build:pages` | Site build by default; `build:pages download` writes the wrappers to `dist-download/` |
 | `build:icons` | Extension icons |
 | `pack:extension` | Build the browser extension package |
 | `publish:single` | Build, push and purge the single-file CDN build |
 
-The last three need credentials described in `SINGLEFILE.md`.
+`publish:single` needs the GitHub App credentials described in `SINGLEFILE.md`; the icon and extension scripts need none.
 
 ## What is in the app
 
@@ -51,16 +51,17 @@ The last three need credentials described in `SINGLEFILE.md`.
 | Playables | Chess, checkers, connect four, battleship, minesweeper and wordle, with online rooms |
 | Internet | Proxied browsing through the Compaxy engines and a search server picker |
 | AI | Stelena chat and voice mode, streamed from the API |
-| Media | Film and series catalogue, plus a radio player |
+| Media | Film, series and anime catalogue |
+| Radio | Live stations, now-playing metadata and a mini player |
 | Cloud gaming | Session based game streaming over WebRTC |
-| Virtual machines | Streamed Chromium desktops |
+| Virtual machines | Streamed browser desktops |
 | Minecraft | The Pluto Minecraft client in a frame |
 | Clips | Recording and editing captured gameplay, using the Plutonium Clip extension |
 | Chat | Direct messages with client-side encryption |
 | File transfer | Live handoff of one file between two people, nothing stored |
 | Account | Sign in, profile, and sync of supported preferences and data |
-| Customise | Themes, backgrounds, accent colour, clock, cloak and panic key |
-| Performance | Frame timing and memory readout for troubleshooting |
+| Customise | Themes, backgrounds, accent colour, clock and cloak |
+| Performance | Performance Mode: switches that turn off heavier visual effects |
 
 Interface components are in `src/components/`, shared logic in `src/lib/` and React hooks in `src/hooks/`. Settings and cached state are stored locally and, when signed in, synced to Firestore.
 
@@ -89,7 +90,7 @@ Deploy with `npx wrangler deploy`. `api/wrangler.toml` names the Worker, its rou
 
 ### API configuration
 
-| Variable | Used for |
+| Name | Used for |
 | --- | --- |
 | `FIREBASE_API_KEY` | Firebase project access |
 | `FIREBASE_PROJECT_ID` | Token verification and project checks |
@@ -125,7 +126,7 @@ download.html Single-file download page
 3. Deploy `api/` with Wrangler and point the client at its URL.
 4. Apply `firebase/firestore.rules` and the indexes in `firebase/firestore.indexes.json` if you run your own Firebase project.
 
-The app expects to be served from the root of its origin. Proxy service workers register under paths such as `/scram/` and `/uv/`, so a subdirectory deployment needs those paths adjusted.
+The app expects to be served from the root of its origin. It registers service workers at `/sw.js` (scope `/`) and `/runtimev2/sw.js` (scope `/runtimev2/`), so a subdirectory deployment needs those scopes changed.
 
 ## Single-file builds
 
