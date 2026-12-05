@@ -58,7 +58,7 @@ By default it listens on `0.0.0.0:3000`. `GET /health` answers when it is ready.
 
 Accounts are prepared in the background and handed out from a pool. If the pool is empty, the request creates one live, which takes longer. `source` reports `pool` or `live`.
 
-The pool is written to `os.tmpdir()/plutonium-cgapi/accounts.json` with owner-only permissions. On a read-only filesystem it stays in memory. Entries older than `POOL_MAX_AGE_HOURS` are discarded.
+The pool is written to `os.tmpdir()/plutonium-cgapi/accounts.json` with owner-only permissions. On a read-only filesystem it stays in memory. Entries older than `POOL_MAX_AGE_HOURS` are dropped when the pool file is loaded at startup; nothing re-checks age after that.
 
 ### Sessions
 
