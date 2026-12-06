@@ -22,6 +22,7 @@ import type { LegalSection } from '@/lib/legal'
 import PageFrame from '@/components/page-frame/page-frame'
 import PageView from '@/components/page-view/page-view'
 import PerformancePanel from '@/components/performance-panel/performance-panel'
+import HomeLyrics from '@/components/home-lyrics/home-lyrics'
 import Pins from '@/components/pins/pins'
 import ProxySwitcher from '@/components/proxy-switcher/proxy-switcher'
 import QuickApps from '@/components/quick-apps/quick-apps'
@@ -44,6 +45,7 @@ import { ensureConnected } from '@/lib/net/net-store'
 import { isWebUrl } from '@/lib/net/url'
 import { resolveUrl } from '@/lib/pluto-routes'
 import '@/lib/radio/sync'
+import '@/lib/music/sync'
 import './app-shell.css'
 
 export default function App() {
@@ -197,7 +199,7 @@ export default function App() {
               ) : null
             }
           />
-          <RadioWidget onOpen={() => void openPage('pluto://radio')} />
+          <RadioWidget onOpen={(href) => void openPage(href)} />
           {!topBlurOff && (
             <div className="app-shell__tabs-blur">
               {/* Ramp hugs the top of the viewport and eases downward behind the tab bar. */}
@@ -264,6 +266,7 @@ export default function App() {
           <SearchBar onNavigate={searchWithWave} onActiveChange={setSearchActive} />
           <HomeStatus />
           <Pins minimized={searchActive} onOpen={(href) => void navigate(href)} />
+          <HomeLyrics hidden={searchActive} />
           <QuickApps hidden={searchActive} onOpen={(href) => void navigate(href)} />
           <SideMenu activePanel={panel} onTogglePanel={(next) => setPanel(panel === next ? null : next)} />
           <SocialLinks showLite onlineHidden={searchActive} />

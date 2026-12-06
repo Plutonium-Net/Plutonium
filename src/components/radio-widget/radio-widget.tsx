@@ -4,7 +4,16 @@ import GlassSurface from '@/components/glass-surface/GlassSurface'
 import WakeSlider from '@/components/wake-slider/WakeSlider'
 import RadioVisualizer from '@/components/radio-visualizer/radio-visualizer'
 import { useRadioPlayer } from '@/hooks/use-radio-player'
+import { useMusicPlayer } from '@/hooks/use-music-player'
 import { playChannel, setVolume, toggleMute } from '@/lib/radio/player'
+import { artUrl } from '@/lib/music/api'
+import { getAnalyser as getMusicAnalyser } from '@/lib/music/analyser'
+import {
+  setMusicVolume,
+  toggleMusicMute,
+  togglePlay as toggleMusicPlay,
+  trackOf,
+} from '@/lib/music/player'
 import './radio-widget.css'
 
 function SpeakerIcon({ muted, volume }: { muted: boolean; volume: number }) {
@@ -30,11 +39,23 @@ function SpeakerIcon({ muted, volume }: { muted: boolean; volume: number }) {
 }
 
 type RadioWidgetProps = {
-  onOpen?: () => void
+  onOpen?: (href: string) => void
 }
 
 export default function RadioWidget({ onOpen }: RadioWidgetProps) {
-  const { channel, base, state, volume, muted, track } = useRadioPlayer()
+  const radio = useRadioPlayer()
+  const music = useMusicPlayer()
+  const musicTrack = trackOf(music)
+
+  // One widget for both sources: whichever is actually playing wins, and when
+  // neither is, the one still holding a track keeps the slot.
+  const radioLive = radio.state === 'playing' || radio.state === 'loading'
+  const musicLive = music.state === 'playing' || music.state === 'loading'
+  const usingMusic = musicLive || (!radioLive && Boolean(musicTrack) && music.state !== 'idle')
+  const state = usingMusic ? music.state : radio.state
+  const volume = usingMusic ? music.volume : radio.volume
+  const muted = usingMusic ? music.muted : radio.muted
+
   const [open, setOpen] = useState(false)
   const [faded, setFaded] = useState(false)
   const [hidden, setHidden] = useState(false)
@@ -112,36 +133,61 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
     }
   }, [open])
 
-  if (!channel || hidden) return null
+  if ((!radio.channel && !usingMusic) || hidden) return null
 
   const playing = state === 'playing'
   const counting = state !== 'playing' && !faded
+  const href = usingMusic ? 'pluto://music' : 'pluto://radio'
+  const artwork = usingMusic ? artUrl(musicTrack?.artwork) : radio.channel?.image || null
 
   // Live streams report the current song separately from the station name.
-  const trackTitle = track?.title?.trim() || null
-  const trackArtist = track?.artist?.trim() || null
+  const trackTitle = (usingMusic ? musicTrack?.title : radio.track?.title)?.trim() || null
+  const trackArtist = (usingMusic ? musicTrack?.artist : radio.track?.artist)?.trim() || null
   const showTrack = Boolean(trackTitle || trackArtist)
-  const nameTitle = showTrack ? [channel.name, trackTitle, trackArtist].filter(Boolean).join(' · ') : channel.name
+  const stationName = usingMusic ? 'Music' : (radio.channel?.name ?? '')
+  const nameTitle = showTrack ? [stationName, trackTitle, trackArtist].filter(Boolean).join(' · ') : stationName
 
-  // Anywhere that is not a control opens the radio page.
+  const togglePlayback = () => {
+    if (usingMusic) {
+      toggleMusicPlay()
+      return
+    }
+    if (radio.channel) playChannel(radio.channel, radio.base)
+  }
+
+  const changeVolume = (next: number) => {
+    if (usingMusic) setMusicVolume(next / 100)
+    else setVolume(next / 100)
+  }
+
+  const muteToggle = () => {
+    if (usingMusic) toggleMusicMute()
+    else toggleMute()
+  }
+
+  // Anywhere that is not a control opens the page for the active source.
   const handleOpen = (event: MouseEvent<HTMLDivElement>) => {
     if ((event.target as HTMLElement).closest('button, .radio-widget__menu')) return
-    onOpen?.()
+    onOpen?.(href)
   }
 
   return (
     <div
-      className={`radio-widget${faded ? ' is-faded' : ''}`}
+      className={`radio-widget${faded ? ' is-faded' : ''}${usingMusic ? ' is-music' : ''}`}
       ref={rootRef}
       aria-hidden={faded || undefined}
       onClick={handleOpen}
     >
       <div
         className="radio-widget__photo"
-        style={channel.image ? { backgroundImage: `url("${channel.image}")` } : undefined}
+        style={artwork ? { backgroundImage: `url("${artwork}")` } : undefined}
       />
       <span className="radio-widget__shade" />
-      <RadioVisualizer active={playing} className="radio-widget__lines" />
+      <RadioVisualizer
+        active={playing}
+        className="radio-widget__lines"
+        analyserSource={usingMusic ? getMusicAnalyser : undefined}
+      />
       {/* The fuse rim burns down over the same 10 seconds as the fade timer. */}
       <svg className={`radio-widget__rim${counting ? ' is-counting' : ''}`} viewBox="0 0 190 36" preserveAspectRatio="none" aria-hidden="true">
         <rect x="0.75" y="0.75" width="188.5" height="34.5" rx="11.25" pathLength="1" />
@@ -150,15 +196,15 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
         type="button"
         className={`radio-widget__name${showTrack ? ' has-track' : ''}`}
         title={nameTitle}
-        onClick={() => onOpen?.()}
+        onClick={() => onOpen?.(href)}
       >
         {showTrack ? (
           <>
-            <span className="radio-widget__track-title">{trackTitle ?? channel.name}</span>
-            <span className="radio-widget__track-artist">{trackArtist ?? channel.name}</span>
+            <span className="radio-widget__track-title">{trackTitle ?? stationName}</span>
+            <span className="radio-widget__track-artist">{trackArtist ?? stationName}</span>
           </>
         ) : (
-          channel.name
+          stationName
         )}
       </button>
 
@@ -166,7 +212,7 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
         <button
           type="button"
           className="radio-widget__btn"
-          onClick={() => playChannel(channel, base)}
+          onClick={togglePlayback}
           aria-label={playing ? 'Pause' : 'Play'}
         >
           <svg key={playing ? 'pause' : 'play'} viewBox="0 0 24 24" aria-hidden="true">
@@ -228,12 +274,12 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
                 fillColor="#ffffff"
                 trackColor="rgba(255, 255, 255, 0.24)"
                 ariaLabel="Volume"
-                onChange={(next) => setVolume(next / 100)}
+                onChange={changeVolume}
               />
               <button
                 type="button"
                 className="radio-widget__btn"
-                onClick={toggleMute}
+                onClick={muteToggle}
                 aria-label={muted ? 'Unmute' : 'Mute'}
                 aria-pressed={muted}
               >

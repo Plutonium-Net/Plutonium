@@ -8,6 +8,7 @@ import RadioPage from '@/components/radio-page/radio-page'
 import GamesPage from '@/components/games-page/games-page'
 import McPage from '@/components/mc-page/mc-page'
 import MediaPage from '@/components/media-page/media-page'
+import MusicPage from '@/components/music-page/music-page'
 import PlayablesPage from '@/components/playables-page/playables-page'
 import VmsPage from '@/components/vms-page/vms-page'
 import type { PlutoRoute } from '@/lib/pluto-routes'
@@ -56,6 +57,10 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'radio') {
     return <RadioPage />
+  }
+
+  if (page.id === 'music') {
+    return <MusicPage />
   }
 
   if (page.id === 'chat') {

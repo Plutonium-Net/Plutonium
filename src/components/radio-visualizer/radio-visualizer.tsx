@@ -10,6 +10,10 @@ type RadioVisualizerProps = {
   /* Pixels between lines. More space reads as a wider, less packed trace. */
   gap?: number
   color?: string
+  /* Which player's graph to read. Defaults to the radio one. */
+  analyserSource?: () => AnalyserNode | null
+  /* Multiplies the measured levels, for a louder looking trace. */
+  gain?: number
 }
 
 /* Thin lines driven by the real stream levels, used by the widget and the page. */
@@ -18,6 +22,8 @@ export default function RadioVisualizer({
   className = '',
   gap = 3,
   color = 'rgba(255, 255, 255, 0.55)',
+  analyserSource = getAnalyser,
+  gain = 1,
 }: RadioVisualizerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // Performance Mode: stop the frame loop rather than spending it on decoration.
@@ -29,7 +35,7 @@ export default function RadioVisualizer({
     const ctx = canvas?.getContext('2d')
     if (!canvas || !ctx) return undefined
 
-    const analyser = getAnalyser()
+    const analyser = analyserSource()
     if (!running || !analyser) {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       return undefined
@@ -63,7 +69,8 @@ export default function RadioVisualizer({
         // Mirror the spectrum so the ends carry the bass and the middle the mids.
         const t = i / Math.max(1, count - 1)
         const bin = Math.floor(Math.abs(t - 0.5) * 2 * (data.length * 0.55))
-        const level = data[bin] / 255
+        /* No ceiling: levels past full height simply run off the canvas. */
+        const level = (data[bin] / 255) * gain
         const bar = Math.max(1, level * height)
         ctx.fillRect(i * step, height - bar, LINE_WIDTH, bar)
       }
@@ -71,7 +78,7 @@ export default function RadioVisualizer({
 
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [running, gap, color])
+  }, [running, gap, color, analyserSource, gain])
 
   return <canvas className={className || undefined} ref={canvasRef} aria-hidden="true" />
 }

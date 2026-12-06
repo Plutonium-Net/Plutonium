@@ -7,6 +7,7 @@ import * as net from './routes/net.js';
 import * as rooms from './routes/rooms.js';
 import * as weather from './routes/weather.js';
 import * as revenue from './routes/revenue.js';
+import * as music from './routes/music.js';
 
 export default {
   async fetch(request, env) {
@@ -53,6 +54,10 @@ export default {
         return await revenue.handle(request, env, url, path.slice(8));
       }
 
+      if (path === '/music' || path.startsWith('/music/')) {
+        return await music.handle(request, env, url, path.slice(6) || '/');
+      }
+
       return fail('Not found', 404);
     } catch (err) {
       console.error('[api]', err);
@@ -74,6 +79,7 @@ function healthz(env) {
     { name: 'AI',         ok: has('GROQ_API_KEY') },
     { name: 'Sessions',   ok: has('HYPERBEAM_API_KEY') },
     { name: 'Rooms',      ok: has('GAME_ROOM') },
+    { name: 'Music',      ok: has('MUSIC_ORIGIN') },
   ];
   const ok = components.every(c => c.ok);
 

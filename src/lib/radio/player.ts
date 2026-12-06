@@ -1,3 +1,4 @@
+import { claimPlayback, onPlaybackClaim } from '@/lib/playback-gate'
 import { attachAnalyser } from './analyser'
 import type { RadioChannel } from './api'
 
@@ -43,6 +44,16 @@ export function subscribeRadioPlayer(listener: () => void) {
 export function getRadioPlayer() {
   return player
 }
+
+/* Hands the output to whoever claimed it, so radio and music never overlap. */
+export function pauseRadio() {
+  if (audio && !audio.paused) audio.pause()
+  if (player.state === 'playing' || player.state === 'loading') publish({ state: 'paused' })
+}
+
+onPlaybackClaim((owner) => {
+  if (owner !== 'radio') pauseRadio()
+})
 
 /*
  * One detached audio element lives outside React, so the stream keeps playing
@@ -100,6 +111,7 @@ export function playChannel(channel: RadioChannel, base: string) {
   if (player.channel?.id === channel.id) {
     if (media.paused) {
       publish({ state: 'loading' })
+      claimPlayback('radio')
       void media.play().catch(() => publish({ state: 'error' }))
     } else {
       media.pause()
@@ -108,6 +120,7 @@ export function playChannel(channel: RadioChannel, base: string) {
   }
 
   publish({ channel, base, state: 'loading', track: null })
+  claimPlayback('radio')
   media.src = new URL(channel.streamUrl, base).toString()
   void media.play().catch(() => publish({ state: 'error' }))
   watchTrack(channel, base)
@@ -142,6 +155,7 @@ export function restoreRadio(next: RadioRestore) {
 
   // Browsers can refuse this without a gesture; land on paused rather than error.
   publish({ state: 'loading' })
+  claimPlayback('radio')
   void media.play().catch(() => publish({ state: 'paused' }))
 }
 

@@ -1,0 +1,28 @@
+/* Sits in the gap the home screen leaves between the pinned apps row and the
+   quick apps bar, centred like both of them. */
+.home-lyrics {
+  position: fixed;
+  left: 50%;
+  bottom: 120px;
+  z-index: 9;
+  width: min(560px, 64vw);
+  transform: translateX(-50%);
+  pointer-events: none;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.home-lyrics.is-hidden {
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px);
+}
+
+.home-lyrics .music-page__karaoke {
+  height: 150px;
+}
+
+@media (max-height: 760px) {
+  .home-lyrics {
+    bottom: 108px;
+  }
+}

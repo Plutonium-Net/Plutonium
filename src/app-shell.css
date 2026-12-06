@@ -34,15 +34,17 @@
   z-index: 2;
 }
 
-/* Keep the strip clear of the radio widget so tabs never run underneath it.
-   The rule only applies while the widget is on screen, so the strip widens
-   back as soon as it has faded out. */
+/* Keep the strip clear of the radio widget so tabs never run underneath it,
+   while reserving the same room on the left. Equal insets leave the tabs on
+   the page centre instead of pushing them away from the widget. The rule only
+   applies while the widget is on screen. */
 .app-shell .app-shell__tabs:has(.radio-widget) .chrome-tabs {
   padding-right: 230px;
+  padding-left: 230px;
 }
 
 .app-shell .app-shell__tabs .chrome-tabs {
-  transition: padding-right 260ms ease;
+  transition: padding-right 260ms ease, padding-left 260ms ease;
 }
 
 /* The blur ramp lives inside the tab-bar stacking context (z-index 10),

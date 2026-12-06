@@ -18,3 +18,6 @@ api/.wrangler/
 # A Firebase service-account key must never be committed.
 *service-account*.json
 *serviceAccount*.json
+
+# Local screenshots captured during development
+screenshots/
