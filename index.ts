@@ -1,11 +1,11 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
-import { musicRoutes } from "./routes/music";
+import { musicRoutes, musicStats } from "./routes/music";
 import { startCacheSweep } from "./lib/cacheSweep";
-import { artCacheDir } from "./lib/artCache";
+import { artCacheDir, artCacheStats } from "./lib/artCache";
 import { r2 } from "./lib/r2";
-import { ytmBase, ytmCacheDir } from "./lib/ytm";
+import { ytmBase, ytmCacheDir, ytmConfigured, ytmStats } from "./lib/ytm";
 
 const fastify = Fastify({ logger: { level: "info" } });
 
@@ -14,6 +14,24 @@ async function startServer() {
   // Off unless a route asks for it (the artwork proxy does).
   await fastify.register(rateLimit, { global: false });
   fastify.register(musicRoutes);
+
+  // Plain health check at the root: a monitor or a curious browser gets a
+  // yes/no plus enough state to tell what the server is running without.
+  fastify.get("/", async () => {
+    const mem = process.memoryUsage();
+    return {
+      message: "MAPI is up",
+      status: "ok",
+      uptimeSec: Math.round(process.uptime()),
+      memoryMb: {
+        rss: Math.round(mem.rss / 1048576),
+        heapUsed: Math.round(mem.heapUsed / 1048576),
+      },
+      configured: { ytm: ytmConfigured(), ytmBase: ytmBase() ?? null, r2: r2 !== null },
+      streams: musicStats(),
+      caches: { art: artCacheStats(), ytm: ytmStats() },
+    };
+  });
 
   fastify.setNotFoundHandler((req, res) => {
     res

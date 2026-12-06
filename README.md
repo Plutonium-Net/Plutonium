@@ -38,6 +38,7 @@ Every route returns JSON unless noted. Errors carry `{ "error": "..." }` and the
 
 | Route | What it does |
 | --- | --- |
+| `GET /` | Health check: `{ "message": "MAPI is up", "status": "ok", ... }` with uptime, memory, the sources that are configured and the stream and cache counters |
 | `GET /api/music/search` | Tracks from the active source, plus Tidal albums and artists. `q` is the query, `limit` defaults to `30`, `source` forces `ytm` or `tidal`. Cached for two minutes |
 | `GET /api/music/stream` | Audio as `206` with `content-range`, which is what a `<audio>` element needs to seek. Takes `id`, and optionally `source`, `title`, `artist`, `duration`, `isrc`, `quality` |
 | `GET /api/music/track` | The same lookup as `stream` without the bytes: the resolved URL, MIME type and length as JSON |
