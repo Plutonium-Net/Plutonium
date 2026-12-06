@@ -37,12 +37,21 @@ export async function handle(request, env, url, path) {
   }
 
   const body = request.method === 'HEAD' ? null : await upstream.text().catch(() => '');
+  const contentType = upstream.headers.get('Content-Type') || 'text/plain;charset=UTF-8';
 
-  return new Response(body, {
-    status: upstream.status,
-    headers: corsHeaders({
-      'Content-Type':  upstream.headers.get('Content-Type') || 'text/plain;charset=UTF-8',
-      'Cache-Control': 'no-store',
-    }),
-  });
+  // A tracking/script URL often answers 200 with zero bytes; say so instead of a blank page.
+  const empty = body !== null && body.trim() === '';
+
+  return new Response(
+    empty
+      ? `REVENUE_URL returned an empty response (HTTP ${upstream.status}, ${contentType}), so there is nothing to mirror.`
+      : body,
+    {
+      status: upstream.status,
+      headers: corsHeaders({
+        'Content-Type': empty ? 'text/plain;charset=UTF-8' : contentType,
+        'Cache-Control': 'no-store',
+      }),
+    },
+  );
 }
