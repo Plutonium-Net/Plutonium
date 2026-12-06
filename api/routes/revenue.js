@@ -37,19 +37,20 @@ export async function handle(request, env, url, path) {
   }
 
   const body = request.method === 'HEAD' ? null : await upstream.text().catch(() => '');
-  const contentType = upstream.headers.get('Content-Type') || 'text/plain;charset=UTF-8';
+  const contentType = upstream.headers.get('Content-Type') || 'application/javascript; charset=utf-8';
 
-  // A tracking/script URL often answers 200 with zero bytes; say so instead of a blank page.
+  // Tracking/script URLs often answer 200 with zero bytes. Serve a comment so the
+  // response is still loadable as JavaScript and a direct visit shows why it is empty.
   const empty = body !== null && body.trim() === '';
 
   return new Response(
     empty
-      ? `REVENUE_URL returned an empty response (HTTP ${upstream.status}, ${contentType}), so there is nothing to mirror.`
+      ? `/* REVENUE_URL returned an empty response (HTTP ${upstream.status}, ${contentType}), so there is no script to mirror. */\n`
       : body,
     {
       status: upstream.status,
       headers: corsHeaders({
-        'Content-Type': empty ? 'text/plain;charset=UTF-8' : contentType,
+        'Content-Type': empty ? 'application/javascript; charset=utf-8' : contentType,
         'Cache-Control': 'no-store',
       }),
     },
