@@ -60,10 +60,12 @@ npm run preview
 | Chat | Direct messages with client-side encryption |
 | File transfer | Live handoff of one file between two people, nothing stored |
 | Account | Sign in, profile, and sync of supported preferences and data |
-| Customise | Themes, backgrounds, accent colour, clock and cloak |
+| Customise | Themes, backgrounds, accent colour, clock, cloak and ads |
 | Performance | Performance Mode: switches that turn off heavier visual effects |
 
 Interface components are in `src/components/`, shared logic in `src/lib/` and React hooks in `src/hooks/`. Settings and cached state are stored locally and, when signed in, synced to Firestore.
+
+The ad loader is not in `index.html`: it is injected at boot and left out when a signed-in account has switched ads off in Customise. That switch follows the account like the other preferences, so turning it off on one device stops the loader on the next load everywhere.
 
 ## API Worker
 

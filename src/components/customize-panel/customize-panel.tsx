@@ -3,9 +3,12 @@ import { BACKGROUNDS } from '@/components/backgrounds/registry'
 import GlassHighlight from '@/components/glass-highlight/glass-highlight'
 import GlassPanel from '@/components/glass-panel/glass-panel'
 import { useAccent } from '@/hooks/use-accent'
+import { useAccount } from '@/hooks/use-account'
+import { useAds } from '@/hooks/use-ads'
 import { useDock } from '@/hooks/use-dock'
 import { useSeasonal } from '@/hooks/use-season'
 import { ACCENTS, selectAccent } from '@/lib/accent'
+import { setAdsDisabled } from '@/lib/ads'
 import { setDockVisible, type DockSectionId } from '@/lib/dock'
 import { seasonFor, setSeasonal } from '@/lib/season'
 import { useSyncExternalStore, type CSSProperties } from 'react'
@@ -21,6 +24,10 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
   const dock = useDock()
   const accent = useAccent()
   const seasonal = useSeasonal()
+  const account = useAccount()
+  const ads = useAds()
+  const signedIn = account.user !== null
+  const adsOn = signedIn && !ads.disabled
   const preset = seasonal ? seasonFor() : null
   const locked = preset !== null
   const hint = locked ? preset.name : seasonal ? 'No preset this month' : 'Custom'
@@ -118,6 +125,35 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
               </button>
             )
           })}
+        </div>
+      </div>
+
+      <div className="customize-panel__group">
+        <div className="customize-panel__label">Ads</div>
+        <div className="customize-panel__list">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={adsOn}
+            aria-label="Show ads"
+            className={`customize-panel__row customize-panel__switch-row${adsOn ? ' is-active' : ''}`}
+            onClick={() => {
+              if (!signedIn) {
+                window.dispatchEvent(new Event('plu:open-account'))
+                return
+              }
+              setAdsDisabled(!ads.disabled)
+            }}
+          >
+            {adsOn && <GlassHighlight />}
+            <span className="customize-panel__name">Show ads</span>
+            <span className="customize-panel__hint">
+              {!signedIn ? 'Sign in' : !ads.ready ? 'Syncing…' : ads.disabled ? 'Off' : 'On'}
+            </span>
+            <span className={`customize-panel__switch${adsOn ? ' is-on' : ''}`} aria-hidden="true">
+              <span className="customize-panel__knob" />
+            </span>
+          </button>
         </div>
       </div>
     </GlassPanel>
