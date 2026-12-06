@@ -79,6 +79,7 @@ Interface components are in `src/components/`, shared logic in `src/lib/` and Re
 | `/net` | Proxy sessions |
 | `/rooms` | Game room state over Durable Objects |
 | `/weather` | Geolocation and current weather for an IPv4 address |
+| `/revenue` | Mirrors the test output of the site in `REVENUE_URL` |
 
 Run it locally with Wrangler from the `api/` directory:
 
@@ -105,6 +106,7 @@ Deploy with `npx wrangler deploy`. `api/wrangler.toml` names the Worker, its rou
 | `HYPERBEAM_API_KEY` | Virtual machine and cloud gaming sessions |
 | `PLU_RATE_LIMIT` | KV binding for per-IP limits |
 | `GAME_ROOM` | Durable Object binding for rooms |
+| `REVENUE_URL` | Site whose test output `GET /revenue` mirrors |
 
 `GET /healthz` reports each group separately, so a missing key shows up as `degraded` rather than as a broken page. Secrets belong in `wrangler secret put`, never in the repository.
 

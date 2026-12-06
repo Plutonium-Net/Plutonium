@@ -1,0 +1,48 @@
+import { fail, corsHeaders } from '../lib/responses.js';
+
+const TIMEOUT_MS = 10000;
+
+export async function handle(request, env, url, path) {
+  if (path !== '') return fail('Not found', 404);
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return fail('Method not allowed', 405);
+  }
+
+  const configured = String(env.REVENUE_URL || '').trim();
+  if (!configured) return fail('REVENUE_URL not configured', 500);
+
+  let target;
+  try {
+    target = new URL(configured);
+  } catch (_) {
+    return fail('REVENUE_URL is not a valid URL', 500);
+  }
+
+  if (target.protocol !== 'https:' && target.protocol !== 'http:') {
+    return fail('REVENUE_URL must be an http or https URL', 500);
+  }
+
+  target.search = url.search;
+
+  let upstream;
+  try {
+    upstream = await fetch(target.toString(), {
+      method:  request.method,
+      headers: { Accept: request.headers.get('Accept') || '*/*' },
+      signal:  AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (_) {
+    return fail('Could not reach REVENUE_URL', 502);
+  }
+
+  const body = request.method === 'HEAD' ? null : await upstream.text().catch(() => '');
+
+  return new Response(body, {
+    status: upstream.status,
+    headers: corsHeaders({
+      'Content-Type':  upstream.headers.get('Content-Type') || 'text/plain;charset=UTF-8',
+      'Cache-Control': 'no-store',
+    }),
+  });
+}
