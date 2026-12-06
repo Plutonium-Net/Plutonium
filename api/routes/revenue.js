@@ -2,6 +2,11 @@ import { fail, corsHeaders } from '../lib/responses.js';
 
 const TIMEOUT_MS = 10000;
 
+// Some hosts serve real script bytes only to browser user agents, and an empty
+// body to everything else, so never fetch upstream as a plain bot.
+const BROWSER_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+
 export async function handle(request, env, url, path) {
   if (path !== '') return fail('Not found', 404);
 
@@ -29,7 +34,10 @@ export async function handle(request, env, url, path) {
   try {
     upstream = await fetch(target.toString(), {
       method:  request.method,
-      headers: { Accept: request.headers.get('Accept') || '*/*' },
+      headers: {
+        Accept:       request.headers.get('Accept') || '*/*',
+        'User-Agent': request.headers.get('User-Agent') || BROWSER_UA,
+      },
       signal:  AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (_) {
