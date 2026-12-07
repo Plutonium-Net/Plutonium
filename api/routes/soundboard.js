@@ -64,11 +64,10 @@ async function fetchUpstream(target, options = {}, attempts = 3) {
   return last;
 }
 
-// The upstream embed assumes a white page. A frame's document paints an opaque
-// base background, so "transparent" still shows white: the page has to name the
-// app's own dark tone instead, or the label (white) vanishes and the glass
-// sprite reads as a flat coloured disc while it loads.
-const EMBED_STYLE = `<style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0c0d12!important;color-scheme:dark;display:flex;justify-content:center;-webkit-font-smoothing:antialiased}.instant-link{color:rgba(255,255,255,0.86)!important}.instant-action-button-icon{filter:invert(1) brightness(1.6);opacity:0.8}</style>`;
+// The upstream embed assumes a white page, and a frame's document paints its
+// own opaque base background either way. The card behind each button is black
+// on purpose, so the label goes light and the dark share icons invert.
+const EMBED_STYLE = `<style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000000!important;color-scheme:dark;display:flex;justify-content:center;-webkit-font-smoothing:antialiased}.instant-link{color:rgba(255,255,255,0.86)!important}.instant-action-button-icon{filter:invert(1) brightness(1.6);opacity:0.8}</style>`;
 
 export async function handle(request, env, url, path) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail('Method not allowed', 405);

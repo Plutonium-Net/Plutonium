@@ -133,15 +133,15 @@
   justify-items: center;
 }
 
-/* The frame's own document paints the dark canvas; the element matches it so
-   there is no white flash before the embed loads. */
+/* The frame's own document paints the black card; the element matches it so
+   there is no flash of a different tone before the embed loads. */
 .sounds-page .sound-embed {
   width: 132px;
   height: 172px;
   border: 0;
   border-radius: 14px;
-  background: #0c0d12;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: #000000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
   color-scheme: dark;
   scrollbar-width: none;
   transition: transform 0.16s ease, box-shadow 0.16s ease;
@@ -149,7 +149,7 @@
 
 .sounds-page .sound-embed:hover {
   transform: translateY(-2px);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 10px 22px rgba(0, 0, 0, 0.45);
 }
 
 .sounds-page .sound-embed:focus-visible {
