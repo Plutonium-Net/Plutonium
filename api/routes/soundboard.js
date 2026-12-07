@@ -1,16 +1,18 @@
 import { corsHeaders, fail, json } from '../lib/responses.js';
 
 /*
- * Soundboard proxy: the app asks this Worker for the myinstants catalogue and
- * for the clip bytes, so the browser never talks to myinstants directly (the
- * upstream sends no CORS headers, and hotlinking their media is not something
- * to make every client do).
+ * Soundboard proxy: the app asks this Worker for the myinstants catalogue, the
+ * clip bytes and the embeddable button pages, so the browser never talks to
+ * myinstants directly (the upstream sends no CORS headers, and hotlinking
+ * their media is not something to make every client do).
  *
  *   GET /soundboard/instants?page=1&name=vine   -> normalised catalogue page
  *   GET /soundboard/audio?u=/media/sounds/x.mp3 -> the clip, ranges passed through
+ *   GET /soundboard/asset?u=/media/...          -> any other site asset (js, png)
+ *   GET /soundboard/embed/faaah-63455           -> their embed button, rewritten
  *
  * The catalogue is capped at 25 pages by the upstream API; anything outside
- * 1..25 answers with the API's own "Invalid page" error.
+ * 1..25 is clamped.
  */
 const ORIGIN = 'https://www.myinstants.com';
 const CATALOGUE_PATH = '/api/v1/instants/';
@@ -39,12 +41,22 @@ const DROP_HEADERS = new Set([
   'nel',
 ]);
 
+const SLUG = /^[a-z0-9][a-z0-9-]{0,120}$/i;
+
+// The upstream embed assumes a white page. On the app's dark background that
+// reads as a white box, and its share icons (dark SVGs) disappear, so the frame
+// gets a transparent body, a light label and inverted icons.
+const EMBED_STYLE = `<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent!important;display:flex;justify-content:center}.instant-link{color:rgba(255,255,255,0.85)!important}.instant-action-button-icon{filter:invert(1) brightness(1.6);opacity:0.8}</style>`;
+
 export async function handle(request, env, url, path) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail('Method not allowed', 405);
 
   const route = String(path || '').replace(/\/+$/, '');
   if (route === '/instants' || route === '') return catalogue(request, url);
-  if (route === '/audio') return audio(request, url);
+  if (route === '/audio' || route === '/asset') return media(request, url);
+  if (route === '/embed' || route.startsWith('/embed/')) {
+    return embed(request, url, route.slice('/embed'.length).replace(/^\/+/, ''));
+  }
 
   return fail('Not found', 404);
 }
@@ -103,9 +115,76 @@ async function catalogue(request, url) {
   return response;
 }
 
-async function audio(request, url) {
+/*
+ * The embed pages are plain HTML with inline styling: one glass button, its
+ * label and the share icons, plus their script. Proxied as-is, everything
+ * inside would resolve against this Worker's origin, so every site path is
+ * rewritten to come back through /soundboard/asset, and the analytics and bot
+ * scripts (which are not part of the button) are dropped.
+ */
+async function embed(request, url, fromPath) {
+  const slug = String(fromPath || url.searchParams.get('slug') || '').trim();
+  if (!SLUG.test(slug)) return fail('A sound slug is required, e.g. /soundboard/embed/faaah-63455', 400);
+
+  const cache = safeCache();
+  const cacheKey = cache && new Request(`https://soundboard.cache/embed?slug=${slug.toLowerCase()}`);
+  if (cacheKey) {
+    const hit = await cache.match(cacheKey).catch(() => null);
+    if (hit) return hit;
+  }
+
+  let upstream;
+  try {
+    upstream = await fetch(`${ORIGIN}/instant/${slug}/embed/`, {
+      headers: { ...UPSTREAM_HEADERS, Accept: 'text/html' },
+    });
+  } catch (err) {
+    console.error('[soundboard] embed failed', slug, err);
+    return fail('Sound button unreachable', 502);
+  }
+
+  if (!upstream.ok) return fail('Sound button answered ' + upstream.status, upstream.status === 404 ? 404 : 502);
+
+  const html = rewriteEmbed(await upstream.text(), new URL(request.url).origin);
+
+  const response = new Response(request.method === 'HEAD' ? null : html, {
+    status: 200,
+    headers: corsHeaders({
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': `public, max-age=${CACHE_SECS}`,
+      // The page is meant to be framed; say so explicitly so no default blocks it.
+      'Content-Security-Policy': "frame-ancestors *",
+    }),
+  });
+
+  if (cache && cacheKey) {
+    await cache.put(cacheKey, response.clone()).catch(() => {});
+  }
+
+  return response;
+}
+
+function rewriteEmbed(html, base) {
+  return html
+    // Analytics and the Cloudflare bot check belong to their page, not the button.
+    .replace(/<script[^>]*googletagmanager[^>]*>\s*<\/script>/gi, '')
+    .replace(/<script>\s*window\.dataLayer[\s\S]*?<\/script>/gi, '')
+    .replace(/<script>window\.__CF\$cv\$params[\s\S]*?<\/script>/gi, '')
+    // Tooltips only; the bootstrap bundle is a third-party download per button.
+    .replace(/<script[^>]*cdn\.jsdelivr\.net[^>]*>\s*<\/script>/gi, '')
+    // Every asset (sprite, shadow, script) comes back through this Worker.
+    .replace(/(["'(])\/media\//g, `$1${base}/soundboard/asset?u=/media/`)
+    // Remaining site links keep pointing at myinstants itself.
+    .replace(/(href=")\/(?!\/)/g, `$1${ORIGIN}/`)
+    // Label and share links open outside the frame instead of replacing it.
+    .replace(/<head>/i, '<head><base target="_blank">')
+    // Presentation only, so the button sits on the app's dark background.
+    .replace(/<\/head>/i, `${EMBED_STYLE}</head>`);
+}
+
+async function media(request, url) {
   const media = safeMediaPath(url.searchParams.get('u'));
-  if (!media) return fail('A myinstants /media/ path is required, e.g. /soundboard/audio?u=/media/sounds/x.mp3', 400);
+  if (!media) return fail('A myinstants /media/ path is required, e.g. /soundboard/asset?u=/media/sounds/x.mp3', 400);
 
   const headers = { ...UPSTREAM_HEADERS };
   const range = request.headers.get('Range');
@@ -120,11 +199,11 @@ async function audio(request, url) {
       headers,
     });
   } catch (err) {
-    console.error('[soundboard] audio failed', media, err);
-    return fail('Sound clip unreachable', 502);
+    console.error('[soundboard] media failed', media, err);
+    return fail('Sound asset unreachable', 502);
   }
 
-  if (!upstream.ok) return fail('Sound clip answered ' + upstream.status, upstream.status === 404 ? 404 : 502);
+  if (!upstream.ok) return fail('Sound asset answered ' + upstream.status, upstream.status === 404 ? 404 : 502);
 
   const out = new Headers(corsHeaders());
   upstream.headers.forEach((value, key) => {
@@ -148,7 +227,7 @@ function normalise(entry, base) {
   return {
     name: String(raw.name || 'Untitled').trim().slice(0, 120),
     slug: String(raw.slug || '').trim().slice(0, 120),
-    sound: media ? `${base}/soundboard/audio?u=${encodeURIComponent(media)}` : null,
+    sound: media ? `${base}/soundboard/asset?u=${encodeURIComponent(media)}` : null,
     color: hex(raw.color),
     image: safeImage(raw.image),
   };
