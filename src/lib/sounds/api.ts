@@ -10,6 +10,10 @@ const configured = (import.meta.env.VITE_SOUNDBOARD_API as string | undefined)?.
 
 export const SOUNDBOARD_API = (configured || 'https://api.plutoniumnet.work/soundboard').replace(/\/+$/, '')
 
+/* The Worker fans out over the upstream's ten-a-page API, so a page here can
+ * be a whole board's worth of buttons instead of ten. */
+export const PAGE_SIZE = 100
+
 export type InstantSound = {
   id: string
   name: string
@@ -41,7 +45,7 @@ type RawInstant = {
 }
 
 export async function loadInstants(page = 1, name = '', signal?: AbortSignal): Promise<InstantPage> {
-  const params = new URLSearchParams({ page: String(page) })
+  const params = new URLSearchParams({ page: String(page), take: String(PAGE_SIZE) })
   const needle = name.trim()
   if (needle) params.set('name', needle)
 

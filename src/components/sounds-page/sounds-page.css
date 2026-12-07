@@ -69,29 +69,37 @@
   text-align: center;
 }
 
+/* Same search bar as the other pages: the app's glass inside a border beam. */
 .sounds-page .sounds-page__search {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   width: min(420px, 82vw);
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  height: 44px;
+  transition: transform 0.2s ease;
 }
 
-.sounds-page .sounds-page__search:focus-within {
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.07);
+.sounds-page .sounds-page__search.is-focused {
+  transform: scale(1.012);
+}
+
+.sounds-page .sounds-page__search-beam,
+.sounds-page .sounds-page__search-glass {
+  width: 100%;
+  height: 100%;
+}
+
+.sounds-page .sounds-page__search-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
 }
 
 .sounds-page .sounds-page__search-icon {
   flex: 0 0 auto;
   width: 15px;
   height: 15px;
-  color: rgba(255, 255, 255, 0.36);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .sounds-page .sounds-page__search-input {
@@ -100,18 +108,19 @@
   height: 100%;
   border: 0;
   background: none;
-  color: #fff;
-  font: inherit;
-  font-size: 13px;
   outline: none;
+  color: rgba(255, 255, 255, 0.92);
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.01em;
 }
 
 .sounds-page .sounds-page__search-input::placeholder {
-  color: rgba(255, 255, 255, 0.34);
+  color: rgba(255, 255, 255, 0.38);
 }
 
 .sounds-page .sounds-page__search-input::-webkit-search-cancel-button {
-  display: none;
+  filter: invert(1) opacity(0.45);
 }
 
 .sounds-page .sounds-page__meta {

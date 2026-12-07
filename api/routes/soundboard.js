@@ -18,6 +18,8 @@ const ORIGIN = 'https://www.myinstants.com';
 const CATALOGUE_PATH = '/api/v1/instants/';
 const MEDIA_HOST = 'www.myinstants.com';
 const MAX_PAGE = 25;
+const UPSTREAM_PAGE_SIZE = 10;
+const MAX_TAKE = 100;
 const CACHE_SECS = 300;
 
 // myinstants sits behind Cloudflare with bot rules; a browser-ish UA is served.
@@ -82,49 +84,54 @@ export async function handle(request, env, url, path) {
   return fail('Not found', 404);
 }
 
+/*
+ * take is how many sounds one page holds. The upstream API hands out ten at a
+ * time, so a take of 100 fans out over ten upstream pages and returns them as
+ * one list; the board then asks for a chunk instead of ten round trips.
+ */
 async function catalogue(request, url) {
-  const page = clampPage(url.searchParams.get('page'));
+  const take = clampTake(url.searchParams.get('take'));
+  const page = clampPage(url.searchParams.get('page'), take);
   const name = String(url.searchParams.get('name') || '').trim().slice(0, 80);
+
+  const first = Math.floor(((page - 1) * take) / UPSTREAM_PAGE_SIZE) + 1;
+  const last = Math.min(MAX_PAGE, Math.ceil((page * take) / UPSTREAM_PAGE_SIZE));
 
   const cache = safeCache();
   const cacheKey = cache && new Request(
-    `https://soundboard.cache/instants?page=${page}&name=${encodeURIComponent(name)}`,
+    `https://soundboard.cache/instants?page=${page}&take=${take}&name=${encodeURIComponent(name)}`,
   );
   if (cacheKey) {
     const hit = await cache.match(cacheKey).catch(() => null);
     if (hit) return hit;
   }
 
-  const target = new URL(CATALOGUE_PATH, ORIGIN);
-  target.searchParams.set('page', String(page));
-  if (name) target.searchParams.set('name', name);
+  const numbers = [];
+  for (let number = first; number <= last; number += 1) numbers.push(number);
 
-  let upstream;
+  let bodies;
   try {
-    upstream = await fetchUpstream(
-      target.toString(),
-      { headers: { ...UPSTREAM_HEADERS, Accept: 'application/json' } },
-      2,
-    );
+    bodies = await Promise.all(numbers.map(number => cataloguePage(number, name)));
   } catch (err) {
     console.error('[soundboard] catalogue failed', err);
     return fail('Sound catalogue unreachable', 502);
   }
 
-  const body = await upstream.json().catch(() => null);
-  if (!upstream.ok || !body || !Array.isArray(body.results)) {
-    return fail('Sound catalogue answered ' + upstream.status, upstream.status === 404 ? 404 : 502);
-  }
-
   const base = new URL(request.url).origin;
-  const results = body.results.map(entry => normalise(entry, base)).filter(entry => entry.sound);
+  const results = [];
+  for (const body of bodies) {
+    for (const entry of body.results) {
+      const sound = normalise(entry, base);
+      if (sound.sound) results.push(sound);
+    }
+  }
 
   const response = json(
     {
       page,
-      count: Number(body.count) || 0,
-      // The upstream links the next page itself; only its presence matters here.
-      next: body.next ? page + 1 : null,
+      take,
+      count: Number(bodies[0]?.count) || 0,
+      next: last < MAX_PAGE ? page + 1 : null,
       results,
     },
     200,
@@ -136,6 +143,23 @@ async function catalogue(request, url) {
   }
 
   return response;
+}
+
+async function cataloguePage(number, name) {
+  const target = new URL(CATALOGUE_PATH, ORIGIN);
+  target.searchParams.set('page', String(number));
+  if (name) target.searchParams.set('name', name);
+
+  const upstream = await fetchUpstream(
+    target.toString(),
+    { headers: { ...UPSTREAM_HEADERS, Accept: 'application/json' } },
+    2,
+  );
+  const body = await upstream.json().catch(() => null);
+  if (!upstream.ok || !body || !Array.isArray(body.results)) {
+    throw new Error(`catalogue page ${number} answered ${upstream.status}`);
+  }
+  return body;
 }
 
 /*
@@ -307,10 +331,17 @@ function hex(raw) {
   return /^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null;
 }
 
-function clampPage(raw) {
+function clampTake(raw) {
+  const take = Number.parseInt(String(raw || UPSTREAM_PAGE_SIZE), 10);
+  if (!Number.isFinite(take) || take < UPSTREAM_PAGE_SIZE) return UPSTREAM_PAGE_SIZE;
+  return Math.min(MAX_TAKE, Math.round(take / UPSTREAM_PAGE_SIZE) * UPSTREAM_PAGE_SIZE);
+}
+
+function clampPage(raw, take) {
+  const maxPage = Math.max(1, Math.ceil((MAX_PAGE * UPSTREAM_PAGE_SIZE) / take));
   const page = Number.parseInt(String(raw || '1'), 10);
   if (!Number.isFinite(page) || page < 1) return 1;
-  return Math.min(MAX_PAGE, page);
+  return Math.min(maxPage, page);
 }
 
 function safeCache() {

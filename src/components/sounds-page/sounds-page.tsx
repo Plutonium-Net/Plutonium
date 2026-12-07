@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react'
+import BorderBeam from '@/components/border-beam/border-beam'
+import GlassSurface from '@/components/glass-surface/GlassSurface'
+import { BEAM_PROPS } from '@/lib/beam'
 import { embedUrl, loadInstants, type InstantSound } from '@/lib/sounds/api'
 import './sounds-page.css'
 
@@ -15,6 +18,7 @@ export default function SoundsPage() {
   const [attempt, setAttempt] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreFailed, setMoreFailed] = useState(false)
+  const [focused, setFocused] = useState(false)
 
   // Typing waits a beat, so a search is one request instead of one per key.
   useEffect(() => {
@@ -74,21 +78,45 @@ export default function SoundsPage() {
           <h1 className="sounds-page__title">Sounds</h1>
           <p className="sounds-page__sub">A soundboard of instant clips. Tap a button to play it.</p>
 
-          <div className="sounds-page__search">
-            <svg className="sounds-page__search-icon" viewBox="0 0 20 20" aria-hidden="true">
-              <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-              <line x1="13.4" y1="13.4" x2="17.5" y2="17.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-            <input
-              className="sounds-page__search-input"
-              type="search"
-              value={query}
-              placeholder="Search sounds"
-              aria-label="Search sounds"
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => setQuery(event.target.value)}
-            />
+          <div className={`sounds-page__search${focused ? ' is-focused' : ''}`}>
+            <BorderBeam className="sounds-page__search-beam" {...BEAM_PROPS} borderRadius={999} active={focused}>
+              <GlassSurface
+                className="sounds-page__search-glass"
+                width="100%"
+                height="100%"
+                borderRadius={999}
+                backgroundOpacity={0.1}
+                saturation={1.2}
+                displace={0.5}
+              >
+                <form className="sounds-page__search-inner" onSubmit={(event) => event.preventDefault()}>
+                  <svg className="sounds-page__search-icon" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                    <line
+                      x1="13.4"
+                      y1="13.4"
+                      x2="17.5"
+                      y2="17.5"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                  <input
+                    className="sounds-page__search-input"
+                    type="search"
+                    value={query}
+                    placeholder="Search sounds"
+                    aria-label="Search sounds"
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(event) => setQuery(event.target.value)}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                  />
+                </form>
+              </GlassSurface>
+            </BorderBeam>
           </div>
 
           <p className="sounds-page__meta">{meta}</p>
