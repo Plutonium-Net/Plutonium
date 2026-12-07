@@ -1,0 +1,207 @@
+import { corsHeaders, fail, json } from '../lib/responses.js';
+
+/*
+ * Soundboard proxy: the app asks this Worker for the myinstants catalogue and
+ * for the clip bytes, so the browser never talks to myinstants directly (the
+ * upstream sends no CORS headers, and hotlinking their media is not something
+ * to make every client do).
+ *
+ *   GET /soundboard/instants?page=1&name=vine   -> normalised catalogue page
+ *   GET /soundboard/audio?u=/media/sounds/x.mp3 -> the clip, ranges passed through
+ *
+ * The catalogue is capped at 25 pages by the upstream API; anything outside
+ * 1..25 answers with the API's own "Invalid page" error.
+ */
+const ORIGIN = 'https://www.myinstants.com';
+const CATALOGUE_PATH = '/api/v1/instants/';
+const MEDIA_HOST = 'www.myinstants.com';
+const MAX_PAGE = 25;
+const CACHE_SECS = 300;
+
+// myinstants sits behind Cloudflare with bot rules; a browser-ish UA is served.
+const UPSTREAM_HEADERS = {
+  'User-Agent':
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  Accept: '*/*',
+};
+
+const DROP_HEADERS = new Set([
+  'connection',
+  'keep-alive',
+  'transfer-encoding',
+  'content-encoding',
+  'set-cookie',
+  'vary',
+  'server',
+  'cf-ray',
+  'cf-cache-status',
+  'report-to',
+  'nel',
+]);
+
+export async function handle(request, env, url, path) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return fail('Method not allowed', 405);
+
+  const route = String(path || '').replace(/\/+$/, '');
+  if (route === '/instants' || route === '') return catalogue(request, url);
+  if (route === '/audio') return audio(request, url);
+
+  return fail('Not found', 404);
+}
+
+async function catalogue(request, url) {
+  const page = clampPage(url.searchParams.get('page'));
+  const name = String(url.searchParams.get('name') || '').trim().slice(0, 80);
+
+  const cache = safeCache();
+  const cacheKey = cache && new Request(
+    `https://soundboard.cache/instants?page=${page}&name=${encodeURIComponent(name)}`,
+  );
+  if (cacheKey) {
+    const hit = await cache.match(cacheKey).catch(() => null);
+    if (hit) return hit;
+  }
+
+  const target = new URL(CATALOGUE_PATH, ORIGIN);
+  target.searchParams.set('page', String(page));
+  if (name) target.searchParams.set('name', name);
+
+  let upstream;
+  try {
+    upstream = await fetch(target.toString(), {
+      headers: { ...UPSTREAM_HEADERS, Accept: 'application/json' },
+    });
+  } catch (err) {
+    console.error('[soundboard] catalogue failed', err);
+    return fail('Sound catalogue unreachable', 502);
+  }
+
+  const body = await upstream.json().catch(() => null);
+  if (!upstream.ok || !body || !Array.isArray(body.results)) {
+    return fail('Sound catalogue answered ' + upstream.status, upstream.status === 404 ? 404 : 502);
+  }
+
+  const base = new URL(request.url).origin;
+  const results = body.results.map(entry => normalise(entry, base)).filter(entry => entry.sound);
+
+  const response = json(
+    {
+      page,
+      count: Number(body.count) || 0,
+      // The upstream links the next page itself; only its presence matters here.
+      next: body.next ? page + 1 : null,
+      results,
+    },
+    200,
+    { 'Cache-Control': `public, max-age=${CACHE_SECS}` },
+  );
+
+  if (cache && cacheKey) {
+    await cache.put(cacheKey, response.clone()).catch(() => {});
+  }
+
+  return response;
+}
+
+async function audio(request, url) {
+  const media = safeMediaPath(url.searchParams.get('u'));
+  if (!media) return fail('A myinstants /media/ path is required, e.g. /soundboard/audio?u=/media/sounds/x.mp3', 400);
+
+  const headers = { ...UPSTREAM_HEADERS };
+  const range = request.headers.get('Range');
+  if (range) headers.Range = range;
+  // The bytes are immutable per URL, so a client can hold on to them.
+  if (request.headers.has('If-None-Match')) headers['If-None-Match'] = request.headers.get('If-None-Match');
+
+  let upstream;
+  try {
+    upstream = await fetch(`${ORIGIN}${media}`, {
+      method: request.method === 'HEAD' ? 'HEAD' : 'GET',
+      headers,
+    });
+  } catch (err) {
+    console.error('[soundboard] audio failed', media, err);
+    return fail('Sound clip unreachable', 502);
+  }
+
+  if (!upstream.ok) return fail('Sound clip answered ' + upstream.status, upstream.status === 404 ? 404 : 502);
+
+  const out = new Headers(corsHeaders());
+  upstream.headers.forEach((value, key) => {
+    if (!DROP_HEADERS.has(key.toLowerCase())) out.set(key, value);
+  });
+  out.set('Access-Control-Allow-Origin', '*');
+  out.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, ETag, Last-Modified');
+  out.set('Cache-Control', 'public, max-age=604800');
+
+  return new Response(request.method === 'HEAD' ? null : upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: out,
+  });
+}
+
+function normalise(entry, base) {
+  const raw = entry && typeof entry === 'object' ? entry : {};
+  const media = safeMediaPath(raw.sound);
+
+  return {
+    name: String(raw.name || 'Untitled').trim().slice(0, 120),
+    slug: String(raw.slug || '').trim().slice(0, 120),
+    sound: media ? `${base}/soundboard/audio?u=${encodeURIComponent(media)}` : null,
+    color: hex(raw.color),
+    image: safeImage(raw.image),
+  };
+}
+
+// Accepts either the API's absolute media URL or a bare /media/ path, and only
+// ever returns a path on myinstants' own media directory.
+function safeMediaPath(raw) {
+  const value = String(raw || '').trim();
+  if (!value) return null;
+
+  let pathname = value;
+  if (/^https?:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.hostname !== MEDIA_HOST) return null;
+      pathname = parsed.pathname;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  if (!pathname.startsWith('/media/') || pathname.includes('..')) return null;
+  return pathname;
+}
+
+function safeImage(raw) {
+  const value = String(raw || '').trim();
+  if (!/^https?:\/\//i.test(value)) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.hostname !== MEDIA_HOST || !parsed.pathname.startsWith('/media/')) return null;
+    return parsed.toString();
+  } catch (_) {
+    return null;
+  }
+}
+
+function hex(raw) {
+  const value = String(raw || '').trim().replace(/^#/, '');
+  return /^[0-9a-f]{3}$|^[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : null;
+}
+
+function clampPage(raw) {
+  const page = Number.parseInt(String(raw || '1'), 10);
+  if (!Number.isFinite(page) || page < 1) return 1;
+  return Math.min(MAX_PAGE, page);
+}
+
+function safeCache() {
+  try {
+    return caches.default;
+  } catch (_) {
+    return null;
+  }
+}

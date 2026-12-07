@@ -8,6 +8,7 @@ import * as rooms from './routes/rooms.js';
 import * as weather from './routes/weather.js';
 import * as revenue from './routes/revenue.js';
 import * as music from './routes/music.js';
+import * as soundboard from './routes/soundboard.js';
 
 export default {
   async fetch(request, env) {
@@ -56,6 +57,10 @@ export default {
 
       if (path === '/music' || path.startsWith('/music/')) {
         return await music.handle(request, env, url, path.slice(6) || '/');
+      }
+
+      if (path === '/soundboard' || path.startsWith('/soundboard/')) {
+        return await soundboard.handle(request, env, url, path.slice(11) || '/');
       }
 
       return fail('Not found', 404);
