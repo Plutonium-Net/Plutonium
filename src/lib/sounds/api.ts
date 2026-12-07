@@ -1,0 +1,76 @@
+/*
+ * Client for the soundboard proxy on our Worker. The Worker asks myinstants
+ * for the catalogue and hands back clip URLs that stream back through it, so
+ * the browser never fetches their media directly.
+ *
+ * Point the app at a local Worker with VITE_SOUNDBOARD_API, e.g.
+ *   VITE_SOUNDBOARD_API=http://127.0.0.1:8787/soundboard
+ */
+const configured = (import.meta.env.VITE_SOUNDBOARD_API as string | undefined)?.trim()
+
+export const SOUNDBOARD_API = (configured || 'https://api.plutoniumnet.work/soundboard').replace(/\/+$/, '')
+
+export type InstantSound = {
+  id: string
+  name: string
+  slug: string
+  sound: string
+  color: string | null
+  image: string | null
+}
+
+/** The button page itself, proxied and rewritten by the Worker. */
+export function embedUrl(slug: string) {
+  return `${SOUNDBOARD_API}/embed/${encodeURIComponent(slug)}`
+}
+
+export type InstantPage = {
+  page: number
+  count: number
+  /** The next page number, or null at the end of the catalogue. */
+  next: number | null
+  sounds: InstantSound[]
+}
+
+type RawInstant = {
+  name?: unknown
+  slug?: unknown
+  sound?: unknown
+  color?: unknown
+  image?: unknown
+}
+
+export async function loadInstants(page = 1, name = '', signal?: AbortSignal): Promise<InstantPage> {
+  const params = new URLSearchParams({ page: String(page) })
+  const needle = name.trim()
+  if (needle) params.set('name', needle)
+
+  const response = await fetch(`${SOUNDBOARD_API}/instants?${params.toString()}`, { signal })
+  if (!response.ok) throw new Error(`Soundboard answered ${response.status}`)
+
+  const body = (await response.json()) as { page?: unknown; count?: unknown; next?: unknown; results?: unknown }
+  const results = Array.isArray(body.results) ? (body.results as RawInstant[]) : []
+
+  const sounds: InstantSound[] = []
+  results.forEach((entry, index) => {
+    const label = typeof entry?.name === 'string' ? entry.name.trim() : ''
+    const sound = typeof entry?.sound === 'string' ? entry.sound : ''
+    const slug = typeof entry.slug === 'string' ? entry.slug.trim() : ''
+    if (!label || !sound || !slug) return
+    sounds.push({
+      id: `${slug}-${index}`,
+      name: label,
+      slug,
+      sound,
+      color: typeof entry.color === 'string' && entry.color ? entry.color : null,
+      image: typeof entry.image === 'string' && entry.image ? entry.image : null,
+    })
+  })
+
+  return {
+    page: typeof body.page === 'number' ? body.page : page,
+    count: typeof body.count === 'number' ? body.count : 0,
+    next: typeof body.next === 'number' ? body.next : null,
+    sounds,
+  }
+}

@@ -116,6 +116,18 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
+    id: 'sounds',
+    label: 'Soundboard',
+    words: ['SOUNDBOARD'],
+    href: 'pluto://sounds',
+    icon: (
+      <>
+        <rect x="2.5" y="4" width="19" height="16" rx="4" />
+        <path d="M6.4 12v.01M9.2 9.2v5.6M12 7v10M14.8 9.8v4.4M17.6 11.4v1.2" />
+      </>
+    ),
+  },
+  {
     id: 'chat',
     label: 'Encrypted chat',
     words: ['ENCRYPTED CHAT'],
@@ -197,7 +209,7 @@ const ITEMS: AppItem[] = [
 const PILL_IDS: string[][] = [
   ['games', 'mc', 'playables', 'cloud-gaming', 'ai', 'vms'],
   ['music', 'radio', 'media'],
-  ['chat', 'clips', 'apps', 'ptransfer'],
+  ['chat', 'clips', 'sounds', 'apps', 'ptransfer'],
 ]
 
 const PILL_LABELS = ['Interact', 'Entertain', 'Empower']

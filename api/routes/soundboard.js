@@ -43,10 +43,32 @@ const DROP_HEADERS = new Set([
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,120}$/i;
 
-// The upstream embed assumes a white page. On the app's dark background that
-// reads as a white box, and its share icons (dark SVGs) disappear, so the frame
-// gets a transparent body, a light label and inverted icons.
-const EMBED_STYLE = `<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent!important;display:flex;justify-content:center}.instant-link{color:rgba(255,255,255,0.85)!important}.instant-action-button-icon{filter:invert(1) brightness(1.6);opacity:0.8}</style>`;
+// A board renders a dozen frames at once, and each asks for the same glass
+// sprite and shadow. myinstants' edge throttles bursts like that, which used to
+// leave some buttons flat, so throttled answers are retried here.
+const RETRY_STATUS = new Set([403, 408, 425, 429, 500, 502, 503, 504]);
+
+async function fetchUpstream(target, options = {}, attempts = 3) {
+  let last = null;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetch(target, options);
+      if (response.ok || !RETRY_STATUS.has(response.status)) return response;
+      last = response;
+    } catch (err) {
+      last = err;
+    }
+    if (attempt < attempts) await new Promise(resolve => setTimeout(resolve, 120 * attempt));
+  }
+  if (last instanceof Error) throw last;
+  return last;
+}
+
+// The upstream embed assumes a white page. A frame's document paints an opaque
+// base background, so "transparent" still shows white: the page has to name the
+// app's own dark tone instead, or the label (white) vanishes and the glass
+// sprite reads as a flat coloured disc while it loads.
+const EMBED_STYLE = `<style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0c0d12!important;color-scheme:dark;display:flex;justify-content:center;-webkit-font-smoothing:antialiased}.instant-link{color:rgba(255,255,255,0.86)!important}.instant-action-button-icon{filter:invert(1) brightness(1.6);opacity:0.8}</style>`;
 
 export async function handle(request, env, url, path) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail('Method not allowed', 405);
@@ -80,9 +102,11 @@ async function catalogue(request, url) {
 
   let upstream;
   try {
-    upstream = await fetch(target.toString(), {
-      headers: { ...UPSTREAM_HEADERS, Accept: 'application/json' },
-    });
+    upstream = await fetchUpstream(
+      target.toString(),
+      { headers: { ...UPSTREAM_HEADERS, Accept: 'application/json' } },
+      2,
+    );
   } catch (err) {
     console.error('[soundboard] catalogue failed', err);
     return fail('Sound catalogue unreachable', 502);
@@ -135,7 +159,7 @@ async function embed(request, url, fromPath) {
 
   let upstream;
   try {
-    upstream = await fetch(`${ORIGIN}/instant/${slug}/embed/`, {
+    upstream = await fetchUpstream(`${ORIGIN}/instant/${slug}/embed/`, {
       headers: { ...UPSTREAM_HEADERS, Accept: 'text/html' },
     });
   } catch (err) {
@@ -151,7 +175,8 @@ async function embed(request, url, fromPath) {
     status: 200,
     headers: corsHeaders({
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': `public, max-age=${CACHE_SECS}`,
+      // Short, because the look of these frames is ours to change.
+      'Cache-Control': 'public, max-age=60, s-maxage=60',
       // The page is meant to be framed; say so explicitly so no default blocks it.
       'Content-Security-Policy': "frame-ancestors *",
     }),
@@ -172,6 +197,8 @@ function rewriteEmbed(html, base) {
     .replace(/<script>window\.__CF\$cv\$params[\s\S]*?<\/script>/gi, '')
     // Tooltips only; the bootstrap bundle is a third-party download per button.
     .replace(/<script[^>]*cdn\.jsdelivr\.net[^>]*>\s*<\/script>/gi, '')
+    // Their RUM beacon would post to /cdn-cgi/rum on our origin and 404.
+    .replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*<\/script>/gi, '')
     // Every asset (sprite, shadow, script) comes back through this Worker.
     .replace(/(["'(])\/media\//g, `$1${base}/soundboard/asset?u=/media/`)
     // Remaining site links keep pointing at myinstants itself.
@@ -194,13 +221,23 @@ async function media(request, url) {
 
   let upstream;
   try {
-    upstream = await fetch(`${ORIGIN}${media}`, {
+    upstream = await fetchUpstream(`${ORIGIN}${media}`, {
       method: request.method === 'HEAD' ? 'HEAD' : 'GET',
       headers,
     });
   } catch (err) {
     console.error('[soundboard] media failed', media, err);
     return fail('Sound asset unreachable', 502);
+  }
+
+  // The browser revalidates these immutable files with If-None-Match; a 304 is
+  // a success and must reach it as one, or the sprite paints as nothing.
+  if (upstream.status === 304) {
+    const out = new Headers(corsHeaders());
+    const etag = upstream.headers.get('ETag');
+    if (etag) out.set('ETag', etag);
+    out.set('Cache-Control', 'public, max-age=604800');
+    return new Response(null, { status: 304, headers: out });
   }
 
   if (!upstream.ok) return fail('Sound asset answered ' + upstream.status, upstream.status === 404 ? 404 : 502);

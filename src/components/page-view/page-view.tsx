@@ -10,6 +10,7 @@ import McPage from '@/components/mc-page/mc-page'
 import MediaPage from '@/components/media-page/media-page'
 import MusicPage from '@/components/music-page/music-page'
 import PlayablesPage from '@/components/playables-page/playables-page'
+import SoundsPage from '@/components/sounds-page/sounds-page'
 import VmsPage from '@/components/vms-page/vms-page'
 import type { PlutoRoute } from '@/lib/pluto-routes'
 import './page-view.css'
@@ -61,6 +62,10 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'music') {
     return <MusicPage />
+  }
+
+  if (page.id === 'sounds') {
+    return <SoundsPage />
   }
 
   if (page.id === 'chat') {

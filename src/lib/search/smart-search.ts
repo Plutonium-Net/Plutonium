@@ -23,6 +23,7 @@ const PLUTO_APPS = [
   { id: 'cloud-gaming', title: 'Cloud Gaming', sub: 'Stream games from the CGAPI regions' },
   { id: 'radio', title: 'Radio', sub: 'Always-on music stations' },
   { id: 'music', title: 'Music', sub: 'The shelf for everything that plays' },
+  { id: 'sounds', title: 'Sounds', sub: 'A soundboard of instant one-shots' },
 ]
 
 const COMMANDS = [
