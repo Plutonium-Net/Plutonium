@@ -22,6 +22,13 @@ const UPSTREAM_PAGE_SIZE = 10;
 const MAX_TAKE = 100;
 const CACHE_SECS = 300;
 
+/*
+ * One embed fetch per slug. Asking for all hundred at once bursts the upstream
+ * hard enough that it starts refusing them, and a refused burst used to mean an
+ * empty answer for the whole board, so they are read in small groups instead.
+ */
+const BUTTON_GROUP = 8;
+
 // myinstants sits behind Cloudflare with bot rules; a browser-ish UA is served.
 const UPSTREAM_HEADERS = {
   'User-Agent':
@@ -175,7 +182,15 @@ async function buttons(request, url) {
 
   const base = new URL(request.url).origin;
   const cache = safeCache();
-  const entries = (await Promise.all(slugs.map(slug => readButton(slug, base, cache)))).filter(Boolean);
+  const entries = [];
+
+  for (let index = 0; index < slugs.length; index += BUTTON_GROUP) {
+    const group = slugs.slice(index, index + BUTTON_GROUP);
+    const read = await Promise.all(group.map(slug => readButton(slug, base, cache)));
+    for (const entry of read) if (entry) entries.push(entry);
+  }
+
+  /* A slug that fails drops its own pad, not the rest of the board. */
   if (!entries.length) return fail('Sound buttons unreachable', 502);
 
   return json(
