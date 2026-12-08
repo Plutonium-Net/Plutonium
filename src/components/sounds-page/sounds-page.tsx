@@ -138,6 +138,7 @@ function SoundPad({
   const plain = !button
   return (
     <div
+      ref={host}
       className={`sound-pad${plain ? ' sound-pad--plain' : ''}${playing ? ' is-playing' : ''}`}
       role={plain ? 'button' : undefined}
       tabIndex={plain ? 0 : undefined}
@@ -152,19 +153,7 @@ function SoundPad({
             }
           : undefined
       }
-    >
-      <GlassSurface
-        className="sound-pad__glass"
-        width="100%"
-        height="100%"
-        borderRadius={16}
-        backgroundOpacity={0.07}
-        saturation={1.2}
-        displace={0.4}
-      >
-        <div ref={host} className="sound-pad__host" />
-      </GlassSurface>
-    </div>
+    />
   )
 }
 
@@ -452,11 +441,23 @@ export default function SoundsPage() {
               onClick={() => stopClip(sound.id)}
               aria-label={`Stop ${sound.name}`}
             >
-              <svg className="sounds-page__stop-icon" viewBox="0 0 12 12" aria-hidden="true">
-                <rect x="1.6" y="1.6" width="8.8" height="8.8" rx="1.6" fill="currentColor" />
-              </svg>
-              <span className="sounds-page__stop-name">{sound.name}</span>
-              <span className="sounds-page__stop-action">Stop</span>
+              <GlassSurface
+                className="sounds-page__stop-glass"
+                width="100%"
+                height="100%"
+                borderRadius={999}
+                backgroundOpacity={0.06}
+                saturation={1.2}
+                displace={0.4}
+              >
+                <span className="sounds-page__stop-body">
+                  <svg className="sounds-page__stop-icon" viewBox="0 0 12 12" aria-hidden="true">
+                    <rect x="1.6" y="1.6" width="8.8" height="8.8" rx="1.6" fill="currentColor" />
+                  </svg>
+                  <span className="sounds-page__stop-name">{sound.name}</span>
+                  <span className="sounds-page__stop-action">Stop</span>
+                </span>
+              </GlassSurface>
             </button>
           ))}
         </div>

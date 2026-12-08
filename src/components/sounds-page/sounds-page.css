@@ -142,8 +142,8 @@
   justify-items: center;
 }
 
-/* The cell a forwarded button sits in. The card itself is the app's glass, so
-   the cell paints nothing and the sprite sits on the glass. */
+/* The cell a forwarded button sits in. It paints nothing itself, so the button
+   and its sprite shadow are the only thing on the page. */
 .sounds-page .sound-pad {
   position: relative;
   width: 132px;
@@ -153,22 +153,6 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.16s ease, box-shadow 0.16s ease;
-}
-
-/* The glass fills the cell and keeps no inset of its own: the sprite is the
-   content. */
-.sounds-page .sound-pad__glass {
-  width: 100%;
-  height: 100%;
-}
-
-.sounds-page .sound-pad__glass .glass-surface__content {
-  padding: 0;
-}
-
-.sounds-page .sound-pad__host {
-  width: 100%;
-  height: 100%;
 }
 
 .sounds-page .sound-pad:hover {
@@ -259,29 +243,44 @@
   display: none;
 }
 
+/* The pill is one of the app's glass surfaces; the button around it only
+   carries the click and the entrance. */
 .sounds-page .sounds-page__stop {
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgba(255, 255, 255, 0.86);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  animation: sounds-stop-in 0.18s ease both;
+  transition: color 0.16s ease;
+}
+
+.sounds-page .sounds-page__stop-glass {
+  width: 100%;
+  height: 100%;
+}
+
+.sounds-page .sounds-page__stop-glass .glass-surface__content {
+  padding: 0;
+}
+
+.sounds-page .sounds-page__stop-body {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 38px;
+  height: 100%;
   padding: 0 6px 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(18, 18, 22, 0.78);
-  color: rgba(255, 255, 255, 0.86);
-  font: inherit;
-  cursor: pointer;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
-  animation: sounds-stop-in 0.18s ease both;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .sounds-page .sounds-page__stop:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-  background: rgba(26, 26, 31, 0.86);
+  color: #fff;
 }
 
 .sounds-page .sounds-page__stop-icon {
