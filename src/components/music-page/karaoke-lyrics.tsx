@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { LyricLine } from '@/lib/music/lyrics'
 
 type Props = {
@@ -11,24 +11,56 @@ type RowProps = {
   text: string
   state: string
   sung: number
+  head: number
 }
 
 /*
  * Plain rows are memoised by text and role, so only the sung line redraws on
  * each clock tick; the rest of the track stays put while it scrolls.
  */
-const Row = memo(function Row({ text, state, sung }: RowProps) {
+const Row = memo(function Row({ text, state, sung, head }: RowProps) {
   if (state !== 'is-current') {
     return <p className={`music-page__karaoke-line ${state}`}>{text}</p>
   }
 
   const chars = Array.from(text)
+
+  /* Letters are grouped by word so a line can only break between words. */
+  const words: number[][] = []
+  let word: number[] = []
+  chars.forEach((char, index) => {
+    if (char === ' ') {
+      if (word.length) words.push(word)
+      word = []
+      return
+    }
+    word.push(index)
+  })
+  if (word.length) words.push(word)
+
   return (
     <p className="music-page__karaoke-line is-current">
-      {chars.map((char, index) => (
-        <span key={index} className={index < sung ? 'is-sung' : undefined}>
-          {char}
-        </span>
+      {words.map((indexes, wordIndex) => (
+        <Fragment key={wordIndex}>
+          {wordIndex > 0 ? ' ' : null}
+          <span className="is-word">
+            {indexes.map((index) => {
+              /* Every letter keeps the same box, so becoming sung never reflows it. */
+              const classes = [
+                'is-char',
+                index < sung ? 'is-sung' : '',
+                index === head ? 'is-head' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+              return (
+                <span key={index} className={classes}>
+                  {chars[index]}
+                </span>
+              )
+            })}
+          </span>
+        </Fragment>
       ))}
     </p>
   )
@@ -103,11 +135,13 @@ export default function KaraokeLyrics({ lines, position, playing }: Props) {
     return () => cancelAnimationFrame(frame)
   }, [playing])
 
-  const at = playing ? time : position
+  /* The fill runs a touch early so words land with the voice, not after it. */
+  const LEAD = 0.2
+  const at = (playing ? time : position) + LEAD
 
   let index = -1
   for (let i = 0; i < lines.length; i += 1) {
-    if (lines[i].time <= at + 0.12) index = i
+    if (lines[i].time <= at) index = i
   }
 
   const current = index >= 0 ? lines[index] : null
@@ -120,6 +154,14 @@ export default function KaraokeLyrics({ lines, position, playing }: Props) {
   const sung = times.length
     ? times.reduce((count, time) => (time <= at ? count + 1 : count), 0)
     : Math.round(progress * chars.length)
+  /* The newest letter that draws ink is the head of the fill and takes the glow. */
+  let head = -1
+  for (let i = sung - 1; i >= 0; i -= 1) {
+    if (chars[i] && chars[i] !== ' ') {
+      head = i
+      break
+    }
+  }
 
   /* Roll the track so the sung line lands in the middle of the window. */
   useEffect(() => {
@@ -160,7 +202,12 @@ export default function KaraokeLyrics({ lines, position, playing }: Props) {
                 rowRefs.current[i] = element
               }}
             >
-              <Row text={line.text} state={state} sung={state === 'is-current' ? sung : 0} />
+              <Row
+                text={line.text}
+                state={state}
+                sung={state === 'is-current' ? sung : 0}
+                head={state === 'is-current' ? head : -1}
+              />
             </div>
           )
         })}

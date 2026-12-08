@@ -1399,7 +1399,7 @@
 /* The sung line keeps a slow breathing glow as the track rolls it to centre. */
 .music-page__karaoke-line.is-current {
   opacity: 1;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.42);
   transform: scale(1.03);
   animation: karaoke-glow 3.6s ease-in-out 0.6s infinite;
 }
@@ -1409,11 +1409,33 @@
   animation-play-state: paused;
 }
 
+/* One box per letter, held inside its word, so the fill never nudges the line
+   and a word never breaks in half: only colour and the turn change. */
+.music-page__karaoke-line.is-current .is-word {
+  white-space: nowrap;
+}
+
+.music-page__karaoke-line.is-current .is-char {
+  display: inline-block;
+}
+
+/* Each letter turns over as it is sung, leaving a soft bloom behind it; the
+   newest one holds the bright head of the fill until the next letter lands. */
 .music-page__karaoke-line.is-current .is-sung {
   color: #fff;
-  text-shadow: 0 0 0.8rem rgba(255, 255, 255, 0.5);
-  transition: color 0.14s linear, text-shadow 0.14s linear;
-  animation: sung-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  text-shadow: 0 0 0.55rem rgba(255, 255, 255, 0.32);
+  transform-origin: center bottom;
+  backface-visibility: hidden;
+  transition: color 0.2s linear, text-shadow 0.14s ease-out;
+  animation: sung-flip 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.music-page__karaoke-line.is-current .is-head {
+  color: #fff;
+  text-shadow:
+    0 0 0.3rem rgba(255, 255, 255, 0.95),
+    0 0 0.85rem rgba(255, 255, 255, 0.7),
+    0 0 1.9rem rgba(198, 226, 255, 0.45);
 }
 
 @keyframes karaoke-glow {
@@ -1426,14 +1448,17 @@
   }
 }
 
-@keyframes sung-pop {
+/* A flat turn: the letter folds up and out again inside its own box, so the
+   flip never moves it sideways and the word stays evenly spaced. It starts
+   part-way through the turn so the newest letter is never edge-on and missing. */
+@keyframes sung-flip {
   from {
-    opacity: 0.25;
-    transform: translateY(3px);
+    opacity: 0.45;
+    transform: rotateX(-58deg);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: rotateX(0deg);
   }
 }
 
@@ -1445,6 +1470,10 @@
 
   .music-page__karaoke-line.is-current .is-sung {
     animation: none;
+  }
+
+  .music-page__karaoke-line.is-current .is-head {
+    text-shadow: 0 0 0.9rem rgba(255, 255, 255, 0.55);
   }
 }
 
