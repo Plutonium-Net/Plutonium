@@ -1,6 +1,6 @@
 name               = "plutonium-api"
 main               = "index.js"
-compatibility_date = "2025-06-01"
+compatibility_date = "2025-07-01"
 
 keep_vars = true
 
