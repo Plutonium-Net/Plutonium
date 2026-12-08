@@ -88,9 +88,20 @@ function plainPad(root: ShadowRoot, name: string) {
  * focus ring and Enter/Space for free; the card around it plays the clip too,
  * because a board is easier to drum on than to aim at.
  */
-function SoundPad({ sound, button, css }: { sound: InstantSound; button?: SoundButton; css: string }) {
+function SoundPad({
+  sound,
+  button,
+  css,
+  playing,
+  onPlay,
+}: {
+  sound: InstantSound
+  button?: SoundButton
+  css: string
+  playing: boolean
+  onPlay: (sound: InstantSound, button?: SoundButton) => void
+}) {
   const host = useRef<HTMLDivElement>(null)
-  const player = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
     const node = host.current
@@ -122,20 +133,13 @@ function SoundPad({ sound, button, css }: { sound: InstantSound; button?: SoundB
     root.replaceChildren(...Array.from(wrapper.childNodes))
   }, [button, css, sound.name])
 
-  const play = () => {
-    const source = button?.audio ?? sound.sound
-    if (!source) return
-    const audio = player.current ?? (player.current = new Audio())
-    audio.src = source
-    audio.currentTime = 0
-    void audio.play().catch(() => {})
-  }
+  const play = () => onPlay(sound, button)
 
   const plain = !button
   return (
     <div
       ref={host}
-      className={`sound-pad${plain ? ' sound-pad--plain' : ''}`}
+      className={`sound-pad${plain ? ' sound-pad--plain' : ''}${playing ? ' is-playing' : ''}`}
       role={plain ? 'button' : undefined}
       tabIndex={plain ? 0 : undefined}
       aria-label={plain ? `Play ${sound.name}` : undefined}
@@ -167,6 +171,51 @@ export default function SoundsPage() {
   const [focused, setFocused] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
+  const [playing, setPlaying] = useState<InstantSound | null>(null)
+  const player = useRef<HTMLAudioElement | null>(null)
+
+  /*
+   * One player for the whole board: a pad replaces whatever was running, so the
+   * stop control always has exactly one clip to stop.
+   */
+  const stop = useCallback(() => {
+    const audio = player.current
+    if (audio) {
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }
+    setPlaying(null)
+  }, [])
+
+  const play = useCallback((sound: InstantSound, button?: SoundButton) => {
+    const source = button?.audio ?? sound.sound
+    if (!source) return
+
+    const audio = player.current ?? (player.current = new Audio())
+    audio.pause()
+    audio.src = source
+    audio.currentTime = 0
+    audio.onended = () => setPlaying(null)
+    audio.onerror = () => setPlaying(null)
+
+    void audio
+      .play()
+      .then(() => setPlaying(sound))
+      .catch(() => setPlaying(null))
+  }, [])
+
+  // A different board takes the clip that was playing with it.
+  useEffect(() => {
+    stop()
+  }, [needle, stop])
+
+  // Nothing keeps playing once the page is gone.
+  useEffect(() => {
+    return () => {
+      player.current?.pause()
+    }
+  }, [])
 
   // Typing waits a beat, so a search is one request instead of one per key.
   useEffect(() => {
@@ -334,7 +383,14 @@ export default function SoundsPage() {
           <>
             <div className="sounds-page__grid">
               {sounds.map((sound) => (
-                <SoundPad key={sound.id} sound={sound} button={pads[sound.slug]} css={padCss} />
+                <SoundPad
+                  key={sound.id}
+                  sound={sound}
+                  button={pads[sound.slug]}
+                  css={padCss}
+                  playing={playing?.slug === sound.slug}
+                  onPlay={play}
+                />
               ))}
             </div>
 
@@ -357,6 +413,16 @@ export default function SoundsPage() {
 
         {status === 'empty' && <p className="sounds-page__note">Nothing matches “{needle}”.</p>}
       </div>
+
+      {playing && (
+        <button type="button" className="sounds-page__stop" onClick={stop} aria-label={`Stop ${playing.name}`}>
+          <svg className="sounds-page__stop-icon" viewBox="0 0 12 12" aria-hidden="true">
+            <rect x="1.6" y="1.6" width="8.8" height="8.8" rx="1.6" fill="currentColor" />
+          </svg>
+          <span className="sounds-page__stop-name">{playing.name}</span>
+          <span className="sounds-page__stop-action">Stop</span>
+        </button>
+      )}
     </div>
   )
 }

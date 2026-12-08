@@ -165,6 +165,13 @@
   outline-offset: 3px;
 }
 
+/* The pad whose clip is running. */
+.sounds-page .sound-pad.is-playing {
+  border-radius: 16px;
+  outline: 1px solid rgba(255, 255, 255, 0.3);
+  outline-offset: 4px;
+}
+
 /* The end of the grid: an indicator that asks for the next page as it scrolls
    into view, instead of a button to press. */
 .sounds-page .sounds-page__more {
@@ -210,6 +217,80 @@
 
 .sounds-page .sounds-page__more-retry:hover {
   color: rgba(255, 255, 255, 0.78);
+}
+
+/* The stop control. It only exists while a clip is running, so it doubles as
+   the board saying what is playing. */
+.sounds-page .sounds-page__stop {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 0 6px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(18, 18, 22, 0.78);
+  color: rgba(255, 255, 255, 0.86);
+  font: inherit;
+  cursor: pointer;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  animation: sounds-stop-in 0.18s ease both;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.sounds-page .sounds-page__stop:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(26, 26, 31, 0.86);
+}
+
+.sounds-page .sounds-page__stop-icon {
+  flex: 0 0 auto;
+  width: 11px;
+  height: 11px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sounds-page .sounds-page__stop-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+
+.sounds-page .sounds-page__stop-action {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+@keyframes sounds-stop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 .sounds-page .sounds-page__note {
