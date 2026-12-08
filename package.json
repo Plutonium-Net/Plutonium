@@ -1,0 +1,12 @@
+{
+  "name": "plutonium-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker behind api.plutoniumnet.work",
+  "scripts": {
+    "build": "bun build index.js --outdir=dist --target=bun",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  }
+}

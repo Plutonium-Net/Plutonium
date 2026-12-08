@@ -11,7 +11,7 @@ import {
   initialGame,
   legalMoves,
   statusOf,
-} from '../../src/lib/playables/connect4.ts'
+} from '../lib/playables/connect4.ts'
 
 let failures = 0
 

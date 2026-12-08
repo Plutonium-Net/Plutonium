@@ -24,7 +24,7 @@ import {
   sunkShips,
   validateFleet,
   view,
-} from '../../src/lib/playables/battleship.ts'
+} from '../lib/playables/battleship.ts'
 
 let failures = 0
 

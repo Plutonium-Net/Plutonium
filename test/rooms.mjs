@@ -6,7 +6,7 @@
 //
 // PLU_API overrides the base URL (default http://127.0.0.1:8787).
 
-import { SHIPS } from '../../src/lib/playables/battleship.ts';
+import { SHIPS } from '../lib/playables/battleship.ts';
 
 const BASE = (process.env.PLU_API || 'http://127.0.0.1:8787').replace(/\/$/, '');
 const WS_BASE = BASE.replace(/^http/, 'ws');

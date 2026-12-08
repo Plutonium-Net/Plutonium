@@ -3,20 +3,20 @@ import {
   initialGame as chessInitial,
   legalMoves as chessMoves,
   statusOf as chessStatus,
-} from '../src/lib/playables/chess.ts';
+} from './lib/playables/chess.ts';
 import {
   applyMove as checkersApply,
   initialGame as checkersInitial,
   legalMoves as checkersMoves,
   statusOf as checkersStatus,
-} from '../src/lib/playables/checkers.ts';
+} from './lib/playables/checkers.ts';
 import {
   applyMove as connect4Apply,
   dropCell,
   initialGame as connect4Initial,
   legalMoves as connect4Moves,
   statusOf as connect4Status,
-} from '../src/lib/playables/connect4.ts';
+} from './lib/playables/connect4.ts';
 import {
   applyMove as battleshipApply,
   canAct as battleshipCanAct,
@@ -28,7 +28,7 @@ import {
   sunkShips,
   validateFleet,
   view as battleshipView,
-} from '../src/lib/playables/battleship.ts';
+} from './lib/playables/battleship.ts';
 import { playerFromToken } from './lib/player.js';
 
 // One Durable Object per room code: the authoritative position, the two seats

@@ -4,7 +4,7 @@
 //   node test/battleship-room.mjs
 
 import { GAMES } from '../game-room.js'
-import { randomFleet, SHIPS } from '../../src/lib/playables/battleship.ts'
+import { randomFleet, SHIPS } from '../lib/playables/battleship.ts'
 
 let failures = 0
 

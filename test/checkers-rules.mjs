@@ -13,7 +13,7 @@ import {
   positionKey,
   statusOf,
   winnerOf,
-} from '../../src/lib/playables/checkers.ts'
+} from '../lib/playables/checkers.ts'
 
 let failures = 0
 
