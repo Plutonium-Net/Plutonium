@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import BorderBeam from '@/components/border-beam/border-beam'
 import GlassSurface from '@/components/glass-surface/GlassSurface'
 import { BEAM_PROPS } from '@/lib/beam'
@@ -165,6 +165,8 @@ export default function SoundsPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreFailed, setMoreFailed] = useState(false)
   const [focused, setFocused] = useState(false)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
   // Typing waits a beat, so a search is one request instead of one per key.
   useEffect(() => {
@@ -218,7 +220,7 @@ export default function SoundsPage() {
     return () => controller.abort()
   }, [sounds])
 
-  const loadMore = () => {
+  const loadMore = useCallback(() => {
     if (next === null || loadingMore) return
     setLoadingMore(true)
     setMoreFailed(false)
@@ -230,7 +232,33 @@ export default function SoundsPage() {
       })
       .catch(() => setMoreFailed(true))
       .finally(() => setLoadingMore(false))
-  }
+  }, [next, needle, loadingMore])
+
+  // The observer is created once per page, so it needs the current loader
+  // without being torn down every time a page arrives.
+  const moreRef = useRef(loadMore)
+  useEffect(() => {
+    moreRef.current = loadMore
+  }, [loadMore])
+
+  /*
+   * The end of the grid is the loader: as it comes into view the next page is
+   * asked for, so the board keeps filling while the page is scrolled.
+   */
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    const root = scrollRef.current
+    if (!sentinel || !root || next === null) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) moreRef.current()
+      },
+      { root, rootMargin: '600px 0px' },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [next])
 
   const meta =
     status === 'loading'
@@ -243,7 +271,7 @@ export default function SoundsPage() {
 
   return (
     <div className="sounds-page">
-      <div className="sounds-page__scroll">
+      <div className="sounds-page__scroll" ref={scrollRef}>
         <header className="sounds-page__head">
           <h1 className="sounds-page__title">Sounds</h1>
           <p className="sounds-page__sub">A soundboard of instant clips. Tap a button to play it.</p>
@@ -311,11 +339,17 @@ export default function SoundsPage() {
             </div>
 
             {next !== null && (
-              <div className="sounds-page__more">
-                <button type="button" className="sounds-page__more-btn" onClick={loadMore} disabled={loadingMore}>
-                  {loadingMore ? 'Loading…' : 'Load more'}
-                </button>
-                {moreFailed && <span className="sounds-page__more-note">That page did not load.</span>}
+              <div className="sounds-page__more" ref={sentinelRef}>
+                {moreFailed ? (
+                  <button type="button" className="sounds-page__more-retry" onClick={loadMore}>
+                    That page did not load. Tap to retry.
+                  </button>
+                ) : (
+                  <>
+                    <span className="sounds-page__more-spinner" aria-hidden="true" />
+                    <span className="sounds-page__more-note">Loading more sounds…</span>
+                  </>
+                )}
               </div>
             )}
           </>
