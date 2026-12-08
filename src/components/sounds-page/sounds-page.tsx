@@ -1,18 +1,164 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import BorderBeam from '@/components/border-beam/border-beam'
 import GlassSurface from '@/components/glass-surface/GlassSurface'
 import { BEAM_PROPS } from '@/lib/beam'
-import { embedUrl, loadInstants, type InstantSound } from '@/lib/sounds/api'
+import { loadButtons, loadInstants, type InstantSound, type SoundButton } from '@/lib/sounds/api'
 import './sounds-page.css'
 
 const SEARCH_DELAY = 300
 
 type Status = 'loading' | 'ready' | 'empty' | 'error'
 
+/*
+ * The Worker forwards myinstants' own button element and its stylesheet, so a
+ * pad is that markup in a shadow root: their glass sprite, shadows and colours
+ * keep working, and none of their page styles leak into the board. Every pad
+ * adopts the same two constructed stylesheets, so a page of a hundred parses
+ * the upstream CSS once.
+ */
+const PAD_STYLE = `
+:host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.instant {
+  margin: 0 !important;
+}
+.loader,
+.result-page-instant-sharebox {
+  display: none !important;
+}
+.instant-link {
+  cursor: pointer;
+}
+.pad-label {
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.72);
+  text-align: center;
+  word-break: break-word;
+}
+`
+
+let frameSheet: CSSStyleSheet | null = null
+const upstreamSheets = new Map<string, CSSStyleSheet>()
+
+function makeSheet(css: string) {
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(css)
+  return sheet
+}
+
+function padSheets(css: string) {
+  if (!frameSheet) frameSheet = makeSheet(PAD_STYLE)
+  if (!css) return [frameSheet]
+
+  let upstream = upstreamSheets.get(css)
+  if (!upstream) {
+    upstream = makeSheet(css)
+    upstreamSheets.set(css, upstream)
+  }
+  return [upstream, frameSheet]
+}
+
+/* The Worker already strips their scripts and inline handlers; this is a
+ * second pass for the document we are about to inject. */
+function sanitize(html: string) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\s(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*')/gi, '')
+}
+
+function plainPad(root: ShadowRoot, name: string) {
+  const label = document.createElement('span')
+  label.className = 'pad-label'
+  label.textContent = name
+  root.replaceChildren(label)
+}
+
+/*
+ * One pad. The button is a real <button> in the shadow root, so it keeps its
+ * focus ring and Enter/Space for free; the card around it plays the clip too,
+ * because a board is easier to drum on than to aim at.
+ */
+function SoundPad({ sound, button, css }: { sound: InstantSound; button?: SoundButton; css: string }) {
+  const host = useRef<HTMLDivElement>(null)
+  const player = useRef<HTMLAudioElement | null>(null)
+
+  useEffect(() => {
+    const node = host.current
+    if (!node) return
+
+    const root = node.shadowRoot ?? node.attachShadow({ mode: 'open' })
+    const sheets = padSheets(css)
+
+    try {
+      root.adoptedStyleSheets = sheets
+    } catch {
+      // Older Safari: same rules, injected as a <style> instead.
+      const style = document.createElement('style')
+      style.textContent = `${css}\n${PAD_STYLE}`
+      root.replaceChildren(style)
+    }
+
+    if (!button || !css) {
+      plainPad(root, sound.name)
+      return
+    }
+
+    const wrapper = document.createElement('div')
+    wrapper.innerHTML = sanitize(button.html)
+    // Their label links back to myinstants; on a pad it is just the name.
+    wrapper.querySelectorAll('a[href]').forEach((link) => link.removeAttribute('href'))
+    wrapper.querySelector('script')?.remove()
+    wrapper.querySelector('.result-page-instant-sharebox')?.remove()
+    root.replaceChildren(...Array.from(wrapper.childNodes))
+  }, [button, css, sound.name])
+
+  const play = () => {
+    const source = button?.audio ?? sound.sound
+    if (!source) return
+    const audio = player.current ?? (player.current = new Audio())
+    audio.src = source
+    audio.currentTime = 0
+    void audio.play().catch(() => {})
+  }
+
+  const plain = !button
+  return (
+    <div
+      ref={host}
+      className={`sound-pad${plain ? ' sound-pad--plain' : ''}`}
+      role={plain ? 'button' : undefined}
+      tabIndex={plain ? 0 : undefined}
+      aria-label={plain ? `Play ${sound.name}` : undefined}
+      onClick={play}
+      onKeyDown={
+        plain
+          ? (event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return
+              event.preventDefault()
+              play()
+            }
+          : undefined
+      }
+    />
+  )
+}
+
 export default function SoundsPage() {
   const [query, setQuery] = useState('')
   const [needle, setNeedle] = useState('')
   const [sounds, setSounds] = useState<InstantSound[]>([])
+  const [pads, setPads] = useState<Record<string, SoundButton>>({})
+  const [padCss, setPadCss] = useState('')
   const [next, setNext] = useState<number | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [attempt, setAttempt] = useState(0)
@@ -47,6 +193,30 @@ export default function SoundsPage() {
 
     return () => controller.abort()
   }, [needle, attempt])
+
+  // One request per page of sounds: the Worker forwards all of the buttons at
+  // once, so a pad only stays plain if its own page did not come back.
+  useEffect(() => {
+    setPads({})
+    setPadCss('')
+    if (!sounds.length) return
+
+    const controller = new AbortController()
+    loadButtons(
+      sounds.map((sound) => sound.slug),
+      controller.signal,
+    )
+      .then((bundle) => {
+        if (controller.signal.aborted) return
+        setPads(Object.fromEntries(bundle.buttons))
+        setPadCss(bundle.css)
+      })
+      .catch(() => {
+        // The board still plays: a plain pad falls back to its own clip URL.
+      })
+
+    return () => controller.abort()
+  }, [sounds])
 
   const loadMore = () => {
     if (next === null || loadingMore) return
@@ -135,18 +305,8 @@ export default function SoundsPage() {
         {status === 'ready' && (
           <>
             <div className="sounds-page__grid">
-              {sounds.map((sound, index) => (
-                <iframe
-                  key={sound.id}
-                  className="sound-embed"
-                  src={embedUrl(sound.slug)}
-                  title={sound.name}
-                  // A frame is small but the glass sprite only appears once its
-                  // document has loaded, so the ones near the top load eagerly.
-                  loading={index < 40 ? 'eager' : 'lazy'}
-                  sandbox="allow-scripts allow-same-origin allow-popups"
-                  referrerPolicy="no-referrer"
-                />
+              {sounds.map((sound) => (
+                <SoundPad key={sound.id} sound={sound} button={pads[sound.slug]} css={padCss} />
               ))}
             </div>
 

@@ -131,8 +131,8 @@
   color: rgba(255, 255, 255, 0.28);
 }
 
-/* Each cell is one proxied embed page: the glass button, its label and the
-   share icons, sized so nothing inside needs to scroll. */
+/* Each cell is one forwarded button: the upstream glass sprite on the black
+   card the client paints in a shadow root. */
 .sounds-page .sounds-page__grid {
   width: min(1080px, 92vw);
   margin: 14px auto 0;
@@ -142,29 +142,30 @@
   justify-items: center;
 }
 
-/* The frame's own document paints the black card; the element matches it so
-   there is no flash of a different tone before the embed loads. */
-.sounds-page .sound-embed {
+/* The card the glass button sits on. The button itself is the upstream sprite,
+   so its shadows and highlight stay exactly as myinstants draws them. */
+.sounds-page .sound-pad {
+  position: relative;
   width: 132px;
   height: 172px;
-  border: 0;
   border-radius: 14px;
   background: #000000;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
-  color-scheme: dark;
-  scrollbar-width: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-.sounds-page .sound-embed:hover {
+.sounds-page .sound-pad:hover {
   transform: translateY(-2px);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 10px 22px rgba(0, 0, 0, 0.45);
 }
 
-.sounds-page .sound-embed:focus-visible {
+.sounds-page .sound-pad:focus-visible,
+.sounds-page .sound-pad:focus-within {
   outline: 2px solid rgba(255, 255, 255, 0.65);
   outline-offset: 3px;
-  border-radius: 10px;
 }
 
 .sounds-page .sounds-page__more {
@@ -267,7 +268,7 @@
     grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
   }
 
-  .sounds-page .sound-embed {
+  .sounds-page .sound-pad {
     width: 120px;
     height: 162px;
   }
