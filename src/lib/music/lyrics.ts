@@ -1,12 +1,12 @@
 import type { MusicTrack } from './api'
 
 /*
- * Word-timed lyrics come from SyncLRC (karaoke LRC, CORS open, so the browser
- * calls it directly); LRCLIB backs it up with line-synced and plain text for
- * tracks SyncLRC has not timed word by word.
+ * The API asks the lyric services on the site's behalf: SyncLRC for word-timed
+ * karaoke LRC and LRCLIB for line-synced and plain text. It answers with both,
+ * and this module picks the best of the two.
  */
-const SYNCLRC = 'https://api.synclrc.dev'
-const LRCLIB = 'https://lrclib.net/api'
+const configured = (import.meta.env.VITE_LYRICS_API as string | undefined)?.trim()
+export const LYRICS_API = (configured || 'https://api.plutoniumnet.work/lyrics').replace(/\/+$/, '')
 
 export type LyricWord = { time: number; text: string }
 
@@ -31,6 +31,11 @@ type SynclrcEntry = {
   karaoke?: string | null
   synced?: string | null
   plain?: string | null
+}
+
+type LyricsResponse = {
+  synclrc?: SynclrcEntry | null
+  lrclib?: LrclibEntry | null
 }
 
 const LINE_STAMP = /\[(\d{1,2}):(\d{2}(?:\.\d{1,3})?)\]/g
@@ -129,11 +134,12 @@ function fromSynclrc(entry: SynclrcEntry | null | undefined): Lyrics | null {
   return plain ? { plain, synced: [] } : null
 }
 
-function ignored(error: unknown): boolean {
-  return (error as Error)?.name === 'AbortError'
-}
-
-async function fetchSynclrc(track: MusicTrack, signal?: AbortSignal): Promise<Lyrics | null> {
+/*
+ * One request to the Worker: it asks both services at once and hands back
+ * whatever each of them had. Word-timed lines win, then any timed lines, then
+ * plain text.
+ */
+export async function fetchLyrics(track: MusicTrack, signal?: AbortSignal): Promise<Lyrics | null> {
   const artist = cleanArtist(track)
   const title = cleanTitle(track.title)
   if (!artist || !title) return null
@@ -142,71 +148,17 @@ async function fetchSynclrc(track: MusicTrack, signal?: AbortSignal): Promise<Ly
   if (track.album) params.set('album', cleanTitle(track.album))
   if (track.duration) params.set('duration', String(Math.round(track.duration)))
 
+  let body: LyricsResponse
   try {
-    const res = await fetch(`${SYNCLRC}/lyrics?${params.toString()}`, { signal })
-    if (!res.ok) return null
-    return fromSynclrc((await res.json()) as SynclrcEntry)
-  } catch (error) {
-    if (ignored(error)) return null
+    const response = await fetch(`${LYRICS_API}?${params.toString()}`, { signal })
+    if (!response.ok) return null
+    body = (await response.json()) as LyricsResponse
+  } catch {
     return null
   }
-}
 
-async function fetchLrclib(track: MusicTrack, signal?: AbortSignal): Promise<Lyrics | null> {
-  const artist = cleanArtist(track)
-  const title = cleanTitle(track.title)
-  if (!artist || !title) return null
-
-  const params = new URLSearchParams({ artist_name: artist, track_name: title })
-  if (track.album) params.set('album_name', cleanTitle(track.album))
-  if (track.duration) params.set('duration', String(Math.round(track.duration)))
-
-  try {
-    const exact = await fetch(`${LRCLIB}/get?${params.toString()}`, { signal })
-    if (exact.ok) {
-      const lyrics = fromLrclib((await exact.json()) as LrclibEntry)
-      if (lyrics) return lyrics
-    }
-  } catch (error) {
-    if (ignored(error)) return null
-  }
-
-  /* Titles carry features and edits, so fall back to a looser search. */
-  try {
-    const search = await fetch(
-      `${LRCLIB}/search?${new URLSearchParams({ artist_name: artist, track_name: title }).toString()}`,
-      { signal },
-    )
-    if (!search.ok) return null
-
-    const list = (await search.json()) as LrclibEntry[]
-    if (!Array.isArray(list)) return null
-
-    let fallback: Lyrics | null = null
-    for (const entry of list) {
-      const lyrics = fromLrclib(entry)
-      if (!lyrics) continue
-      if (lyrics.synced.length) return lyrics
-      if (!fallback) fallback = lyrics
-    }
-    return fallback
-  } catch (error) {
-    if (ignored(error)) return null
-    return null
-  }
-}
-
-/*
- * Both sources are asked at once: SyncLRC usually has word timings, LRCLIB is
- * the safety net. Word-timed lines win, then any timed lines, then plain text.
- */
-export async function fetchLyrics(track: MusicTrack, signal?: AbortSignal): Promise<Lyrics | null> {
-  if (!cleanArtist(track) || !cleanTitle(track.title)) return null
-
-  const [wordSynced, timed] = await Promise.all([
-    fetchSynclrc(track, signal),
-    fetchLrclib(track, signal),
-  ])
+  const wordSynced = fromSynclrc(body.synclrc)
+  const timed = fromLrclib(body.lrclib)
 
   if (hasWords(wordSynced)) return wordSynced
   if (timed?.synced.length) return timed
