@@ -171,49 +171,66 @@ export default function SoundsPage() {
   const [focused, setFocused] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
-  const [playing, setPlaying] = useState<InstantSound | null>(null)
-  const player = useRef<HTMLAudioElement | null>(null)
+  const [playing, setPlaying] = useState<InstantSound[]>([])
+  const players = useRef(new Map<string, HTMLAudioElement>())
 
   /*
-   * One player for the whole board: a pad replaces whatever was running, so the
-   * stop control always has exactly one clip to stop.
+   * Every pad gets its own clip, so tapping a few in a row layers them, the way
+   * a soundboard should. Each running clip is one pill in the stop stack.
    */
-  const stop = useCallback(() => {
-    const audio = player.current
+  const stopClip = useCallback((id: string) => {
+    const audio = players.current.get(id)
     if (audio) {
       audio.pause()
       audio.removeAttribute('src')
       audio.load()
+      players.current.delete(id)
     }
-    setPlaying(null)
+    setPlaying((list) => list.filter((item) => item.id !== id))
   }, [])
 
-  const play = useCallback((sound: InstantSound, button?: SoundButton) => {
-    const source = button?.audio ?? sound.sound
-    if (!source) return
-
-    const audio = player.current ?? (player.current = new Audio())
-    audio.pause()
-    audio.src = source
-    audio.currentTime = 0
-    audio.onended = () => setPlaying(null)
-    audio.onerror = () => setPlaying(null)
-
-    void audio
-      .play()
-      .then(() => setPlaying(sound))
-      .catch(() => setPlaying(null))
+  const stopAll = useCallback(() => {
+    for (const audio of players.current.values()) {
+      audio.pause()
+      audio.removeAttribute('src')
+      audio.load()
+    }
+    players.current.clear()
+    setPlaying([])
   }, [])
 
-  // A different board takes the clip that was playing with it.
+  const play = useCallback(
+    (sound: InstantSound, button?: SoundButton) => {
+      const source = button?.audio ?? sound.sound
+      if (!source) return
+
+      const audio = players.current.get(sound.id) ?? new Audio()
+      players.current.set(sound.id, audio)
+      audio.pause()
+      audio.src = source
+      audio.currentTime = 0
+      audio.onended = () => stopClip(sound.id)
+      audio.onerror = () => stopClip(sound.id)
+
+      void audio
+        .play()
+        .then(() =>
+          setPlaying((list) => (list.some((item) => item.id === sound.id) ? list : [...list, sound])),
+        )
+        .catch(() => stopClip(sound.id))
+    },
+    [stopClip],
+  )
+
+  // A different board takes the clips that were playing with it.
   useEffect(() => {
-    stop()
-  }, [needle, stop])
+    stopAll()
+  }, [needle, stopAll])
 
   // Nothing keeps playing once the page is gone.
   useEffect(() => {
     return () => {
-      player.current?.pause()
+      for (const audio of players.current.values()) audio.pause()
     }
   }, [])
 
@@ -388,7 +405,7 @@ export default function SoundsPage() {
                   sound={sound}
                   button={pads[sound.slug]}
                   css={padCss}
-                  playing={playing?.slug === sound.slug}
+                  playing={playing.some((item) => item.id === sound.id)}
                   onPlay={play}
                 />
               ))}
@@ -414,14 +431,24 @@ export default function SoundsPage() {
         {status === 'empty' && <p className="sounds-page__note">Nothing matches “{needle}”.</p>}
       </div>
 
-      {playing && (
-        <button type="button" className="sounds-page__stop" onClick={stop} aria-label={`Stop ${playing.name}`}>
-          <svg className="sounds-page__stop-icon" viewBox="0 0 12 12" aria-hidden="true">
-            <rect x="1.6" y="1.6" width="8.8" height="8.8" rx="1.6" fill="currentColor" />
-          </svg>
-          <span className="sounds-page__stop-name">{playing.name}</span>
-          <span className="sounds-page__stop-action">Stop</span>
-        </button>
+      {playing.length > 0 && (
+        <div className="sounds-page__stop-stack">
+          {playing.map((sound) => (
+            <button
+              key={sound.id}
+              type="button"
+              className="sounds-page__stop"
+              onClick={() => stopClip(sound.id)}
+              aria-label={`Stop ${sound.name}`}
+            >
+              <svg className="sounds-page__stop-icon" viewBox="0 0 12 12" aria-hidden="true">
+                <rect x="1.6" y="1.6" width="8.8" height="8.8" rx="1.6" fill="currentColor" />
+              </svg>
+              <span className="sounds-page__stop-name">{sound.name}</span>
+              <span className="sounds-page__stop-action">Stop</span>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   )
