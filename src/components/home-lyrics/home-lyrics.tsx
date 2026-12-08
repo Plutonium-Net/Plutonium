@@ -3,7 +3,7 @@ import KaraokeLyrics from '@/components/music-page/karaoke-lyrics'
 import { useMusicPlayer } from '@/hooks/use-music-player'
 import { trackKey } from '@/lib/music/api'
 import { fetchLyrics, type Lyrics } from '@/lib/music/lyrics'
-import { trackOf } from '@/lib/music/player'
+import { seek, trackOf } from '@/lib/music/player'
 import './home-lyrics.css'
 
 /*
@@ -46,8 +46,8 @@ export default function HomeLyrics({ hidden = false }: { hidden?: boolean }) {
   const shown = !hidden && player.state === 'playing'
 
   return (
-    <div className={`home-lyrics${shown ? '' : ' is-hidden'}`} aria-hidden="true">
-      <KaraokeLyrics lines={lines} position={player.position} playing={shown} />
+    <div className={`home-lyrics${shown ? '' : ' is-hidden'}`} aria-hidden={shown ? undefined : true}>
+      <KaraokeLyrics lines={lines} position={player.position} playing={shown} onSeek={seek} />
     </div>
   )
 }

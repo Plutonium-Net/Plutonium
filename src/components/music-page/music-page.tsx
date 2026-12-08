@@ -441,7 +441,12 @@ export default function MusicPage() {
                 <p className="music-page__note">No lyrics found for this track.</p>
               )}
               {track && lyricsState === 'ready' && lyrics && lyrics.synced.length > 0 && (
-                <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} />
+                <KaraokeLyrics
+                  lines={lyrics.synced}
+                  position={player.position}
+                  playing={playing}
+                  onSeek={seek}
+                />
               )}
               {track && lyricsState === 'ready' && lyrics && lyrics.synced.length === 0 && lyrics.plain && (
                 <p className="music-page__lyrics-body">{lyrics.plain}</p>

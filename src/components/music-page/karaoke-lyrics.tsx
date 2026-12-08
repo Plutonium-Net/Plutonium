@@ -5,6 +5,8 @@ type Props = {
   lines: LyricLine[]
   position: number
   playing: boolean
+  /* Jumps the track to a line that was picked; absent leaves the view read-only. */
+  onSeek?: (seconds: number) => void
 }
 
 type RowProps = {
@@ -107,12 +109,15 @@ function charTimes(line: LyricLine | null): number[] {
  * and stops the moment playback does. The lines themselves live in a masked
  * scroll track, and each new line scrolls the track so it sits in the middle.
  */
-export default function KaraokeLyrics({ lines, position, playing }: Props) {
+export default function KaraokeLyrics({ lines, position, playing, onSeek }: Props) {
   const anchor = useRef({ base: position, at: performance.now() })
   const viewRef = useRef<HTMLDivElement | null>(null)
   const rowRefs = useRef<Array<HTMLDivElement | null>>([])
   const firstRun = useRef(true)
   const scrolledFor = useRef(-2)
+  /* False while the reader is scrolling for themselves instead of following. */
+  const follow = useRef(true)
+  const indexRef = useRef(-1)
   const [time, setTime] = useState(position)
 
   useEffect(() => {
@@ -144,6 +149,8 @@ export default function KaraokeLyrics({ lines, position, playing }: Props) {
     if (lines[i].time <= at) index = i
   }
 
+  indexRef.current = index
+
   const current = index >= 0 ? lines[index] : null
   const next = index >= 0 ? lines[index + 1] : null
   const chars = Array.from(current?.text ?? '')
@@ -163,9 +170,42 @@ export default function KaraokeLyrics({ lines, position, playing }: Props) {
     }
   }
 
+  /* Scrolling by hand hands the view to the reader; the song stops pulling it. */
+  const releaseFollow = () => {
+    const view = viewRef.current
+    if (!view || view.scrollHeight <= view.clientHeight + 4) return
+    follow.current = false
+  }
+
+  /* Coming back to the sung line picks the song up again where it is. */
+  const handleScroll = () => {
+    if (follow.current) return
+
+    const view = viewRef.current
+    const row = rowRefs.current[indexRef.current]
+    if (!view || !row) return
+
+    const viewCentre = view.scrollTop + view.clientHeight / 2
+    const rowCentre = row.offsetTop + row.offsetHeight / 2
+    if (Math.abs(viewCentre - rowCentre) < row.offsetHeight / 2 + 16) {
+      follow.current = true
+      scrolledFor.current = -2
+    }
+  }
+
+  /* Picking a line seeks to it and hands the view back to the song. */
+  const jumpToLine = (i: number) => {
+    const line = lines[i]
+    if (!line) return
+    follow.current = true
+    scrolledFor.current = -2
+    onSeek?.(line.time)
+  }
+
   /* Roll the track so the sung line lands in the middle of the window. */
   useEffect(() => {
     if (scrolledFor.current === index) return
+    if (!follow.current) return
 
     const view = viewRef.current
     const row = index >= 0 ? (rowRefs.current[index] ?? null) : (rowRefs.current[0] ?? null)
@@ -179,7 +219,13 @@ export default function KaraokeLyrics({ lines, position, playing }: Props) {
   })
 
   return (
-    <div className={`music-page__karaoke${playing ? '' : ' is-paused'}`} ref={viewRef}>
+    <div
+      className={`music-page__karaoke${playing ? '' : ' is-paused'}`}
+      ref={viewRef}
+      onScroll={handleScroll}
+      onWheel={releaseFollow}
+      onTouchMove={releaseFollow}
+    >
       <div className="music-page__karaoke-track">
         {lines.map((line, i) => {
           const state =
@@ -198,6 +244,15 @@ export default function KaraokeLyrics({ lines, position, playing }: Props) {
               key={i}
               className="music-page__karaoke-row"
               data-state={state}
+              role="button"
+              tabIndex={0}
+              aria-label={`Jump to ${line.text}`}
+              onClick={() => jumpToLine(i)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                jumpToLine(i)
+              }}
               ref={(element) => {
                 rowRefs.current[i] = element
               }}

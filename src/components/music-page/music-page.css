@@ -1335,7 +1335,12 @@
   flex: 0 0 auto;
   height: 168px;
   padding: 0;
-  overflow: hidden;
+  /* Readable by hand as well: the track follows the song until the reader
+     scrolls, then hands the view back when they pick a line. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   text-align: center;
   -webkit-mask-image: linear-gradient(
     180deg,
@@ -1345,6 +1350,22 @@
     transparent 100%
   );
   mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%);
+}
+
+.music-page__karaoke::-webkit-scrollbar {
+  display: none;
+}
+
+.music-page__karaoke-row {
+  cursor: pointer;
+  outline: none;
+}
+
+/* Lines other than the sung one brighten slightly under the pointer. */
+.music-page__karaoke-row:hover .music-page__karaoke-line:not(.is-current),
+.music-page__karaoke-row:focus-visible .music-page__karaoke-line:not(.is-current) {
+  opacity: 0.82;
+  filter: none;
 }
 
 .music-page__karaoke-track {
