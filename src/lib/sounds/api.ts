@@ -14,8 +14,12 @@ export const SOUNDBOARD_API = (configured || 'https://api.plutoniumnet.work/soun
  * be a whole board's worth of buttons instead of ten. */
 export const PAGE_SIZE = 100
 
-/* The Worker caps a /buttons request at the same hundred slugs. */
-const SLUGS_PER_REQUEST = 100
+/*
+ * Each slug is one upstream embed fetch inside the Worker, so a board asks for
+ * a quarter of it at a time: a batch that fails costs its own pads instead of
+ * leaving the whole board on the plain fallback.
+ */
+const SLUGS_PER_REQUEST = 25
 
 export type InstantSound = {
   id: string
@@ -105,7 +109,11 @@ export async function loadButtons(slugs: string[], signal?: AbortSignal): Promis
     batches.push(unique.slice(start, start + SLUGS_PER_REQUEST))
   }
 
-  const pages = await Promise.all(batches.map((batch) => requestButtons(batch, signal)))
+  const pages = await Promise.all(
+    batches.map((batch) =>
+      requestButtons(batch, signal).catch(() => ({ css: '', buttons: [] as SoundButton[] })),
+    ),
+  )
 
   const buttons = new Map<string, SoundButton>()
   let css = ''
