@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { LyricLine } from '@/lib/music/lyrics'
 
 type Props = {
@@ -36,6 +36,37 @@ const Row = memo(function Row({ text, state, sung }: RowProps) {
 
 function prefersReducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/*
+ * Word-synced lines give every letter its own time: a word starts on its tag and
+ * its letters spread across the gap to the next word, so the fill lands on the
+ * word being sung instead of drifting across the whole line.
+ */
+function charTimes(line: LyricLine | null): number[] {
+  const words = line?.words
+  if (!line || !words?.length) return []
+
+  const chars = Array.from(line.text)
+  const times: number[] = []
+  let cursor = 0
+
+  words.forEach((word, index) => {
+    if (cursor > 0 && chars[cursor] === ' ') {
+      times.push(word.time)
+      cursor += 1
+    }
+
+    const next = words[index + 1]?.time ?? word.time + 0.45
+    const span = Math.max(0.12, next - word.time)
+    const letters = Array.from(word.text)
+    letters.forEach((_, letter) => {
+      times.push(word.time + (span * letter) / letters.length)
+    })
+    cursor += letters.length
+  })
+
+  return times.length === chars.length ? times : []
 }
 
 /*
@@ -84,8 +115,11 @@ export default function KaraokeLyrics({ lines, position, playing }: Props) {
   const chars = Array.from(current?.text ?? '')
   const span = current ? Math.max(0.4, (next?.time ?? current.time + 2.5) - current.time) : 0
   const progress = current ? Math.min(1, Math.max(0, (at - current.time) / span)) : 0
-  /* Characters fill in order, so a line that wraps fills its top row first. */
-  const sung = Math.round(progress * chars.length)
+  const times = useMemo(() => charTimes(current), [current])
+  /* Word tags say exactly which letters are sung; a plain LRC fills the line evenly. */
+  const sung = times.length
+    ? times.reduce((count, time) => (time <= at ? count + 1 : count), 0)
+    : Math.round(progress * chars.length)
 
   /* Roll the track so the sung line lands in the middle of the window. */
   useEffect(() => {
