@@ -142,8 +142,8 @@
   justify-items: center;
 }
 
-/* The cell a forwarded button sits in. It paints nothing itself, so the button
-   and its sprite shadow are the only thing on the page. */
+/* The cell a forwarded button sits in. The card itself is the app's glass, so
+   the cell paints nothing and the sprite sits on the glass. */
 .sounds-page .sound-pad {
   position: relative;
   width: 132px;
@@ -153,6 +153,22 @@
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* The glass fills the cell and keeps no inset of its own: the sprite is the
+   content. */
+.sounds-page .sound-pad__glass {
+  width: 100%;
+  height: 100%;
+}
+
+.sounds-page .sound-pad__glass .glass-surface__content {
+  padding: 0;
+}
+
+.sounds-page .sound-pad__host {
+  width: 100%;
+  height: 100%;
 }
 
 .sounds-page .sound-pad:hover {

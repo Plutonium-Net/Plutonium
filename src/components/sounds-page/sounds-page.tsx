@@ -138,7 +138,6 @@ function SoundPad({
   const plain = !button
   return (
     <div
-      ref={host}
       className={`sound-pad${plain ? ' sound-pad--plain' : ''}${playing ? ' is-playing' : ''}`}
       role={plain ? 'button' : undefined}
       tabIndex={plain ? 0 : undefined}
@@ -153,7 +152,19 @@ function SoundPad({
             }
           : undefined
       }
-    />
+    >
+      <GlassSurface
+        className="sound-pad__glass"
+        width="100%"
+        height="100%"
+        borderRadius={16}
+        backgroundOpacity={0.07}
+        saturation={1.2}
+        displace={0.4}
+      >
+        <div ref={host} className="sound-pad__host" />
+      </GlassSurface>
+    </div>
   )
 }
 
