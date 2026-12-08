@@ -2,14 +2,14 @@ import { corsHeaders, fail, json } from '../lib/responses.js';
 
 /*
  * Soundboard proxy: the app asks this Worker for the myinstants catalogue, the
- * clip bytes and the embeddable button pages, so the browser never talks to
+ * clip bytes and the button markup, so the browser never talks to
  * myinstants directly (the upstream sends no CORS headers, and hotlinking
  * their media is not something to make every client do).
  *
  *   GET /soundboard/instants?page=1&name=vine   -> normalised catalogue page
  *   GET /soundboard/audio?u=/media/sounds/x.mp3 -> the clip, ranges passed through
  *   GET /soundboard/asset?u=/media/...          -> any other site asset (js, png)
- *   GET /soundboard/embed/faaah-63455           -> their embed button, rewritten
+ *   GET /soundboard/buttons?slugs=a,b           -> their button markup + styles
  *
  * The catalogue is capped at 25 pages by the upstream API; anything outside
  * 1..25 is clamped.
@@ -66,20 +66,13 @@ async function fetchUpstream(target, options = {}, attempts = 3) {
   return last;
 }
 
-// The upstream embed assumes a white page, and a frame's document paints its
-// own opaque base background either way. The card behind each button is black
-// on purpose, so the label goes light and the dark share icons invert.
-const EMBED_STYLE = `<style>html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#000000!important;color-scheme:dark;display:flex;justify-content:center;-webkit-font-smoothing:antialiased}.instant-link{color:rgba(255,255,255,0.86)!important}.instant-action-button-icon{filter:invert(1) brightness(1.6);opacity:0.8}</style>`;
-
 export async function handle(request, env, url, path) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail('Method not allowed', 405);
 
   const route = String(path || '').replace(/\/+$/, '');
   if (route === '/instants' || route === '') return catalogue(request, url);
   if (route === '/audio' || route === '/asset') return media(request, url);
-  if (route === '/embed' || route.startsWith('/embed/')) {
-    return embed(request, url, route.slice('/embed'.length).replace(/^\/+/, ''));
-  }
+  if (route === '/buttons') return buttons(request, url);
 
   return fail('Not found', 404);
 }
@@ -163,21 +156,40 @@ async function cataloguePage(number, name) {
 }
 
 /*
- * The embed pages are plain HTML with inline styling: one glass button, its
- * label and the share icons, plus their script. Proxied as-is, everything
- * inside would resolve against this Worker's origin, so every site path is
- * rewritten to come back through /soundboard/asset, and the analytics and bot
- * scripts (which are not part of the button) are dropped.
+ * The embed page is one glass button, its label and a row of share links, all
+ * styled by a single inline stylesheet. The app renders that itself, so this
+ * route forwards the button element and the stylesheet (with every image
+ * pointed back at this Worker) instead of a rewritten document per sound.
  */
-async function embed(request, url, fromPath) {
-  const slug = String(fromPath || url.searchParams.get('slug') || '').trim();
-  if (!SLUG.test(slug)) return fail('A sound slug is required, e.g. /soundboard/embed/faaah-63455', 400);
+async function buttons(request, url) {
+  const raw = String(url.searchParams.get('slugs') || '').trim();
+  const slugs = [...new Set(raw.split(',').map(slug => slug.trim().toLowerCase()).filter(Boolean))];
 
+  if (!slugs.length) {
+    return fail('A comma separated slugs list is required, e.g. /soundboard/buttons?slugs=faaah-63455', 400);
+  }
+  if (slugs.length > MAX_TAKE) return fail(`At most ${MAX_TAKE} slugs per request`, 400);
+
+  const invalid = slugs.find(slug => !SLUG.test(slug));
+  if (invalid) return fail(`Invalid slug: ${invalid}`, 400);
+
+  const base = new URL(request.url).origin;
   const cache = safeCache();
-  const cacheKey = cache && new Request(`https://soundboard.cache/embed?slug=${slug.toLowerCase()}`);
+  const entries = (await Promise.all(slugs.map(slug => readButton(slug, base, cache)))).filter(Boolean);
+  if (!entries.length) return fail('Sound buttons unreachable', 502);
+
+  return json(
+    { css: entries[0].css, buttons: entries.map(entry => entry.button) },
+    200,
+    { 'Cache-Control': `public, max-age=${CACHE_SECS}` },
+  );
+}
+
+async function readButton(slug, base, cache) {
+  const cacheKey = cache && new Request(`https://soundboard.cache/button?slug=${slug}`);
   if (cacheKey) {
     const hit = await cache.match(cacheKey).catch(() => null);
-    if (hit) return hit;
+    if (hit) return hit.json().catch(() => null);
   }
 
   let upstream;
@@ -186,50 +198,100 @@ async function embed(request, url, fromPath) {
       headers: { ...UPSTREAM_HEADERS, Accept: 'text/html' },
     });
   } catch (err) {
-    console.error('[soundboard] embed failed', slug, err);
-    return fail('Sound button unreachable', 502);
+    console.error('[soundboard] button failed', slug, err);
+    return null;
   }
 
-  if (!upstream.ok) return fail('Sound button answered ' + upstream.status, upstream.status === 404 ? 404 : 502);
+  if (!upstream.ok) return null;
 
-  const html = rewriteEmbed(await upstream.text(), new URL(request.url).origin);
+  const entry = buildButton(await upstream.text(), slug, base);
+  if (!entry) return null;
 
-  const response = new Response(request.method === 'HEAD' ? null : html, {
-    status: 200,
-    headers: corsHeaders({
-      'Content-Type': 'text/html; charset=utf-8',
-      // Short, because the look of these frames is ours to change.
-      'Cache-Control': 'public, max-age=60, s-maxage=60',
-      // The page is meant to be framed; say so explicitly so no default blocks it.
-      'Content-Security-Policy': "frame-ancestors *",
-    }),
-  });
-
-  if (cache && cacheKey) {
-    await cache.put(cacheKey, response.clone()).catch(() => {});
+  if (cacheKey) {
+    await cache
+      .put(
+        cacheKey,
+        new Response(JSON.stringify(entry), {
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${CACHE_SECS}` },
+        }),
+      )
+      .catch(() => {});
   }
 
-  return response;
+  return entry;
 }
 
-function rewriteEmbed(html, base) {
-  return html
-    // Analytics and the Cloudflare bot check belong to their page, not the button.
-    .replace(/<script[^>]*googletagmanager[^>]*>\s*<\/script>/gi, '')
-    .replace(/<script>\s*window\.dataLayer[\s\S]*?<\/script>/gi, '')
-    .replace(/<script>window\.__CF\$cv\$params[\s\S]*?<\/script>/gi, '')
-    // Tooltips only; the bootstrap bundle is a third-party download per button.
-    .replace(/<script[^>]*cdn\.jsdelivr\.net[^>]*>\s*<\/script>/gi, '')
-    // Their RUM beacon would post to /cdn-cgi/rum on our origin and 404.
-    .replace(/<script[^>]*static\.cloudflareinsights\.com[^>]*>\s*<\/script>/gi, '')
-    // Every asset (sprite, shadow, script) comes back through this Worker.
-    .replace(/(["'(])\/media\//g, `$1${base}/soundboard/asset?u=/media/`)
-    // Remaining site links keep pointing at myinstants itself.
-    .replace(/(href=")\/(?!\/)/g, `$1${ORIGIN}/`)
-    // Label and share links open outside the frame instead of replacing it.
-    .replace(/<head>/i, '<head><base target="_blank">')
-    // Presentation only, so the button sits on the app's dark background.
-    .replace(/<\/head>/i, `${EMBED_STYLE}</head>`);
+function buildButton(page, slug, base) {
+  const element = extractInstant(page);
+  if (!element) return null;
+
+  return {
+    css: rewriteMedia(extractStyles(page), base),
+    button: {
+      slug,
+      name: labelOf(element) || slug,
+      html: rewriteMedia(element, base)
+        // Their scripts and inline handlers call the page's own helpers.
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        // Links out of the button go to myinstants, not to this Worker.
+        .replace(/(href=")\/(?!\/)/g, `$1${ORIGIN}/`),
+      audio: audioUrl(element, base),
+      color: colorOf(element),
+    },
+  };
+}
+
+// The button is one div.instant with nested divs, so it is cut out by matching
+// div depth rather than by looking for a closing tag that may come sooner.
+function extractInstant(html) {
+  const start = html.search(/<div[^>]*class="[^"]*\binstant\b[^"]*"/i);
+  if (start < 0) return null;
+
+  const tags = /<div\b[^>]*>|<\/div>/gi;
+  tags.lastIndex = start;
+  let depth = 0;
+  let match;
+  while ((match = tags.exec(html))) {
+    depth += match[0][1] === '/' ? -1 : 1;
+    if (depth === 0) return html.slice(start, tags.lastIndex);
+  }
+  return null;
+}
+
+function extractStyles(html) {
+  return [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(match => match[1]).join('\n');
+}
+
+function audioUrl(element, base) {
+  const match = element.match(/play\('([^']+)'/);
+  const media = match && safeMediaPath(match[1]);
+  return media ? `${base}/soundboard/asset?u=${encodeURIComponent(media)}` : null;
+}
+
+function labelOf(element) {
+  const match = element.match(/<a[^>]*class="[^"]*instant-link[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+  return match ? decodeEntities(match[1].replace(/<[^>]*>/g, '')).trim().slice(0, 120) : '';
+}
+
+function colorOf(element) {
+  const match = element.match(/small-button-background[^>]*background-color:\s*(#[0-9a-f]{3,6})/i);
+  return match ? match[1].toLowerCase() : null;
+}
+
+// Every sprite, shadow and clip in the markup and its stylesheet comes back
+// through this Worker, so the app never loads from myinstants directly.
+function rewriteMedia(text, base) {
+  return text.replace(/(["'(])\/media\//g, `$1${base}/soundboard/asset?u=/media/`);
+}
+
+function decodeEntities(text) {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>');
 }
 
 async function media(request, url) {
