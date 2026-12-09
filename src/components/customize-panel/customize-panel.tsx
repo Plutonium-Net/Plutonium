@@ -8,10 +8,10 @@ import { useAds } from '@/hooks/use-ads'
 import { useDock } from '@/hooks/use-dock'
 import { useSeasonal } from '@/hooks/use-season'
 import { ACCENTS, selectAccent } from '@/lib/accent'
-import { setAdsDisabled } from '@/lib/ads'
+import { startAdsCheckout, turnAdsOff, turnAdsOn } from '@/lib/ads'
 import { setDockVisible, type DockSectionId } from '@/lib/dock'
 import { seasonFor, setSeasonal } from '@/lib/season'
-import { useSyncExternalStore, type CSSProperties } from 'react'
+import { useSyncExternalStore, useState, type CSSProperties, type FormEvent } from 'react'
 import './customize-panel.css'
 
 const DOCK_SECTIONS: { id: DockSectionId; label: string }[] = [
@@ -26,11 +26,40 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
   const seasonal = useSeasonal()
   const account = useAccount()
   const ads = useAds()
+  const [unlocking, setUnlocking] = useState(false)
+  const [password, setPassword] = useState('')
+  const [unlockBusy, setUnlockBusy] = useState(false)
+  const [adsError, setAdsError] = useState('')
   const signedIn = account.user !== null
   const adsOn = signedIn && !ads.disabled
   const preset = seasonal ? seasonFor() : null
   const locked = preset !== null
   const hint = locked ? preset.name : seasonal ? 'No preset this month' : 'Custom'
+
+  async function applyPassword(event: FormEvent) {
+    event.preventDefault()
+    if (!password.trim()) return
+    setUnlockBusy(true)
+    setAdsError('')
+    try {
+      await turnAdsOff(password)
+      setPassword('')
+      setUnlocking(false)
+    } catch (err) {
+      setAdsError(err instanceof Error ? err.message : 'That admin password is not correct')
+    } finally {
+      setUnlockBusy(false)
+    }
+  }
+
+  async function stripeCheckout() {
+    setAdsError('')
+    try {
+      await startAdsCheckout()
+    } catch (err) {
+      setAdsError(err instanceof Error ? err.message : 'Stripe checkout is not available yet')
+    }
+  }
 
   return (
     <GlassPanel className="customize-panel" tint>
@@ -142,7 +171,15 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
                 window.dispatchEvent(new Event('plu:open-account'))
                 return
               }
-              setAdsDisabled(!ads.disabled)
+              if (ads.disabled) {
+                turnAdsOn()
+                setUnlocking(false)
+                setPassword('')
+                setAdsError('')
+                return
+              }
+              setUnlocking((open) => !open)
+              setAdsError('')
             }}
           >
             {adsOn && <GlassHighlight />}
@@ -154,6 +191,39 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
               <span className="customize-panel__knob" />
             </span>
           </button>
+
+          {unlocking && signedIn && !ads.disabled && (
+            <form className="customize-panel__unlock" onSubmit={(event) => void applyPassword(event)}>
+              <input
+                className="customize-panel__unlock-input"
+                type="password"
+                value={password}
+                autoComplete="current-password"
+                placeholder="Admin password"
+                aria-label="Admin password"
+                onChange={(event) => setPassword(event.target.value)}
+              />
+              <button
+                type="submit"
+                className="customize-panel__unlock-btn"
+                disabled={unlockBusy || !password.trim()}
+              >
+                {unlockBusy ? 'Checking…' : 'Turn off ads'}
+              </button>
+              <button
+                type="button"
+                className="customize-panel__unlock-link"
+                onClick={() => void stripeCheckout()}
+              >
+                Or pay with Stripe
+              </button>
+              {adsError && (
+                <p className="customize-panel__unlock-note" role="alert">
+                  {adsError}
+                </p>
+              )}
+            </form>
+          )}
         </div>
       </div>
     </GlassPanel>

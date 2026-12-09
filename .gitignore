@@ -15,6 +15,9 @@ api/.wrangler/
 # Freebuff workspace marker
 .freebuff/
 
+# Worktree used to keep the API branch checked out next to this one
+.worktrees/
+
 # A Firebase service-account key must never be committed.
 *service-account*.json
 *serviceAccount*.json

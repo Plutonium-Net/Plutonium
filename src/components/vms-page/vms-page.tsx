@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import AdGate from '@/components/ad-gate/ad-gate'
 import GlassSurface from '@/components/glass-surface/GlassSurface'
 import { currentSession, onAuthChange, type CloudUser } from '@/lib/cloud-store'
 import { SESSION_SECONDS, clock, createVmSession, endVmSession, type VmSession } from '@/lib/vms'
@@ -13,6 +14,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
   const [secondsLeft, setSecondsLeft] = useState(SESSION_SECONDS)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
+  const [gate, setGate] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => onAuthChange(setUser), [])
@@ -23,13 +25,20 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
     return () => window.clearInterval(timer)
   }, [phase, session?.sessionId])
 
-  async function start() {
+  function start() {
     const account = currentSession()
     if (!account) {
       setNote('Sign in to launch a virtual machine.')
       window.dispatchEvent(new Event('plu:open-account'))
       return
     }
+    if (phase === 'starting' || phase === 'active' || gate) return
+    setGate(true)
+  }
+
+  async function launch() {
+    const account = currentSession()
+    if (!account) return
     setPhase('starting')
     setError('')
     setNote('')
@@ -75,6 +84,16 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
 
   return (
     <div className="vms-page">
+      {gate && (
+        <AdGate
+          kind="vm"
+          label="your virtual machine"
+          onDone={() => {
+            setGate(false)
+            void launch()
+          }}
+        />
+      )}
       <div className="vms-page__scroll">
         <header className="vms-page__head">
           <h1 className="vms-page__title">VMs</h1>

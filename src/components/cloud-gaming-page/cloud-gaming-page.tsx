@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import AdGate from '@/components/ad-gate/ad-gate'
 import BorderBeam from '@/components/border-beam/border-beam'
 import GlassHighlight from '@/components/glass-highlight/glass-highlight'
 import GlassSurface from '@/components/glass-surface/GlassSurface'
@@ -49,6 +50,7 @@ export default function CloudGamingPage() {
   const [limit, setLimit] = useState(BATCH)
   const [openGame, setOpenGame] = useState<CgGame | null>(null)
   const [playingGame, setPlayingGame] = useState<CgGame | null>(null)
+  const [gate, setGate] = useState<CgGame | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const autoRegion = useRef(!CG_REGIONS.some((entry) => entry.id === getPref<string>(REGION_KEY)))
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -117,11 +119,11 @@ export default function CloudGamingPage() {
   useEffect(() => {
     if (!openGame) return
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !playingGame) setOpenGame(null)
+      if (event.key === 'Escape' && !playingGame && !gate) setOpenGame(null)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [openGame, playingGame])
+  }, [openGame, playingGame, gate])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -350,7 +352,18 @@ export default function CloudGamingPage() {
           region={region}
           live={live}
           onClose={() => setOpenGame(null)}
-          onPlay={() => setPlayingGame(openGame)}
+          onPlay={() => setGate(openGame)}
+        />
+      )}
+
+      {gate && (
+        <AdGate
+          kind="cloud"
+          label={gate.title}
+          onDone={() => {
+            setPlayingGame(gate)
+            setGate(null)
+          }}
         />
       )}
 

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import BorderBeam from '@/components/border-beam/border-beam'
+import AdGate from '@/components/ad-gate/ad-gate'
 import GlassSurface from '@/components/glass-surface/GlassSurface'
 import { BEAM_PROPS } from '@/lib/beam'
 import { play, useMuted } from '@/lib/playables/sound'
@@ -120,6 +121,7 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
   const [search, setSearch] = useState(query)
   const [focused, setFocused] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const [gate, setGate] = useState<string | null>(null)
   const [muted, toggleMuted] = useMuted()
 
   const trimmed = search.trim()
@@ -132,6 +134,22 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
   }, [trimmed])
 
   const active = PLAYABLES.find((playable) => playable.id === activeId) ?? null
+
+  if (gate) {
+    const pending = PLAYABLES.find((playable) => playable.id === gate) ?? null
+    return (
+      <div className="playables-page">
+        <AdGate
+          kind="game"
+          label={pending?.name ?? 'your game'}
+          onDone={() => {
+            setActiveId(gate)
+            setGate(null)
+          }}
+        />
+      </div>
+    )
+  }
 
   if (active) {
     return (
@@ -229,7 +247,7 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
                 key={playable.id}
                 type="button"
                 className="playables-page__card"
-                onClick={() => setActiveId(playable.id)}
+                onClick={() => setGate(playable.id)}
               >
                 <GlassSurface
                   className="playables-page__card-glass"

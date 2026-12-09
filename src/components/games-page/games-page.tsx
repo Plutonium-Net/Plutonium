@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import BorderBeam from '@/components/border-beam/border-beam'
+import AdGate from '@/components/ad-gate/ad-gate'
 import ClipButton from '@/components/clip-button/clip-button'
 import GamePlayer from '@/components/game-player/game-player'
 import GlassHighlight from '@/components/glass-highlight/glass-highlight'
@@ -24,6 +25,7 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
   const [search, setSearch] = useState(query)
   const [focused, setFocused] = useState(false)
   const [playing, setPlaying] = useState<Game | null>(null)
+  const [gate, setGate] = useState<{ label: string; start: () => void } | null>(null)
   const [toast, setToast] = useState('')
   const [source, setSource] = useState<Source>('pgcdn')
   const pinned = usePins()
@@ -54,7 +56,7 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
   useEffect(() => {
     if (!launchId || !games.length) return
     const game = games.find((item) => item.id === launchId)
-    if (game) setPlaying(game)
+    if (game) setGate({ label: game.name, start: () => setPlaying(game) })
   }, [launchId, games])
 
   useEffect(() => {
@@ -134,6 +136,22 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
   }
 
   const results = useMemo(() => searchGames(games, source === 'pgcdn' ? search : ''), [games, search, source])
+
+  if (gate) {
+    return (
+      <div className="games-page">
+        <AdGate
+          kind="game"
+          label={gate.label}
+          onDone={() => {
+            const start = gate.start
+            setGate(null)
+            start()
+          }}
+        />
+      </div>
+    )
+  }
 
   if (luminPlay) {
     return (
@@ -281,7 +299,7 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
                       key={game.id}
                       type="button"
                       className="games-page__card"
-                      onClick={() => playLumin(game)}
+                      onClick={() => setGate({ label: game.name, start: () => playLumin(game) })}
                     >
                       <LuminCover token={game.image_token} />
                       <span className="games-page__card-name">{game.name}</span>
@@ -304,7 +322,7 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
           ) : (
             <div className="games-page__grid">
               {results.map((game) => (
-                <button key={game.id} type="button" className="games-page__card" onClick={() => setPlaying(game)}>
+                <button key={game.id} type="button" className="games-page__card" onClick={() => setGate({ label: game.name, start: () => setPlaying(game) })}>
                   <GameCover game={game} />
                   <span className="games-page__card-name">{game.name}</span>
                 </button>

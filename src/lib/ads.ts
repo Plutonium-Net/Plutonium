@@ -1,18 +1,42 @@
-import { isSignedIn, onAuthChange } from './cloud-store'
+import { currentSession, isSignedIn, onAuthChange } from './cloud-store'
 import { getPref, loadPrefs, setPref } from './prefs'
 
-// The ad loader is one third-party script. It stays out of index.html so a
-// signed-in account can stop it from loading at all, and every boot decides
-// from the account copy.
-const SCRIPT_SRC = 'https://api.plutoniumnet.work/revenue'
-const SCRIPT_ID = 'plu-ads'
+// Every ad script is proxied by the API, and the API says which slots exist and
+// how long the play screen lasts. Nothing here touches the ad network directly,
+// and nothing loads until a play screen asks for it.
+const API = 'https://api.plutoniumnet.work'
 
-const STORE_KEY = 'plu_ads_disabled'
 const PREF_KEY = 'adsDisabled'
+const STORE_KEY = 'plu_ads_disabled'
 
-// A slow account read must not leave the script in limbo: the cached value is
+// A slow account read must not leave the switch in limbo: the cached value is
 // the last copy this browser saw and takes over after this long.
 const PREF_WAIT_MS = 5000
+
+export type AdKind = 'game' | 'cloud' | 'vm'
+
+export type AdSlot = {
+  configured: boolean
+  src: string
+  container?: string
+  error?: string | null
+}
+
+export type AdConfig = {
+  enabled: boolean
+  seconds: Record<AdKind, number>
+  slots: { banner: AdSlot; social: AdSlot; popunder: AdSlot }
+  unlock: { password: boolean; stripe: boolean }
+}
+
+/** Matches the API, so a failed config read still holds the screen long enough. */
+const FALLBACK_SECONDS: Record<AdKind, number> = { game: 5, cloud: 5, vm: 10 }
+
+const SCRIPT_IDS = {
+  banner: 'plu-ad-banner',
+  social: 'plu-ad-social',
+  popunder: 'plu-ad-popunder',
+} as const
 
 function readCached() {
   try {
@@ -53,27 +77,116 @@ export function subscribeAds(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-function attach() {
-  if (document.getElementById(SCRIPT_ID)) return
+let config: AdConfig | null = null
+let configPending: Promise<AdConfig | null> | null = null
+
+/** Read the ad configuration once per page load. */
+export function loadAdConfig(): Promise<AdConfig | null> {
+  if (config) return Promise.resolve(config)
+  if (configPending) return configPending
+
+  configPending = fetch(`${API}/ads/config`, { cache: 'no-store' })
+    .then((res) => (res.ok ? (res.json() as Promise<AdConfig>) : null))
+    .then((next) => {
+      if (next && next.slots && next.seconds) config = next
+      return config
+    })
+    .catch(() => null)
+    .then((next) => {
+      configPending = null
+      return next
+    })
+
+  return configPending
+}
+
+/** How long the play screen holds for a launch kind. */
+export function adSeconds(kind: AdKind) {
+  return config?.seconds?.[kind] ?? FALLBACK_SECONDS[kind]
+}
+
+function addScript(id: string, src: string, highPriority: boolean) {
+  if (document.getElementById(id) || !src) return
   const script = document.createElement('script')
-  script.id = SCRIPT_ID
-  script.src = SCRIPT_SRC
+  script.id = id
+  script.src = src
+  script.async = true
   script.setAttribute('data-cfasync', 'false')
+  if (highPriority) script.setAttribute('fetchpriority', 'high')
   document.head.appendChild(script)
 }
 
-function detach() {
-  document.getElementById(SCRIPT_ID)?.remove()
+/**
+ * Load the banner, popunder and social bar into a play screen. Returns a
+ * cleanup that removes the banner slot; the popunder and social bar stay in the
+ * page, because they run once and keep serving.
+ */
+export async function mountAds(host: HTMLElement): Promise<() => void> {
+  if (disabled) return () => {}
+
+  const next = await loadAdConfig()
+  if (!next || next.enabled === false || disabled) return () => {}
+
+  const { banner, social, popunder } = next.slots
+  let slot: HTMLDivElement | null = null
+
+  if (banner.configured) {
+    slot = document.createElement('div')
+    slot.id = banner.container || 'plu-ad-banner-slot'
+    slot.className = 'ad-gate__slot'
+    host.appendChild(slot)
+  }
+
+  if (banner.configured) addScript(SCRIPT_IDS.banner, banner.src, true)
+  if (social.configured) addScript(SCRIPT_IDS.social, social.src, false)
+  if (popunder.configured) addScript(SCRIPT_IDS.popunder, popunder.src, false)
+
+  return () => {
+    slot?.remove()
+  }
 }
 
-/** Adopt the account value, and keep the session cache in step with it. */
-function adopt(saved: unknown) {
-  if (typeof saved === 'boolean') {
-    disabled = saved
-    cache()
-  }
-  if (disabled) detach()
-  else attach()
+function applyDisabled(next: boolean) {
+  disabled = next
+  cache()
+  setPref(PREF_KEY, next)
+  emit()
+}
+
+/** Ads come back on without a password. Only turning them off is gated. */
+export function turnAdsOn() {
+  if (!isSignedIn()) return
+  if (!disabled) return
+  applyDisabled(false)
+}
+
+function authHeaders(): Record<string, string> {
+  const user = currentSession()
+  return user ? { Authorization: `Bearer ${user.idToken}` } : {}
+}
+
+/** Turn ads off with the admin password. The API checks it and saves the flag. */
+export async function turnAdsOff(password: string) {
+  if (!isSignedIn()) throw new Error('Sign in first')
+
+  const res = await fetch(`${API}/ads/unlock`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ password }),
+  })
+  const data = (await res.json().catch(() => ({}))) as { error?: string; unlocked?: boolean }
+  if (!res.ok || !data.unlocked) throw new Error(data.error || 'That admin password is not correct')
+
+  applyDisabled(true)
+}
+
+/** Placeholder for the paid route that will replace the password. */
+export async function startAdsCheckout() {
+  if (!isSignedIn()) throw new Error('Sign in first')
+
+  const res = await fetch(`${API}/ads/checkout`, { method: 'POST', headers: authHeaders() })
+  const data = (await res.json().catch(() => ({}))) as { error?: string }
+  throw new Error(data.error || 'Stripe checkout is not available yet')
 }
 
 function waitForPrefs() {
@@ -85,40 +198,24 @@ function waitForPrefs() {
 
 async function sync(signedIn: boolean) {
   if (!signedIn) {
-    // Nothing to turn off without an account, so the loader goes straight in.
     disabled = false
     ready = true
     cache()
-    attach()
     emit()
     return
   }
 
   ready = false
   emit()
-  // Hold the script back while the account copy is on its way, so a saved "off"
-  // never loses the race to the loader.
-  if (disabled) detach()
 
   await waitForPrefs()
-  adopt(getPref<unknown>(PREF_KEY))
+  const saved = getPref<unknown>(PREF_KEY)
+  if (typeof saved === 'boolean') {
+    disabled = saved
+    cache()
+  }
 
   ready = true
-  if (disabled) detach()
-  else attach()
-  emit()
-}
-
-/** Only a signed-in account can switch ads off, so the choice can follow them. */
-export function setAdsDisabled(next: boolean) {
-  if (!isSignedIn()) return
-  if (next === disabled) return
-  disabled = next
-  cache()
-  if (disabled) detach()
-  else attach()
-  // Synced to the account through the preferences document.
-  setPref(PREF_KEY, next)
   emit()
 }
 
