@@ -38,6 +38,14 @@ const SCRIPT_IDS = {
   popunder: 'plu-ad-popunder',
 } as const
 
+// The social bar script inserts its bar a moment after it runs, so keep
+// sweeping for a few seconds after a launch to catch a late insert.
+const SOCIAL_SWEEP_MS = 4000
+
+const socialNodes = new Set<Element>()
+let socialWatch: MutationObserver | null = null
+let socialSweep: number | null = null
+
 function readCached() {
   try {
     return sessionStorage.getItem(STORE_KEY) === '1'
@@ -138,12 +146,67 @@ export async function mountAds(host: HTMLElement): Promise<() => void> {
   }
 
   if (banner.configured) addScript(SCRIPT_IDS.banner, banner.src, true)
-  if (social.configured) addScript(SCRIPT_IDS.social, social.src, false)
+  if (social.configured) {
+    watchSocialBar()
+    addScript(SCRIPT_IDS.social, social.src, false)
+  }
   if (popunder.configured) addScript(SCRIPT_IDS.popunder, popunder.src, false)
 
   return () => {
     slot?.remove()
+    // The bar must not float over a running game, cloud session or VM.
+    banishSocialBar()
   }
+}
+
+function isSocialNode(node: Element) {
+  if (node.closest('.ad-gate')) return false
+
+  const name = `${node.id} ${typeof node.className === 'string' ? node.className : ''}`.toLowerCase()
+  if (/social/.test(name)) return true
+  if (node instanceof HTMLIFrameElement) return true
+
+  // The bar is a fixed element on the body. Nothing else of ours is fixed
+  // between the play screen and the player.
+  try {
+    return getComputedStyle(node).position === 'fixed'
+  } catch {
+    return false
+  }
+}
+
+function watchSocialBar() {
+  if (socialWatch) return
+  socialWatch = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of Array.from(record.addedNodes)) {
+        if (node instanceof Element && isSocialNode(node)) socialNodes.add(node)
+      }
+    }
+  })
+  socialWatch.observe(document.body, { childList: true })
+}
+
+function removeSocialNow() {
+  document.getElementById(SCRIPT_IDS.social)?.remove()
+  socialNodes.forEach((node) => node.remove())
+  socialNodes.clear()
+}
+
+/** Remove the social bar and its script, so it cannot cover a running game. */
+export function banishSocialBar() {
+  removeSocialNow()
+  if (socialSweep !== null) return
+
+  const until = Date.now() + SOCIAL_SWEEP_MS
+  socialSweep = window.setInterval(() => {
+    removeSocialNow()
+    if (Date.now() < until) return
+    if (socialSweep !== null) window.clearInterval(socialSweep)
+    socialSweep = null
+    socialWatch?.disconnect()
+    socialWatch = null
+  }, 250)
 }
 
 function applyDisabled(next: boolean) {
