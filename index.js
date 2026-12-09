@@ -7,6 +7,7 @@ import * as net from './routes/net.js';
 import * as rooms from './routes/rooms.js';
 import * as weather from './routes/weather.js';
 import * as revenue from './routes/revenue.js';
+import * as ads from './routes/ads.js';
 import * as music from './routes/music.js';
 import * as soundboard from './routes/soundboard.js';
 import * as lyrics from './routes/lyrics.js';
@@ -56,6 +57,10 @@ export default {
         return await revenue.handle(request, env, url, path.slice(8));
       }
 
+      if (path === '/ads' || path.startsWith('/ads/')) {
+        return await ads.handle(request, env, url, path.slice(4) || '/');
+      }
+
       if (path === '/music' || path.startsWith('/music/')) {
         return await music.handle(request, env, url, path.slice(6) || '/');
       }
@@ -89,7 +94,8 @@ function healthz(env) {
     { name: 'AI',         ok: has('GROQ_API_KEY') },
     { name: 'Sessions',   ok: has('HYPERBEAM_API_KEY') },
     { name: 'Rooms',      ok: has('GAME_ROOM') },
-    { name: 'Music',      ok: has('MUSIC_ORIGIN') },
+        { name: 'Music',       ok: has('MUSIC_ORIGIN') },
+    { name: 'Ads',         ok: has('ADMIN_PASSWORD') && (has('AD_BANNER_URL') || has('AD_SOCIAL_URL') || has('AD_POPUNDER_URL') || has('REVENUE_URL')) },
   ];
   const ok = components.every(c => c.ok);
 

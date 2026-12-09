@@ -1,6 +1,6 @@
 # Plutonium API
 
-The Cloudflare Worker behind `api.plutoniumnet.work`. The client on the `Plutonium` branch calls it for Firebase auth and database access, AI, virtual machine and cloud gaming sessions, proxy sessions, online playable rooms, weather, the revenue script, music streaming, the soundboard and lyrics.
+The Cloudflare Worker behind `api.plutoniumnet.work`. The client on the `Plutonium` branch calls it for Firebase auth and database access, AI, virtual machine and cloud gaming sessions, proxy sessions, online playable rooms, weather, the revenue script, the ad scripts, music streaming, the soundboard and lyrics.
 
 It is a single ES module Worker (`index.js`) that dispatches to `routes/` by path. Every response carries `Access-Control-Allow-Origin: *`, so the client can call the Worker from any origin it is served on. Rate limited routes use the `PLU_RATE_LIMIT` KV namespace and are keyed per signed in user.
 
@@ -20,6 +20,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/rooms/*` | GET, POST, WebSocket | Playable rooms |
 | `/weather` | GET | Geolocation and current weather |
 | `/revenue` | GET, HEAD | Mirror of the site's test output |
+| `/ads/*` | GET, POST | Ad configuration, mirrored ad scripts and the admin unlock |
 | `/music/*` | any | Pass-through proxy for the music instance |
 | `/soundboard/*` | GET, HEAD | Sound catalogue, audio, assets and pad markup |
 | `/lyrics` | GET | Word-timed and line-synced lyrics |
@@ -51,6 +52,35 @@ Game state lives in the `GAME_ROOM` Durable Object, one object per room, so the 
 ### Revenue
 
 `GET /revenue` fetches `REVENUE_URL` and mirrors it. The upstream serves real script bytes only to browser user agents, so the request carries one, and it gives up after ten seconds.
+
+### Ads
+
+The client never loads an ad script from the ad network. Each slot is mirrored here from its own env var:
+
+| Route | Mirrors |
+| --- | --- |
+| `GET /ads/banner.js` | `AD_BANNER_URL` |
+| `GET /ads/social.js` | `AD_SOCIAL_URL` |
+| `GET /ads/popunder.js` | `AD_POPUNDER_URL`, or `REVENUE_URL` when that is unset |
+
+`GET /ads/config` tells the client what exists and how long each play screen lasts. The reply looks like this:
+
+```json
+{
+  "enabled": true,
+  "seconds": { "game": 5, "cloud": 5, "vm": 10 },
+  "slots": {
+    "banner": { "configured": true, "src": "https://api.plutoniumnet.work/ads/banner.js", "container": "container-86e2b98bae93129c2b364eddf8c6f63b" },
+    "social": { "configured": true, "src": "https://api.plutoniumnet.work/ads/social.js" },
+    "popunder": { "configured": true, "src": "https://api.plutoniumnet.work/ads/popunder.js" }
+  },
+  "unlock": { "password": true, "stripe": false }
+}
+```
+
+`POST /ads/unlock` with `{ "password": "..." }` and a bearer ID token turns ads off for that account. The Worker compares the password with `ADMIN_PASSWORD` in constant time, rate limits attempts to five per 15 minutes per user, then writes `adsDisabled: true` to the caller's `users/<uid>/preferences` document with the caller's own token. A wrong password is a `403`.
+
+`POST /ads/checkout` answers `501` for now. It is the place the paid way to turn ads off will live.
 
 ### Music
 
@@ -92,7 +122,12 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `GROQ_API_KEY` | AI chat, speech and transcription |
 | `HYPERBEAM_API_KEY` | Virtual machine and cloud gaming sessions |
 | `MUSIC_ORIGIN` | Origin of the music instance behind `/music` |
-| `REVENUE_URL` | Site whose test output `GET /revenue` mirrors |
+| `REVENUE_URL` | Site whose test output `GET /revenue` mirrors, and the popunder fallback |
+| `AD_BANNER_URL` | Banner script that `GET /ads/banner.js` mirrors |
+| `AD_BANNER_CONTAINER` | Banner slot element id, defaults to the network's `container-86e2b98bae93129c2b364eddf8c6f63b` |
+| `AD_SOCIAL_URL` | Social bar script that `GET /ads/social.js` mirrors |
+| `AD_POPUNDER_URL` | Popunder script that `GET /ads/popunder.js` mirrors |
+| `ADMIN_PASSWORD` | Password that turns ads off for an account |
 | `PLU_RATE_LIMIT` | KV binding for per-user limits |
 | `GAME_ROOM` | Durable Object binding for rooms |
 | `PLAYABLES_DEV_AUTH` | Local only: accept `dev:<name>` tokens |
