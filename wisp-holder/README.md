@@ -1,8 +1,8 @@
 # wisp-holder
 
 Holder page for Wisp, the Plutonium tunnel service. It is one Cloudflare Worker
-that serves one full-page layout, with a live health strip, and links back to
-plutoniumnet.work.
+that serves one scrolling page, with a grid of live health cards, and links
+back to plutoniumnet.work.
 
 ## Preview it
 
@@ -28,11 +28,14 @@ Open <http://127.0.0.1:8787>. `wrangler dev` runs the Worker locally and reads
 | Path | What it returns |
 | --- | --- |
 | `/` (and every other path) | The page |
-| `/health`, `/healthz` | JSON: status, region, country, protocols, time |
+| `/health`, `/healthz` | JSON: status, edge region, city, country, HTTP version, TLS version, protocols, time |
 
-The health strip on the page reads `/health` every 15 seconds. It shows the
-status, the Cloudflare region, the round trip in milliseconds and the time of
-the last check. All values are real: nothing is faked.
+The health cards on the page read `/health` every 15 seconds. They show the
+status, the round trip in milliseconds, the edge region and location, the HTTP
+and TLS versions, the protocols, the time of the last check and the number of
+checks in the session. All values come from the request: nothing is faked.
+In local `wrangler dev` the edge values are emulated by Wrangler, so they are
+only accurate after deploy.
 
 ## Before it can go live
 

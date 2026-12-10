@@ -1,10 +1,10 @@
 /**
  * Wisp holder page.
  *
- * A full-page layout: a header, a short hero, and a live health strip.
- * The strip reads /health, which reports the Worker's status, Cloudflare
- * region and the protocols Wisp will carry. No web font: the page uses the
- * system sans stack, with monospace for the numbers.
+ * A full-page layout: a header, a centred hero, and a grid of health cards.
+ * The cards read /health every 15 seconds, which reports the Worker's status,
+ * the Cloudflare edge details and the protocols Wisp will carry. The page
+ * scrolls; it is not forced into one screen. No web font is used.
  */
 
 const PAGE = `<!DOCTYPE html>
@@ -13,11 +13,11 @@ const PAGE = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wisp — Plutonium Network</title>
-<meta name="description" content="Wisp is the tunnel service for Plutonium Network. It carries TCP and UDP streams from the browser over one WebSocket. Coming soon.">
+<meta name="description" content="Wisp is the tunnel service for Plutonium Network. It carries TCP and UDP streams from the browser over one WebSocket.">
 <meta name="theme-color" content="#050505">
 <meta property="og:title" content="Wisp — Plutonium Network">
 <meta property="og:type" content="website">
-<meta property="og:description" content="The tunnel service for Plutonium Network: TCP and UDP streams over one WebSocket. Coming soon.">
+<meta property="og:description" content="The tunnel service for Plutonium Network: TCP and UDP streams over one WebSocket.">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
@@ -32,6 +32,7 @@ const PAGE = `<!DOCTYPE html>
     --plu-highlight: #fafafa;
 
     --edge: 1px solid var(--plu-height-2);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --gutter: clamp(20px, 5vw, 56px);
   }
 
@@ -41,12 +42,8 @@ const PAGE = `<!DOCTYPE html>
     box-sizing: border-box;
   }
 
-  html {
-    height: 100%;
-  }
-
   body {
-    min-height: 100%;
+    min-height: 100vh;
     margin: 0;
     display: flex;
     flex-direction: column;
@@ -117,40 +114,14 @@ const PAGE = `<!DOCTYPE html>
   /* Hero */
 
   .hero {
-    flex: 1 1 auto;
-    display: flex;
-    align-items: center;
-    padding: clamp(40px, 8vh, 96px) 0;
+    flex: none;
+    padding: clamp(64px, 11vh, 132px) 0 clamp(52px, 8vh, 92px);
   }
 
   .hero-inner {
     max-width: 720px;
     margin: 0 auto;
     text-align: center;
-  }
-
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 28px;
-    padding: 5px 12px;
-    border: var(--edge);
-    border-radius: 999px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--plu-muted);
-  }
-
-  .tag::before {
-    content: '';
-    width: 5px;
-    height: 5px;
-    border-radius: 999px;
-    background: var(--plu-highlight);
-    opacity: 0.8;
   }
 
   .title {
@@ -219,12 +190,12 @@ const PAGE = `<!DOCTYPE html>
     outline-offset: 3px;
   }
 
-  /* Health strip */
+  /* Health cards */
 
   .health {
-    flex: none;
+    flex: 1 0 auto;
+    padding: clamp(40px, 6vh, 72px) 0 72px;
     border-top: var(--edge);
-    background: var(--plu-height-1);
   }
 
   .health-head {
@@ -232,88 +203,137 @@ const PAGE = `<!DOCTYPE html>
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
-    padding: 18px 0 0;
-    font-size: 12px;
-    letter-spacing: 0.12em;
+    margin: 0 0 24px;
+  }
+
+  .health-title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--plu-muted);
+    color: var(--plu-highlight);
   }
 
   .health-note {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    text-transform: none;
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--plu-muted);
   }
 
-  .stats {
+  .cards {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    margin: 16px 0 0;
-    border-top: var(--edge);
-    border-left: var(--edge);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
   }
 
-  .stat {
-    padding: 18px 18px 22px;
-    border-right: var(--edge);
-    border-bottom: var(--edge);
-    min-width: 0;
+  .card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 142px;
+    padding: 20px 20px 18px;
+    border: var(--edge);
+    border-radius: 14px;
+    background: var(--plu-height-1);
+    transition: border-color 0.16s ease;
   }
 
-  .stat-label {
-    margin: 0 0 8px;
+  .card:hover {
+    border-color: var(--plu-muted);
+  }
+
+  .card-label {
+    margin: 0;
     font-size: 11px;
+    font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--plu-muted);
   }
 
-  .stat-value {
-    margin: 0;
+  .card-value {
+    margin: 18px 0 0;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 15px;
+    gap: 9px;
+    font-family: var(--mono);
+    font-size: 22px;
+    line-height: 1.2;
     font-variant-numeric: tabular-nums;
     color: var(--plu-highlight);
     overflow-wrap: anywhere;
   }
 
-  .pill-dot {
+  .card-note {
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: var(--plu-muted);
+  }
+
+  .dot {
     flex: none;
-    width: 7px;
-    height: 7px;
+    width: 8px;
+    height: 8px;
     border-radius: 999px;
     border: 1px solid var(--plu-highlight);
     background: transparent;
   }
 
-  .stat-value[data-state='ok'] .pill-dot {
+  .card-value[data-state='ok'] .dot {
     background: var(--plu-highlight);
   }
 
-  .stat-value[data-state='down'] {
+  .card-value[data-state='down'] {
     color: var(--plu-muted);
   }
 
-  .stat-value[data-state='down'] .pill-dot {
+  .card-value[data-state='down'] .dot {
     border-color: var(--plu-muted);
     border-radius: 1px;
   }
 
-  .stat-value[data-state='loading'] {
+  .card-value[data-state='loading'] {
     color: var(--plu-muted);
   }
 
-  @media (max-width: 860px) {
-    .stats {
+  /* Footer */
+
+  .foot {
+    flex: none;
+    border-top: var(--edge);
+  }
+
+  .foot .wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    padding-top: 20px;
+    padding-bottom: 28px;
+    font-size: 12px;
+    color: var(--plu-muted);
+  }
+
+  .foot a {
+    color: var(--plu-muted);
+    text-decoration: none;
+    border-bottom: 1px solid var(--plu-height-2);
+  }
+
+  .foot a:hover {
+    color: var(--plu-highlight);
+  }
+
+  @media (max-width: 900px) {
+    .cards {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (max-width: 480px) {
+  @media (max-width: 560px) {
     body {
       font-size: 14.5px;
     }
@@ -327,15 +347,25 @@ const PAGE = `<!DOCTYPE html>
     }
 
     .hero {
-      padding: 48px 0 56px;
+      padding: 56px 0 44px;
     }
 
     .actions .action {
       flex: 1 1 100%;
     }
 
-    .stats {
+    .cards {
       grid-template-columns: 1fr;
+    }
+
+    .card {
+      min-height: 0;
+      padding: 18px;
+    }
+
+    .card-value {
+      margin-top: 14px;
+      font-size: 20px;
     }
   }
 </style>
@@ -354,7 +384,6 @@ const PAGE = `<!DOCTYPE html>
   <main class="hero">
     <div class="wrap">
       <div class="hero-inner">
-        <p class="tag">Coming soon</p>
         <h1 class="title">Wisp</h1>
         <p class="lede">The tunnel service for Plutonium. Wisp carries <strong>TCP and UDP</strong> streams from the browser over one WebSocket.</p>
         <div class="actions">
@@ -365,52 +394,104 @@ const PAGE = `<!DOCTYPE html>
     </div>
   </main>
 
-  <section class="health" aria-label="Service health">
+  <section class="health" aria-labelledby="health-title">
     <div class="wrap">
       <div class="health-head">
-        <span>Service health</span>
-        <span class="health-note" id="health-note">Checking…</span>
+        <h2 class="health-title" id="health-title">Service health</h2>
+        <p class="health-note" id="health-note">Checking…</p>
       </div>
-      <div class="stats">
-        <div class="stat">
-          <p class="stat-label">Status</p>
-          <p class="stat-value" id="stat-status" data-state="loading"><span class="pill-dot" aria-hidden="true"></span><span id="stat-status-text">Checking</span></p>
-        </div>
-        <div class="stat">
-          <p class="stat-label">Region</p>
-          <p class="stat-value" id="stat-region">—</p>
-        </div>
-        <div class="stat">
-          <p class="stat-label">Round trip</p>
-          <p class="stat-value" id="stat-latency">—</p>
-        </div>
-        <div class="stat">
-          <p class="stat-label">Protocols</p>
-          <p class="stat-value">TCP · UDP</p>
-        </div>
-        <div class="stat">
-          <p class="stat-label">Checked</p>
-          <p class="stat-value" id="stat-checked">—</p>
-        </div>
+
+      <div class="cards">
+        <article class="card">
+          <p class="card-label">Status</p>
+          <p class="card-value" id="stat-status" data-state="loading"><span class="dot" aria-hidden="true"></span><span id="stat-status-text">Checking</span></p>
+          <p class="card-note">Read from /health</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">Response time</p>
+          <p class="card-value" id="stat-latency">—</p>
+          <p class="card-note">Round trip to this Worker</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">Edge region</p>
+          <p class="card-value" id="stat-region">—</p>
+          <p class="card-note">Cloudflare data centre</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">Edge location</p>
+          <p class="card-value" id="stat-place">—</p>
+          <p class="card-note">City and country of the edge</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">HTTP version</p>
+          <p class="card-value" id="stat-http">—</p>
+          <p class="card-note">Protocol of this request</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">TLS</p>
+          <p class="card-value" id="stat-tls">—</p>
+          <p class="card-note">Encryption of the connection</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">Protocols</p>
+          <p class="card-value">TCP · UDP</p>
+          <p class="card-note">What Wisp will carry</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">Transport</p>
+          <p class="card-value">WebSocket</p>
+          <p class="card-note">One socket for all streams</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">Last check</p>
+          <p class="card-value" id="stat-checked">—</p>
+          <p class="card-note">Local time of the last poll</p>
+        </article>
+
+        <article class="card">
+          <p class="card-label">Checks</p>
+          <p class="card-value" id="stat-count">0</p>
+          <p class="card-note">Health polls in this session</p>
+        </article>
       </div>
     </div>
   </section>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Wisp is a service of Plutonium Network.</span>
+      <a href="/health">/health</a>
+    </div>
+  </footer>
 
   <script>
     (function () {
       var statusEl = document.getElementById('stat-status');
       var statusText = document.getElementById('stat-status-text');
-      var regionEl = document.getElementById('stat-region');
       var latencyEl = document.getElementById('stat-latency');
+      var regionEl = document.getElementById('stat-region');
+      var placeEl = document.getElementById('stat-place');
+      var httpEl = document.getElementById('stat-http');
+      var tlsEl = document.getElementById('stat-tls');
       var checkedEl = document.getElementById('stat-checked');
+      var countEl = document.getElementById('stat-count');
       var noteEl = document.getElementById('health-note');
-
-      function setState(el, state) {
-        el.setAttribute('data-state', state);
-      }
+      var checks = 0;
 
       function pad(n) {
         return n < 10 ? '0' + n : '' + n;
+      }
+
+      function setState(state) {
+        statusEl.setAttribute('data-state', state);
       }
 
       function check() {
@@ -422,22 +503,26 @@ const PAGE = `<!DOCTYPE html>
           })
           .then(function (data) {
             var ms = Math.round(performance.now() - started);
-            setState(statusEl, 'ok');
-            statusText.textContent = data.status === 'ok' ? 'Operational' : 'Degraded';
-            setState(statusEl, data.status === 'ok' ? 'ok' : 'down');
+            var edge = data.edge || {};
 
-            var region = data.region || '—';
-            regionEl.textContent = data.country ? region + ' · ' + data.country : region;
+            setState(data.status === 'ok' ? 'ok' : 'down');
+            statusText.textContent = data.status === 'ok' ? 'Operational' : 'Degraded';
             latencyEl.textContent = ms + ' ms';
+            regionEl.textContent = edge.colo || '—';
+            placeEl.textContent = [edge.city, edge.country].filter(Boolean).join(', ') || '—';
+            httpEl.textContent = edge.http_protocol || '—';
+            tlsEl.textContent = edge.tls_version || '—';
 
             var at = new Date(data.time);
             checkedEl.textContent = pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds());
-            noteEl.textContent = 'Live · every 15s';
+
+            checks += 1;
+            countEl.textContent = checks;
+            noteEl.textContent = 'Live · every 15 s';
           })
           .catch(function () {
-            setState(statusEl, 'down');
+            setState('down');
             statusText.textContent = 'Unreachable';
-            latencyEl.textContent = '—';
             noteEl.textContent = 'Last check failed · retrying';
           });
       }
@@ -449,11 +534,6 @@ const PAGE = `<!DOCTYPE html>
 </body>
 </html>
 `
-
-const PAGE_HEADERS = {
-  'content-type': 'text/html; charset=utf-8',
-  'cache-control': 'public, max-age=300',
-}
 
 export default {
   async fetch(request) {
@@ -467,15 +547,20 @@ export default {
     }
 
     if (pathname === '/health' || pathname === '/healthz') {
+      const cf = request.cf || {}
       const body = JSON.stringify({
         status: 'ok',
         service: 'wisp',
         stage: 'holder',
         transport: 'websocket',
         protocols: ['tcp', 'udp'],
-        coming_soon: true,
-        region: request.cf?.colo ?? null,
-        country: request.cf?.country ?? null,
+        edge: {
+          colo: cf.colo ?? null,
+          city: cf.city ?? null,
+          country: cf.country ?? null,
+          http_protocol: cf.httpProtocol ?? null,
+          tls_version: cf.tlsVersion ?? null,
+        },
         time: new Date().toISOString(),
       })
 
@@ -490,6 +575,11 @@ export default {
 
     // One page only. /favicon.png is served by the static assets before this
     // handler runs, so every other path gets the page.
-    return new Response(request.method === 'HEAD' ? null : PAGE, { headers: PAGE_HEADERS })
+    return new Response(request.method === 'HEAD' ? null : PAGE, {
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'public, max-age=300',
+      },
+    })
   },
 }
