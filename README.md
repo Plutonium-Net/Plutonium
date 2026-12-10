@@ -2,7 +2,7 @@
 
 The cloud gaming API behind Plutonium's cloud gaming page. It issues game accounts, serves the game catalogue, starts sessions on upstream game servers and proxies the WebRTC signalling those sessions need.
 
-This is an API only. There is no UI and no static file serving; the player runs in the Plutonium client.
+The root path serves a small page: the CGAPI name, one line about the service, and live health. The player itself runs in the Plutonium client.
 
 ## Requirements
 
@@ -29,8 +29,9 @@ By default it listens on `0.0.0.0:3000`. `GET /health` answers when it is ready.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/` | Service information and the endpoint index |
-| `GET` | `/health` | Liveness probe |
+| `GET` | `/` | The service page: name, one line about CGAPI and live health |
+| `GET` | `/favicon.png` | The Plutonium icon used by that page |
+| `GET` | `/health` | Liveness probe, with `service`, `uptime_s` and `time` |
 | `POST` | `/api/accounts` | Issue a ready-to-use account (`201`) |
 | `GET` | `/api/catalog/games` | Game catalogue; accepts `locale`, `page`, `size`, `genre` |
 | `GET` | `/api/catalog/genres` | Genres; accepts `lang` |

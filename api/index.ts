@@ -1,13 +1,11 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
 import { config, resolveCorsOrigin } from "./config.js";
+import { PAGE } from "./page.js";
 import accountsRoutes from "./accounts.js";
 import catalogRoutes from "./catalog.js";
 import { streamRoutes } from "./stream.js";
 import { signalRoutes } from "./signal.js";
-
-const SERVICE = "Plutonium CGAPI";
-const VERSION = "1.0.0";
 
 export async function buildServer(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -31,26 +29,36 @@ export async function buildServer(): Promise<FastifyInstance> {
     options: { maxPayload: 1024 * 1024 },
   });
 
-  app.get("/", async () => ({
-    service: SERVICE,
-    version: VERSION,
-    status: "ok",
-    endpoints: {
-      "GET /health": "liveness probe",
-      "POST /api/accounts": "issue a ready-to-use Sorastream account",
-      "GET /api/catalog/games": "game catalog (?locale, ?page, ?size, ?genre)",
-      "GET /api/catalog/genres": "genre list (?lang)",
-      "GET /api/catalog/games/:id": "single game (?lang, ?profileId)",
-      "POST /api/stream": "start a game session (JSON or text/event-stream)",
-      "GET /api/signal?server=": "WebSocket proxy for WebRTC signaling",
-    },
-  }));
+  app.get("/", async (_request, reply) =>
+    reply
+      .header("content-type", "text/html; charset=utf-8")
+      .header("cache-control", "public, max-age=300")
+      .send(PAGE),
+  );
 
-  app.get("/health", async () => ({
-    status: "ok",
-    uptime: Math.round(process.uptime()),
-    timestamp: new Date().toISOString(),
-  }));
+  // The page links /favicon.png. It is read from disk once and cached in
+  // memory, so the route costs nothing after the first request.
+  let favicon: Buffer | null = null;
+  app.get("/favicon.png", async (_request, reply) => {
+    favicon ??= Buffer.from(await Bun.file(new URL("./favicon.png", import.meta.url)).arrayBuffer());
+    return reply
+      .header("content-type", "image/png")
+      .header("cache-control", "public, max-age=86400")
+      .send(favicon);
+  });
+
+  app.get("/health", async () => {
+    const now = new Date();
+    const uptime = process.uptime();
+    return {
+      status: "ok",
+      service: "cgapi",
+      uptime: Math.round(uptime),
+      uptime_s: uptime,
+      time: now.toISOString(),
+      timestamp: now.toISOString(),
+    };
+  });
 
   await app.register(accountsRoutes, { prefix: "/api" });
   await app.register(catalogRoutes, { prefix: "/api" });
