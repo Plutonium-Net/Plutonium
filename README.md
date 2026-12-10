@@ -30,7 +30,7 @@ npm start
 | `check-verification` | Offline checks for the verification path |
 | `check-audit-log` | Offline checks for the audit log and `/logs` |
 
-`DISCORD_TOKEN` and `CLIENT_ID` are required; the process exits with a message if either is missing. `GET /healthz` answers once the HTTP side is listening.
+`DISCORD_TOKEN` and `CLIENT_ID` are required; the process exits with a message if either is missing. `GET /healthz` answers once the HTTP side is listening. `GET /` serves the holder page, which reads `GET /health` every 15 seconds.
 
 ## Commands
 
@@ -57,7 +57,10 @@ Commands are gated to one staff role id, checked centrally in the interaction di
 | `GET` | `/feedback/types` | Categories the feedback form offers |
 | `POST` | `/feedback` | Submit a report |
 | `POST` | `/verify/complete` | Called by the verification page after a captcha pass |
-| `GET` | `/` and `/healthz` | Liveness probe |
+| `GET` | `/` | The holder page |
+| `GET` | `/favicon.png` | The white Plutonium icon |
+| `GET` | `/health` | JSON: status, service, time, uptime_s for the page |
+| `GET` | `/healthz` | Liveness probe |
 
 Status, online and verification responses are `Cache-Control: no-store`; `/feedback/types` is cached for five minutes. CORS reflects the request origin, so the status page and verification site can call the bot directly.
 

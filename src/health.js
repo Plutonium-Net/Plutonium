@@ -43,7 +43,20 @@ const status_1 = require("./lib/status");
 const verification_api_1 = require("./lib/verification-api");
 const ws_1 = require("ws");
 const { apiKeyMatches, providedKey } = require("./lib/api-auth");
+const page_1 = require("./page");
+const fs = require("node:fs");
+const path = require("node:path");
 const port = Number(process.env.PORT ?? 3000);
+
+// The white Plutonium icon, served at /favicon.png. It sits in the project
+// root, so the same relative path works from src and from dist.
+let faviconPng = null;
+try {
+    faviconPng = fs.readFileSync(path.join(__dirname, "..", "favicon.png"));
+}
+catch (err) {
+    console.warn("[health] favicon.png not found, /favicon.png will answer 404");
+}
 const STATUS_WS_PATH = "/status/ws";
 const STATUS_WS_TICK_MS = 1000;
 const STATUS_STARTING = "The first check pass has not finished yet.";
@@ -191,7 +204,46 @@ function startHealthServer(client) {
             });
             return;
         }
-        if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/healthz")) {
+        if (req.method === "GET" && url.pathname === "/") {
+            res.writeHead(200, {
+                "Content-Type": "text/html; charset=utf-8",
+                "Cache-Control": "public, max-age=300",
+            });
+            res.end((0, page_1.renderPage)());
+            return;
+        }
+        if (req.method === "GET" && url.pathname === "/favicon.png") {
+            if (!faviconPng) {
+                res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+                res.end("Not found\n");
+                return;
+            }
+            res.writeHead(200, {
+                "Content-Type": "image/png",
+                "Cache-Control": "public, max-age=86400",
+            });
+            res.end(faviconPng);
+            return;
+        }
+        if (req.method === "GET" && url.pathname === "/health") {
+            const isReady = client.isReady();
+            if (isReady)
+                (0, rotation_1.checkRotationOnDemand)(client);
+            if (isReady)
+                (0, status_1.checkStatusOnDemand)(client);
+            res.writeHead(200, {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": "no-store",
+            });
+            res.end(JSON.stringify({
+                status: isReady ? "ok" : "starting",
+                service: "stelena",
+                time: new Date().toISOString(),
+                uptime_s: Math.floor(process.uptime()),
+            }) + "\n");
+            return;
+        }
+        if (req.method === "GET" && url.pathname === "/healthz") {
             const isReady = client.isReady();
             if (isReady)
                 (0, rotation_1.checkRotationOnDemand)(client);
