@@ -10,7 +10,8 @@ Plutonium's games page loads this catalogue and opens a game in a frame. It also
 /
 |-- config.json       game registry: id, name, path, thumbnail
 |-- details.json      per-game description, controls, banner, tags
-|-- index.html        a short page describing the catalogue format
+|-- index.html        the GCDN page: name, short description and links
+|-- favicon.png       the white Plutonium icon
 |-- js/plustore.js    save storage used by games that opt in
 |-- games/            one folder per game, each with index.html
 `-- images/           thumbnails and banners
