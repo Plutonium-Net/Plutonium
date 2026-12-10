@@ -16,6 +16,7 @@ use worker::{
 	Result, Socket, WebSocketPair,
 };
 use ws_wrapper::WebSocketWrapper;
+mod page;
 mod ws_wrapper;
 
 /// Health counters. Cloudflare runs many isolates and evicts them freely, so
@@ -44,6 +45,98 @@ fn uptime() -> String {
 		60..=3599 => format!("{}m {}s", secs / 60, secs % 60),
 		_ => format!("{}h {}m", secs / 3600, (secs % 3600) / 60),
 	}
+}
+
+fn now_iso() -> String {
+	worker::js_sys::Date::new_0()
+		.to_iso_string()
+		.as_string()
+		.unwrap_or_default()
+}
+
+/// The page and the icon. Both are served with a cache header so the Worker is
+/// asked for them once per browser, not on every visit.
+fn html_page() -> Result<Response> {
+	Ok(
+		Response::from_body(ResponseBody::Body(page::PAGE.as_bytes().to_vec()))?.with_headers(
+			Headers::from_iter(
+				[
+					("Content-Type", "text/html; charset=utf-8"),
+					("Cache-Control", "public, max-age=300"),
+				]
+				.into_iter(),
+			),
+		),
+	)
+}
+
+fn favicon() -> Result<Response> {
+	Ok(
+		Response::from_body(ResponseBody::Body(page::FAVICON.to_vec()))?.with_headers(
+			Headers::from_iter(
+				[
+					("Content-Type", "image/png"),
+					("Cache-Control", "public, max-age=86400"),
+				]
+				.into_iter(),
+			),
+		),
+	)
+}
+
+fn opt_json(value: &Option<String>) -> String {
+	match value {
+		Some(text) => format!("\"{text}\""),
+		None => "null".to_owned(),
+	}
+}
+
+/// The edge that answered: the colo sits at the end of the cf-ray header, and
+/// cf-ipcountry holds the two letter country code. Both are absent when the
+/// request never passed a Cloudflare edge, so they come back as null.
+fn edge_info(req: &Request) -> (Option<String>, Option<String>) {
+	let colo = req
+		.headers()
+		.get("cf-ray")
+		.ok()
+		.flatten()
+		.and_then(|ray| ray.rsplit('-').next().map(str::to_owned))
+		.filter(|code| {
+			(2..=4).contains(&code.len()) && code.chars().all(|c| c.is_ascii_alphabetic())
+		});
+
+	let country = req
+		.headers()
+		.get("cf-ipcountry")
+		.ok()
+		.flatten()
+		.filter(|code| code.len() == 2 && code.chars().all(|c| c.is_ascii_alphabetic()));
+
+	(colo, country)
+}
+
+fn health_json(req: &Request) -> Result<Response> {
+	let (colo, country) = edge_info(req);
+	let body = format!(
+		"{{\"status\":\"ok\",\"service\":\"cf-wisp\",\"transport\":\"tcp\",\"uptime\":\"{}\",\"edge\":{{\"colo\":{},\"country\":{}}},\"time\":\"{}\"}}\n",
+		uptime(),
+		opt_json(&colo),
+		opt_json(&country),
+		now_iso()
+	);
+
+	Ok(
+		Response::from_body(ResponseBody::Body(body.into_bytes()))?.with_headers(
+			Headers::from_iter(
+				[
+					("Content-Type", "application/json; charset=utf-8"),
+					("Cache-Control", "no-store"),
+					("Access-Control-Allow-Origin", "*"),
+				]
+				.into_iter(),
+			),
+		),
+	)
 }
 
 fn health(req: &Request, env: &Env) -> Result<Response> {
@@ -182,7 +275,18 @@ async fn ws_handler(ws: WebSocket, env: Env) -> Result<()> {
 #[event(fetch)]
 async fn main(req: Request, env: Env, _ctx: Context) -> Result<Response> {
 	if req.headers().get("Upgrade")?.unwrap_or_default() != "websocket" {
-		return health(&req, &env);
+		let path = req
+			.url()
+			.ok()
+			.map(|url| url.path().to_owned())
+			.unwrap_or_default();
+
+		return match path.as_str() {
+			"/" => html_page(),
+			"/favicon.png" => favicon(),
+			"/health" => health_json(&req),
+			_ => health(&req, &env),
+		};
 	}
 
 	let pair = WebSocketPair::new()?;
