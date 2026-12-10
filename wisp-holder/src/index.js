@@ -227,10 +227,37 @@ const PAGE = `<!DOCTYPE html>
   }
 
   .foot .wrap {
-    padding-top: 18px;
-    padding-bottom: 22px;
-    font-size: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 10px;
+    padding-top: 20px;
+    padding-bottom: 24px;
+    font-size: 12.5px;
     color: var(--plu-muted);
+    text-align: center;
+  }
+
+  .foot a {
+    color: var(--plu-muted);
+    text-decoration: none;
+    border-bottom: 1px solid var(--plu-height-2);
+  }
+
+  .foot a:hover {
+    color: var(--plu-highlight);
+    border-color: var(--plu-muted);
+  }
+
+  .foot a:focus-visible {
+    outline: 1px solid var(--plu-highlight);
+    outline-offset: 2px;
+  }
+
+  .foot .sep {
+    color: var(--plu-height-2);
+    user-select: none;
   }
 
   @media (max-width: 520px) {
@@ -283,7 +310,11 @@ const PAGE = `<!DOCTYPE html>
   </main>
 
   <footer class="foot">
-    <div class="wrap">Wisp is a service of Plutonium Network.</div>
+    <div class="wrap">
+      <a href="https://github.com/Plutonium-Net/Plutonium/tree/Wisp">This project is 100% open source.</a>
+      <span class="sep" aria-hidden="true">·</span>
+      <a href="https://github.com/Plutonium-Net/Plutonium/blob/Wisp/LICENSE">Plutonium Wisp License</a>
+    </div>
   </footer>
 
   <script>
