@@ -12,12 +12,21 @@ const PAGE = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Plutonium Network Wisp API</title>
-<meta name="description" content="Wisp is the tunnel service for Plutonium Network. It carries TCP and UDP streams from the browser over one WebSocket.">
+<meta name="description" content="The Wisp tunnel service for Plutonium Network. It carries TCP and UDP streams from the browser over one WebSocket.">
 <meta name="theme-color" content="#050505">
-<meta property="og:title" content="Plutonium Network Wisp API">
 <meta property="og:type" content="website">
-<meta property="og:description" content="The tunnel service for Plutonium Network: TCP and UDP streams over one WebSocket.">
+<meta property="og:site_name" content="Plutonium Network">
+<meta property="og:title" content="Plutonium Network Wisp API">
+<meta property="og:description" content="The tunnel service for Plutonium Network. TCP and UDP streams from the browser over one WebSocket.">
+<meta property="og:url" content="__ORIGIN__/">
+<meta property="og:image" content="__ORIGIN__/favicon.png">
+<meta property="og:image:width" content="398">
+<meta property="og:image:height" content="398">
+<meta property="og:image:alt" content="Plutonium Network logo">
 <meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Plutonium Network Wisp API">
+<meta name="twitter:description" content="The tunnel service for Plutonium Network. TCP and UDP streams from the browser over one WebSocket.">
+<meta name="twitter:image" content="__ORIGIN__/favicon.png">
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
   :root {
@@ -295,15 +304,15 @@ const PAGE = `<!DOCTYPE html>
         </div>
         <div class="row">
           <p class="row-label">Response time</p>
-          <p class="row-value" id="stat-latency">—</p>
+          <p class="row-value" id="stat-latency">-</p>
         </div>
         <div class="row">
           <p class="row-label">Edge region</p>
-          <p class="row-value" id="stat-region">—</p>
+          <p class="row-value" id="stat-region">-</p>
         </div>
         <div class="row">
           <p class="row-label">Last check</p>
-          <p class="row-value" id="stat-checked">—</p>
+          <p class="row-value" id="stat-checked">-</p>
         </div>
       </div>
     </section>
@@ -343,7 +352,7 @@ const PAGE = `<!DOCTYPE html>
             statusEl.setAttribute('data-state', ok ? 'ok' : 'down');
             statusText.textContent = ok ? 'Operational' : 'Degraded';
             latencyEl.textContent = ms + ' ms';
-            regionEl.textContent = (data.edge && data.edge.colo) || '—';
+            regionEl.textContent = (data.edge && data.edge.colo) || '-';
 
             var at = new Date(data.time);
             checkedEl.textContent = pad(at.getHours()) + ':' + pad(at.getMinutes()) + ':' + pad(at.getSeconds());
@@ -364,7 +373,8 @@ const PAGE = `<!DOCTYPE html>
 
 export default {
   async fetch(request) {
-    const { pathname } = new URL(request.url)
+    const url = new URL(request.url)
+    const { pathname } = url
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method not allowed\n', {
@@ -401,8 +411,14 @@ export default {
     }
 
     // One page only. /favicon.png is served by the static assets before this
-    // handler runs, so every other path gets the page.
-    return new Response(request.method === 'HEAD' ? null : PAGE, {
+    // handler runs, so every other path gets the page. The embed tags use the
+    // host that served the request, so a preview link shows its own image.
+    // A tunnel or proxy can reach this Worker over http even when the public
+    // address is https, so take the scheme from the forwarded header too.
+    const scheme = url.protocol === 'https:' || request.headers.get('x-forwarded-proto') === 'https' ? 'https' : 'http'
+    const page = PAGE.replaceAll('__ORIGIN__', scheme + '://' + url.host)
+
+    return new Response(request.method === 'HEAD' ? null : page, {
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'public, max-age=300',
