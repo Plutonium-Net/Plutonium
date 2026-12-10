@@ -313,7 +313,7 @@ const PAGE = `<!DOCTYPE html>
     <div class="wrap">
       <a href="https://github.com/Plutonium-Net/Plutonium/tree/Wisp">This project is 100% open source.</a>
       <span class="sep" aria-hidden="true">·</span>
-      <a href="https://github.com/Plutonium-Net/Plutonium/blob/Wisp/LICENSE">Plutonium Wisp License</a>
+      <a href="https://github.com/Plutonium-Net/Plutonium/blob/License/LICENSE">Plutonium License (PL) v1.0</a>
     </div>
   </footer>
 
