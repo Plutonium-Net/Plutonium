@@ -28,9 +28,7 @@ import {
   ENGINES,
   ENGINE_IDS,
   engineForUrl,
-  defaultEngine,
-  routingSummary,
-  tableProblem
+  defaultEngine
 } from "./engines.js";
 import {
   NEEDS_ISOLATION,
@@ -44,7 +42,7 @@ import {
   UV_CONFIG,
   UV_SW
 } from "./pages.js";
-import { entryPage } from "./entry.js";
+import { holderPage } from "./holder.js";
 import { handleWispUpgrade, options as wispOptions } from "./wisp/index.js";
 import { transportStats } from "./wisp/server/net.mjs";
 
@@ -149,6 +147,17 @@ export default {
       });
     }
 
+    // What the main page's health box reads: status, edge region and time.
+    if (path === "/health") {
+      const cf = request.cf || {};
+      return jsonResponse({
+        status: "ok",
+        service: "cf-compaxy",
+        edge: { colo: cf.colo ?? null, country: cf.country ?? null },
+        time: new Date().toISOString()
+      });
+    }
+
     // The engine service workers fetch this to refuse a blocked site with the
     // configured message rather than a transport error.
     if (path === "/blocked-hosts.json") {
@@ -249,13 +258,7 @@ export default {
     // path so the browser's URL stays meaningful.
     if (path === "/") {
       if (!requestUrl.search) {
-        return htmlResponse(
-          entryPage(requestUrl.host, {
-            rows: routingSummary(),
-            fallback: defaultEngine(),
-            problem: tableProblem()
-          })
-        );
+        return htmlResponse(holderPage());
       }
       const raw = requestUrl.searchParams.get("url");
       if (raw === null) return textResponse("Missing ?url=<address>.\n", 400);
