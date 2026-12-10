@@ -89,7 +89,10 @@ const mime_types = {
 const assets = {
   "/background.png": "background.png",
   "/logo.png": "logo.png",
-  "/favicon.png": "favicon.png"
+  "/favicon.png": "favicon.png",
+  // Browsers ask for /favicon.ico when the page has no icon link yet, and a
+  // cached one outlives a deploy. Serve the PNG here as well.
+  "/favicon.ico": "favicon.png"
 };
 
 async function serve_asset(res, name) {
@@ -98,7 +101,8 @@ async function serve_asset(res, name) {
     res.writeHead(200, {
       "Content-Type": mime_types.png,
       "Content-Length": data.length,
-      "Cache-Control": "public, max-age=86400"
+      // Short, so a new icon replaces an old one on the next deploy.
+      "Cache-Control": "public, max-age=3600"
     });
     res.end(data);
   }
