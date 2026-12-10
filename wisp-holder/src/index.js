@@ -11,10 +11,10 @@ const PAGE = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wisp — Plutonium Network</title>
+<title>Plutonium Network Wisp API</title>
 <meta name="description" content="Wisp is the tunnel service for Plutonium Network. It carries TCP and UDP streams from the browser over one WebSocket.">
 <meta name="theme-color" content="#050505">
-<meta property="og:title" content="Wisp — Plutonium Network">
+<meta property="og:title" content="Plutonium Network Wisp API">
 <meta property="og:type" content="website">
 <meta property="og:description" content="The tunnel service for Plutonium Network: TCP and UDP streams over one WebSocket.">
 <meta name="twitter:card" content="summary">
