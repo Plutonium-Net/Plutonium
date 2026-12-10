@@ -1,10 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { userFromRequest } from './auth.js';
 import { LimitError, sameToken } from './sessions.js';
+import { indexPage } from './page.js';
 
 // HTTP surface: create a session, hand in the verifier, claim with the
 // password-derived key. Everything after that happens on the socket.
 
 const MAX_BODY_BYTES = 8 * 1024;
+const FAVICON = readFileSync(new URL('../public/favicon.png', import.meta.url));
 const ID_RE = /^\/(?<base>sessions)\/(?<id>[A-HJ-NP-Z2-9]{6})(?<rest>\/verifier|\/claim)?$/;
 
 export function createHandler({ store, room, config }) {
@@ -36,8 +39,24 @@ export function createHandler({ store, room, config }) {
     }
 
     try {
-      if (path === '/healthz' && req.method === 'GET') {
-        send(200, { status: 'ok', service: 'plutonium-drop', uptime: Math.round(process.uptime()) });
+      if ((path === '/health' || path === '/healthz') && req.method === 'GET') {
+        send(200, {
+          status: 'ok',
+          service: 'ptransfer',
+          time: new Date().toISOString(),
+          uptime_s: Math.round(process.uptime()),
+        });
+        return;
+      }
+
+      if (path === '/favicon.png' && req.method === 'GET') {
+        res.writeHead(200, {
+          'Cache-Control': 'public, max-age=86400',
+          'Content-Type': 'image/png',
+          'Content-Length': String(FAVICON.length),
+        });
+        res.end(FAVICON);
+        config.log?.('http', { method: 'GET', path, status: 200, ms: Date.now() - started });
         return;
       }
 
@@ -47,7 +66,7 @@ export function createHandler({ store, room, config }) {
           'Content-Type': 'text/html; charset=utf-8',
           ...corsHeaders(origin, allowed),
         });
-        res.end(healthPage(room.status(), config.version));
+        res.end(indexPage());
         config.log?.('http', { method: 'GET', path, status: 200, ms: Date.now() - started });
         return;
       }
@@ -196,89 +215,6 @@ export function decodeKey(value) {
   } catch {
     return null;
   }
-}
-
-// A person at the root of the server gets the same numbers /healthz returns,
-// readable. Render's probe should keep using /healthz.
-function healthPage(status, version) {
-  const rows = [
-    ['version', version || 'unknown'],
-    ['uptime', formatUptime(process.uptime())],
-    ['active', String(status.active ?? 0)],
-    ['queue', String(status.queueDepth ?? 0)],
-    ['sessions', String(status.sessions ?? 0)],
-    ['rate', `${Math.round((status.bytesPerSec ?? 0) / 1024)} KB/s`],
-  ];
-
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pttransfer · ok</title>
-<style>
-  :root { color-scheme: dark }
-  body {
-    margin: 0; min-height: 100vh; display: grid; place-items: center;
-    background: #06060a; color: rgba(255, 255, 255, 0.86);
-    font: 13px/1.5 ui-sans-serif, system-ui, -apple-system, sans-serif;
-  }
-  main {
-    width: min(420px, 90vw); padding: 22px;
-    border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px;
-    background: rgba(255, 255, 255, 0.04);
-  }
-  h1 {
-    margin: 0 0 16px; font-size: 11px; font-weight: 500;
-    letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.34);
-  }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 0 }
-  dt {
-    font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.3); align-self: center;
-  }
-  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums }
-  .ok { color: #9ef0b4 }
-</style>
-</head>
-<body>
-<main>
-  <h1>pttransfer · health</h1>
-  <dl>
-    <dt>status</dt><dd class="ok">ok</dd>
-${rows.map(([key, value]) => `    <dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}</dd>`).join('\n')}
-  </dl>
-</main>
-</body>
-</html>`;
-}
-
-function formatUptime(seconds) {
-  const total = Math.max(0, Math.floor(seconds));
-  const days = Math.floor(total / 86_400);
-  const hours = Math.floor((total % 86_400) / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  if (days) return `${days}d ${hours}h`;
-  if (hours) return `${hours}h ${minutes}m`;
-  if (minutes) return `${minutes}m ${total % 60}s`;
-  return `${total}s`;
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => {
-    switch (char) {
-      case '&':
-        return '&amp;';
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '"':
-        return '&quot;';
-      default:
-        return '&#39;';
-    }
-  });
 }
 
 function corsHeaders(origin, allowed) {
