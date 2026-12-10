@@ -142,8 +142,11 @@ async function serve_health(res) {
 
   let body = {
     status: components.every((c) => c.ok) ? "ok" : "degraded",
+    service: "wisp",
     version,
     region: region || null,
+    time: new Date().toISOString(),
+    uptime_s: Math.floor(process.uptime()),
     components
   };
 
@@ -163,7 +166,7 @@ const server = http.createServer(async (req, res) => {
   let route = parsed_url.pathname;
 
   if (!opts.static) {
-    // "/" carries the brand splash; below it are the only endpoints that page
+    // "/" carries the index page; below it are the only endpoints that page
     // asks for. /license keeps the notice the old plain-text root carried.
     if (route === "/" || route === "/index.html") {
       let html = landingPage();
@@ -172,11 +175,11 @@ const server = http.createServer(async (req, res) => {
         "Content-Length": Buffer.byteLength(html),
         "Cache-Control": "no-store"
       });
-      res.end(html);
+      res.end(req.method === "HEAD" ? undefined : html);
       return;
     }
 
-    if (route === "/healthz") {
+    if (route === "/healthz" || route === "/health") {
       await serve_health(res);
       return;
     }
