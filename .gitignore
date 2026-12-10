@@ -122,6 +122,9 @@ dist
 # Stores VSCode versions used for testing VSCode extensions
 .vscode-test
 
+# Local wrangler dev state for the holder Worker
+wisp-holder/.wrangler/
+
 # yarn v2
 .yarn/cache
 .yarn/unplugged

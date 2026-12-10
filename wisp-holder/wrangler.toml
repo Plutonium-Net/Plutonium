@@ -1,0 +1,18 @@
+# Holder page for the Wisp tunnel service.
+# The page itself is built in src/index.js. The display font and the favicon are
+# static files, served from ./public by Workers Static Assets.
+
+name               = "wisp-holder"
+main               = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+
+# No route is set here on purpose: this Worker is not live yet.
+# When the page is ready, add the DNS record in the Cloudflare dashboard, then
+# uncomment this block and adjust the host name:
+#
+# [[routes]]
+# pattern   = "wisp.plutoniumnet.work/*"
+# zone_name = "plutoniumnet.work"
