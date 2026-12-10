@@ -1,13 +1,13 @@
 # Plutonium
 
-A browser-style web platform that runs in a tab. It has its own tab strip, address bar and history, and it brings games, a web proxy, an AI assistant, media, cloud gaming, virtual machines and a Minecraft client into one window. Accounts sync preferences and supported data through Firebase.
+A browser-style web platform that runs in one tab. It has its own tab strip, address bar and history, and it brings games, web proxy engines, Chrome extensions, an AI assistant, media, cloud gaming, virtual machines and a Minecraft client into one window. Accounts sync settings and supported data through Firebase.
 
-This branch holds the client. The Worker it calls lives on the `API` branch and deploys separately to `api.plutoniumnet.work`.
+The client lives on this branch. The Worker it calls lives on the `API` branch and deploys on its own to `api.plutoniumnet.work`.
 
 ## Requirements
 
 - Bun 1.2 or newer, or Node.js 20 or newer
-- A modern browser with service worker support for the proxy engines
+- A modern browser with service worker support, needed by the proxy engines
 
 ## Run it
 
@@ -23,9 +23,9 @@ bun run build
 bun run preview
 ```
 
-`npm install` and `npm run dev` work the same way; `bun.lock` is committed, and `package-lock.json` is kept for the npm path.
+`npm install` and `npm run dev` work the same way. `bun.lock` is committed, and `package-lock.json` is kept for the npm path.
 
-To work against a local Worker instead of the deployed one, start it from a checkout of the `API` branch and point the client at it:
+To work against a local Worker, start one from a checkout of the `API` branch and point the client at it:
 
 ```bash
 VITE_SOUNDBOARD_API=http://127.0.0.1:8787/soundboard \
@@ -44,12 +44,27 @@ bun run dev -- --host 127.0.0.1
 | `typecheck` | `tsc --noEmit` |
 | `build:single` | One self-contained HTML file, around 13 MB, in `dist-single/` |
 | `build:cdn` | `app.js`, `app.css` and `payload.json` for the CDN build |
-| `build:pages` | Site build by default; `build:pages download` writes the wrappers to `dist-download/` |
+| `build:pages` | Site build by default. `build:pages download` writes the wrappers to `dist-download/` |
 | `build:icons` | Extension icons |
 | `pack:extension` | Build the browser extension package |
 | `publish:single` | Build, push and purge the single-file CDN build |
 
-`publish:single` needs the GitHub App credentials described in `SINGLEFILE.md`; the icon and extension scripts need none.
+`publish:single` needs the GitHub App credentials described in `SINGLEFILE.md`. The icon and extension scripts need none.
+
+## The interface
+
+Every page uses one flat look. The base is near black, cards and bars sit one or two steps above it, and white is used only for actions and for the current item. There is no glass and no blur. A page is a centred block of at most 1180px with a 58px search pill on top, a rail on the left and the options on the right.
+
+Settings is the only place to change how the app behaves. It has these sections:
+
+| Section | What it does |
+| --- | --- |
+| account | Photo, display name, data export, AI usage and account removal. Shows when you are signed in |
+| global server config | The relay regions |
+| proxy engine | Which engine loads pages, and its status |
+| extensions | Install, list, switch off and remove Chrome extensions |
+| cloaking | The tab disguise |
+| credits, legal, feedback | About, the licence text and the report form |
 
 ## What is in the app
 
@@ -58,7 +73,8 @@ bun run dev -- --host 127.0.0.1
 | Browser shell | Tabs, address bar, back and forward, history, pins, a new-tab page |
 | Games | The GCDN catalogue plus Plutonium's own playables |
 | Playables | Chess, checkers, connect four and battleship, with online rooms through the API |
-| Internet | Proxied browsing through the Compaxy engines and a search server picker |
+| Internet | Proxied browsing through the engines in Settings, proxy engine, plus Hyperbeam remote sessions |
+| Extensions | Chrome extensions in proxied pages, through Sapphire |
 | AI | Stelena chat and voice mode, streamed from the API |
 | Media | Film, series and anime catalogue |
 | Music | Search, queue and playback through the API, with word-synced karaoke lyrics |
@@ -69,20 +85,28 @@ bun run dev -- --host 127.0.0.1
 | Minecraft | The Pluto Minecraft client in a frame |
 | Clips | Recording and editing captured gameplay, using the Plutonium Clip extension |
 | Chat | Direct messages with client-side encryption |
-| File transfer | Live handoff of one file between two people, nothing stored |
-| Account | Sign in, profile, and sync of supported preferences and data |
-| Customise | Themes, backgrounds, accent colour, clock, cloak and ads |
-| Performance | Performance Mode: switches that turn off heavier visual effects |
+| File transfer | Live handoff of one file between two people. Nothing is stored |
+| Account | Sign in, profile, and sync of supported settings and data |
 
-Interface components are in `src/components/`, shared logic in `src/lib/` and React hooks in `src/hooks/`. Settings and cached state are stored locally and, when signed in, synced to Firestore.
+Components are in `src/components/`, shared logic in `src/lib/` and React hooks in `src/hooks/`. Settings and cached state are stored locally and, when signed in, synced to Firestore.
 
-The ad loader is not in `index.html`: it is injected at boot and left out when a signed-in account has switched ads off in Customise. That switch follows the account like the other preferences, so turning it off on one device stops the loader on the next load everywhere.
+## Extensions
+
+Extensions run on the Scramjet V2 engine only. Other engines cannot host them, and the section says so when V2 is not the current engine.
+
+- Install a `.crx` or a `.zip` from Settings, extensions. The file picker takes the real file.
+- Each installed extension is listed with its name, version, size and file name, and has an on and off switch. Off keeps the files and stops the extension loading. `remove` deletes it.
+- Packages stay in our own IndexedDB store (`plu_extensions`), so the list works before any proxy boots and cloud sync has whole files to send.
+- With an account signed in, `cloud sync` keeps the set on Firestore, one document per 512 KB slice under `users/<uid>/extension_files/`.
+- uBlock Origin ships as the default. The file is `public/extensions/ublock.crx`, it seeds once per browser, and a removed default stays removed.
+
+Sapphire is loaded from `@x8r/sapphire` only after the Scramjet V2 controller script puts itself on the page. It fakes the `chrome.*` APIs on the proxied page, so content scripts and the extension's own background page run against sites we load. The code is in `src/lib/extensions/`: `sapphire.ts` owns the instance and the tab bindings, `store.ts` the packages, `sync.ts` the account copy and `defaults.ts` the files that ship.
 
 ## Music and lyrics
 
-Audio streams come through the API (`/music/api/music/stream`), which keeps the upstream instance address out of the browser. Lyrics come through the API too: `GET /lyrics` asks SyncLRC for word-timed karaoke LRC and LRCLIB for line-synced and plain text, returns both, and caches the result at the edge for a day.
+Audio streams come through the API (`/music/api/music/stream`), which keeps the upstream instance address out of the browser. Lyrics come through the API too. `GET /lyrics` asks SyncLRC for word-timed karaoke LRC and LRCLIB for line-synced and plain text, returns both, and caches the result at the edge for a day.
 
-The karaoke view is shared by the music page and the strip on the home screen. It reads per-word timestamps, spreads each word's letters across the gap to the next word, leads the clock by 0.2 seconds, and can be scrolled by hand. Clicking a line seeks the track to that line and recentres the view. Tracks without word timings fall back to line timings, then to plain text.
+The karaoke view is shared by the music page and the strip on the home screen. It reads per-word timestamps, spreads each word's letters across the gap to the next word, leads the clock by 0.2 seconds, and can be scrolled by hand. A click on a line seeks the track to that line and recentres the view. Tracks without word timings fall back to line timings, then to plain text.
 
 ## Configuration
 
@@ -99,23 +123,26 @@ Every service address has a build-time override. The defaults point at the deplo
 ## Project layout
 
 ```
-src/          React client
-public/       Static assets, proxy runtime and brand icons
-scripts/      Build, icon, extension and publish scripts
-firebase/     Firestore rules and indexes
-build/        Packaging helpers for the single-file and CDN output
-index.html    App entry
-download.html Single-file download page
+src/                 React client
+  components/        One folder per surface or shared piece
+  lib/               Shared logic, including lib/extensions/
+  hooks/             React hooks
+public/              Static assets, proxy runtime, brand icons and extensions/
+scripts/             Build, icon, extension and publish scripts
+firebase/            Firestore rules and indexes
+build/               Packaging helpers for the single-file and CDN output
+index.html           App entry
+download.html        Single-file download page
 ```
 
 ## Deployment
 
 1. `bun run build`.
-2. Upload `dist/` to your static host. Cloudflare Pages works well, since the API already lives on Cloudflare.
+2. Upload `dist/` to a static host. Cloudflare Pages works well, since the API already lives on Cloudflare.
 3. Deploy the Worker from a checkout of the `API` branch, then set the `VITE_` variables above if it does not live at `api.plutoniumnet.work`.
 4. Apply `firebase/firestore.rules` and the indexes in `firebase/firestore.indexes.json` if you run your own Firebase project.
 
-The app expects to be served from the root of its origin. It registers service workers at `/sw.js` (scope `/`) and `/runtimev2/sw.js` (scope `/runtimev2/`), so a subdirectory deployment needs those scopes changed.
+The app expects to be served from the root of its origin. It registers service workers at `/sw.js` (scope `/`) and `/runtimev2/sw.js` (scope `/runtimev2/`), so a deployment in a subdirectory needs those scopes changed.
 
 ## Single-file builds
 
@@ -123,8 +150,8 @@ The app expects to be served from the root of its origin. It registers service w
 
 ## Branches
 
-This repository keeps the client on `Plutonium`, the Cloudflare Worker on `API`, published single-file builds on `Singlefile` and the licence text on `License`. The supporting services (proxy, Wisp, radio API, cloud gaming API, Discord bot, status page and verification site) live on their own branches. Pick the branch that matches what you are working on; they are not designed to be merged into one tree.
+The client is on `Plutonium`, the Cloudflare Worker on `API`, published single-file builds on `Singlefile` and the licence text on `License`. The supporting services (proxy, Wisp, radio API, cloud gaming API, Discord bot, status page and verification site) live on their own branches. Pick the branch that matches your work. They are not designed to merge into one tree.
 
 ## Licence
 
-Plutonium License (PL) v1.0. The full text is on the `License` branch. Commercial use and incorporating source into another project need written permission.
+Plutonium License (PL) v1.0. The full text is on the `License` branch. Commercial use, and putting the source into another project, need written permission.
