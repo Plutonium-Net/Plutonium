@@ -23,17 +23,20 @@
 }
 
 :root {
-  --accent: #ffffff;
-  --accent-rgb: 255, 255, 255;
-  --accent-deep: #b9bbcc;
-  --bg: #050507;
-  --text: #ffffff;
-  --muted: #a3a3ad;
-  --line: rgba(255, 255, 255, 0.13);
-  --line-strong: rgba(255, 255, 255, 0.22);
-  --panel: rgba(255, 255, 255, 0.045);
-  --panel-strong: rgba(255, 255, 255, 0.08);
-  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  /* The same five colours as the Plutonium client. */
+  --accent: #fafafa;
+  --accent-rgb: 250, 250, 250;
+  --accent-deep: #4e4e4e;
+  --bg: #050505;
+  --text: #fafafa;
+  --muted: #4e4e4e;
+  --line: #1d1d1d;
+  --line-strong: #4e4e4e;
+  --panel: #111111;
+  --panel-strong: #1d1d1d;
+  --shadow: none;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 12px;
   color-scheme: dark;
 }
 
@@ -84,7 +87,7 @@ button {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: #050507;
+  background: var(--bg);
   pointer-events: none;
 }
 
@@ -128,11 +131,12 @@ button {
 }
 
 .eyebrow {
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 2px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--muted);
 }
 
 .section-head h2 {
@@ -167,7 +171,7 @@ button {
 }
 
 .btn:hover {
-  transform: translateY(-2px);
+  border-color: var(--line-strong);
 }
 
 .btn-sm {
@@ -176,37 +180,32 @@ button {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 10px 34px rgba(var(--accent-rgb), 0.38);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #050505;
 }
 
 .btn-primary:hover {
-  box-shadow: 0 14px 44px rgba(var(--accent-rgb), 0.5);
-}
-
-.light-theme .btn-primary {
-  color: #0a0a10;
+  opacity: 0.9;
 }
 
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.07);
-  color: #ececf2;
+  background: var(--panel);
+  color: var(--accent);
 }
 
 .btn-ghost:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--panel-strong);
 }
 
 .btn-discord {
-  background: rgba(88, 101, 242, 0.16);
-  border-color: rgba(88, 101, 242, 0.38);
-  color: #aeb6ff;
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--accent);
 }
 
 .btn-discord:hover {
-  background: rgba(88, 101, 242, 0.28);
+  border-color: var(--line-strong);
 }
 
 /* ---------- hero ---------- */
@@ -217,14 +216,12 @@ button {
 }
 
 .hero h1 {
-  font-family: "Curly", cursive;
   font-size: clamp(40px, 7.2vw, 74px);
-  font-weight: 400;
-  line-height: 1.18;
-  letter-spacing: -1.2px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -1.6px;
   padding: 8px 0 10px;
   color: var(--accent);
-  text-shadow: 0 16px 70px rgba(var(--accent-rgb), 0.4);
 }
 
 .brand-link {
@@ -241,10 +238,9 @@ button {
 
 .hero .hero-title-static {
   display: none;
-  font-family: "Plutonium", sans-serif;
   font-size: clamp(32px, 9vw, 84px);
   line-height: 1.05;
-  letter-spacing: -1px;
+  letter-spacing: -1.5px;
   white-space: nowrap;
 }
 
@@ -310,11 +306,12 @@ button {
 }
 
 .pill {
+  font-family: var(--mono);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.6px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #e9e9f0;
+  color: var(--text);
 }
 
 .pill-glass > .glass-card__inner {
@@ -376,9 +373,11 @@ button {
   width: 46px;
   height: 46px;
   flex-shrink: 0;
-  border-radius: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
   font-size: 18px;
-  color: #fff;
+  color: var(--accent);
 }
 
 /* ---------- proxy ---------- */
@@ -391,12 +390,14 @@ button {
 
 .engine {
   padding: 24px;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  transition: border-color 0.16s ease;
 }
 
 .engine:hover {
-  transform: translateY(-3px);
-  border-color: rgba(var(--accent-rgb), 0.45);
+  border-color: var(--line-strong);
 }
 
 .engine-top {
@@ -407,11 +408,13 @@ button {
 }
 
 .engine-tag {
-  padding: 4px 9px;
-  border-radius: 100px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--mono);
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.8px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -428,7 +431,9 @@ button {
 .regions {
   margin-top: 16px;
   padding: 22px 26px;
-  border-radius: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
 }
 
 .regions > .glass-card__inner {
@@ -460,10 +465,12 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 12px;
-  border-radius: 100px;
-  font-size: 12px;
-  color: #e6e6ee;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text);
 }
 
 .region .icon {
@@ -484,6 +491,9 @@ button {
   align-items: center;
   gap: 11px;
   padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
   font-size: 13px;
 }
 
@@ -513,7 +523,9 @@ button {
   max-width: 760px;
   margin: 18px auto 0;
   padding: 18px 22px;
-  border-radius: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
 }
 
 .note > .glass-card__inner {
@@ -535,7 +547,7 @@ button {
 }
 
 .note strong {
-  color: #fff;
+  color: var(--accent);
 }
 
 /* ---------- personalise ---------- */
@@ -548,6 +560,9 @@ button {
 
 .panel {
   padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
 }
 
 .panel > .glass-card__inner {
@@ -591,8 +606,10 @@ button {
 
 .member {
   padding: 22px;
-  border-radius: 22px;
-  transition: transform 0.2s ease;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  transition: border-color 0.16s ease;
 }
 
 .member > .glass-card__inner {
@@ -602,14 +619,14 @@ button {
 }
 
 .member:hover {
-  transform: translateY(-3px);
+  border-color: var(--line-strong);
 }
 
 .avatar {
   width: 62px;
   height: 62px;
   flex-shrink: 0;
-  border: 2px solid rgba(var(--accent-rgb), 0.5);
+  border: 1px solid var(--line);
   border-radius: 50%;
   object-fit: cover;
 }
@@ -618,8 +635,8 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-  color: #fff;
+  background: var(--panel-strong);
+  color: var(--accent);
   font-size: 24px;
 }
 
@@ -642,15 +659,18 @@ button {
 
 .m-link {
   padding: 4px 10px;
-  border-radius: 8px;
-  font-size: 11.5px;
-  color: #c9ccff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
   text-decoration: none;
-  transition: filter 0.15s ease;
+  transition: color 0.16s ease, border-color 0.16s ease;
 }
 
 .m-link:hover {
-  filter: brightness(1.25);
+  color: var(--accent);
+  border-color: var(--line-strong);
 }
 
 /* ---------- credits ---------- */
@@ -670,10 +690,8 @@ button {
   gap: 8px;
   padding: 9px 15px;
   border: 1px solid var(--line);
-  border-radius: 100px;
-  background: rgba(10, 10, 17, 0.48);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border-radius: 999px;
+  background: var(--panel);
   font-size: 12.5px;
 }
 
@@ -705,7 +723,9 @@ button {
 
 .qa {
   padding: 3px;
-  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
 }
 
 .qa summary {
@@ -748,7 +768,7 @@ button {
   text-align: center;
   font-size: 12.5px;
   line-height: 1.7;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--muted);
 }
 
 .footer-card {
@@ -756,11 +776,10 @@ button {
 }
 
 .footer-card h2 {
-  font-family: "Curly", cursive;
-  font-size: clamp(28px, 5vw, 40px);
-  font-weight: 400;
+  font-size: clamp(26px, 5vw, 36px);
+  font-weight: 600;
   color: var(--accent);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.9px;
 }
 
 .footer-card p {
@@ -793,7 +812,7 @@ button {
 .ft-legal {
   margin-top: 10px;
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.32);
+  color: var(--muted);
 }
 
 /* ---------- reveal ---------- */

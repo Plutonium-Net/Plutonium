@@ -1,6 +1,6 @@
 export const THEME = {
-  hex: "#ffffff",
-  rgb: "255, 255, 255",
-  deep: "#b9bbcc",
+  hex: "#fafafa",
+  rgb: "250, 250, 250",
+  deep: "#4e4e4e",
   logo: "/img/icon-white.png",
 };

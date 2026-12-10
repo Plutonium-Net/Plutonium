@@ -7,22 +7,21 @@ import './CardNav.css';
 
 const THEMES = {
   dark: {
-    '--cn-panel': 'rgba(38, 35, 46, 0.72)',
-    '--cn-solid': '#26232e',
-    '--cn-edge': 'rgba(255, 255, 255, 0.08)',
-    '--cn-highlight': 'rgba(255, 255, 255, 0.07)',
-    '--cn-shadow': '0 24px 48px -20px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.5)',
-    '--cn-text': '#f4f4f5',
-    '--cn-muted': 'rgba(244, 244, 245, 0.56)',
-    '--cn-hover': 'rgba(255, 255, 255, 0.06)',
-    '--cn-ring': 'rgba(244, 244, 245, 0.55)',
-    '--cn-tile': 'linear-gradient(180deg, #34303d 0%, #27242f 100%)',
-    '--cn-tile-rim':
-      'inset 0 0 0 1px rgba(255, 255, 255, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 10px -4px rgba(0, 0, 0, 0.6)',
-    '--cn-cta': 'linear-gradient(180deg, #ffffff 0%, #ebebf0 100%)',
-    '--cn-cta-ink': '#121016',
-    '--cn-cta-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 16px -6px rgba(0, 0, 0, 0.6)',
-    '--cn-cta-hover': 'brightness(0.94)'
+    '--cn-panel': '#111111',
+    '--cn-solid': '#111111',
+    '--cn-edge': '#1d1d1d',
+    '--cn-highlight': 'transparent',
+    '--cn-shadow': 'none',
+    '--cn-text': '#fafafa',
+    '--cn-muted': '#4e4e4e',
+    '--cn-hover': '#1d1d1d',
+    '--cn-ring': '#4e4e4e',
+    '--cn-tile': '#1d1d1d',
+    '--cn-tile-rim': 'inset 0 0 0 1px #1d1d1d',
+    '--cn-cta': '#fafafa',
+    '--cn-cta-ink': '#050505',
+    '--cn-cta-shadow': 'none',
+    '--cn-cta-hover': 'brightness(0.92)'
   },
   light: {
     '--cn-panel': 'rgba(244, 244, 246, 0.84)',

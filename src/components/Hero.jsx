@@ -10,7 +10,7 @@ const PARTICLES = {
   particleSize: 2,
   density: 4,
   color: "currentColor",
-  highlightColor: "#ffffff",
+  highlightColor: "#fafafa",
   highlightMode: "motion",
   shape: "square",
   intro: "spiral",
@@ -24,8 +24,8 @@ const PARTICLES = {
   idleDrift: 0.7,
   fontSize: "clamp(3rem, 9.6vw, 6.6rem)",
   fontWeight: 400,
-  fontFamily: "'Plutonium', sans-serif",
-  glow: true,
+  fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  glow: false,
 };
 
 export default function Hero({ theme }) {

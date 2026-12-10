@@ -7,14 +7,14 @@ import Reveal from "./Reveal";
 import SectionHead from "./SectionHead";
 
 const TINT = {
-  "--mb-surface": "none",
+  "--mb-surface": "#111111",
   "--mb-shadow": "none",
-  "--mb-ink": "#f5f5f8",
-  "--mb-muted": "rgba(236, 236, 244, 0.64)",
-  "--mb-edge": "rgba(255, 255, 255, 0.08)",
-  "--mb-highlight": "rgba(255, 255, 255, 0.06)",
-  "--mb-tile": "linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04))",
-  "--mb-line": "rgba(255, 255, 255, 0.1)",
+  "--mb-ink": "#fafafa",
+  "--mb-muted": "#4e4e4e",
+  "--mb-edge": "#1d1d1d",
+  "--mb-highlight": "transparent",
+  "--mb-tile": "#1d1d1d",
+  "--mb-line": "#1d1d1d",
 };
 
 // The grid is four columns wide, so a tile is a quarter (1), a half (2) or a
