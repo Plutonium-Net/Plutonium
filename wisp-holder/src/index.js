@@ -124,7 +124,9 @@ const PAGE = `<!DOCTYPE html>
   }
 
   .hero-inner {
-    max-width: 780px;
+    max-width: 720px;
+    margin: 0 auto;
+    text-align: center;
   }
 
   .tag {
@@ -160,8 +162,8 @@ const PAGE = `<!DOCTYPE html>
   }
 
   .lede {
-    margin: 26px 0 0;
-    max-width: 56ch;
+    margin: 26px auto 0;
+    max-width: 52ch;
     font-size: clamp(15px, 1.6vw, 17px);
     line-height: 1.65;
     color: var(--plu-muted);
@@ -175,6 +177,7 @@ const PAGE = `<!DOCTYPE html>
   .actions {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 12px;
     margin: 36px 0 0;
   }
