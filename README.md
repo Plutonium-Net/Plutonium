@@ -2,7 +2,9 @@
 
 A static status page for Plutonium services. It reads the Stelena status API, shows each target as up, slow or down, and counts down to the next check.
 
-There is no build step and no framework. Four files plus a logo.
+There is no build step and no framework. Four files plus a logo, on the same
+monochrome surfaces as the other Plutonium pages. `aurora.js` is no longer
+loaded; the file stays in the branch but nothing uses it.
 
 ## Run it
 

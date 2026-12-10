@@ -189,13 +189,13 @@
   }
 
   function formatMs(ms) {
-    if (typeof ms !== "number" || !isFinite(ms)) return "—";
+    if (typeof ms !== "number" || !isFinite(ms)) return "-";
     return ms >= 1000 ? (ms / 1000).toFixed(1) + "s" : Math.round(ms) + "ms";
   }
 
   function formatAgo(iso) {
     var then = Date.parse(iso);
-    if (isNaN(then)) return "—";
+    if (isNaN(then)) return "-";
     var seconds = Math.max(0, Math.round((Date.now() + state.offset - then) / 1000));
     if (seconds < 60) return seconds + "s ago";
     var minutes = Math.floor(seconds / 60);
@@ -204,7 +204,7 @@
   }
 
   function formatInterval(seconds) {
-    if (typeof seconds !== "number") return "—";
+    if (typeof seconds !== "number") return "-";
     if (seconds < 60) return seconds + "s";
     return Math.round(seconds / 60) + "m";
   }
@@ -227,7 +227,7 @@
   function renderCountdown() {
     var seconds = remainingSeconds();
     if (seconds === null) {
-      el.countdown.textContent = "—";
+      el.countdown.textContent = "-";
       el["countdown-bar"].style.width = "0%";
       el["n-checked"].textContent = formatAgo(state.snapshot && state.snapshot.updatedAt);
       return;
@@ -337,7 +337,7 @@
       : formatMs(target.responseMs) + (status === "slow" ? " · slow" : "");
     var uptime = typeof target.uptimePercent === "number"
       ? '<span class="target__uptime" title="of ' + target.checks + ' passes">' + target.uptimePercent.toFixed(2) + "%</span>"
-      : '<span class="target__uptime">—</span>';
+      : '<span class="target__uptime">-</span>';
     var http = target.httpStatus != null ? '<span class="target__http">' + target.httpStatus + "</span>" : "";
     return '<li class="target target--' + status + '">' +
       '<span class="target__dot" aria-hidden="true"></span>' +

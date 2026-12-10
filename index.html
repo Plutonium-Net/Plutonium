@@ -3,23 +3,19 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Plutonium Status</title>
-<meta name="description" content="Live status of Plutonium services, streamed from Stelena." />
+<title>Plutonium Network Status</title>
 <meta name="color-scheme" content="dark" />
 <link rel="icon" type="image/png" href="logo.png" />
 <link rel="apple-touch-icon" href="logo.png" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-<div class="bg-aurora" data-soft-aurora aria-hidden="true">
-  <canvas class="soft-aurora__canvas" aria-hidden="true"></canvas>
-</div>
 <main class="wrap">
 
   <header class="top">
     <div class="brand">
       <img class="brand__mark" src="logo.png" alt="" width="26" height="26" />
-      <h1>Plutonium Status</h1>
+      <h1>Status</h1>
     </div>
     <div class="top__right">
       <span id="conn" class="pill pill--connecting" role="status" aria-live="polite">
@@ -52,7 +48,7 @@
     <div class="stat stat--slow"><span class="stat__num" id="n-slow">0</span><span class="stat__label">slow</span></div>
     <div class="stat stat--down"><span class="stat__num" id="n-down">0</span><span class="stat__label">down</span></div>
     <div class="stat"><span class="stat__num" id="n-total">0</span><span class="stat__label">checks</span></div>
-    <div class="stat stat--wide"><span class="stat__num" id="n-checked">—</span><span class="stat__label">last checked</span></div>
+    <div class="stat stat--wide"><span class="stat__num" id="n-checked">-</span><span class="stat__label">last checked</span></div>
   </section>
 
   <section id="filters" class="filters" role="group" aria-label="Filter by type" hidden></section>
@@ -61,15 +57,19 @@
 
   <footer class="foot">
     <p>
-      updates <span id="foot-updated">—</span>
+      updates <span id="foot-updated">-</span>
       <span class="sep">·</span>
-      refreshing every <span id="foot-interval">—</span>
+      refreshing every <span id="foot-interval">-</span>
+    </p>
+    <p>
+      <a href="https://github.com/Plutonium-Net/Plutonium/tree/Wisp">This project is 100% open source.</a>
+      <span class="sep">·</span>
+      <a href="https://github.com/Plutonium-Net/Plutonium/blob/License/LICENSE">Plutonium License (PL) v1.0</a>
     </p>
   </footer>
 
 </main>
 
-<script src="aurora.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>
