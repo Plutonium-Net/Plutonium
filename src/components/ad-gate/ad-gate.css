@@ -1,4 +1,4 @@
-/* Plain ad screen: white border, black fill. */
+/* Flat ad screen: base fill, height border, no transparency. */
 .ad-gate {
   position: fixed;
   inset: 0;
@@ -6,7 +6,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.78);
+  background: var(--plu-base);
 }
 
 .ad-gate__card {
@@ -16,10 +16,10 @@
   gap: 12px;
   width: min(420px, 100%);
   padding: 24px 22px 20px;
-  border: 1px solid #ffffff;
+  border: 1px solid var(--plu-height-2);
   border-radius: 4px;
-  background: #000000;
-  color: #ffffff;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
   text-align: center;
 }
 
@@ -28,7 +28,7 @@
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--plu-muted);
 }
 
 .ad-gate__count {
@@ -36,18 +36,18 @@
   place-items: center;
   width: 68px;
   height: 68px;
-  border: 1px solid #ffffff;
+  border: 1px solid var(--plu-height-2);
   border-radius: 999px;
   font-size: 24px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
+  color: var(--plu-highlight);
 }
 
 .ad-gate__copy {
   margin: 0;
   font-size: 13px;
-  color: #dddddd;
+  color: var(--plu-highlight);
 }
 
 .ad-gate__host {
@@ -68,5 +68,5 @@
 .ad-gate__foot {
   margin: 0;
   font-size: 10.5px;
-  color: #999999;
+  color: var(--plu-muted);
 }

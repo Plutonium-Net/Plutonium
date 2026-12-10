@@ -6,9 +6,8 @@
   padding: 0 8px;
   height: 38px;
   border-radius: 996px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(14px);
+  border: 1px solid var(--plu-height-2);
+  background: var(--plu-height-1);
 }
 
 .address-bar .address-bar__btn {
@@ -20,9 +19,9 @@
   border: none;
   border-radius: 8px;
   background: none;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--plu-highlight);
   cursor: pointer;
-  transition: color 0.18s ease, background-color 0.18s ease;
+  transition: color 0.16s ease, background-color 0.16s ease;
 }
 
 .address-bar .address-bar__btn svg {
@@ -36,13 +35,18 @@
 }
 
 .address-bar .address-bar__btn:hover:not(:disabled) {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--plu-highlight);
+  background: var(--plu-height-2);
 }
 
 .address-bar .address-bar__btn:disabled {
-  color: rgba(255, 255, 255, 0.2);
+  color: var(--plu-muted);
   cursor: default;
+}
+
+.address-bar .address-bar__btn:focus-visible {
+  outline: 1px solid var(--plu-highlight);
+  outline-offset: 1px;
 }
 
 .address-bar .address-bar__form {
@@ -59,11 +63,16 @@
   border: none;
   outline: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--plu-highlight);
   font-family: inherit;
   font-size: 13px;
 }
 
+.address-bar .address-bar__input::placeholder {
+  color: var(--plu-muted);
+}
+
 .address-bar .address-bar__input::selection {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
 }

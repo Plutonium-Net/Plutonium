@@ -2,35 +2,19 @@
   position: relative;
   max-height: 72vh;
   overflow: hidden;
+  border: 1px solid var(--plu-height-2);
   border-radius: 14px;
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.glass-panel .glass-panel__surface {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  z-index: 0;
-  pointer-events: none;
-}
-
-.glass-panel .glass-panel__tint {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  background: rgba(10, 10, 14, 0.3);
-  pointer-events: none;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
 }
 
 .glass-panel .glass-panel__body {
   position: relative;
-  z-index: 1;
   max-height: 72vh;
   overflow-y: auto;
   padding: 10px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: var(--plu-height-2) var(--plu-base);
 }
 
 .glass-panel .glass-panel__body::-webkit-scrollbar {
@@ -38,14 +22,14 @@
 }
 
 .glass-panel .glass-panel__body::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--plu-base);
 }
 
 .glass-panel .glass-panel__body::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--plu-height-2);
   border-radius: 2px;
 }
 
 .glass-panel .glass-panel__body::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--plu-muted);
 }

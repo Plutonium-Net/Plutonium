@@ -20,17 +20,7 @@
   border-radius: 50%;
   transform-origin: center;
   transform: translate(-50%, -50%);
-  background-color: #05060a;
-  background-image: radial-gradient(
-    circle closest-side,
-    rgba(var(--accent-rgb), 0.06) 0%,
-    rgba(var(--accent-rgb), 0.1) 34%,
-    rgba(var(--accent-rgb), 0.17) 56%,
-    rgba(var(--accent-rgb), 0.3) 74%,
-    rgba(var(--accent-rgb), 0.52) 89%,
-    rgba(var(--accent-rgb), 0.85) 98%,
-    rgba(var(--accent-rgb), 0.35) 100%
-  );
+  background-color: var(--plu-base);
   animation: distortion-wave-open var(--wave-cover) cubic-bezier(0.25, 0.46, 0.45, 0.94) backwards;
 }
 

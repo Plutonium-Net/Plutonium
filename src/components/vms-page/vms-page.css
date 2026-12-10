@@ -1,18 +1,12 @@
-@font-face {
-  font-family: 'Plutonium';
-  src: url('../../assets/fonts/plutonium.otf') format('opentype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
+/* VMs: one settings block, a flat stage and one flat control bar. */
 
 .vms-page {
   position: relative;
   z-index: 8;
-  flex: 1 1 auto;
-  min-height: 0;
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
+  min-height: 0;
   margin: 8px;
   overflow: hidden;
 }
@@ -20,68 +14,71 @@
 .vms-page .vms-page__scroll {
   flex: 1 1 auto;
   min-height: 0;
+  padding: 0;
   overflow-y: auto;
-  overflow-x: hidden;
-  padding-bottom: 36px;
   scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.vms-page .vms-page__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 1180px;
+  height: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 22px 28px 24px;
 }
 
 .vms-page .vms-page__head {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 20px 20px 14px;
-  text-align: center;
+  gap: 6px;
 }
 
 .vms-page .vms-page__title {
   margin: 0;
-  font-family: 'Plutonium', sans-serif;
-  font-size: clamp(52px, 8.5vw, 104px);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.86);
-  user-select: none;
+  color: var(--plu-highlight);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
-.vms-page .vms-page__subtitle {
+.vms-page .vms-page__meta {
   margin: 0;
-  max-width: 520px;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.44);
+  color: var(--plu-muted);
+  font-size: 13.5px;
 }
-
 
 .vms-page .vms-page__stack {
-  width: min(960px, 62vw);
-  margin: 0 auto;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
 }
 
+/* Stage: a plain frame that the remote browser fills. */
 .vms-page .vms-stage {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  margin: 0 auto;
+  flex: 1 1 auto;
+  min-height: 320px;
+  overflow: hidden;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+  background: var(--plu-height-1);
 }
 
-.vms-page .vms-stage__glass {
-  width: 100%;
-  height: 100%;
-}
-
-.vms-page .vms-stage__glass .glass-surface__content {
-  height: 100%;
+.vms-page .vms-stage:fullscreen {
+  border: 0;
+  border-radius: 0;
 }
 
 .vms-page .vms-stage__remote {
-  position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 13px;
-  overflow: hidden;
-  background: #050505;
 }
 
 .vms-page .vms-stage__frame {
@@ -89,17 +86,18 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: #050505;
+  background: var(--plu-base);
 }
 
+/* Empty state inside the stage. */
 .vms-page .vms-empty {
-  position: absolute;
-  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
+  height: 100%;
+  min-height: 320px;
   padding: 24px;
   text-align: center;
 }
@@ -107,87 +105,59 @@
 .vms-page .vms-empty__mark {
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
-  margin-bottom: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.58);
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
 }
 
 .vms-page .vms-empty__title {
-  font-size: 17px;
+  color: var(--plu-highlight);
+  font-size: 15px;
   font-weight: 600;
-  color: #ffffff;
 }
 
 .vms-page .vms-empty__subtitle {
-  max-width: 380px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.42);
+  max-width: 46ch;
+  color: var(--plu-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
 }
 
-.vms-page .vms-stage:fullscreen {
-  width: 100vw;
-  height: 100vh;
-  aspect-ratio: auto;
-  background: #000;
-}
-
-.vms-page .vms-stage:fullscreen .vms-stage__glass,
-.vms-page .vms-stage:fullscreen .vms-stage__remote {
-  border-radius: 0;
-  background: #000;
-}
-
-
-.vms-page .vms-controls-shell {
-  width: 100%;
-  height: 74px;
-  margin: 14px auto 0;
-}
-
-.vms-page .vms-controls__glass {
-  width: 100%;
-  height: 100%;
-}
-
+/* Control bar. */
 .vms-page .vms-controls {
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  height: 100%;
-  padding: 0 10px;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0 12px 0 16px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+  background: var(--plu-height-1);
 }
 
 .vms-page .vms-status {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   min-width: 0;
 }
 
 .vms-page .vms-status__dot {
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--plu-muted);
 }
 
 .vms-page .vms-status__dot.is-live {
-  background: #7ec986;
-  box-shadow: 0 0 0 5px rgba(126, 201, 134, 0.12);
-  animation: vms-pulse 2.2s ease-in-out infinite;
-}
-
-@keyframes vms-pulse {
-  50% {
-    box-shadow: 0 0 0 8px rgba(126, 201, 134, 0.05);
-  }
+  background: var(--plu-highlight);
 }
 
 .vms-page .vms-status__copy {
@@ -198,62 +168,55 @@
 }
 
 .vms-page .vms-status__title {
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.36);
+  color: var(--plu-muted);
+  font-size: 12px;
 }
 
 .vms-page .vms-status__value {
-  font-size: 12.5px;
-  line-height: 1.3;
-  color: rgba(255, 255, 255, 0.9);
-  white-space: nowrap;
+  color: var(--plu-muted);
+  font-size: 13.5px;
 }
 
 .vms-page .vms-status__value.is-live {
-  color: #8fd899;
+  color: var(--plu-highlight);
 }
 
 .vms-page .vms-status__value.is-warning {
-  color: #f2a6a0;
+  color: var(--plu-highlight);
+  text-decoration: underline;
 }
 
 .vms-page .vms-timer {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--plu-height-2);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 10.5px;
-  font-weight: 600;
+  color: var(--plu-highlight);
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
 .vms-page .vms-timer.is-warning {
-  border-color: rgba(242, 139, 130, 0.34);
-  background: rgba(220, 70, 70, 0.1);
-  color: #f2a6a0;
+  border-color: var(--plu-highlight);
 }
 
 .vms-page .vms-timer svg {
-  width: 11px;
-  height: 11px;
+  width: 13px;
+  height: 13px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
 }
 
 .vms-page .vms-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
 }
 
 .vms-page .vms-btn {
@@ -261,113 +224,98 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 36px;
-  padding: 8px 15px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 11.5px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 8px;
+  background: none;
+  color: var(--plu-highlight);
+  font: inherit;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
+  transition: border-color 0.14s ease, opacity 0.14s ease;
 }
 
 .vms-page .vms-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.24);
-  transform: translateY(-1px);
+  border-color: var(--plu-highlight);
 }
 
 .vms-page .vms-btn:disabled {
-  opacity: 0.36;
-  cursor: not-allowed;
+  cursor: default;
+  opacity: 0.4;
 }
 
-.vms-page .vms-btn--primary {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.25);
-}
-
-.vms-page .vms-btn--inline {
-  min-height: 34px;
-  padding: 7px 16px;
-  margin-top: 10px;
+.vms-page .vms-btn:focus-visible {
+  outline: 1px solid var(--plu-highlight);
+  outline-offset: 2px;
 }
 
 .vms-page .vms-btn svg {
-  width: 12px;
-  height: 12px;
+  width: 13px;
+  height: 13px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.7;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.vms-page .vms-btn svg path[d^='M8 5.5'] {
-  fill: currentColor;
-  stroke: none;
+.vms-page .vms-btn--primary {
+  border-color: var(--plu-highlight);
+  background: var(--plu-highlight);
+  color: var(--plu-base);
 }
 
+.vms-page .vms-btn--primary:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.vms-page .vms-btn--inline {
+  margin-top: 4px;
+}
+
+/* Footnote and messages. */
 .vms-page .vms-page__footnote {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 100%;
-  margin: 14px auto 0;
-  color: rgba(255, 255, 255, 0.34);
-  font-size: 11px;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 12.5px;
   line-height: 1.5;
-  text-align: center;
 }
 
 .vms-page .vms-page__footnote svg {
+  width: 14px;
+  height: 14px;
   flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
+  margin-top: 2px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 1.6;
   stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .vms-page .vms-page__message {
-  width: 100%;
-  margin: 10px auto 0;
-  font-size: 11.5px;
-  text-align: center;
-  color: rgba(255, 255, 255, 0.45);
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 13px;
 }
 
-@media (max-width: 760px) {
-  .vms-page .vms-page__stack {
-    width: 94%;
-  }
-
-  .vms-page .vms-stage {
-    aspect-ratio: auto;
-    width: 100%;
-    height: 300px;
-  }
-
-  .vms-page .vms-controls-shell {
-    height: auto;
+@media (max-width: 720px) {
+  .vms-page .vms-page__inner {
+    gap: 14px;
+    padding: 16px 16px 20px;
   }
 
   .vms-page .vms-controls {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 10px;
+    padding: 12px;
   }
 
   .vms-page .vms-actions {
-    flex-wrap: wrap;
+    width: 100%;
   }
 
   .vms-page .vms-btn {

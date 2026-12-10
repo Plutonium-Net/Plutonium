@@ -19,7 +19,6 @@ const PLUTO_APPS = [
   { id: 'ai', title: 'AI', sub: 'Chat with Stelena AI' },
   { id: 'media', title: 'Media', sub: 'Movies, TV and anime' },
   { id: 'vms', title: 'VMs', sub: 'Remote virtual machines' },
-  { id: 'apps', title: 'Apps', sub: 'Launch web apps through a server' },
   { id: 'cloud-gaming', title: 'Cloud Gaming', sub: 'Stream games from the CGAPI regions' },
   { id: 'radio', title: 'Radio', sub: 'Always-on music stations' },
   { id: 'music', title: 'Music', sub: 'The shelf for everything that plays' },

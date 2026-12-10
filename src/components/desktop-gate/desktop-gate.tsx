@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import GlassPanel from '@/components/glass-panel/glass-panel'
 import './desktop-gate.css'
 
 
@@ -37,7 +36,7 @@ export default function DesktopGate() {
 
   return (
     <div className="desktop-gate" role="alertdialog" aria-modal="true" aria-labelledby="desktop-gate-title">
-      <GlassPanel className="desktop-gate__card">
+      <div className="desktop-gate__card">
         <div className="desktop-gate__body">
           <span className="desktop-gate__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -51,7 +50,7 @@ export default function DesktopGate() {
           <p className="desktop-gate__text">Plutonium only supports desktop mode for now.</p>
           <p className="desktop-gate__hint">Open it on a computer with a keyboard and a mouse to keep browsing.</p>
         </div>
-      </GlassPanel>
+      </div>
     </div>
   )
 }

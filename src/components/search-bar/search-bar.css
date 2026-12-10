@@ -11,90 +11,51 @@
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(560px, 90vw);
-  height: 48px;
+  width: min(560px, 92vw);
+  height: 58px;
   z-index: 10;
 }
 
-.search-bar .search-bar-wordmark {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 18px);
-  transform: translateX(-50%);
-  width: min(600px, 90vw);
-  height: 360px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  font-family: 'Plutonium', sans-serif;
-  line-height: 1;
-  color: var(--accent);
-  user-select: none;
-  pointer-events: none;
-}
-
-.search-bar .search-bar-wordmark .particle-text {
-  position: absolute;
-  left: 50%;
-  bottom: -182px;
-  transform: translateX(-50%);
-  width: min(1000px, 90vw);
-  height: calc(50vh + 32px);
-  min-height: 0;
-  overflow: visible;
-  pointer-events: auto;
-}
-
-.search-bar .search-bar-wordmark {
-  z-index: 0;
-}
-
-/* Performance Mode: the title as plain text, anchored where the particles sit. */
-.search-bar .search-bar-wordmark-static {
-  position: absolute;
-  left: 50%;
-  bottom: 98px;
-  transform: translate(-50%, 50%);
-  font-family: 'Plutonium', sans-serif;
-  font-size: clamp(3rem, 12vw, 8rem);
-  font-weight: 800;
-  line-height: 1;
-  color: var(--accent);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.search-bar .search-bar-beam,
-.search-bar .search-bar-glass {
+.search-bar .search-bar-field {
   position: relative;
   z-index: 1;
-}
-
-.search-bar .search-bar-beam,
-.search-bar .search-bar-glass {
   width: 100%;
   height: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--plu-height-1);
+  border-radius: 999px;
+  background: var(--plu-height-1);
+  transition: border-color 160ms ease;
+}
+
+.search-bar .search-bar-field:hover {
+  border-color: var(--plu-height-2);
+}
+
+.search-bar .search-bar-field:focus-within {
+  border-color: var(--plu-height-2);
 }
 
 .search-bar .search-bar-inner {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   width: 100%;
   height: 100%;
-  padding: 0 10px;
+  padding: 0 22px;
+  box-sizing: border-box;
 }
 
 .search-bar .search-bar-icon {
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-  color: rgba(var(--accent-rgb), 0.8);
+  width: 17px;
+  height: 17px;
+  color: var(--plu-muted);
   transition: color 0.16s ease;
 }
 
 .search-bar:focus-within .search-bar-icon {
-  color: var(--accent);
+  color: var(--plu-highlight);
 }
 
 .search-bar .search-bar-input {
@@ -105,15 +66,14 @@
   border: none;
   outline: none;
   background: transparent;
-  color: #ffffff;
-  caret-color: var(--accent);
+  color: var(--plu-highlight);
+  caret-color: var(--plu-highlight);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 14px;
   letter-spacing: -0.1px;
-  mix-blend-mode: difference;
 }
 
 .search-bar .search-bar-input::placeholder {
-  color: #ffffff;
+  color: var(--plu-muted);
   opacity: 1;
 }

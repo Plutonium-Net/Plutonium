@@ -5,9 +5,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.62);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: var(--plu-base);
   animation: desktop-gate-in 0.22s ease-out;
 }
 
@@ -15,6 +13,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -22,13 +21,9 @@
 
 .desktop-gate .desktop-gate__card {
   width: min(400px, 100%);
-  max-height: none;
-}
-
-.desktop-gate .desktop-gate__card .glass-panel__body {
-  max-height: none;
-  overflow: visible;
-  padding: 0;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 14px;
+  background: var(--plu-height-1);
 }
 
 .desktop-gate .desktop-gate__body {
@@ -46,10 +41,10 @@
   width: 46px;
   height: 46px;
   margin-bottom: 2px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--plu-height-2);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.75);
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
 }
 
 .desktop-gate .desktop-gate__icon svg {
@@ -59,7 +54,7 @@
 
 .desktop-gate .desktop-gate__title {
   margin: 0;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--plu-highlight);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -67,14 +62,14 @@
 
 .desktop-gate .desktop-gate__text {
   margin: 0;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--plu-highlight);
   font-size: 12.5px;
   line-height: 1.55;
 }
 
 .desktop-gate .desktop-gate__hint {
   margin: 0;
-  color: rgba(255, 255, 255, 0.36);
+  color: var(--plu-muted);
   font-size: 11px;
   line-height: 1.5;
 }

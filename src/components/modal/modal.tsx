@@ -1,5 +1,4 @@
 import type { PointerEvent, ReactNode } from 'react'
-import GlassPanel from '@/components/glass-panel/glass-panel'
 import './modal.css'
 
 export default function Modal({
@@ -19,11 +18,11 @@ export default function Modal({
 
   return (
     <div className="glass-modal" role="presentation" onPointerDown={onPointerDown}>
-      <GlassPanel className={`glass-modal__panel${className ? ` ${className}` : ''}`}>
+      <div className={`glass-modal__panel${className ? ` ${className}` : ''}`}>
         <div className="glass-modal__inner" role="dialog" aria-modal="true" aria-label={label}>
           {children}
         </div>
-      </GlassPanel>
+      </div>
     </div>
   )
 }

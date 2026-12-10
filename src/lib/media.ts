@@ -76,13 +76,19 @@ export function posterUrl(item: Pick<MediaItem, 'posterPath'>) {
   return item.posterPath ? `${TMDB_IMAGE}${item.posterPath}` : null
 }
 
-export async function loadCatalog(kind: MediaKind, page: number): Promise<MediaItem[]> {
+/* Age filters use TMDB certifications for the US, which both discover routes take. */
+export async function loadCatalog(kind: MediaKind, page: number, cert?: string | null): Promise<MediaItem[]> {
+  const age = cert ? `&certification=${encodeURIComponent(cert)}&certification_country=US` : ''
   const path =
     kind === 'anime'
-      ? `/discover/tv?with_genres=${ANIME_GENRE_ID}&with_original_language=ja&sort_by=popularity.desc&page=${page}`
+      ? `/discover/tv?with_genres=${ANIME_GENRE_ID}&with_original_language=ja&sort_by=popularity.desc&page=${page}${age}`
       : kind === 'tv'
-        ? `/tv/popular?page=${page}`
-        : `/movie/popular?page=${page}`
+        ? cert
+          ? `/discover/tv?sort_by=popularity.desc&page=${page}${age}`
+          : `/tv/popular?page=${page}`
+        : cert
+          ? `/discover/movie?sort_by=popularity.desc&page=${page}${age}`
+          : `/movie/popular?page=${page}`
   const data = await tmdb<TmdbPage>(path)
   return (data.results || []).map((raw) => formatItem(raw, kind))
 }

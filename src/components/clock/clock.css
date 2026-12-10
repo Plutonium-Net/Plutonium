@@ -22,7 +22,7 @@
   font-family: 'Plutonium Clock', sans-serif;
   font-size: 72px;
   font-weight: 200;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--plu-highlight);
   line-height: 1;
   letter-spacing: -1px;
   font-variant-numeric: tabular-nums;
@@ -33,7 +33,7 @@
   font-weight: 500;
   vertical-align: super;
   margin-left: 4px;
-  color: var(--accent);
+  color: var(--plu-highlight);
 }
 
 .clock-block .clock-date {
@@ -42,7 +42,7 @@
   font-weight: 500;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--plu-muted);
   white-space: nowrap;
 }
 

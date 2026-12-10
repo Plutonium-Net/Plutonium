@@ -14,13 +14,6 @@ export const SOUNDBOARD_API = (configured || 'https://api.plutoniumnet.work/soun
  * be a whole board's worth of buttons instead of ten. */
 export const PAGE_SIZE = 100
 
-/*
- * Each slug is one upstream embed fetch inside the Worker, so a board asks for
- * a quarter of it at a time: a batch that fails costs its own pads instead of
- * leaving the whole board on the plain fallback.
- */
-const SLUGS_PER_REQUEST = 25
-
 export type InstantSound = {
   id: string
   name: string
@@ -38,20 +31,22 @@ export type InstantPage = {
   sounds: InstantSound[]
 }
 
-/** One forwarded button: its markup, its clip and the stylesheet both use. */
-export type SoundButton = {
-  slug: string
-  name: string
+/** The one forwarded button every pad wears: its markup and its stylesheet. */
+export type PadTemplate = {
+  /** The upstream stylesheet the button markup needs. */
+  css: string
+  /** The upstream button element, with its inline red background. */
   html: string
-  audio: string | null
-  color: string | null
 }
 
-export type ButtonBundle = {
-  /** The upstream stylesheet, shared by every button in the answer. */
-  css: string
-  buttons: Map<string, SoundButton>
-}
+/*
+ * Both of these are red upstream (ff0000). One request asks for both and the
+ * first that comes back wins, so a sound upstream drops does not cost the
+ * board its pads.
+ */
+const TEMPLATE_SLUGS = ['app', 'jogo-do-botao']
+
+let templateRequest: Promise<PadTemplate | null> | null = null
 
 type RawInstant = {
   name?: unknown
@@ -97,61 +92,34 @@ export async function loadInstants(page = 1, name = '', signal?: AbortSignal): P
 }
 
 /**
- * The buttons for a page of sounds, keyed by slug. The Worker forwards their
- * markup instead of a rewritten document per sound, so the board can paint all
- * of them from one answer. Slugs that no longer exist upstream are simply
- * missing from the map.
+ * The button every pad uses, fetched once for the whole board. The Worker
+ * forwards one upstream button instead of one per sound. A failed load is not
+ * kept, so the next board can ask again.
  */
-export async function loadButtons(slugs: string[], signal?: AbortSignal): Promise<ButtonBundle> {
-  const unique = [...new Set(slugs.map((slug) => slug.trim()).filter(Boolean))]
-  const batches: string[][] = []
-  for (let start = 0; start < unique.length; start += SLUGS_PER_REQUEST) {
-    batches.push(unique.slice(start, start + SLUGS_PER_REQUEST))
+export function loadPadTemplate(): Promise<PadTemplate | null> {
+  if (!templateRequest) {
+    templateRequest = requestPadTemplate().catch(() => {
+      templateRequest = null
+      return null
+    })
   }
-
-  const pages = await Promise.all(
-    batches.map((batch) =>
-      requestButtons(batch, signal).catch(() => ({ css: '', buttons: [] as SoundButton[] })),
-    ),
-  )
-
-  const buttons = new Map<string, SoundButton>()
-  let css = ''
-  pages.forEach((page) => {
-    if (!css && page.css) css = page.css
-    page.buttons.forEach((button) => buttons.set(button.slug, button))
-  })
-
-  return { css, buttons }
+  return templateRequest
 }
 
-async function requestButtons(
-  slugs: string[],
-  signal?: AbortSignal,
-): Promise<{ css: string; buttons: SoundButton[] }> {
-  if (!slugs.length) return { css: '', buttons: [] }
-
-  const params = new URLSearchParams({ slugs: slugs.join(',') })
-  const response = await fetch(`${SOUNDBOARD_API}/buttons?${params.toString()}`, { signal })
+async function requestPadTemplate(): Promise<PadTemplate | null> {
+  const params = new URLSearchParams({ slugs: TEMPLATE_SLUGS.join(',') })
+  const response = await fetch(`${SOUNDBOARD_API}/buttons?${params.toString()}`)
   if (!response.ok) throw new Error(`Soundboard answered ${response.status}`)
 
   const body = (await response.json()) as { css?: unknown; buttons?: unknown }
   const raw = Array.isArray(body.buttons) ? (body.buttons as Record<string, unknown>[]) : []
+  const css = typeof body.css === 'string' ? body.css : ''
 
-  const buttons: SoundButton[] = []
-  raw.forEach((entry) => {
-    const slug = typeof entry?.slug === 'string' ? entry.slug.trim() : ''
+  for (const slug of TEMPLATE_SLUGS) {
+    const entry = raw.find((item) => item?.slug === slug)
     const html = typeof entry?.html === 'string' ? entry.html : ''
-    if (!slug || !html) return
-    const name = typeof entry.name === 'string' ? entry.name.trim() : ''
-    buttons.push({
-      slug,
-      name: name || slug,
-      html,
-      audio: typeof entry.audio === 'string' && entry.audio ? entry.audio : null,
-      color: typeof entry.color === 'string' && entry.color ? entry.color : null,
-    })
-  })
+    if (html) return { css, html }
+  }
 
-  return { css: typeof body.css === 'string' ? body.css : '', buttons }
+  return null
 }

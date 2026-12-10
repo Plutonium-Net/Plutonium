@@ -1,9 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
-import BorderBeam from '@/components/border-beam/border-beam'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
 import TabFavicon from '@/components/tab-favicon/tab-favicon'
-import { BEAM_PROPS } from '@/lib/beam'
 import { cn } from '@/lib/utils'
 import type { Tab } from '@/hooks/use-tabs'
 import './chrome-tabs.css'
@@ -15,7 +12,6 @@ type ChromeTabsProps = {
   onAdd: () => void
   onClose: (id: string) => void
   onReorder: (from: number, to: number) => void
-  addCentered?: boolean
   trailing?: ReactNode
 }
 
@@ -38,7 +34,6 @@ export default function ChromeTabs({
   onAdd,
   onClose,
   onReorder,
-  addCentered = false,
   trailing,
 }: ChromeTabsProps) {
   const contentRef = useRef<HTMLDivElement>(null)
@@ -195,35 +190,11 @@ export default function ChromeTabs({
   )
 
   return (
-    <div className={cn('chrome-tabs', addCentered && 'has-centered-add')}>
+    <div className="chrome-tabs">
       <div className="chrome-tabs-content" ref={contentRef} onDoubleClick={handleStripDoubleClick}>
         {tabs.map((tab) => {
           const active = tab.id === activeId
           const dragging = tab.id === draggingId
-          const surface = (
-            <GlassSurface
-              className="chrome-tab-glass"
-              width="100%"
-              height="100%"
-              borderRadius={12}
-              backgroundOpacity={active ? 0.18 : 0.06}
-              saturation={active ? 1.35 : 1.1}
-              displace={0.4}
-            >
-              <div className="chrome-tab-inner">
-                <TabFavicon url={tab.url} />
-                <div className="chrome-tab-title">{tab.title}</div>
-                <div
-                  className="chrome-tab-close"
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    onClose(tab.id)
-                  }}
-                />
-              </div>
-            </GlassSurface>
-          )
 
           return (
             <div
@@ -237,19 +208,25 @@ export default function ChromeTabs({
               onPointerCancel={endDrag}
               onLostPointerCapture={endDrag}
             >
-              {active ? (
-                <BorderBeam className="chrome-tab-beam" {...BEAM_PROPS} borderRadius={12}>
-                  {surface}
-                </BorderBeam>
-              ) : (
-                surface
-              )}
+              <div className="chrome-tab-surface">
+                <div className="chrome-tab-inner">
+                  <TabFavicon url={tab.url} />
+                  <div className="chrome-tab-title">{tab.title}</div>
+                  <div
+                    className="chrome-tab-close"
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onClose(tab.id)
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           )
         })}
-        {!addCentered && newTabButton}
+        {newTabButton}
       </div>
-      {addCentered && <div className="chrome-tabs-add-dock">{newTabButton}</div>}
       {trailing && <div className="chrome-tabs-actions">{trailing}</div>}
     </div>
   )

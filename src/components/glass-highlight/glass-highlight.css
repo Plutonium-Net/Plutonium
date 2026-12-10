@@ -1,7 +1,8 @@
 .glass-highlight {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  border-radius: var(--highlight-radius, inherit);
+  background: var(--plu-height-2);
   z-index: 0;
   pointer-events: none;
 }

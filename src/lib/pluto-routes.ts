@@ -1,7 +1,6 @@
 const PLUTO_PAGES: Record<string, string> = {
   games: 'Games',
   playables: 'Playables',
-  apps: 'Apps',
   ai: 'AI',
   vms: 'VMs',
   media: 'Media',
@@ -13,6 +12,7 @@ const PLUTO_PAGES: Record<string, string> = {
   sounds: 'Sounds',
   chat: 'Chat',
   mc: 'Plutonium Client',
+  settings: 'Settings',
 }
 
 export type PlutoRoute = {

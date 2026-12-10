@@ -7,7 +7,7 @@
   align-items: center;
   gap: 8px;
   padding: 12px 14px 11px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid var(--plu-height-2);
   flex: 0 0 auto;
 }
 
@@ -17,7 +17,7 @@
   gap: 7px;
   flex: 1;
   min-width: 0;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--plu-highlight);
   font-size: 12.5px;
   font-weight: 600;
 }
@@ -27,7 +27,7 @@
   height: 13px;
   flex: 0 0 auto;
   fill: none;
-  stroke: rgba(255, 255, 255, 0.5);
+  stroke: var(--plu-muted);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -43,7 +43,7 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--plu-muted);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -51,8 +51,8 @@
 }
 
 .feedback-panel .feedback-panel__close:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--plu-highlight);
+  background: var(--plu-height-2);
 }
 
 .feedback-panel .feedback-panel__body {
@@ -61,7 +61,7 @@
   overflow-y: auto;
   padding: 14px 16px 16px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-color: var(--plu-height-2) var(--plu-base);
 }
 
 .feedback-panel .feedback-panel__body::-webkit-scrollbar {
@@ -69,11 +69,11 @@
 }
 
 .feedback-panel .feedback-panel__body::-webkit-scrollbar-track {
-  background: transparent;
+  background: var(--plu-base);
 }
 
 .feedback-panel .feedback-panel__body::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--plu-height-2);
   border-radius: 2px;
 }
 
@@ -99,11 +99,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: filter 0.16s ease, transform 0.16s ease;
+  transition: background-color 0.16s ease, transform 0.16s ease;
 }
 
 .feedback-panel .feedback-panel__card:hover {
-  filter: brightness(1.2);
+  background: var(--plu-height-2);
   transform: translateX(2px);
 }
 
@@ -114,14 +114,14 @@
   height: 30px;
   flex: 0 0 auto;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--plu-height-2);
 }
 
 .feedback-panel .feedback-panel__card-icon svg {
   width: 15px;
   height: 15px;
   fill: none;
-  stroke: rgba(255, 255, 255, 0.7);
+  stroke: var(--plu-highlight);
   stroke-width: 1.55;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -136,13 +136,13 @@
 }
 
 .feedback-panel .feedback-panel__card-label {
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--plu-highlight);
   font-size: 11.5px;
   font-weight: 600;
 }
 
 .feedback-panel .feedback-panel__card-blurb {
-  color: rgba(255, 255, 255, 0.42);
+  color: var(--plu-muted);
   font-size: 10.5px;
   line-height: 1.4;
 }
@@ -152,7 +152,7 @@
   height: 12px;
   flex: 0 0 auto;
   fill: none;
-  stroke: rgba(255, 255, 255, 0.32);
+  stroke: var(--plu-muted);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -168,29 +168,27 @@
 .feedback-panel .feedback-panel__account,
 .feedback-panel .feedback-panel__legal {
   padding: 9px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--plu-height-2);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 255, 255, 0.45);
+  background: var(--plu-height-2);
+  color: var(--plu-muted);
   font-size: 10.5px;
   line-height: 1.45;
 }
 
 .feedback-panel .feedback-panel__account strong {
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--plu-highlight);
   font-weight: 600;
 }
 
 .feedback-panel .feedback-panel__account.is-verified {
-  border-color: rgba(126, 201, 134, 0.28);
-  background: rgba(126, 201, 134, 0.08);
-  color: #cfe9d2;
+  border-color: var(--plu-muted);
+  color: var(--plu-highlight);
 }
 
 .feedback-panel .feedback-panel__legal {
-  border-color: rgba(245, 197, 66, 0.26);
-  background: rgba(245, 197, 66, 0.08);
-  color: #f2e2b0;
+  border-color: var(--plu-muted);
+  color: var(--plu-highlight);
 }
 
 .feedback-panel .fb-field {
@@ -204,16 +202,16 @@
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--plu-muted);
   font-size: 10.5px;
   font-weight: 600;
 }
 
 .feedback-panel .fb-field__required {
   padding: 0 4px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--plu-height-2);
   border-radius: 4px;
-  color: rgba(255, 255, 255, 0.36);
+  color: var(--plu-muted);
   font-size: 8.5px;
   font-style: normal;
   letter-spacing: 0.4px;
@@ -223,23 +221,22 @@
 .feedback-panel .fb-input {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--plu-height-2);
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.88);
+  background: var(--plu-base);
+  color: var(--plu-highlight);
   font: inherit;
   font-size: 12px;
   outline: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.15s ease;
 }
 
 .feedback-panel .fb-input:focus {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--plu-muted);
 }
 
 .feedback-panel .fb-input::placeholder {
-  color: rgba(255, 255, 255, 0.28);
+  color: var(--plu-muted);
 }
 
 .feedback-panel .fb-input--area {
@@ -253,24 +250,23 @@
   -webkit-appearance: none;
   padding-right: 32px;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6.5 8 10.5 12 6.5' fill='none' stroke='%23b9b9c6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6.5 8 10.5 12 6.5' fill='none' stroke='%23fafafa' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
   background-size: 12px 12px;
 }
 
 .feedback-panel .fb-input--select option {
-  background: #121216;
-  color: #fff;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
 }
 
 .feedback-panel .fb-field.is-invalid .fb-input {
-  border-color: rgba(242, 139, 130, 0.55);
-  background: rgba(242, 139, 130, 0.06);
+  border-color: var(--plu-highlight);
 }
 
 .feedback-panel .fb-field__error {
-  color: #f28b82;
+  color: var(--plu-highlight);
   font-size: 10.5px;
 }
 
@@ -280,7 +276,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 8px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--plu-muted);
   font-size: 10.5px;
   line-height: 1.45;
   cursor: pointer;
@@ -293,21 +289,21 @@
   height: 14px;
   margin-top: 2px;
   flex: 0 0 auto;
-  border: 1px solid rgba(255, 255, 255, 0.26);
+  border: 1px solid var(--plu-muted);
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--plu-base);
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
 
 .feedback-panel .fb-field--check input:hover {
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: var(--plu-highlight);
 }
 
 .feedback-panel .fb-field--check input:checked {
-  border-color: rgba(255, 255, 255, 0.55);
-  background-color: rgba(255, 255, 255, 0.85);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.4 6.6 11.5 12.5 5' fill='none' stroke='%23111' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  border-color: var(--plu-highlight);
+  background-color: var(--plu-highlight);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.4 6.6 11.5 12.5 5' fill='none' stroke='%23111111' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: center;
   background-size: 10px 10px;
@@ -327,7 +323,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--plu-highlight);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -335,10 +331,10 @@
 
 .feedback-panel .feedback-panel__status {
   padding: 9px 11px;
-  border: 1px solid rgba(242, 139, 130, 0.32);
+  border: 1px solid var(--plu-muted);
   border-radius: 9px;
-  background: rgba(242, 139, 130, 0.09);
-  color: #f6bdb6;
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
   font-size: 10.5px;
   line-height: 1.5;
 }
@@ -371,17 +367,16 @@
   border: 0;
   border-radius: 9px;
   background: none;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--plu-muted);
   font: inherit;
   font-size: 11.5px;
   text-decoration: none;
   cursor: pointer;
-  transition: color 0.16s ease, filter 0.16s ease, transform 0.16s ease;
+  transition: color 0.16s ease, transform 0.16s ease;
 }
 
 .feedback-panel .feedback-panel__btn:hover:not(:disabled) {
-  color: #fff;
-  filter: brightness(1.2);
+  color: var(--plu-highlight);
 }
 
 .feedback-panel .feedback-panel__btn:active:not(:disabled) {
@@ -389,12 +384,12 @@
 }
 
 .feedback-panel .feedback-panel__btn.is-primary {
-  color: #fff;
+  color: var(--plu-highlight);
   font-weight: 600;
 }
 
 .feedback-panel .feedback-panel__btn:disabled {
-  opacity: 0.55;
+  color: var(--plu-muted);
   cursor: progress;
 }
 
@@ -413,16 +408,16 @@
   place-items: center;
   width: 46px;
   height: 46px;
-  border: 1px solid rgba(126, 201, 134, 0.3);
+  border: 1px solid var(--plu-muted);
   border-radius: 50%;
-  background: rgba(126, 201, 134, 0.12);
+  background: var(--plu-height-2);
 }
 
 .feedback-panel .feedback-panel__done-icon svg {
   width: 20px;
   height: 20px;
   fill: none;
-  stroke: #7ec986;
+  stroke: var(--plu-highlight);
   stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -430,7 +425,7 @@
 
 .feedback-panel .feedback-panel__done-title {
   margin: 0;
-  color: #fff;
+  color: var(--plu-highlight);
   font-size: 13.5px;
   font-weight: 600;
 }
@@ -438,20 +433,20 @@
 .feedback-panel .feedback-panel__done-text {
   max-width: 44ch;
   margin: 0;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--plu-muted);
   font-size: 11px;
   line-height: 1.55;
 }
 
 .feedback-panel .feedback-panel__done-text strong {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--plu-highlight);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   word-break: break-all;
 }
 
 .feedback-panel .feedback-panel__done-note {
   margin: 0;
-  color: #7ec986;
+  color: var(--plu-highlight);
   font-size: 10.5px;
 }
 

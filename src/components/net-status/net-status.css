@@ -2,15 +2,15 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--plu-muted);
 }
 
 .net-status--ok {
-  color: #5ad48a;
+  color: var(--plu-highlight);
 }
 
 .net-status--error {
-  color: #f2857e;
+  color: var(--plu-highlight);
 }
 
 .net-status .net-status__icon {
@@ -26,7 +26,7 @@
 .net-status .net-status__ms {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--plu-muted);
 }
 
 @keyframes net-status-pulse {

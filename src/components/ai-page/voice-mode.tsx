@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { VoiceRing, useMicrophone } from 'voice-ring'
-import PillGlass from '@/components/glass-pill/pill-glass'
 import CharacterMark from '@/components/ai-page/character-mark'
 import { speak, transcribe } from '@/lib/ai'
 import type { Character } from '@/lib/characters'
@@ -171,11 +170,14 @@ export default function VoiceMode({
           aria-label={listening ? 'Stop listening' : 'Start listening'}
         >
           <VoiceRing
+            type="mono"
             size={240}
             state={ringState}
             stream={listening ? mic.stream : null}
             level={idleLevel}
-            emotion="calm"
+            neutral={1}
+            saturation={0}
+            color="#fafafa"
             hoverBend
             theme="dark"
             sensitivity={0.9}
@@ -203,7 +205,6 @@ export default function VoiceMode({
 
       <footer className="voice-mode__foot">
         <button type="button" className={`voice-mode__toggle${muted ? ' is-on' : ''}`} onClick={onToggleMuted}>
-          <PillGlass />
           {muted ? 'Voice off' : 'Voice on'}
         </button>
         <button
@@ -211,7 +212,6 @@ export default function VoiceMode({
           className={`voice-mode__toggle${handsFree ? ' is-on' : ''}`}
           onClick={() => setHandsFree((value) => !value)}
         >
-          <PillGlass />
           Hands-free {handsFree ? 'on' : 'off'}
         </button>
       </footer>

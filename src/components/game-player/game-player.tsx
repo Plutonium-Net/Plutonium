@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import ClipButton from '@/components/clip-button/clip-button'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
 import { createSaveBridge, type SaveBridge, type SaveState } from '@/lib/game-saves'
 import { gameUrl, imageUrl, type Game } from '@/lib/games'
 import './game-player.css'
@@ -126,16 +125,7 @@ export default function GamePlayer({
       />
 
       <div className="game-player__dock" role="toolbar" aria-label="Game controls">
-        <GlassSurface
-          className="game-player__glass"
-          width="100%"
-          height="100%"
-          borderRadius={999}
-          backgroundOpacity={0.12}
-          saturation={1.25}
-          displace={0.45}
-        >
-          <div className="game-player__dock-inner">
+        <div className="game-player__dock-inner">
             <div className="game-player__identity">
               {cover ? (
                 <img className="game-player__cover" src={cover} alt="" draggable={false} />
@@ -208,8 +198,7 @@ export default function GamePlayer({
               </svg>
               Games
             </button>
-          </div>
-        </GlassSurface>
+        </div>
       </div>
     </div>
   )

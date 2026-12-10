@@ -1,175 +1,290 @@
-@font-face {
-  font-family: 'Plutonium';
-  src: url('../../assets/fonts/plutonium.otf') format('opentype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
+/* Soundboard: the music page shape. Search on top, rail on the left, pads in the middle. */
 
 .sounds-page {
-  position: relative;
-  z-index: 8;
-  flex: 1 1 auto;
-  min-height: 0;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   margin: 8px;
   overflow: hidden;
 }
 
-.sounds-page .sounds-page__scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-bottom: 64px;
-  scrollbar-width: thin;
+.sounds-page button {
+  font: inherit;
+  color: inherit;
 }
 
-.sounds-page .sounds-page__head {
+/* Top search pill. */
+.sounds-page .sounds-page__top {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 20px 10px;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 14px 24px 10px;
 }
 
-.sounds-page .sounds-page__title {
-  margin: 0;
-  font-family: 'Plutonium', sans-serif;
-  font-size: clamp(52px, 8.5vw, 104px);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.86);
-  text-align: center;
-  user-select: none;
-  animation: sounds-title-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes sounds-title-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-    filter: blur(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
-  }
-}
-
-.sounds-page .sounds-page__sub {
-  margin: 0 auto;
-  max-width: 460px;
-  font-size: 12.5px;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.48);
-  text-align: center;
-}
-
-/* Same search bar as the other pages: the app's glass inside a border beam. */
 .sounds-page .sounds-page__search {
-  width: min(420px, 82vw);
-  height: 44px;
-  transition: transform 0.2s ease;
-}
-
-.sounds-page .sounds-page__search.is-focused {
-  transform: scale(1.012);
-}
-
-.sounds-page .sounds-page__search-beam,
-.sounds-page .sounds-page__search-glass {
-  width: 100%;
-  height: 100%;
-}
-
-.sounds-page .sounds-page__search-inner {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: 100%;
-  padding: 0 10px;
+  gap: 14px;
+  width: min(560px, 100%);
+  height: 58px;
+  padding: 0 22px;
+  border: 1px solid var(--plu-height-1);
+  border-radius: 999px;
+  background: var(--plu-height-1);
+  cursor: text;
+  transition: border-color 0.16s ease;
+}
+
+.sounds-page .sounds-page__search:focus-within {
+  border-color: var(--plu-height-2);
 }
 
 .sounds-page .sounds-page__search-icon {
+  display: grid;
+  place-items: center;
   flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--plu-muted);
 }
 
-.sounds-page .sounds-page__search-input {
+.sounds-page .sounds-page__search-icon svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.sounds-page .sounds-page__search input {
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
   border: 0;
   background: none;
+  color: var(--plu-highlight);
+  font: inherit;
+  font-size: 14px;
   outline: none;
-  color: rgba(255, 255, 255, 0.92);
-  font-family: inherit;
-  font-size: 13px;
-  letter-spacing: 0.01em;
 }
 
-.sounds-page .sounds-page__search-input::placeholder {
-  color: rgba(255, 255, 255, 0.38);
+.sounds-page .sounds-page__search input::placeholder {
+  color: var(--plu-muted);
 }
 
-.sounds-page .sounds-page__search-input::-webkit-search-cancel-button {
-  filter: invert(1) opacity(0.45);
+.sounds-page .sounds-page__search input::-webkit-search-cancel-button {
+  display: none;
 }
 
-.sounds-page .sounds-page__meta {
+.sounds-page .sounds-page__search button {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--plu-muted);
+  cursor: pointer;
+}
+
+.sounds-page .sounds-page__search button:hover {
+  color: var(--plu-highlight);
+}
+
+.sounds-page .sounds-page__search button svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* Body: rail and pads. */
+.sounds-page .sounds-page__body {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 24px;
+  min-height: 0;
+  padding: 0 20px 0 16px;
+}
+
+.sounds-page .sounds-page__rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 196px;
+  min-height: 0;
+  padding: 6px 10px 16px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.sounds-page .sounds-page__label {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  color: var(--plu-muted);
+  font-size: 12px;
+}
+
+.sounds-page .sounds-page__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.sounds-page .sounds-page__nav button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--plu-muted);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.sounds-page .sounds-page__nav button:hover {
+  color: var(--plu-highlight);
+}
+
+.sounds-page .sounds-page__nav button.is-active {
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+}
+
+.sounds-page .sounds-page__nav svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sounds-page .sounds-page__hint {
   margin: 0;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.28);
+  padding: 0 12px;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
-/* Each cell is one forwarded button: the upstream glass sprite, plain on the
-   page, painted in a shadow root. */
+/* Main column. */
+.sounds-page .sounds-page__main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 4px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.sounds-page .sounds-page__section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.sounds-page .sounds-page__section-head h2 {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.sounds-page .sounds-page__count {
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sounds-page .sounds-page__note {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13px;
+}
+
+.sounds-page .sounds-page__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sounds-page .sounds-page__error p {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13px;
+}
+
+.sounds-page .sounds-page__error button {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 8px;
+  background: none;
+  color: var(--plu-highlight);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sounds-page .sounds-page__error button:hover {
+  border-color: var(--plu-highlight);
+}
+
+/* Pads. */
 .sounds-page .sounds-page__grid {
-  width: min(1080px, 92vw);
-  margin: 14px auto 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-  gap: 6px;
-  justify-items: center;
+  gap: 12px;
 }
 
-/* The cell a forwarded button sits in. It paints nothing itself, so the button
-   and its sprite shadow are the only thing on the page. */
 .sounds-page .sound-pad {
   position: relative;
-  width: 132px;
+  width: 100%;
   height: 172px;
+  overflow: hidden;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 10px;
   background: none;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 
 .sounds-page .sound-pad:hover {
-  transform: translateY(-2px);
+  border-color: var(--plu-muted);
 }
 
 .sounds-page .sound-pad:focus-visible,
 .sounds-page .sound-pad:focus-within {
-  outline: 2px solid rgba(255, 255, 255, 0.65);
-  outline-offset: 3px;
+  outline: 1px solid var(--plu-highlight);
+  outline-offset: 2px;
 }
 
 /* The pad whose clip is running. */
 .sounds-page .sound-pad.is-playing {
-  border-radius: 16px;
-  outline: 1px solid rgba(255, 255, 255, 0.3);
-  outline-offset: 4px;
+  border-color: var(--plu-highlight);
 }
 
 /* The end of the grid: an indicator that asks for the next page as it scrolls
@@ -179,16 +294,16 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 26px 0 40px;
+  padding: 20px 0 32px;
 }
 
 .sounds-page .sounds-page__more-spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.12);
-  border-top-color: rgba(255, 255, 255, 0.6);
+  border: 2px solid var(--plu-height-2);
+  border-top-color: var(--plu-highlight);
   border-radius: 50%;
-  animation: sounds-more-spin 0.8s linear infinite;
+  animation: sounds-more-spin 0.9s linear infinite;
 }
 
 @keyframes sounds-more-spin {
@@ -198,198 +313,165 @@
 }
 
 .sounds-page .sounds-page__more-note {
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.34);
+  color: var(--plu-muted);
+  font-size: 12.5px;
 }
 
 .sounds-page .sounds-page__more-retry {
-  padding: 0;
-  border: 0;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 8px;
   background: none;
-  color: rgba(255, 255, 255, 0.45);
-  font: inherit;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  text-decoration: underline;
+  color: var(--plu-highlight);
+  font-size: 12.5px;
   cursor: pointer;
 }
 
 .sounds-page .sounds-page__more-retry:hover {
-  color: rgba(255, 255, 255, 0.78);
+  border-color: var(--plu-highlight);
 }
 
-/* One pill per running clip, stacked up from the bottom edge. The stack only
-   exists while something is playing, so it doubles as the board's now-playing
-   list. */
-.sounds-page .sounds-page__stop-stack {
-  position: absolute;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3;
+/* Floating bar of running clips. */
+.sounds-page .sounds-page__bar {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  width: min(420px, calc(100% - 32px));
-  max-height: calc(100% - 32px);
-  padding: 2px;
-  overflow-y: auto;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+  min-height: 56px;
+  margin: 0 12px 12px;
+  padding: 8px 12px 8px 16px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 14px;
+  background: var(--plu-height-1);
+}
+
+.sounds-page .sounds-page__bar-label {
+  flex: 0 0 auto;
+  color: var(--plu-muted);
+  font-size: 12px;
+}
+
+.sounds-page .sounds-page__chips {
+  display: flex;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
   scrollbar-width: none;
 }
 
-.sounds-page .sounds-page__stop-stack::-webkit-scrollbar {
+.sounds-page .sounds-page__chips::-webkit-scrollbar {
   display: none;
 }
 
-/* The pill is one of the app's glass surfaces; the button around it only
-   carries the click and the entrance. */
-.sounds-page .sounds-page__stop {
-  display: block;
-  width: 100%;
-  height: 38px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: rgba(255, 255, 255, 0.86);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  animation: sounds-stop-in 0.18s ease both;
-  transition: color 0.16s ease;
-}
-
-.sounds-page .sounds-page__stop-glass {
-  width: 100%;
-  height: 100%;
-}
-
-.sounds-page .sounds-page__stop-glass .glass-surface__content {
-  padding: 0;
-}
-
-.sounds-page .sounds-page__stop-body {
-  display: flex;
+.sounds-page .sounds-page__chip {
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 100%;
-  padding: 0 6px 0 14px;
-}
-
-.sounds-page .sounds-page__stop:hover {
-  color: #fff;
-}
-
-.sounds-page .sounds-page__stop-icon {
+  gap: 7px;
   flex: 0 0 auto;
+  max-width: 220px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: var(--plu-base);
+  color: var(--plu-highlight);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.14s ease;
+}
+
+.sounds-page .sounds-page__chip:hover {
+  border-color: var(--plu-highlight);
+}
+
+.sounds-page .sounds-page__chip-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  color: var(--plu-muted);
+}
+
+.sounds-page .sounds-page__chip-icon svg {
   width: 11px;
   height: 11px;
-  color: rgba(255, 255, 255, 0.72);
 }
 
-.sounds-page .sounds-page__stop-name {
-  flex: 1 1 auto;
-  min-width: 0;
+.sounds-page .sounds-page__chip:hover .sounds-page__chip-icon {
+  color: var(--plu-highlight);
+}
+
+.sounds-page .sounds-page__chip-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11.5px;
-  letter-spacing: 0.01em;
 }
 
-.sounds-page .sounds-page__stop-action {
+.sounds-page .sounds-page__stop-all {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-@keyframes sounds-stop-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.sounds-page .sounds-page__note {
-  margin: 34px auto 0;
-  text-align: center;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.42);
-}
-
-.sounds-page .sounds-page__error {
-  width: min(420px, 86vw);
-  margin: 34px auto 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 34px 24px;
-  border: 1px dashed rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.015);
-  text-align: center;
-}
-
-.sounds-page .sounds-page__error h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.sounds-page .sounds-page__error p {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.45);
-}
-
-.sounds-page .sounds-page__retry {
   height: 32px;
-  padding: 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.82);
-  font: inherit;
-  font-size: 11.5px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+  transition: opacity 0.14s ease;
 }
 
-.sounds-page .sounds-page__retry:hover {
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+.sounds-page .sounds-page__stop-all:hover {
+  opacity: 0.85;
 }
 
-@media (max-width: 520px) {
-  .sounds-page .sounds-page__title {
-    font-size: clamp(40px, 14vw, 64px);
+@media (max-width: 900px) {
+  .sounds-page .sounds-page__body {
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 14px;
+    overflow-y: auto;
+  }
+
+  .sounds-page .sounds-page__rail {
+    flex: 0 0 auto;
+    padding: 0 0 8px;
+    overflow: visible;
+  }
+
+  .sounds-page .sounds-page__nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .sounds-page .sounds-page__nav button {
+    height: 32px;
+    padding: 0 10px;
+  }
+
+  .sounds-page .sounds-page__main {
+    overflow: visible;
+  }
+
+  .sounds-page .sounds-page__search {
+    height: 48px;
+    padding: 0 16px;
   }
 
   .sounds-page .sounds-page__grid {
-    grid-template-columns: repeat(auto-fill, minmax(122px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 10px;
   }
 
   .sounds-page .sound-pad {
-    width: 120px;
-    height: 162px;
+    height: 148px;
+  }
+
+  .sounds-page .sounds-page__bar {
+    margin: 0 8px 8px;
+    padding: 8px 10px;
   }
 }

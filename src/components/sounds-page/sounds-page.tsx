@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import BorderBeam from '@/components/border-beam/border-beam'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
-import { BEAM_PROPS } from '@/lib/beam'
-import { loadButtons, loadInstants, type InstantSound, type SoundButton } from '@/lib/sounds/api'
+import { loadInstants, loadPadTemplate, type InstantSound, type PadTemplate } from '@/lib/sounds/api'
 import './sounds-page.css'
 
 const SEARCH_DELAY = 300
@@ -10,11 +7,11 @@ const SEARCH_DELAY = 300
 type Status = 'loading' | 'ready' | 'empty' | 'error'
 
 /*
- * The Worker forwards myinstants' own button element and its stylesheet, so a
- * pad is that markup in a shadow root: their glass sprite, shadows and colours
- * keep working, and none of their page styles leak into the board. Every pad
- * adopts the same two constructed stylesheets, so a page of a hundred parses
- * the upstream CSS once.
+ * The Worker forwards one of myinstants' own button elements and its
+ * stylesheet, so a pad is that markup in a shadow root: their shading, shadows
+ * and red colour keep working, and none of their page styles leak into the
+ * board. The whole board wears that one button, so the Worker is asked for one
+ * pad instead of one per sound.
  */
 const PAD_STYLE = `
 :host {
@@ -76,6 +73,22 @@ function sanitize(html: string) {
     .replace(/\s(href|src)\s*=\s*("javascript:[^"]*"|'javascript:[^']*')/gi, '')
 }
 
+/* The sanitized pad markup, parsed once and cloned for every pad. */
+const buttonTemplates = new Map<string, HTMLTemplateElement>()
+
+function buttonTemplate(html: string) {
+  let template = buttonTemplates.get(html)
+  if (!template) {
+    template = document.createElement('template')
+    template.innerHTML = sanitize(html)
+    // Their label links back to myinstants; on a pad it is just the name.
+    template.content.querySelectorAll('a[href]').forEach((link) => link.removeAttribute('href'))
+    template.content.querySelector('.result-page-instant-sharebox')?.remove()
+    buttonTemplates.set(html, template)
+  }
+  return template
+}
+
 function plainPad(root: ShadowRoot, name: string) {
   const label = document.createElement('span')
   label.className = 'pad-label'
@@ -83,23 +96,50 @@ function plainPad(root: ShadowRoot, name: string) {
   root.replaceChildren(label)
 }
 
+const SearchIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10.8" cy="10.8" r="5.6" />
+    <path d="m15.2 15.2 4 4" />
+  </svg>
+)
+
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4" />
+  </svg>
+)
+
+const GridIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="4" y="4" width="7" height="7" rx="1.6" />
+    <rect x="13" y="4" width="7" height="7" rx="1.6" />
+    <rect x="4" y="13" width="7" height="7" rx="1.6" />
+    <rect x="13" y="13" width="7" height="7" rx="1.6" />
+  </svg>
+)
+
+const StopIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
+  </svg>
+)
+
 /*
  * One pad. The button is a real <button> in the shadow root, so it keeps its
  * focus ring and Enter/Space for free; the card around it plays the clip too,
- * because a board is easier to drum on than to aim at.
+ * because a board is easier to drum on than to aim at. Every pad wears the one
+ * forwarded button, with its own name on the label.
  */
 function SoundPad({
   sound,
-  button,
-  css,
+  pad,
   playing,
   onPlay,
 }: {
   sound: InstantSound
-  button?: SoundButton
-  css: string
+  pad: PadTemplate | null
   playing: boolean
-  onPlay: (sound: InstantSound, button?: SoundButton) => void
+  onPlay: (sound: InstantSound) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
 
@@ -108,6 +148,7 @@ function SoundPad({
     if (!node) return
 
     const root = node.shadowRoot ?? node.attachShadow({ mode: 'open' })
+    const css = pad?.css ?? ''
     const sheets = padSheets(css)
 
     try {
@@ -119,23 +160,20 @@ function SoundPad({
       root.replaceChildren(style)
     }
 
-    if (!button || !css) {
+    if (!pad) {
       plainPad(root, sound.name)
       return
     }
 
-    const wrapper = document.createElement('div')
-    wrapper.innerHTML = sanitize(button.html)
-    // Their label links back to myinstants; on a pad it is just the name.
-    wrapper.querySelectorAll('a[href]').forEach((link) => link.removeAttribute('href'))
-    wrapper.querySelector('script')?.remove()
-    wrapper.querySelector('.result-page-instant-sharebox')?.remove()
-    root.replaceChildren(...Array.from(wrapper.childNodes))
-  }, [button, css, sound.name])
+    const content = buttonTemplate(pad.html).content.cloneNode(true) as DocumentFragment
+    const label = content.querySelector('.instant-link')
+    if (label) label.textContent = sound.name
+    root.replaceChildren(content)
+  }, [pad, sound.name])
 
-  const play = () => onPlay(sound, button)
+  const play = () => onPlay(sound)
 
-  const plain = !button
+  const plain = !pad
   return (
     <div
       ref={host}
@@ -161,14 +199,12 @@ export default function SoundsPage() {
   const [query, setQuery] = useState('')
   const [needle, setNeedle] = useState('')
   const [sounds, setSounds] = useState<InstantSound[]>([])
-  const [pads, setPads] = useState<Record<string, SoundButton>>({})
-  const [padCss, setPadCss] = useState('')
+  const [pad, setPad] = useState<PadTemplate | null>(null)
   const [next, setNext] = useState<number | null>(null)
   const [status, setStatus] = useState<Status>('loading')
   const [attempt, setAttempt] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
   const [moreFailed, setMoreFailed] = useState(false)
-  const [focused, setFocused] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = useState<InstantSound[]>([])
@@ -176,7 +212,7 @@ export default function SoundsPage() {
 
   /*
    * Every pad gets its own clip, so tapping a few in a row layers them, the way
-   * a soundboard should. Each running clip is one pill in the stop stack.
+   * a soundboard should. Each running clip is one chip in the bar at the foot.
    */
   const stopClip = useCallback((id: string) => {
     const audio = players.current.get(id)
@@ -200,8 +236,8 @@ export default function SoundsPage() {
   }, [])
 
   const play = useCallback(
-    (sound: InstantSound, button?: SoundButton) => {
-      const source = button?.audio ?? sound.sound
+    (sound: InstantSound) => {
+      const source = sound.sound
       if (!source) return
 
       const audio = players.current.get(sound.id) ?? new Audio()
@@ -262,29 +298,18 @@ export default function SoundsPage() {
     return () => controller.abort()
   }, [needle, attempt])
 
-  // One request per page of sounds: the Worker forwards all of the buttons at
-  // once, so a pad only stays plain if its own page did not come back.
+  // One button for the whole board. The Worker forwards a single red pad and
+  // every pad wears it, so a page of a hundred costs one request, not a batch
+  // of slugs. A failed load leaves plain pads that still play their own clip.
   useEffect(() => {
-    setPads({})
-    setPadCss('')
-    if (!sounds.length) return
-
-    const controller = new AbortController()
-    loadButtons(
-      sounds.map((sound) => sound.slug),
-      controller.signal,
-    )
-      .then((bundle) => {
-        if (controller.signal.aborted) return
-        setPads(Object.fromEntries(bundle.buttons))
-        setPadCss(bundle.css)
-      })
-      .catch(() => {
-        // The board still plays: a plain pad falls back to its own clip URL.
-      })
-
-    return () => controller.abort()
-  }, [sounds])
+    let live = true
+    loadPadTemplate().then((template) => {
+      if (live) setPad(template)
+    })
+    return () => {
+      live = false
+    }
+  }, [])
 
   const loadMore = useCallback(() => {
     if (next === null || loadingMore) return
@@ -337,129 +362,111 @@ export default function SoundsPage() {
 
   return (
     <div className="sounds-page">
-      <div className="sounds-page__scroll" ref={scrollRef}>
-        <header className="sounds-page__head">
-          <h1 className="sounds-page__title">Sounds</h1>
-          <p className="sounds-page__sub">A soundboard of instant clips. Tap a button to play it.</p>
-
-          <div className={`sounds-page__search${focused ? ' is-focused' : ''}`}>
-            <BorderBeam className="sounds-page__search-beam" {...BEAM_PROPS} borderRadius={999} active={focused}>
-              <GlassSurface
-                className="sounds-page__search-glass"
-                width="100%"
-                height="100%"
-                borderRadius={999}
-                backgroundOpacity={0.1}
-                saturation={1.2}
-                displace={0.5}
-              >
-                <form className="sounds-page__search-inner" onSubmit={(event) => event.preventDefault()}>
-                  <svg className="sounds-page__search-icon" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                    <line
-                      x1="13.4"
-                      y1="13.4"
-                      x2="17.5"
-                      y2="17.5"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <input
-                    className="sounds-page__search-input"
-                    type="search"
-                    value={query}
-                    placeholder="Search sounds"
-                    aria-label="Search sounds"
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onFocus={() => setFocused(true)}
-                    onBlur={() => setFocused(false)}
-                  />
-                </form>
-              </GlassSurface>
-            </BorderBeam>
-          </div>
-
-          <p className="sounds-page__meta">{meta}</p>
-        </header>
-
-        {status === 'error' && (
-          <div className="sounds-page__error">
-            <h2>No sounds came back</h2>
-            <p>The soundboard service did not answer. Try again in a moment.</p>
-            <button type="button" className="sounds-page__retry" onClick={() => setAttempt((value) => value + 1)}>
-              Retry
+      <div className="sounds-page__top">
+        <label className="sounds-page__search">
+          <span className="sounds-page__search-icon" aria-hidden="true">
+            <SearchIcon />
+          </span>
+          <input
+            value={query}
+            placeholder="search sounds"
+            aria-label="Search sounds"
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query.length > 0 && (
+            <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+              <CloseIcon />
             </button>
+          )}
+        </label>
+      </div>
+
+      <div className="sounds-page__body">
+        <aside className="sounds-page__rail">
+          <p className="sounds-page__label">board</p>
+          <nav className="sounds-page__nav">
+            <button type="button" className="is-active" onClick={() => setQuery('')}>
+              <GridIcon />
+              all sounds
+            </button>
+          </nav>
+          <p className="sounds-page__hint">Tap a pad to play it. Pads layer, so a few can run at once.</p>
+        </aside>
+
+        <main className="sounds-page__main" ref={scrollRef}>
+          <div className="sounds-page__section-head">
+            <h2>{needle ? `results for “${needle}”` : 'sounds'}</h2>
+            <span className="sounds-page__count">{meta}</span>
           </div>
-        )}
 
-        {status === 'ready' && (
-          <>
-            <div className="sounds-page__grid">
-              {sounds.map((sound) => (
-                <SoundPad
-                  key={sound.id}
-                  sound={sound}
-                  button={pads[sound.slug]}
-                  css={padCss}
-                  playing={playing.some((item) => item.id === sound.id)}
-                  onPlay={play}
-                />
-              ))}
+          {status === 'error' && (
+            <div className="sounds-page__error">
+              <p>The soundboard service did not answer. Try again in a moment.</p>
+              <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                retry
+              </button>
             </div>
+          )}
 
-            {next !== null && (
-              <div className="sounds-page__more" ref={sentinelRef}>
-                {moreFailed ? (
-                  <button type="button" className="sounds-page__more-retry" onClick={loadMore}>
-                    That page did not load. Tap to retry.
-                  </button>
-                ) : (
-                  <>
-                    <span className="sounds-page__more-spinner" aria-hidden="true" />
-                    <span className="sounds-page__more-note">Loading more sounds…</span>
-                  </>
-                )}
+          {status === 'ready' && (
+            <>
+              <div className="sounds-page__grid">
+                {sounds.map((sound) => (
+                  <SoundPad
+                    key={sound.id}
+                    sound={sound}
+                    pad={pad}
+                    playing={playing.some((item) => item.id === sound.id)}
+                    onPlay={play}
+                  />
+                ))}
               </div>
-            )}
-          </>
-        )}
 
-        {status === 'empty' && <p className="sounds-page__note">Nothing matches “{needle}”.</p>}
+              {next !== null && (
+                <div className="sounds-page__more" ref={sentinelRef}>
+                  {moreFailed ? (
+                    <button type="button" className="sounds-page__more-retry" onClick={loadMore}>
+                      That page did not load. Tap to retry.
+                    </button>
+                  ) : (
+                    <>
+                      <span className="sounds-page__more-spinner" aria-hidden="true" />
+                      <span className="sounds-page__more-note">Loading more sounds…</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+
+          {status === 'empty' && <p className="sounds-page__note">Nothing matches “{needle}”.</p>}
+        </main>
       </div>
 
       {playing.length > 0 && (
-        <div className="sounds-page__stop-stack">
-          {playing.map((sound) => (
-            <button
-              key={sound.id}
-              type="button"
-              className="sounds-page__stop"
-              onClick={() => stopClip(sound.id)}
-              aria-label={`Stop ${sound.name}`}
-            >
-              <GlassSurface
-                className="sounds-page__stop-glass"
-                width="100%"
-                height="100%"
-                borderRadius={999}
-                backgroundOpacity={0.06}
-                saturation={1.2}
-                displace={0.4}
+        <div className="sounds-page__bar">
+          <span className="sounds-page__bar-label">playing</span>
+          <div className="sounds-page__chips">
+            {playing.map((sound) => (
+              <button
+                key={sound.id}
+                type="button"
+                className="sounds-page__chip"
+                onClick={() => stopClip(sound.id)}
+                aria-label={`Stop ${sound.name}`}
               >
-                <span className="sounds-page__stop-body">
-                  <svg className="sounds-page__stop-icon" viewBox="0 0 12 12" aria-hidden="true">
-                    <rect x="1.6" y="1.6" width="8.8" height="8.8" rx="1.6" fill="currentColor" />
-                  </svg>
-                  <span className="sounds-page__stop-name">{sound.name}</span>
-                  <span className="sounds-page__stop-action">Stop</span>
+                <span className="sounds-page__chip-icon" aria-hidden="true">
+                  <StopIcon />
                 </span>
-              </GlassSurface>
-            </button>
-          ))}
+                <span className="sounds-page__chip-name">{sound.name}</span>
+              </button>
+            ))}
+          </div>
+          <button type="button" className="sounds-page__stop-all" onClick={stopAll}>
+            stop all
+          </button>
         </div>
       )}
     </div>

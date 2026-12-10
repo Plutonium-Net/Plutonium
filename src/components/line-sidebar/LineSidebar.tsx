@@ -50,9 +50,9 @@ const DEFAULT_ITEMS = [
 
 const LineSidebar = ({
   items = DEFAULT_ITEMS,
-  accentColor = '#A855F7',
-  textColor = '#c4c4c4',
-  markerColor = '#6c6c6c',
+  accentColor = 'var(--plu-highlight)',
+  textColor = 'var(--plu-muted)',
+  markerColor = 'var(--plu-height-2)',
   showIndex = true,
   showMarker = true,
   proximityRadius = 100,

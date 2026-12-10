@@ -1,7 +1,7 @@
 .quick-apps {
   position: fixed;
   left: 50%;
-  bottom: 22px;
+  bottom: 10px;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -18,94 +18,62 @@
 }
 
 .quick-apps .quick-apps__row {
+  /* Positioned, so each button's offsetLeft/offsetTop are measured against
+     this row when the pointer magnification works out its distances. */
+  position: relative;
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  /* Pills carry captions underneath, so line the capsules up by their tops. */
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   gap: 10px;
 }
 
+/* Dot between the three app sections. */
+.quick-apps .quick-apps__sep {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--plu-muted);
+  font-size: 26px;
+  line-height: 1;
+  user-select: none;
+  pointer-events: none;
+}
+
 .quick-apps .quick-apps__group {
   display: flex;
-  flex-direction: column;
   align-items: center;
 }
 
-/* The capsule itself is a GlassSurface (via PillGlass), so no fill or border here. */
-.quick-apps .quick-apps__pill {
-  position: relative;
+/* Plain buttons on the background: no capsule, no fill, no border. */
+.quick-apps .quick-apps__buttons {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-}
-
-/* Reserved section pills: same capsule, no captioned group inside yet. */
-.quick-apps .quick-apps__pill--weather,
-.quick-apps .quick-apps__pill--system {
-  min-width: 96px;
-  min-height: 46px;
-  box-sizing: border-box;
-}
-
-/* The weather capsule widens to its readings, and keeps the reserved slot's
-   width while there is nothing to show yet. */
-.quick-apps .quick-apps__pill--weather {
-  padding: 3px 12px 3px 10px;
-  gap: 8px;
-}
-
-.quick-apps .quick-apps__pill--weather:has(.weather-dock) {
-  min-width: 0;
-}
-
-.quick-apps .quick-apps__pill--system {
-  padding: 3px 12px 3px 10px;
-  gap: 8px;
-}
-
-.quick-apps .quick-apps__pill--system:has(.system-dock) {
-  min-width: 0;
-}
-
-.quick-apps .quick-apps__caption {
-  margin-top: 5px;
-  font-size: 10px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.62);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
-  pointer-events: none;
-  user-select: none;
-  transition: color 0.2s ease;
-}
-
-.quick-apps .quick-apps__group:hover .quick-apps__caption,
-.quick-apps .quick-apps__group:focus-within .quick-apps__caption {
-  color: var(--accent);
+  gap: 3px;
 }
 
 .quick-apps .quick-apps__btn {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 60px;
+  height: 60px;
   padding: 0;
   border: none;
   border-radius: 999px;
   background: none;
-  color: #ffffff;
+  color: var(--plu-highlight);
   cursor: pointer;
-  transition: color 0.2s ease, transform 0.2s ease;
+  transform-origin: 50% 100%;
+  transform: translate(var(--pin-shift, 0px), var(--pin-lift, 0px)) scale(var(--pin-scale, 1));
+  transition: color 0.2s ease;
 }
 
 .quick-apps .quick-apps__icon {
-  width: 24px;
-  height: 24px;
+  width: 36px;
+  height: 36px;
   display: block;
 }
 
@@ -120,7 +88,7 @@
   bottom: calc(100% + 2px);
   left: 50%;
   transform: translateX(-50%);
-  color: var(--accent);
+  color: var(--plu-highlight);
   white-space: nowrap;
   pointer-events: none;
   animation: quick-apps-label-in 0.1s linear both;
@@ -128,9 +96,14 @@
 
 .quick-apps .quick-apps__label-text {
   display: block;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 3px 7px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 6px;
+  background: var(--plu-height-1);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
 }
 
 @keyframes quick-apps-label-in {
@@ -144,18 +117,16 @@
 
 @media (hover: hover) {
   .quick-apps .quick-apps__btn:hover {
-    color: var(--accent);
-    transform: translateY(-2px);
+    color: var(--plu-highlight);
   }
 }
 
 .quick-apps .quick-apps__btn:active {
-  color: var(--accent);
-  transform: translateY(-2px) scale(0.94);
+  color: var(--plu-highlight);
 }
 
 .quick-apps .quick-apps__btn:focus-visible {
-  outline: 2px solid rgba(var(--accent-rgb), 0.65);
+  outline: 1px solid var(--plu-highlight);
   outline-offset: 2px;
 }
 
@@ -163,45 +134,39 @@
    hops up to 96px on phones. Below 720px the row can drop back down. */
 @media (max-width: 900px) {
   .quick-apps {
-    bottom: 74px;
+    bottom: 62px;
   }
 }
 
 @media (max-width: 720px) {
   .quick-apps {
-    bottom: 20px;
+    bottom: 62px;
   }
 
   .quick-apps .quick-apps__row {
-    gap: 6px;
+    gap: 7px;
   }
 
-  /* Not enough width for the reserved pills beside the real groups. */
-  .quick-apps .quick-apps__group--empty {
-    display: none;
+  .quick-apps .quick-apps__sep {
+    font-size: 20px;
   }
 }
 
 @media (max-width: 560px) {
-  .quick-apps .quick-apps__pill {
+  .quick-apps .quick-apps__buttons {
     gap: 1px;
-    padding: 2px;
   }
 
   .quick-apps .quick-apps__btn {
-    width: 34px;
-    height: 34px;
+    width: 51px;
+    height: 51px;
   }
 
   .quick-apps .quick-apps__icon {
-    width: 20px;
-    height: 20px;
+    width: 30px;
+    height: 30px;
   }
 
-  .quick-apps .quick-apps__caption {
-    margin-top: 4px;
-    font-size: 9px;
-  }
 }
 
 @media (max-width: 420px) {
@@ -211,12 +176,12 @@
 
 
   .quick-apps .quick-apps__btn {
-    width: 28px;
-    height: 28px;
+    width: 42px;
+    height: 42px;
   }
 
   .quick-apps .quick-apps__icon {
-    width: 17px;
-    height: 17px;
+    width: 25px;
+    height: 25px;
   }
 }

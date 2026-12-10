@@ -29,7 +29,7 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--plu-muted);
 }
 
 .pins .pins__open {
@@ -56,7 +56,7 @@
   top: calc(100% + 6px);
   left: 50%;
   transform: translateX(-50%);
-  color: var(--accent);
+  color: var(--plu-highlight);
   white-space: nowrap;
   pointer-events: none;
   animation: pins-label-in 0.1s linear both;
@@ -64,9 +64,14 @@
 
 .pins .pins__label-text {
   display: block;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 3px 7px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 6px;
+  background: var(--plu-height-1);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
 }
 
 @keyframes pins-label-in {
@@ -87,19 +92,17 @@
   height: 56px;
   border-radius: 14px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  background: var(--plu-height-1);
+  border: 1px solid var(--plu-height-2);
   transform-origin: 50% 100%;
   transform: translate(var(--pin-shift, 0px), var(--pin-lift, 0px)) scale(var(--pin-scale, 1));
-  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 .pins .pins__pin.is-hovered .pins__tile,
 .pins .pins__open:focus-visible .pins__tile {
-  border-color: rgba(var(--accent-rgb), 0.55);
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.38), 0 0 14px rgba(var(--accent-rgb), 0.28);
+  border-color: var(--plu-highlight);
+  background: var(--plu-height-2);
 }
 
 .pins .pins__open:active .pins__tile {
@@ -117,9 +120,9 @@
   height: 18px;
   padding: 0;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(12, 12, 12, 0.72);
-  color: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--plu-height-2);
+  background: var(--plu-base);
+  color: var(--plu-highlight);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -143,9 +146,9 @@
 }
 
 .pins .pins__pin.is-hovered .pins__unpin:hover {
-  background: rgba(245, 96, 96, 0.92);
-  border-color: rgba(255, 255, 255, 0.4);
-  color: #ffffff;
+  background: var(--plu-height-2);
+  border-color: var(--plu-highlight);
+  color: var(--plu-highlight);
 }
 
 .pins .pins__thumb {
@@ -175,7 +178,7 @@
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--plu-muted);
 }
 
 @media (max-width: 560px) {

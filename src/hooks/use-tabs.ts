@@ -97,6 +97,24 @@ export function useTabs() {
     setState((prev) => (prev.activeId === id ? prev : { ...prev, activeId: id }))
   }, [])
 
+  // Turns the active tab back into a fresh new tab page, in the same slot.
+  const newTabPage = useCallback(() => {
+    const id = stateRef.current.activeId
+    const sessionId = sessionsRef.current.get(id)
+    if (sessionId) {
+      sessionsRef.current.delete(id)
+      void endRemoteSession(sessionId)
+    }
+    setState((prev) => ({
+      ...prev,
+      tabs: prev.tabs.map((tab) =>
+        tab.id === id
+          ? { ...tab, url: 'newtab', title: 'New Tab', frameUrl: undefined, entries: ['newtab'], index: 0 }
+          : tab,
+      ),
+    }))
+  }, [])
+
   const closeTab = useCallback((id: string) => {
     const sessionId = sessionsRef.current.get(id)
     if (sessionId) {
@@ -237,5 +255,5 @@ export function useTabs() {
     })
   }, [])
 
-  return { tabs, activeId, addTab, selectTab, closeTab, moveTab, navigate, openPage, back, forward }
+  return { tabs, activeId, addTab, selectTab, closeTab, moveTab, navigate, openPage, back, forward, newTabPage }
 }

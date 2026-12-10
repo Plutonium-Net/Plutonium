@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
 import { addClip, deleteClip, getClipBlob, updateClip, type ClipMeta } from '@/lib/clips/db'
 import { formatBytes, formatDate, formatDuration, formatPrecise } from '@/lib/clips/format'
 import { downloadClip, makeThumbnail, trimClip } from '@/lib/clips/media'
@@ -236,16 +235,6 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
 
           <aside className="clip-studio__panel">
             <section className="clip-studio__card">
-              <GlassSurface
-                className="clip-studio__card-glass"
-                width="100%"
-                height="100%"
-                borderRadius={14}
-                backgroundOpacity={0.08}
-                saturation={1.15}
-                displace={0.6}
-              />
-
               <div className="clip-studio__card-head">
                 <h2 className="clip-studio__section-title">Trim</h2>
                 <span className="clip-studio__selection">

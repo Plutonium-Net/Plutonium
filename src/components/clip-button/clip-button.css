@@ -4,19 +4,18 @@
   gap: 6px;
   border: 0;
   background: none;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--plu-muted);
   font: inherit;
   cursor: pointer;
   transition:
     color 0.16s ease,
     background-color 0.16s ease,
     border-color 0.16s ease,
-    box-shadow 0.16s ease,
     opacity 0.16s ease;
 }
 
 .clip-button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.6);
+  outline: 1px solid var(--plu-highlight);
   outline-offset: 2px;
 }
 
@@ -47,26 +46,15 @@
 }
 
 .clip-button--bare:hover:not(:disabled) {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--plu-highlight);
+  background: var(--plu-height-2);
 }
 
 /* Two classes on the element keep this above the dock's own button rule, which
    also sets a background. */
 .clip-button.clip-button--bare.is-rec {
-  color: #ff8f89;
-  background: radial-gradient(
-    130% 130% at 50% 118%,
-    rgba(255, 78, 68, 0.34),
-    rgba(255, 70, 60, 0.12) 62%,
-    rgba(255, 70, 60, 0.05)
-  );
-  -webkit-backdrop-filter: blur(10px) saturate(1.35);
-  backdrop-filter: blur(10px) saturate(1.35);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 122, 112, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 6px 16px -12px rgba(255, 62, 52, 0.9);
+  color: var(--plu-highlight);
+  background: var(--plu-height-2);
 }
 
 .clip-button--bare.is-rec .clip-button__icon {
@@ -81,7 +69,7 @@
   font-size: 9px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--plu-muted);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -90,39 +78,17 @@
 .clip-button--pill {
   height: 28px;
   padding: 0 12px 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  border: 1px solid var(--plu-height-2);
   border-radius: 999px;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.13),
-    rgba(255, 255, 255, 0.035) 55%,
-    rgba(255, 255, 255, 0.07)
-  );
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
-  backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 1px 2px rgba(0, 0, 0, 0.3),
-    0 8px 20px -16px rgba(0, 0, 0, 0.9);
+  background: var(--plu-height-1);
   font-size: 11px;
   letter-spacing: 0.01em;
 }
 
 .clip-button--pill:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.26);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.2),
-    rgba(255, 255, 255, 0.07) 55%,
-    rgba(255, 255, 255, 0.11)
-  );
-  color: #ffffff;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 2px rgba(0, 0, 0, 0.32),
-    0 10px 24px -16px rgba(0, 0, 0, 0.9);
+  border-color: var(--plu-muted);
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
 }
 
 .clip-button--pill:active:not(:disabled) {
@@ -130,13 +96,9 @@
 }
 
 .clip-button--pill.is-rec {
-  border-color: rgba(255, 96, 86, 0.46);
-  background: radial-gradient(120% 160% at 50% 120%, rgba(255, 70, 60, 0.34), rgba(255, 70, 60, 0.1) 70%);
-  color: #ffc2bd;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    inset 0 0 0 1px rgba(255, 110, 100, 0.14),
-    0 8px 22px -16px rgba(255, 62, 52, 0.9);
+  border-color: var(--plu-highlight);
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
 }
 
 .clip-button__text {
@@ -156,7 +118,7 @@
 }
 
 .clip-button--pill.is-rec .clip-button__dot {
-  background: #ff5a50;
+  background: var(--plu-highlight);
   opacity: 1;
   animation: clip-button-pulse 1.15s ease-in-out infinite;
 }
@@ -193,7 +155,7 @@
   border-radius: 14px;
   font-size: 11.5px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--plu-highlight);
   transform: translateX(-50%);
   animation: clip-toast-in 0.2s ease both;
 }
@@ -214,30 +176,28 @@
 }
 
 .clip-toast.is-error {
-  color: #ffb6b0;
-  box-shadow:
-    0 0 0 1px rgba(255, 110, 100, 0.32),
-    0 14px 32px -18px rgba(255, 70, 60, 0.55);
+  color: var(--plu-highlight);
+  border: 1px solid var(--plu-muted);
 }
 
 .clip-toast button {
   flex: 0 0 auto;
   padding: 6px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--plu-height-2);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
   font: inherit;
   font-size: 11px;
   cursor: pointer;
 }
 
 .clip-toast button:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--plu-height-2);
 }
 
 .clip-toast button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.6);
+  outline: 1px solid var(--plu-highlight);
   outline-offset: 2px;
 }
 
@@ -292,7 +252,7 @@
   font-size: 13px;
   font-weight: 800;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--plu-highlight);
 }
 
 .clip-install p {
@@ -300,12 +260,12 @@
   max-width: min(620px, 100%);
   font-size: 11.5px;
   line-height: 1.65;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--plu-muted);
 }
 
 .clip-install strong {
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--plu-highlight);
 }
 
 .clip-install ol {
@@ -314,34 +274,33 @@
   padding-left: 18px;
   font-size: 11.5px;
   line-height: 1.75;
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--plu-muted);
 }
 
 .clip-install a {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--plu-highlight);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 2px;
-  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-decoration-color: var(--plu-muted);
 }
 
 .clip-install a:hover {
-  color: #ffffff;
-  text-decoration-color: rgba(255, 255, 255, 0.7);
+  text-decoration-color: var(--plu-highlight);
 }
 
 .clip-install a:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline: 1px solid var(--plu-highlight);
   outline-offset: 2px;
 }
 
 .clip-install code {
   padding: 1px 5px;
   border-radius: 5px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--plu-height-2);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10.5px;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--plu-highlight);
 }
 
 .clip-install__actions {
@@ -355,10 +314,10 @@
 .clip-install__actions > a,
 .clip-install__actions > button {
   padding: 8px 15px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid var(--plu-height-2);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.9);
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
   font: inherit;
   font-size: 11.5px;
   font-weight: 700;
@@ -373,9 +332,9 @@
 
 .clip-install__actions > a:hover,
 .clip-install__actions > button:hover {
-  border-color: rgba(255, 255, 255, 0.32);
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  border-color: var(--plu-muted);
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
 }
 
 @media (max-width: 720px) {

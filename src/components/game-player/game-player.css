@@ -1,8 +1,10 @@
+/* The in game screen: the frame, then one flat bar for the controls. */
+
 .game-player {
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: #000;
+  background: var(--plu-base);
 }
 
 .game-player .game-player__frame {
@@ -11,28 +13,19 @@
   width: 100%;
   height: 100%;
   border: 0;
-  background: #000;
+  background: var(--plu-base);
 }
-
 
 .game-player .game-player__dock {
   position: absolute;
-  bottom: 22px;
+  bottom: 20px;
   left: 50%;
-  transform: translateX(-50%);
-  width: fit-content;
-  height: 58px;
   max-width: min(94vw, 780px);
-  transition: opacity 0.34s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.game-player .game-player__glass {
-  width: 100%;
-  height: 100%;
-}
-
-.game-player .game-player__glass .glass-surface__content {
-  padding: 5px 6px;
+  height: 56px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 14px;
+  background: var(--plu-height-1);
+  transform: translateX(-50%);
 }
 
 .game-player .game-player__dock-inner {
@@ -41,7 +34,7 @@
   gap: 8px;
   width: 100%;
   height: 100%;
-  padding: 0 4px;
+  padding: 0 8px;
 }
 
 .game-player .game-player__identity {
@@ -53,17 +46,16 @@
 }
 
 .game-player .game-player__cover {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  object-fit: cover;
+  width: 34px;
+  height: 34px;
   flex: 0 0 auto;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: var(--plu-height-2);
+  object-fit: cover;
 }
 
 .game-player .game-player__cover--empty {
   display: block;
-  background: rgba(255, 255, 255, 0.06);
 }
 
 .game-player .game-player__meta {
@@ -76,25 +68,25 @@
 .game-player .game-player__name {
   max-width: 160px;
   overflow: hidden;
+  color: var(--plu-highlight);
+  font-size: 13.5px;
+  font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.92);
 }
 
 .game-player .game-player__timer {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 10.5px;
+  color: var(--plu-muted);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.4);
 }
 
 .game-player .game-player__timer svg {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -103,9 +95,9 @@
 
 .game-player .game-player__divider {
   width: 1px;
-  height: 22px;
-  background: rgba(255, 255, 255, 0.09);
+  height: 20px;
   flex: 0 0 auto;
+  background: var(--plu-height-2);
 }
 
 .game-player .game-player__group {
@@ -121,11 +113,11 @@
   height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: none;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--plu-muted);
   cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+  transition: color 0.14s ease, background-color 0.14s ease;
 }
 
 .game-player .game-player__btn svg,
@@ -141,17 +133,20 @@
 }
 
 .game-player .game-player__btn:hover:not(:disabled) {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.game-player .game-player__btn:active:not(:disabled) {
-  transform: scale(0.92);
+  color: var(--plu-highlight);
+  background: var(--plu-height-2);
 }
 
 .game-player .game-player__btn:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.45;
+}
+
+.game-player .game-player__btn:focus-visible,
+.game-player .game-player__save:focus-visible,
+.game-player .game-player__exit:focus-visible {
+  outline: 1px solid var(--plu-highlight);
+  outline-offset: 2px;
 }
 
 .game-player .game-player__pin svg {
@@ -160,42 +155,41 @@
 }
 
 .game-player .game-player__pin.is-on {
-  color: #ffffff;
+  color: var(--plu-highlight);
 }
 
 .game-player .game-player__save {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.72);
-  font-family: inherit;
-  font-size: 11px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 8px;
+  background: none;
+  color: var(--plu-muted);
+  font: inherit;
+  font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+  transition: color 0.14s ease, border-color 0.14s ease;
 }
 
 .game-player .game-player__save:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--plu-muted);
+  color: var(--plu-highlight);
 }
 
+/* Signed out, out of sync or failed: the line changes, the colour stays calm. */
 .game-player .game-player__save.is-signedout,
 .game-player .game-player__save.is-error,
 .game-player .game-player__save.is-silent {
-  color: #ffc98a;
-  border-color: rgba(255, 201, 138, 0.35);
-  background: rgba(255, 201, 138, 0.08);
+  border-color: var(--plu-muted);
 }
 
 .game-player .game-player__save.is-saving,
 .game-player .game-player__save.is-loading {
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--plu-muted);
 }
 
 .game-player .game-player__save svg.is-spinning {
@@ -212,32 +206,27 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 8px 13px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.78);
-  font-family: inherit;
-  font-size: 11px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+  transition: opacity 0.14s ease;
 }
 
 .game-player .game-player__exit:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.26);
+  opacity: 0.85;
 }
 
 @media (max-width: 720px) {
   .game-player .game-player__dock {
-    bottom: 14px;
-    height: 54px;
-  }
-
-  .game-player .game-player__cover {
-    width: 34px;
-    height: 34px;
+    bottom: 12px;
+    height: 52px;
   }
 
   .game-player .game-player__name {
@@ -249,7 +238,10 @@
   }
 
   .game-player .game-player__save {
-    padding: 8px 10px;
+    padding: 0 9px;
+  }
+
+  .game-player .game-player__exit {
+    padding: 0 11px;
   }
 }
-

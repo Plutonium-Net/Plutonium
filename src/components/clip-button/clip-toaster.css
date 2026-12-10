@@ -1,0 +1,35 @@
+/*
+ * The toaster shares the button's stylesheet for its position, so this file
+ * only replaces the removed glass card with a flat surface. It loads after
+ * clip-button.css, so these rules win.
+ */
+.clip-toast {
+  border: 1px solid var(--plu-height-2);
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.clip-toast.is-error {
+  border-color: var(--plu-highlight);
+  color: var(--plu-highlight);
+  box-shadow: none;
+}
+
+.clip-toast button {
+  border: 1px solid var(--plu-height-2);
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+}
+
+.clip-toast button:hover {
+  border-color: var(--plu-muted);
+  background: var(--plu-height-1);
+}
+
+.clip-toast button:focus-visible {
+  outline: 2px solid var(--plu-highlight);
+  outline-offset: 2px;
+}

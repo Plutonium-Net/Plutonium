@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
-import PillGlass from '@/components/glass-pill/pill-glass'
 import { usePchat } from '@/hooks/use-pchat'
 import type { Account, Conversation, FriendRequest, SentRequest } from '@/lib/pchat/api'
 import './chat-page.css'
@@ -92,9 +90,9 @@ export default function ChatPage() {
 
   if (chat.status === 'signed-out') {
     return (
-      <div className="chat-page">
+      <div className="chat-page chat-page--gate">
         <Gate>
-          <h2>Chat</h2>
+          <h2>chat</h2>
           <p>Sign in to your Plutonium account to use encrypted chat.</p>
         </Gate>
       </div>
@@ -103,7 +101,7 @@ export default function ChatPage() {
 
   if (chat.status === 'loading') {
     return (
-      <div className="chat-page">
+      <div className="chat-page chat-page--gate">
         <Gate>
           <p>Opening chat…</p>
         </Gate>
@@ -113,9 +111,9 @@ export default function ChatPage() {
 
   if (chat.status === 'needs-handle') {
     return (
-      <div className="chat-page">
+      <div className="chat-page chat-page--gate">
         <Gate>
-          <h2>Claim your handle</h2>
+          <h2>claim your handle</h2>
           <p>A handle is how people add you. It cannot be changed later.</p>
           <form
             className="chat-page__gate-form"
@@ -127,7 +125,7 @@ export default function ChatPage() {
             }}
           >
             <label>
-              <span>Handle</span>
+              <span>handle</span>
               <input
                 value={handle}
                 onChange={(event) => setHandle(event.target.value.replace(/^@+/, ''))}
@@ -138,12 +136,12 @@ export default function ChatPage() {
               />
             </label>
             <label>
-              <span>Display name</span>
+              <span>display name</span>
               <input value={name} onChange={(event) => setName(event.target.value)} maxLength={32} />
             </label>
             {error && <p className="chat-page__error">{error}</p>}
             <button type="submit" disabled={busy}>
-              {busy ? 'Claiming…' : 'Claim handle'}
+              {busy ? 'Claiming…' : 'claim handle'}
             </button>
           </form>
         </Gate>
@@ -154,9 +152,9 @@ export default function ChatPage() {
   if (chat.status === 'locked') {
     const creating = !chat.vault
     return (
-      <div className="chat-page">
+      <div className="chat-page chat-page--gate">
         <Gate>
-          <h2>{creating ? 'Set up encryption' : 'Unlock chat'}</h2>
+          <h2>{creating ? 'set up encryption' : 'unlock chat'}</h2>
           <p>
             {creating
               ? 'Your messages are end-to-end encrypted. Choose a passphrase for your keys; it is saved with your account so chat reopens without asking.'
@@ -173,7 +171,7 @@ export default function ChatPage() {
             }}
           >
             <label>
-              <span>Passphrase</span>
+              <span>passphrase</span>
               <input
                 type="password"
                 value={passphrase}
@@ -183,7 +181,7 @@ export default function ChatPage() {
             </label>
             {creating && (
               <label>
-                <span>Confirm passphrase</span>
+                <span>confirm passphrase</span>
                 <input
                   type="password"
                   value={confirmPass}
@@ -194,7 +192,7 @@ export default function ChatPage() {
             )}
             {error && <p className="chat-page__error">{error}</p>}
             <button type="submit" disabled={busy}>
-              {busy ? 'Working…' : creating ? 'Create keys' : 'Unlock'}
+              {busy ? 'Working…' : creating ? 'create keys' : 'unlock'}
             </button>
           </form>
         </Gate>
@@ -208,16 +206,13 @@ export default function ChatPage() {
     <div className="chat-page">
       <aside className="chat-page__rail">
         <div className="chat-page__me">
-          {chat.account?.photoUrl && (
-            <img className="chat-page__pfp is-self" src={chat.account.photoUrl} alt="" />
-          )}
+          {chat.account?.photoUrl && <img className="chat-page__pfp is-self" src={chat.account.photoUrl} alt="" />}
           <div className="chat-page__me-text">
             <span className="chat-page__name">{chat.account?.name}</span>
             <span className="chat-page__handle">@{chat.account?.handle}</span>
           </div>
           <button type="button" className="chat-page__ghost" onClick={chat.lock}>
-            <PillGlass radius={8} />
-            Lock
+            lock
           </button>
         </div>
 
@@ -231,8 +226,7 @@ export default function ChatPage() {
               className={tab === entry ? 'is-active' : ''}
               onClick={() => setTab(entry)}
             >
-              <PillGlass radius={7} />
-              {entry === 'chats' ? 'Chats' : entry === 'requests' ? 'Requests' : 'Add'}
+              {entry}
               {entry === 'requests' && chat.requests.length > 0 && (
                 <span className="chat-page__pill">{chat.requests.length}</span>
               )}
@@ -277,11 +271,7 @@ export default function ChatPage() {
                 />
               ))}
               {chat.sent.map((request) => (
-                <SentRow
-                  key={request.id}
-                  request={request}
-                  onCancel={() => void run(() => chat.cancelFriend(request))}
-                />
+                <SentRow key={request.id} request={request} onCancel={() => void run(() => chat.cancelFriend(request))} />
               ))}
             </>
           )}
@@ -298,7 +288,6 @@ export default function ChatPage() {
                 }}
               >
                 <div className="chat-page__field">
-                  <PillGlass radius={10} />
                   <input
                     value={addQuery}
                     onChange={(event) => {
@@ -311,38 +300,27 @@ export default function ChatPage() {
                   />
                 </div>
                 <button type="submit" disabled={busy}>
-                  <PillGlass radius={10} />
-                  Find
+                  find
                 </button>
               </form>
 
               {found && (
                 <div className="chat-page__found">
-                  <PillGlass radius={12} />
                   <strong>@{found.handle}</strong>
                   <span>{found.name}</span>
                   {conversationWith(found.uid)?.state === 'open' ? (
-                    <button
-                      type="button"
-                      onClick={() => void chat.openConversation(conversationWith(found.uid)!.id)}
-                    >
-                      Open chatspace
+                    <button type="button" onClick={() => void chat.openConversation(conversationWith(found.uid)!.id)}>
+                      open chatspace
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void run(() => chat.requestFriend(found))}
-                    >
-                      {conversationWith(found.uid) ? 'Request again' : 'Send friend request'}
+                    <button type="button" disabled={busy} onClick={() => void run(() => chat.requestFriend(found))}>
+                      {conversationWith(found.uid) ? 'request again' : 'send friend request'}
                     </button>
                   )}
                 </div>
               )}
 
-              <p className="chat-page__hint">
-                There is no public directory. Type the exact handle you were given.
-              </p>
+              <p className="chat-page__hint">There is no public directory. Type the exact handle you were given.</p>
             </div>
           )}
         </div>
@@ -358,9 +336,7 @@ export default function ChatPage() {
           <>
             <header className="chat-page__thread-head">
               <div className="chat-page__thread-who">
-                {activePeer?.photoUrl && (
-                  <img className="chat-page__pfp" src={activePeer.photoUrl} alt="" />
-                )}
+                {activePeer?.photoUrl && <img className="chat-page__pfp" src={activePeer.photoUrl} alt="" />}
                 <div className="chat-page__thread-who-text">
                   <span className="chat-page__thread-name">{activePeer?.name || 'Unknown'}</span>
                   <span className="chat-page__sub">
@@ -379,8 +355,7 @@ export default function ChatPage() {
                     })
                   }
                 >
-                  <PillGlass radius={8} />
-                  Safety number
+                  safety number
                 </button>
                 {activeOpen && (
                   <button
@@ -390,8 +365,7 @@ export default function ChatPage() {
                       if (confirm('Close this chatspace for both of you?')) void run(chat.unfriend)
                     }}
                   >
-                    <PillGlass radius={8} />
-                    Unfriend
+                    unfriend
                   </button>
                 )}
                 {activeBlocked ? (
@@ -400,20 +374,17 @@ export default function ChatPage() {
                     className="chat-page__ghost"
                     onClick={() => void run(() => chat.unblock(chat.activePeerUid))}
                   >
-                    <PillGlass radius={8} />
-                    Unblock
+                    unblock
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="chat-page__ghost is-danger"
                     onClick={() => {
-                      if (confirm('Block this account? Neither of you can message the other.'))
-                        void run(chat.blockActive)
+                      if (confirm('Block this account? Neither of you can message the other.')) void run(chat.blockActive)
                     }}
                   >
-                    <PillGlass radius={8} />
-                    Block
+                    block
                   </button>
                 )}
                 <button
@@ -423,19 +394,17 @@ export default function ChatPage() {
                     if (confirm('Remove this chatspace from your list?')) void run(chat.removeActive)
                   }}
                 >
-                  <PillGlass radius={8} />
-                  Remove
+                  remove
                 </button>
                 <button type="button" className="chat-page__ghost" onClick={chat.closeConversation}>
-                  <PillGlass radius={8} />
-                  Back
+                  back
                 </button>
               </div>
             </header>
 
             {safety && (
               <div className="chat-page__safety">
-                <span className="chat-page__sub">Safety number</span>
+                <span className="chat-page__sub">safety number</span>
                 <code>{safety}</code>
               </div>
             )}
@@ -444,7 +413,7 @@ export default function ChatPage() {
               <div className="chat-page__banner">
                 <span>Their encryption keys changed since you verified them.</span>
                 <button type="button" onClick={() => void run(chat.acceptKeyChange)}>
-                  Accept new keys
+                  accept new keys
                 </button>
               </div>
             )}
@@ -477,7 +446,7 @@ export default function ChatPage() {
                           composer.current?.focus()
                         }}
                       >
-                        Edit
+                        edit
                       </button>
                     )}
                     {message.from === uid && (
@@ -489,7 +458,7 @@ export default function ChatPage() {
                             void run(() => chat.removeMessage(message.id))
                         }}
                       >
-                        Delete
+                        delete
                       </button>
                     )}
                   </div>
@@ -507,7 +476,7 @@ export default function ChatPage() {
                     setDraft('')
                   }}
                 >
-                  Cancel
+                  cancel
                 </button>
               </div>
             )}
@@ -533,19 +502,16 @@ export default function ChatPage() {
                 })
               }}
             >
-              <PillGlass radius={12} />
               <input
                 ref={composer}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
-                placeholder={
-                  editingId ? 'Edit your message' : activeOpen ? 'Message' : 'This chatspace is closed'
-                }
+                placeholder={editingId ? 'Edit your message' : activeOpen ? 'Message' : 'This chatspace is closed'}
                 maxLength={4000}
                 disabled={!activeOpen}
               />
               <button type="submit" disabled={!activeOpen || busy}>
-                {editingId ? 'Save' : 'Send'}
+                {editingId ? 'save' : 'send'}
               </button>
             </form>
           </>
@@ -558,22 +524,7 @@ export default function ChatPage() {
 /* ------------------------------------------------------------------ pieces */
 
 function Gate({ children }: { children: ReactNode }) {
-  return (
-    <div className="chat-page__gate">
-      <div className="chat-page__gate-glass" aria-hidden="true">
-        <GlassSurface
-          className="chat-page__gate-surface"
-          width="100%"
-          height="100%"
-          borderRadius={16}
-          backgroundOpacity={0.1}
-          saturation={1.2}
-          displace={0.5}
-        />
-      </div>
-      {children}
-    </div>
-  )
+  return <div className="chat-page__gate">{children}</div>
 }
 
 function ConversationRow({
@@ -591,7 +542,6 @@ function ConversationRow({
 }) {
   return (
     <button type="button" className={`chat-page__row${active ? ' is-active' : ''}`} onClick={onOpen}>
-      <PillGlass radius={12} />
       {peer?.photoUrl && <img className="chat-page__pfp" src={peer.photoUrl} alt="" />}
       <span className="chat-page__row-body">
         <span className="chat-page__row-top">
@@ -621,7 +571,6 @@ function RequestRow({
 }) {
   return (
     <div className="chat-page__request">
-      <PillGlass radius={12} />
       <div className="chat-page__row-top">
         <span className="chat-page__handle">@{peer?.handle ?? request.handle ?? 'unknown'}</span>
         <span className="chat-page__time">{timeLabel(request.createdAt ?? 0)}</span>
@@ -629,12 +578,10 @@ function RequestRow({
       <span className="chat-page__sub">{peer?.name ?? request.name ?? ''}</span>
       <div className="chat-page__request-actions">
         <button type="button" onClick={onAccept}>
-          <PillGlass radius={8} />
-          Accept
+          accept
         </button>
         <button type="button" onClick={onDecline}>
-          <PillGlass radius={8} />
-          Decline
+          decline
         </button>
       </div>
     </div>
@@ -644,7 +591,6 @@ function RequestRow({
 function SentRow({ request, onCancel }: { request: SentRequest; onCancel: () => void }) {
   return (
     <div className="chat-page__request">
-      <PillGlass radius={12} />
       <div className="chat-page__row-top">
         <span className="chat-page__handle">@{request.handle || 'pending'}</span>
         <span className="chat-page__time">waiting</span>
@@ -652,8 +598,7 @@ function SentRow({ request, onCancel }: { request: SentRequest; onCancel: () => 
       <span className="chat-page__sub">No answer yet.</span>
       <div className="chat-page__request-actions">
         <button type="button" onClick={onCancel}>
-          <PillGlass radius={8} />
-          Cancel
+          cancel
         </button>
       </div>
     </div>

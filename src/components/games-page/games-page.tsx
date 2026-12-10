@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import BorderBeam from '@/components/border-beam/border-beam'
 import AdGate from '@/components/ad-gate/ad-gate'
 import ClipButton from '@/components/clip-button/clip-button'
 import GamePlayer from '@/components/game-player/game-player'
-import GlassHighlight from '@/components/glass-highlight/glass-highlight'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
 import { imageUrl, loadGames, searchGames, type Game } from '@/lib/games'
 import { bootLumin, luminImage, luminPlayUrl, luminSearch, type LuminGame } from '@/lib/lumin'
 import { pinGame } from '@/lib/pins'
 import { usePins } from '@/hooks/use-pins'
-import { BEAM_PROPS } from '@/lib/beam'
 import './games-page.css'
 
 type Props = {
@@ -23,7 +19,6 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
   const [games, setGames] = useState<Game[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'empty'>('loading')
   const [search, setSearch] = useState(query)
-  const [focused, setFocused] = useState(false)
   const [playing, setPlaying] = useState<Game | null>(null)
   const [gate, setGate] = useState<{ label: string; start: () => void } | null>(null)
   const [toast, setToast] = useState('')
@@ -181,19 +176,43 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
     <div className={`games-page${source === 'lumin' ? ' is-lumin' : ''}`}>
       {
         <div className="games-page__scroll">
-          <header className="games-page__head">
-            <h1 className="games-page__title">Games</h1>
+          <div className="games-page__inner">
+            <header className="games-page__head">
+              <label className="games-page__search">
+                <svg className="games-page__search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
+                <input
+                  className="games-page__search-input"
+                  type="search"
+                  aria-label="Search games"
+                  placeholder="search games…"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </label>
 
-            <div className="games-page__tabs-shell">
-              <GlassSurface
-                className="games-page__tabs-glass"
-                width="100%"
-                height="100%"
-                borderRadius={999}
-                backgroundOpacity={0.08}
-                saturation={1.25}
-                displace={0.4}
-              >
+              <div className="games-page__titlebar">
+                <div className="games-page__heading">
+                  <h1 className="games-page__title">games</h1>
+                  <p className="games-page__meta">
+                    {source === 'lumin'
+                      ? luminState === 'error'
+                        ? 'unavailable'
+                        : luminState === 'ready'
+                          ? `${luminGames.length} of ${luminTotal} games`
+                          : 'loading…'
+                      : state === 'ready'
+                        ? search.trim()
+                          ? `${results.length} of ${games.length} games`
+                          : `${games.length} games`
+                        : 'loading…'}
+                  </p>
+                </div>
+
                 <div className="games-page__tabs" role="tablist" aria-label="Game sources">
                   <button
                     type="button"
@@ -202,8 +221,7 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
                     className={`games-page__tab${source === 'pgcdn' ? ' is-active' : ''}`}
                     onClick={() => setSource('pgcdn')}
                   >
-                    {source === 'pgcdn' && <GlassHighlight radius={999} />}
-                    <span className="games-page__tab-label">Plutonium-GCDN</span>
+                    Plutonium-GCDN
                   </button>
                   <button
                     type="button"
@@ -212,70 +230,11 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
                     className={`games-page__tab${source === 'lumin' ? ' is-active' : ''}`}
                     onClick={() => setSource('lumin')}
                   >
-                    {source === 'lumin' && <GlassHighlight radius={999} />}
-                    <span className="games-page__tab-label">LuminSDK</span>
+                    LuminSDK
                   </button>
                 </div>
-              </GlassSurface>
-            </div>
-
-            <div className={`games-page__search${focused ? ' is-focused' : ''}`}>
-              <BorderBeam className="games-page__search-beam" {...BEAM_PROPS} borderRadius={999} active={focused}>
-                <GlassSurface
-                  className="games-page__search-glass"
-                  width="100%"
-                  height="100%"
-                  borderRadius={999}
-                  backgroundOpacity={0.1}
-                  saturation={1.2}
-                  displace={0.5}
-                >
-                  <form className="games-page__search-inner" onSubmit={(event) => event.preventDefault()}>
-                    <svg className="games-page__search-icon" viewBox="0 0 20 20" aria-hidden="true">
-                      <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                      <line
-                        x1="13.4"
-                        y1="13.4"
-                        x2="17.5"
-                        y2="17.5"
-                        stroke="currentColor"
-                        strokeWidth="1.8"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <input
-                      className="games-page__search-input"
-                      type="text"
-                      aria-label="Search games"
-                      placeholder="Search the library."
-                      autoComplete="off"
-                      autoCorrect="off"
-                      autoCapitalize="off"
-                      spellCheck={false}
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      onFocus={() => setFocused(true)}
-                      onBlur={() => setFocused(false)}
-                    />
-                  </form>
-                </GlassSurface>
-              </BorderBeam>
-            </div>
-
-            <p className="games-page__meta">
-              {source === 'lumin'
-                ? luminState === 'error'
-                  ? 'unavailable'
-                  : luminState === 'ready'
-                    ? `${luminGames.length} of ${luminTotal}`
-                    : 'loading…'
-                : state === 'ready'
-                  ? search.trim()
-                    ? `${results.length} of ${games.length}`
-                    : `${games.length} games`
-                  : 'loading…'}
-            </p>
-          </header>
+              </div>
+            </header>
 
           <div id="lumin-container" className="games-page__lumin" aria-hidden="true" />
 
@@ -329,6 +288,7 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
               ))}
             </div>
           )}
+          </div>
         </div>
       }
 

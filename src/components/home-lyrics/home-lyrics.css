@@ -9,7 +9,6 @@
   transform: translateX(-50%);
   /* The strip sits in empty space, so it can take clicks and scrolls itself. */
   pointer-events: auto;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 

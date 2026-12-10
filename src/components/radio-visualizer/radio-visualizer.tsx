@@ -21,7 +21,7 @@ export default function RadioVisualizer({
   active,
   className = '',
   gap = 3,
-  color = 'rgba(255, 255, 255, 0.55)',
+  color = '#fafafa',
   analyserSource = getAnalyser,
   gain = 1,
 }: RadioVisualizerProps) {

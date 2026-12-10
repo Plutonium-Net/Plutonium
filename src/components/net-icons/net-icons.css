@@ -6,9 +6,9 @@
 }
 
 .net-icon--hazard {
-  color: #f2857e;
+  color: var(--plu-muted);
 }
 
 .net-icon--plug {
-  color: #5ad48a;
+  color: var(--plu-muted);
 }

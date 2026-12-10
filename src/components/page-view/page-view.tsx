@@ -1,5 +1,4 @@
 import AiPage from '@/components/ai-page/ai-page'
-import AppsPage from '@/components/apps-page/apps-page'
 import ChatPage from '@/components/chat-page/chat-page'
 import ClipsPage from '@/components/clips-page/clips-page'
 import CloudGamingPage from '@/components/cloud-gaming-page/cloud-gaming-page'
@@ -12,6 +11,7 @@ import MusicPage from '@/components/music-page/music-page'
 import PlayablesPage from '@/components/playables-page/playables-page'
 import SoundsPage from '@/components/sounds-page/sounds-page'
 import VmsPage from '@/components/vms-page/vms-page'
+import SettingsPage from '@/components/settings-page/settings-page'
 import type { PlutoRoute } from '@/lib/pluto-routes'
 import './page-view.css'
 
@@ -30,10 +30,6 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'vms') {
     return <VmsPage autostart={page.params.get('autostart') === '1'} />
-  }
-
-  if (page.id === 'apps') {
-    return <AppsPage query={page.params.get('q') ?? ''} launchId={page.hash} />
   }
 
   if (page.id === 'playables') {
@@ -70,6 +66,10 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'chat') {
     return <ChatPage />
+  }
+
+  if (page.id === 'settings') {
+    return <SettingsPage />
   }
 
   return (

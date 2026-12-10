@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import AdGate from '@/components/ad-gate/ad-gate'
-import BorderBeam from '@/components/border-beam/border-beam'
-import GlassHighlight from '@/components/glass-highlight/glass-highlight'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
-import { BEAM_PROPS } from '@/lib/beam'
 import {
   CG_REGIONS,
   fetchCatalog,
@@ -46,7 +42,6 @@ export default function CloudGamingPage() {
   const [genre, setGenre] = useState('All')
   const [catsOpen, setCatsOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [focused, setFocused] = useState(false)
   const [limit, setLimit] = useState(BATCH)
   const [openGame, setOpenGame] = useState<CgGame | null>(null)
   const [playingGame, setPlayingGame] = useState<CgGame | null>(null)
@@ -179,171 +174,127 @@ export default function CloudGamingPage() {
   return (
     <div className="cg-page">
       <div className="cg-page__scroll" ref={scrollRef}>
-        <header className="cg-page__head">
-          <h1 className="cg-page__title">Cloud Gaming</h1>
-          <p className="cg-page__subtitle">
-            Stream the catalog through the CGAPI region closest to you.
-          </p>
-
-          <div className="cg-region-picker" ref={pickerRef}>
-            <div className={`cg-region-select${menuOpen ? ' is-open' : ''}`}>
-              <GlassSurface
-                className="cg-region-select__glass"
-                width="100%"
-                height="100%"
-                borderRadius={999}
-                backgroundOpacity={menuOpen ? 0.16 : 0.08}
-                saturation={1.25}
-                displace={0.35}
+        <div className="cg-page__inner">
+          <header className="cg-page__head">
+            <label className="cg-page__search">
+              <svg className="cg-page__search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+              <input
+                className="cg-page__search-input"
+                type="search"
+                value={query}
+                placeholder="search cloud games…"
+                aria-label="Search cloud games"
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => setQuery(event.target.value)}
               />
-              <button
-                type="button"
-                className="cg-region-select__button"
-                onClick={() => setMenuOpen((open) => !open)}
-                aria-haspopup="listbox"
-                aria-expanded={menuOpen}
-                aria-label={`Region: ${region.name}`}
-              >
-                <span className={`cg-page__dot is-${live.state}`} />
-                <span>{region.short}</span>
-                {live.state === 'up' && <span className="cg-region-select__ms">{live.ms} ms</span>}
-                <svg className="cg-region-select__chevron" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
+            </label>
+
+            <div className="cg-page__titlebar">
+              <div className="cg-page__heading">
+                <h1 className="cg-page__title">cloud gaming</h1>
+                <p className="cg-page__meta">{countLabel}</p>
+              </div>
+
+              <div className="cg-region" ref={pickerRef}>
+                <button
+                  type="button"
+                  className={`cg-region__button${menuOpen ? ' is-open' : ''}`}
+                  onClick={() => setMenuOpen((open) => !open)}
+                  aria-haspopup="listbox"
+                  aria-expanded={menuOpen}
+                  aria-label={`Region: ${region.name}`}
+                >
+                  <span className={`cg-page__dot is-${live.state}`} />
+                  <span className="cg-region__value">{region.short}</span>
+                  {live.state === 'up' && <span className="cg-region__ms">{live.ms} ms</span>}
+                  <svg className="cg-region__chevron" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </button>
+
+                {menuOpen && (
+                  <div className="cg-region__menu" role="listbox" aria-label="CGAPI region">
+                    {CG_REGIONS.map((entry) => {
+                      const state = health[entry.id]?.state ?? 'checking'
+                      return (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          role="option"
+                          aria-selected={entry.id === region.id}
+                          className={`cg-region__item${entry.id === region.id ? ' is-active' : ''}`}
+                          onClick={() => {
+                            chooseRegion(entry)
+                            setMenuOpen(false)
+                          }}
+                        >
+                          <span className={`cg-page__dot is-${state}`} />
+                          <span className="cg-region__name">{entry.short}</span>
+                          <span className="cg-region__ms">
+                            {state === 'up' ? `${health[entry.id]?.ms ?? '–'} ms` : state === 'down' ? 'down' : '…'}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
 
-            {menuOpen && (
-              <div className="cg-region-menu" role="listbox" aria-label="CGAPI region">
-                <GlassSurface
-                  className="cg-region-menu__glass"
-                  width="100%"
-                  height="100%"
-                  borderRadius={14}
-                  backgroundOpacity={0.16}
-                  saturation={1.3}
-                  displace={0.4}
-                />
-                <div className="cg-region-menu__list">
-                  {CG_REGIONS.map((entry) => {
-                    const state = health[entry.id]?.state ?? 'checking'
-                    return (
-                      <button
-                        key={entry.id}
-                        type="button"
-                        role="option"
-                        aria-selected={entry.id === region.id}
-                        className={`cg-region-menu__item${entry.id === region.id ? ' is-active' : ''}`}
-                        onClick={() => {
-                          chooseRegion(entry)
-                          setMenuOpen(false)
-                        }}
-                      >
-                        <span className={`cg-page__dot is-${state}`} />
-                        <span className="cg-region-menu__name">{entry.short}</span>
-                        <span className="cg-region-menu__ms">
-                          {state === 'up' ? `${health[entry.id]?.ms ?? '–'} ms` : state === 'down' ? 'down' : '…'}
-                        </span>
-                        {entry.id === region.id && (
-                          <svg className="cg-region-menu__check" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M5 12.5l4.5 4.5L19 7.5" />
-                          </svg>
-                        )}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="cg-page__cats">
-            <GlassChip active={genre === 'All'} onClick={() => setGenre('All')}>
-              All
-            </GlassChip>
-            {(catsOpen ? genres : genres.slice(0, COLLAPSED_GENRES)).map((entry) => (
-              <GlassChip key={entry.id} active={genre === entry.id} onClick={() => setGenre(entry.id)}>
-                {entry.name}
-              </GlassChip>
-            ))}
-            {!catsOpen && genres.length > COLLAPSED_GENRES && (
-              <GlassChip more onClick={() => setCatsOpen(true)}>
-                Show more categories
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </GlassChip>
-            )}
-          </div>
-
-          <div className={`cg-page__search${focused ? ' is-focused' : ''}`}>
-            <BorderBeam className="cg-page__search-beam" {...BEAM_PROPS} borderRadius={999} active={focused}>
-              <GlassSurface
-                className="cg-page__search-glass"
-                width="100%"
-                height="100%"
-                borderRadius={999}
-                backgroundOpacity={0.1}
-                saturation={1.2}
-                displace={0.5}
-              >
-                <form className="cg-page__search-inner" onSubmit={(event) => event.preventDefault()}>
-                  <svg className="cg-page__search-icon" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                    <line
-                      x1="13.4"
-                      y1="13.4"
-                      x2="17.5"
-                      y2="17.5"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
+            <div className="cg-page__cats">
+              <button type="button" className={`cg-chip${genre === 'All' ? ' is-active' : ''}`} onClick={() => setGenre('All')}>
+                All
+              </button>
+              {(catsOpen ? genres : genres.slice(0, COLLAPSED_GENRES)).map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  className={`cg-chip${genre === entry.id ? ' is-active' : ''}`}
+                  onClick={() => setGenre(entry.id)}
+                >
+                  {entry.name}
+                </button>
+              ))}
+              {!catsOpen && genres.length > COLLAPSED_GENRES && (
+                <button type="button" className="cg-chip cg-chip--more" onClick={() => setCatsOpen(true)}>
+                  Show more categories
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
                   </svg>
-                  <input
-                    className="cg-page__search-input"
-                    type="search"
-                    value={query}
-                    placeholder="Search cloud games"
-                    aria-label="Search cloud games"
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onFocus={() => setFocused(true)}
-                    onBlur={() => setFocused(false)}
-                  />
-                </form>
-              </GlassSurface>
-            </BorderBeam>
-          </div>
+                </button>
+              )}
+            </div>
+          </header>
 
-          <p className="cg-page__meta">{countLabel}</p>
-        </header>
+          {status === 'error' ? (
+            <div className="cg-page__error">
+              <p>The {region.short} catalog could not be reached.</p>
+              <button type="button" className="cg-page__more" onClick={() => setReload((value) => value + 1)}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <div className="cg-page__grid">
+              {shown.map((game) => (
+                <GameCard key={game.game_id} game={game} onOpen={() => setOpenGame(game)} />
+              ))}
+              {status === 'loading' &&
+                Array.from({ length: 12 }, (_, index) => <span key={`skeleton-${index}`} className="cg-page__skeleton" />)}
+            </div>
+          )}
 
-        {status === 'error' ? (
-          <div className="cg-page__error">
-            <p>The {region.short} catalog could not be reached.</p>
-            <button type="button" className="cg-page__more" onClick={() => setReload((value) => value + 1)}>
-              Try again
-            </button>
-          </div>
-        ) : (
-          <div className="cg-page__grid">
-            {shown.map((game) => (
-              <GameCard key={game.game_id} game={game} onOpen={() => setOpenGame(game)} />
-            ))}
-            {status === 'loading' &&
-              Array.from({ length: 12 }, (_, index) => <span key={`skeleton-${index}`} className="cg-page__skeleton" />)}
-          </div>
-        )}
+          {status === 'ready' && !visible.length && (
+            <p className="cg-page__note">
+              {query.trim() ? `Nothing matches “${query.trim()}”.` : 'Nothing in this category yet.'}
+            </p>
+          )}
 
-        {status === 'ready' && !visible.length && (
-          <p className="cg-page__note">
-            {query.trim() ? `Nothing matches “${query.trim()}”.` : 'Nothing in this category yet.'}
-          </p>
-        )}
-
-        {status === 'ready' && shown.length < visible.length && <div className="cg-page__sentinel" ref={sentinelRef} />}
+          {status === 'ready' && shown.length < visible.length && <div className="cg-page__sentinel" ref={sentinelRef} />}
+        </div>
       </div>
 
       {openGame && (
@@ -367,40 +318,8 @@ export default function CloudGamingPage() {
         />
       )}
 
-      {playingGame && (
-        <CloudPlayer game={playingGame} region={region} onClose={() => setPlayingGame(null)} />
-      )}
+      {playingGame && <CloudPlayer game={playingGame} region={region} onClose={() => setPlayingGame(null)} />}
     </div>
-  )
-}
-
-function GlassChip({
-  active = false,
-  more = false,
-  onClick,
-  children,
-}: {
-  active?: boolean
-  more?: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <span className={`cg-chip${active ? ' is-active' : ''}${more ? ' cg-chip--more' : ''}`}>
-      <GlassSurface
-        className="cg-chip__glass"
-        width="100%"
-        height="100%"
-        borderRadius={999}
-        backgroundOpacity={active ? 0.14 : 0.05}
-        saturation={1.25}
-        displace={0.3}
-      />
-      {active && <GlassHighlight radius={999} />}
-      <button type="button" className="cg-chip__button" aria-pressed={active} onClick={onClick}>
-        {children}
-      </button>
-    </span>
   )
 }
 
@@ -410,18 +329,17 @@ function GameCard({ game, onOpen }: { game: CgGame; onOpen: () => void }) {
 
   return (
     <button type="button" className="cg-card" onClick={onOpen}>
-      {art && !broken ? (
-        <img className="cg-card__art" src={art} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />
-      ) : (
-        <span className="cg-card__art cg-card__art--empty" />
-      )}
-      <span className="cg-card__veil" />
-      {typeof game.min_age === 'number' && game.min_age > 0 && <span className="cg-card__age">{game.min_age}+</span>}
-      <span className="cg-card__copy">
-        <span className="cg-card__name">{game.title}</span>
-        <span className="cg-card__genres">
-          {(game.genres || []).map((entry) => entry.name).join(' · ') || playersLabel(game)}
-        </span>
+      <span className="cg-card__art">
+        {art && !broken ? (
+          <img src={art} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />
+        ) : (
+          <span className="cg-card__art-empty" />
+        )}
+        {typeof game.min_age === 'number' && game.min_age > 0 && <span className="cg-card__age">{game.min_age}+</span>}
+      </span>
+      <span className="cg-card__name">{game.title}</span>
+      <span className="cg-card__genres">
+        {(game.genres || []).map((entry) => entry.name).join(' · ') || playersLabel(game)}
       </span>
     </button>
   )
@@ -454,63 +372,44 @@ function GameDetail({
       }}
     >
       <div className="cg-modal__shell">
-        <GlassSurface
-          className="cg-modal__glass"
-          width="100%"
-          height="100%"
-          borderRadius={18}
-          backgroundOpacity={0.16}
-          saturation={1.3}
-          displace={0.5}
-        >
-          <div className="cg-modal__body">
-            <button type="button" className="cg-modal__close" onClick={onClose} aria-label="Close game">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </button>
+        <button type="button" className="cg-modal__close" onClick={onClose} aria-label="Close game">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
 
-            <div className="cg-modal__art">
-              {art && !broken ? (
-                <img src={art} alt="" onError={() => setBroken(true)} />
-              ) : (
-                <span className="cg-modal__art-empty" />
-              )}
-              <span className="cg-modal__art-veil" />
-            </div>
+        <div className="cg-modal__art">
+          {art && !broken ? <img src={art} alt="" onError={() => setBroken(true)} /> : <span className="cg-modal__art-empty" />}
+        </div>
 
-            <div className="cg-modal__copy">
-              <h2 className="cg-modal__title">{game.title}</h2>
-              <div className="cg-modal__chips">
-                {(game.genres || []).map((entry) => (
-                  <span key={entry.id} className="cg-modal__chip">
-                    {entry.name}
-                  </span>
-                ))}
-                <span className="cg-modal__chip">{playersLabel(game)}</span>
-                {typeof game.min_age === 'number' && game.min_age > 0 && (
-                  <span className="cg-modal__chip">{game.min_age}+</span>
-                )}
-              </div>
-
-              <p className="cg-modal__desc">{game.description || 'No description available for this game yet.'}</p>
-
-              <button type="button" className="cg-modal__play" onClick={onPlay}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M8 5.5v13l11-6.5z" />
-                </svg>
-                Play now
-              </button>
-
-              <p className="cg-modal__source">
-                <span className={`cg-page__dot is-${live.state}`} />
-                Catalog served by {region.name}
-                <code>{region.host}</code>
-                {live.state === 'up' && <span>{live.ms} ms</span>}
-              </p>
-            </div>
+        <div className="cg-modal__copy">
+          <h2 className="cg-modal__title">{game.title}</h2>
+          <div className="cg-modal__chips">
+            {(game.genres || []).map((entry) => (
+              <span key={entry.id} className="cg-modal__chip">
+                {entry.name}
+              </span>
+            ))}
+            <span className="cg-modal__chip">{playersLabel(game)}</span>
+            {typeof game.min_age === 'number' && game.min_age > 0 && <span className="cg-modal__chip">{game.min_age}+</span>}
           </div>
-        </GlassSurface>
+
+          <p className="cg-modal__desc">{game.description || 'No description available for this game yet.'}</p>
+
+          <button type="button" className="cg-modal__play" onClick={onPlay}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5z" />
+            </svg>
+            Play now
+          </button>
+
+          <p className="cg-modal__source">
+            <span className={`cg-page__dot is-${live.state}`} />
+            Catalog served by {region.name}
+            <code>{region.host}</code>
+            {live.state === 'up' && <span>{live.ms} ms</span>}
+          </p>
+        </div>
       </div>
     </div>,
     document.body,

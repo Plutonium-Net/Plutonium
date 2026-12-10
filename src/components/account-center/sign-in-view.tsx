@@ -1,5 +1,4 @@
 import { useState, type FormEvent } from 'react'
-import PillGlass from '@/components/glass-pill/pill-glass'
 import { GitHubMark, GoogleMark } from '@/components/account-center/account-marks'
 import { resetPassword, signInWithEmail, signInWithOAuth, signUp } from '@/lib/cloud-store'
 
@@ -90,14 +89,12 @@ export default function SignInView() {
     <div className="account-center__signin">
       <div className="acct-oauth">
         <button type="button" className="acct-oauth__btn" onClick={() => void oauth('google')} disabled={busy}>
-          <PillGlass radius={10} />
           <span className="acct-oauth__icon">
             <GoogleMark />
           </span>
           Continue with Google
         </button>
         <button type="button" className="acct-oauth__btn" onClick={() => void oauth('github')} disabled={busy}>
-          <PillGlass radius={10} />
           <span className="acct-oauth__icon">
             <GitHubMark />
           </span>
@@ -156,7 +153,6 @@ export default function SignInView() {
         {notice && <div className="acct-note acct-note--ok">{notice}</div>}
 
         <button type="submit" className="acct-btn acct-btn--primary" disabled={busy}>
-          <PillGlass radius={10} />
           {busy ? 'Working…' : signingUp ? 'Create account' : 'Sign in'}
         </button>
       </form>

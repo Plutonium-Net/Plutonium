@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import AdGate from '@/components/ad-gate/ad-gate'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
 import { currentSession, onAuthChange, type CloudUser } from '@/lib/cloud-store'
 import { SESSION_SECONDS, clock, createVmSession, endVmSession, type VmSession } from '@/lib/vms'
 import './vms-page.css'
@@ -95,24 +94,14 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
         />
       )}
       <div className="vms-page__scroll">
+        <div className="vms-page__inner">
         <header className="vms-page__head">
-          <h1 className="vms-page__title">VMs</h1>
-          <p className="vms-page__subtitle">
-            Launch a temporary cloud browser session directly inside Plutonium Network.
-          </p>
+          <h1 className="vms-page__title">vms</h1>
+          <p className="vms-page__meta">A temporary cloud browser, wiped when the session ends.</p>
         </header>
 
         <div className="vms-page__stack">
         <div className="vms-stage" ref={stageRef}>
-          <GlassSurface
-            className="vms-stage__glass"
-            width="100%"
-            height="100%"
-            borderRadius={18}
-            backgroundOpacity={0.1}
-            saturation={1.25}
-            displace={0.5}
-          >
             <div className="vms-stage__remote">
               {active && session ? (
                 <iframe
@@ -155,20 +144,9 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
                 </div>
               )}
             </div>
-          </GlassSurface>
         </div>
 
-        <div className="vms-controls-shell">
-          <GlassSurface
-            className="vms-controls__glass"
-            width="100%"
-            height="100%"
-            borderRadius={16}
-            backgroundOpacity={0.09}
-            saturation={1.28}
-            displace={0.45}
-          >
-            <div className="vms-controls">
+        <div className="vms-controls">
               <div className="vms-status">
                 <span className={`vms-status__dot${active ? ' is-live' : ''}`} />
                 <span className="vms-status__copy">
@@ -204,8 +182,6 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
                   Fullscreen
                 </button>
               </div>
-            </div>
-          </GlassSurface>
         </div>
 
         <p className="vms-page__footnote">
@@ -216,6 +192,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
         </p>
 
         {(note || error) && <p className="vms-page__message">{error || note}</p>}
+        </div>
         </div>
       </div>
     </div>

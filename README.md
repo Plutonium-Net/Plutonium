@@ -92,7 +92,7 @@ Every service address has a build-time override. The defaults point at the deplo
 | --- | --- | --- |
 | `VITE_MUSIC_API` | `https://api.plutoniumnet.work/music` | Music search, browse, stream and artwork |
 | `VITE_LYRICS_API` | `https://api.plutoniumnet.work/lyrics` | Word-synced and line-synced lyrics |
-| `VITE_SOUNDBOARD_API` | `https://api.plutoniumnet.work/soundboard` | Sound catalogue, audio and pad markup |
+| `VITE_SOUNDBOARD_API` | `https://api.plutoniumnet.work/soundboard` | Sound catalogue, audio and the one pad button every pad wears |
 | `VITE_ROOMS_API` | `https://api.plutoniumnet.work` | Online playable rooms |
 | `VITE_DROP_SERVERS` | the built-in list | Comma separated file transfer relays |
 

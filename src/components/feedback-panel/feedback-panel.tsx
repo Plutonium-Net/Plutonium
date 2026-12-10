@@ -144,7 +144,15 @@ function Field({
   )
 }
 
-export default function FeedbackPanel({ onClose, onOpenPrivacy }: { onClose: () => void; onOpenPrivacy: () => void }) {
+export function FeedbackForm({
+  onClose,
+  onOpenPrivacy,
+  inline = false,
+}: {
+  onClose: () => void
+  onOpenPrivacy: () => void
+  inline?: boolean
+}) {
   const { user } = useAccount()
   const [view, setView] = useState<'picker' | 'form' | 'done'>('picker')
   const [typeId, setTypeId] = useState<string | null>(null)
@@ -280,7 +288,7 @@ export default function FeedbackPanel({ onClose, onOpenPrivacy }: { onClose: () 
   const nameValue = values.name === undefined ? user?.displayName ?? '' : String(values.name)
 
   return (
-    <Modal className="feedback-panel" label="Send feedback" onClose={onClose}>
+    <>
       <div className="feedback-panel__head">
         <span className="feedback-panel__title">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -288,9 +296,11 @@ export default function FeedbackPanel({ onClose, onOpenPrivacy }: { onClose: () 
           </svg>
           {type && view !== 'picker' ? type.label : 'Send feedback'}
         </span>
-        <button className="feedback-panel__close" type="button" aria-label="Close feedback" onClick={onClose}>
-          ×
-        </button>
+        {!inline && (
+          <button className="feedback-panel__close" type="button" aria-label="Close feedback" onClick={onClose}>
+            ×
+          </button>
+        )}
       </div>
 
       <div className="feedback-panel__body">
@@ -308,9 +318,12 @@ export default function FeedbackPanel({ onClose, onOpenPrivacy }: { onClose: () 
                   <span className="feedback-panel__card-label">{entry.label}</span>
                   <span className="feedback-panel__card-blurb">{entry.blurb}</span>
                 </span>
-                <svg className="feedback-panel__card-go" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M9 5l7 7-7 7" />
-                </svg>
+                <span className="feedback-panel__card-control">
+                  <span className="feedback-panel__card-control-text">open</span>
+                  <svg className="feedback-panel__card-go" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </span>
               </button>
             ))}
           </div>
@@ -469,6 +482,21 @@ export default function FeedbackPanel({ onClose, onOpenPrivacy }: { onClose: () 
           </div>
         )}
       </div>
+    </>
+  )
+}
+
+/* The same form in a dialog, for the places that pop it up. */
+export default function FeedbackPanel({
+  onClose,
+  onOpenPrivacy,
+}: {
+  onClose: () => void
+  onOpenPrivacy: () => void
+}) {
+  return (
+    <Modal className="feedback-panel" label="Send feedback" onClose={onClose}>
+      <FeedbackForm onClose={onClose} onOpenPrivacy={onOpenPrivacy} />
     </Modal>
   )
 }

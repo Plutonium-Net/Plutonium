@@ -216,17 +216,17 @@ export default function Pins({
               stagger={0.012}
               cycleDelay={1500}
               charset="alphanumeric"
-              flipsPerChar={3}
+              flipsPerChar={1}
               order="center"
               align="center"
               tileStyle="minimal"
-              tileColor="#111827"
+              tileColor="var(--plu-height-2)"
               textColor="currentColor"
               glare={0}
               depth={0.6}
-              tileRadius={8}
-              gap={1}
-              fontSize={10}
+              tileRadius={6}
+              gap={2}
+              fontSize={12}
               padTo={activeWords[0].length}
               loop={false}
               intro

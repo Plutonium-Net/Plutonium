@@ -7,48 +7,212 @@
   pointer-events: none;
 }
 
-/* The Plutonium Client owns the whole viewport, so the tab strip and its blur
-   ramp step out of the way while that page is open. */
-.app-shell.is-client .app-shell__tabs {
+/* The Plutonium Client owns the whole viewport, so the top bar steps out of
+   the way while that page is open. */
+.app-shell.is-client .app-shell__bar {
   display: none;
 }
 
-.app-shell .app-shell__tabs {
+/* The long logo sits at the left of the bar row, as tall as the bars beside
+   it and a little off the window edge. It is a button that opens a new tab. */
+.app-shell .app-shell__logo-btn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  /* 6px on top of the bar's 8px padding and the row's 8px gap: 14px of air on
+     both sides of the logo. */
+  margin: 0 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.app-shell .app-shell__logo {
+  display: block;
+  height: 40px;
+  width: auto;
+  user-select: none;
+  pointer-events: none;
+}
+
+.app-shell .app-shell__logo-btn:focus-visible {
+  outline: 2px solid var(--plu-highlight);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* The top bar is one row split in two: the tabs take the left two thirds and
+   the right third is an empty bar kept for widgets. */
+.app-shell .app-shell__bar {
   position: relative;
   z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 8px 8px 0;
   pointer-events: auto;
 }
 
-.app-shell .app-shell__tabs-blur {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 6rem;
-  z-index: 1;
-  pointer-events: none;
+.app-shell .app-shell__zone {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 46px;
+  box-sizing: border-box;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+  background: var(--plu-height-1);
 }
 
-.app-shell .app-shell__tabs .chrome-tabs {
+.app-shell .app-shell__zone--tabs {
+  flex: 2 1 0;
+}
+
+/* Right third of the bar: three separate bars, one per read-out. */
+.app-shell .app-shell__group {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+}
+
+/* Each read-out bar is as wide as its own content, plus a little air. Nothing
+   is ever cut off, and the bars stay as tight as they can. */
+.app-shell .app-shell__zone--readout {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  overflow: hidden;
+}
+
+.app-shell .app-shell__zone--readout .weather-dock,
+.app-shell .app-shell__zone--readout .system-dock {
+  font-size: 12px;
+}
+
+.app-shell .app-shell__zone--readout .weather-dock__icon {
+  width: 22px;
+  height: 22px;
+}
+
+.app-shell .app-shell__zone--readout .weather-dock__temp {
+  font-size: 15px;
+}
+
+.app-shell .app-shell__zone--readout .system-dock__icon {
+  width: 20px;
+  height: 20px;
+}
+
+.app-shell .app-shell__zone--readout .system-dock__pct {
+  font-size: 13px;
+}
+
+/* The bars carry the core reading only: the wind and the date would double
+   their width. */
+.app-shell .app-shell__zone--readout .weather-dock__wind,
+.app-shell .app-shell__zone--readout .clock-block .clock-date {
+  display: none;
+}
+
+/* The weather bar keeps the icon and the temperature; the wording is what has
+   to go so three bars fit the space. */
+.app-shell .app-shell__zone--readout .weather-dock__desc {
+  display: none;
+}
+
+/* The account trigger is fixed elsewhere in the app; beside the bar it is an
+   ordinary item of the row, back at its full size. */
+.app-shell .app-shell__bar > .account-corner {
+  position: static;
+  left: auto;
+  top: auto;
+  max-width: none;
+  align-self: center;
+}
+
+/* The avatar is a circle as tall as the bars beside it. */
+.app-shell .app-shell__bar > .account-corner .account-trigger:has(.account-trigger__photo),
+.app-shell .app-shell__bar > .account-corner .account-trigger:has(.account-trigger__initials) {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.app-shell .app-shell__bar > .account-corner .account-trigger__initials {
+  font-size: 16px;
+}
+
+.app-shell .app-shell__zone--readout .clock-block {
+  position: static;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.app-shell .app-shell__zone--readout .clock {
+  font-size: 21px;
+  letter-spacing: -0.2px;
+}
+
+.app-shell .app-shell__zone--readout .clock .clock-ampm {
+  font-size: 11px;
+  margin-left: 2px;
+}
+
+.app-shell .app-shell__zone--readout .clock-block .clock-date {
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+}
+
+/* The zone is the bar, so the strip inside it drops its own surface and sits
+   on the middle of it. */
+.app-shell .app-shell__zone--tabs .chrome-tabs {
   z-index: 2;
-}
-
-/* Keep the strip clear of the radio widget so tabs never run underneath it,
-   while reserving the same room on the left. Equal insets leave the tabs on
-   the page centre instead of pushing them away from the widget. The rule only
-   applies while the widget is on screen. */
-.app-shell .app-shell__tabs:has(.radio-widget) .chrome-tabs {
-  padding-right: 230px;
-  padding-left: 230px;
-}
-
-.app-shell .app-shell__tabs .chrome-tabs {
+  height: 100%;
+  padding: 4px 8px;
+  align-items: center;
+  border: 0;
+  border-radius: 0;
+  background: none;
   transition: padding-right 260ms ease, padding-left 260ms ease;
 }
 
-/* The blur ramp lives inside the tab-bar stacking context (z-index 10),
-   so the address bar needs its own layer above it. */
+.app-shell .app-shell__zone--tabs .chrome-tabs-content {
+  align-items: center;
+}
+
+/* Its own bar for the now-playing control, between the tabs and the read-outs. */
+.app-shell .app-shell__zone--now {
+  flex: 0 1 240px;
+  min-width: 190px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+/* The widget fills its bar: the zone already draws the fill and the border. */
+.app-shell .app-shell__zone--now .radio-widget {
+  position: static;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* The idle halves are flush, so the split line meets the bar edges. */
+.app-shell .app-shell__zone--now .radio-widget.is-idle {
+  padding: 0;
+}
+
+/* The tab strip has its own stacking context (z-index 10), so the address bar
+   needs its own layer above it. */
 .app-shell .address-bar {
   position: relative;
   z-index: 11;

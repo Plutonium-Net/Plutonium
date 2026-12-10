@@ -14,7 +14,6 @@ const GAMES_CONFIG = `${GAMES_CDN}config.json`
 
 const FALLBACK_PINS: Pin[] = [
   { id: 'games', name: 'Games', href: 'pluto://games' },
-  { id: 'apps', name: 'Apps', href: 'pluto://apps' },
   { id: 'ai', name: 'AI', href: 'pluto://ai' },
   { id: 'media', name: 'Media', href: 'pluto://media' },
   { id: 'vms', name: 'VMs', href: 'pluto://vms' },

@@ -3,7 +3,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--split-flap-gap, 6px);
-  color: var(--split-flap-text-color, #f8fafc);
+  color: var(--split-flap-text-color, var(--plu-highlight));
   font-family: 'SFMono-Regular', 'Roboto Mono', 'Cascadia Code', 'Liberation Mono', Menlo, monospace;
   font-size: var(--split-flap-font-size, 52px);
   font-weight: 760;
@@ -33,18 +33,7 @@
   height: 1.08em;
   overflow: hidden;
   border-radius: var(--split-flap-radius, 8px);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.16), transparent 44%),
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--split-flap-tile-color, #111827) 82%, white),
-      var(--split-flap-tile-color, #111827)
-    );
-  box-shadow:
-    0 0.035em 0.08em rgba(255, 255, 255, 0.08) inset,
-    0 -0.05em 0.1em rgba(0, 0, 0, 0.38) inset,
-    0 calc(0.16em * var(--split-flap-lift, 1)) calc(0.38em * var(--split-flap-lift, 1))
-      rgba(0, 0, 0, var(--split-flap-drop, 0.28));
+  background: var(--plu-height-1);
   perspective: 10em;
   transform-style: preserve-3d;
   isolation: isolate;
@@ -58,17 +47,7 @@
   left: 0;
   width: 100%;
   height: var(--split-flap-hinge, 1px);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.18) 18%,
-    rgba(0, 0, 0, var(--split-flap-hinge-shade, 0.64)) 50%,
-    rgba(255, 255, 255, 0.14) 82%,
-    transparent
-  );
-  box-shadow:
-    0 -1px 0 rgba(255, 255, 255, 0.08),
-    0 1px 0 rgba(0, 0, 0, 0.5);
+  background: var(--plu-height-2);
   pointer-events: none;
 }
 
@@ -77,9 +56,8 @@
   position: absolute;
   inset: 0;
   z-index: 9;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--plu-height-2);
   border-radius: inherit;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2) inset;
   pointer-events: none;
 }
 
@@ -90,8 +68,7 @@
   width: 100%;
   height: 50%;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 34%), var(--split-flap-tile-color, #111827);
+  background: var(--plu-height-1);
   backface-visibility: hidden;
 }
 
@@ -107,9 +84,7 @@
 
 .split-flap-text__half--bottom,
 .split-flap-text__flap--back {
-  background:
-    linear-gradient(0deg, rgba(255, 255, 255, 0.06), transparent 38%),
-    color-mix(in srgb, var(--split-flap-tile-color, #111827) 92%, black);
+  background: var(--plu-height-2);
 }
 
 .split-flap-text__char {
@@ -120,10 +95,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--split-flap-text-color, #f8fafc);
-  text-shadow:
-    0 0.025em 0 rgba(255, 255, 255, 0.16),
-    0 0.09em 0.16em rgba(0, 0, 0, 0.42);
+  color: var(--split-flap-text-color, var(--plu-highlight));
 }
 
 .split-flap-text__half--top .split-flap-text__char,
@@ -144,14 +116,12 @@
 
 .split-flap-text__flap--front {
   transform-origin: center bottom;
-  box-shadow: inset 0 var(--split-flap-edge, 0em) 0 rgba(255, 255, 255, 0.16);
   animation: split-flap-front var(--split-flap-flip-duration, 0.12s) linear both;
 }
 
 .split-flap-text__flap--back {
   transform-origin: center top;
   transform: rotateX(90deg);
-  box-shadow: inset 0 calc(var(--split-flap-edge, 0em) * -1) 0 rgba(0, 0, 0, 0.4);
   animation: split-flap-back var(--split-flap-flip-duration, 0.12s) linear both;
 }
 
@@ -167,12 +137,12 @@
 
 .split-flap-text__shade--top {
   top: 0;
-  background: linear-gradient(0deg, rgba(0, 0, 0, var(--split-flap-cast, 0)), transparent 85%);
+  background: none;
 }
 
 .split-flap-text__shade--bottom {
   bottom: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, var(--split-flap-cast, 0)), transparent 90%);
+  background: none;
   animation-name: split-flap-shade-bottom;
 }
 
@@ -181,13 +151,6 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(
-      180deg,
-      transparent 32%,
-      rgba(255, 255, 255, var(--split-flap-glare, 0)) 50%,
-      transparent 68%
-    )
-    0 100% / 100% 300% no-repeat;
   animation: split-flap-glare-front var(--split-flap-flip-duration, 0.12s) linear both;
 }
 

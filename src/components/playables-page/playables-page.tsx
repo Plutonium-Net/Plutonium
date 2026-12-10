@@ -1,8 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import BorderBeam from '@/components/border-beam/border-beam'
 import AdGate from '@/components/ad-gate/ad-gate'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
-import { BEAM_PROPS } from '@/lib/beam'
 import { play, useMuted } from '@/lib/playables/sound'
 import BattleshipGame from './games/battleship'
 import CheckersGame from './games/checkers'
@@ -119,7 +116,6 @@ const GAMES: Record<string, () => ReactNode> = {
 
 export default function PlayablesPage({ query = '' }: { query?: string }) {
   const [search, setSearch] = useState(query)
-  const [focused, setFocused] = useState(false)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [gate, setGate] = useState<string | null>(null)
   const [muted, toggleMuted] = useMuted()
@@ -188,77 +184,42 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
   return (
     <div className="playables-page">
       <div className="playables-page__scroll">
-        <header className="playables-page__head">
-          <h1 className="playables-page__title">Playables</h1>
-          <p className="playables-page__lede">Small, instant things to play.</p>
+        <div className="playables-page__inner">
+          <header className="playables-page__head">
+            <label className="playables-page__search">
+              <svg className="playables-page__search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+              <input
+                className="playables-page__search-input"
+                type="search"
+                aria-label="Search playables"
+                placeholder="search playables…"
+                autoComplete="off"
+                spellCheck={false}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
 
-          <div className={`playables-page__search${focused ? ' is-focused' : ''}`}>
-            <BorderBeam className="playables-page__search-beam" {...BEAM_PROPS} borderRadius={999} active={focused}>
-              <GlassSurface
-                className="playables-page__search-glass"
-                width="100%"
-                height="100%"
-                borderRadius={999}
-                backgroundOpacity={0.1}
-                saturation={1.2}
-                displace={0.5}
-              >
-                <form className="playables-page__search-inner" onSubmit={(event) => event.preventDefault()}>
-                  <svg className="playables-page__search-icon" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                    <line
-                      x1="13.4"
-                      y1="13.4"
-                      x2="17.5"
-                      y2="17.5"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <input
-                    className="playables-page__search-input"
-                    type="text"
-                    aria-label="Search playables"
-                    placeholder="Search playables."
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    onFocus={() => setFocused(true)}
-                    onBlur={() => setFocused(false)}
-                  />
-                </form>
-              </GlassSurface>
-            </BorderBeam>
-          </div>
+            <div className="playables-page__titlebar">
+              <h1 className="playables-page__title">playables</h1>
+              <p className="playables-page__meta">
+                {trimmed ? `${results.length} of ${PLAYABLES.length} playables` : `${PLAYABLES.length} playables`}
+              </p>
+            </div>
+          </header>
 
-          <p className="playables-page__meta">
-            {trimmed ? `${results.length} of ${PLAYABLES.length}` : `${PLAYABLES.length} playables`}
-          </p>
-        </header>
-
-        {results.length ? (
-          <div className="playables-page__grid">
-            {results.map((playable) => (
-              <button
-                key={playable.id}
-                type="button"
-                className="playables-page__card"
-                onClick={() => setGate(playable.id)}
-              >
-                <GlassSurface
-                  className="playables-page__card-glass"
-                  width="100%"
-                  height="100%"
-                  borderRadius={14}
-                  backgroundOpacity={0.1}
-                  saturation={1.2}
-                  displace={0.5}
-                />
-                <span className="playables-page__card-body">
+          {results.length ? (
+            <div className="playables-page__grid">
+              {results.map((playable) => (
+                <button
+                  key={playable.id}
+                  type="button"
+                  className="playables-page__card"
+                  onClick={() => setGate(playable.id)}
+                >
                   <span className="playables-page__card-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24">{playable.icon}</svg>
                   </span>
@@ -267,13 +228,13 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
                   <span className="playables-page__card-meta">
                     {playable.category} · {playable.players}
                   </span>
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="playables-page__note">No playables match “{trimmed}”.</p>
-        )}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="playables-page__note">No playables match “{trimmed}”.</p>
+          )}
+        </div>
       </div>
     </div>
   )

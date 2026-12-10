@@ -1,0 +1,177 @@
+/* Settings, extensions: install button, installed list, cloud sync row. */
+
+.settings-page .settings-ext__file {
+  display: none;
+}
+
+.settings-page .settings-ext__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-page .settings-ext__add {
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.settings-page .settings-ext__add:hover {
+  opacity: 0.86;
+}
+
+.settings-page .settings-ext__add:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.settings-page .settings-ext__hint {
+  color: var(--plu-muted);
+  font-size: 12.5px;
+}
+
+.settings-page .settings-ext__error {
+  margin: 10px 0 0;
+  color: var(--plu-highlight);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.settings-page .settings-ext__note {
+  margin: 10px 0 0;
+  color: var(--plu-muted);
+  font-size: 13px;
+}
+
+.settings-page .settings-ext__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-page .settings-ext__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+}
+
+/* The state of a row: installed, or off. */
+.settings-page .settings-ext__tag {
+  flex: 0 0 auto;
+  color: var(--plu-muted);
+  font-size: 12px;
+  letter-spacing: 0.01em;
+}
+
+.settings-page .settings-ext__mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.settings-page .settings-ext__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.settings-page .settings-ext__name {
+  overflow: hidden;
+  color: var(--plu-highlight);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.settings-page .settings-ext__sub {
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.settings-page .settings-ext__remove {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--plu-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.settings-page .settings-ext__remove:hover {
+  border-color: var(--plu-highlight);
+  color: var(--plu-highlight);
+}
+
+.settings-page .settings-ext__sync {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 10px 0 16px;
+  border-radius: 12px;
+  background: var(--plu-height-2);
+}
+
+.settings-page .settings-ext__sync .settings-ext__hint {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.settings-page .settings-ext__sync-now {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.settings-page .settings-ext__sync-now:hover {
+  opacity: 0.86;
+}
+
+.settings-page .settings-ext__sync-now:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

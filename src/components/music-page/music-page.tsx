@@ -1,10 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import CometDial from '@/components/comet-dial/CometDial'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
-import RadioVisualizer from '@/components/radio-visualizer/radio-visualizer'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import WakeSlider from '@/components/wake-slider/WakeSlider'
 import { useMusicPlayer } from '@/hooks/use-music-player'
 import { useMusicPlaylists } from '@/hooks/use-music-playlists'
-import { getAnalyser as getMusicAnalyser } from '@/lib/music/analyser'
 import { fetchLyrics, type Lyrics } from '@/lib/music/lyrics'
 import KaraokeLyrics from './karaoke-lyrics'
 import { artUrl, browseMusic, searchMusic, trackKey, type MusicTrack } from '@/lib/music/api'
@@ -23,7 +20,6 @@ import {
   playQueue,
   playTrack,
   prevTrack,
-  removeFromQueue,
   seek,
   setMusicVolume,
   toggleMusicMute,
@@ -33,88 +29,67 @@ import {
 } from '@/lib/music/player'
 import './music-page.css'
 
+type View = 'browse' | 'search' | 'library'
+
+/* Each shelf under the front page rows is one search on the music server. */
+const MOODS: { title: string; query: string }[] = [
+  { title: 'lofi', query: 'lofi' },
+  { title: 'hip hop', query: 'hip hop' },
+  { title: 'r&b', query: 'rnb' },
+  { title: 'electronic', query: 'electronic' },
+  { title: 'chill', query: 'chill' },
+  { title: 'pop', query: 'pop hits' },
+  { title: 'rock', query: 'rock' },
+  { title: 'jazz', query: 'jazz' },
+]
+
 function clock(seconds: number | undefined) {
   if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return '0:00'
   const total = Math.floor(seconds)
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
-const PlayIcon = () => (
+const BrowseIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M8.2 5.4 18.4 12 8.2 18.6Z" fill="currentColor" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-  </svg>
-)
-
-const PauseIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M9.2 5.6v12.8M14.8 5.6v12.8" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" fill="none" />
-  </svg>
-)
-
-const PrevIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M18 5.8 8.6 12l9.4 6.2Z" fill="currentColor" />
-    <path d="M6 5.6v12.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-)
-
-const NextIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 5.8 15.4 12 6 18.2Z" fill="currentColor" />
-    <path d="M18 5.6v12.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-)
-
-const ShuffleIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 7h3.2l9.6 10H20M4 17h3.2l3.1-3.2M14.6 9.2 16.8 7H20" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    <path d="m17.8 4.8 2.4 2.2-2.4 2.2M17.8 14.8l2.4 2.2-2.4 2.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-  </svg>
-)
-
-const RepeatIcon = ({ one }: { one?: boolean }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6.4 8.2h9.2a2.4 2.4 0 0 1 2.4 2.4v1.2M17.6 15.8H8.4A2.4 2.4 0 0 1 6 13.4v-1.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-    <path d="m8.4 6 2.2 2.2-2.2 2.2M15.6 13.6l-2.2 2.2 2.2 2.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    {one && <path d="M12.4 10.6v3" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
+    <path d="M4 10.2 12 4l8 6.2V19a1 1 0 0 1-1 1h-4.4v-5.2H9.4V20H5a1 1 0 0 1-1-1z" />
   </svg>
 )
 
 const SearchIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="10.8" cy="10.8" r="5.6" stroke="currentColor" strokeWidth="1.6" fill="none" />
-    <path d="m15.2 15.2 4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <circle cx="10.8" cy="10.8" r="5.6" />
+    <path d="m15.2 15.2 4 4" />
   </svg>
 )
 
-const CloseIcon = () => (
+const LibraryIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m7.6 7.6 8.8 8.8M16.4 7.6l-8.8 8.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <rect x="4" y="4.5" width="11" height="15" rx="1.8" />
+    <path d="M18.2 6.4v11.2" />
   </svg>
 )
 
 const PlusIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M12 6.4v11.2M6.4 12h11.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <path d="M12 6.4v11.2M6.4 12h11.2" />
+  </svg>
+)
+
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4" />
   </svg>
 )
 
 const CheckIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m5.8 12.6 4.2 4.2 8.2-9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-)
-
-const PlaylistAddIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 7h10M4 12h10M4 17h6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M17 12.4v6M14 15.4h6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="m5.8 12.6 4.2 4.2 8.2-9" />
   </svg>
 )
 
 const TrashIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M6 8h12M9.6 8V6.2h4.8V8M7.8 8l.8 10.2h6.8L16.2 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M6 8h12M9.6 8V6.2h4.8V8M7.8 8l.8 10.2h6.8L16.2 8" />
   </svg>
 )
 
@@ -126,58 +101,242 @@ const NoteIcon = () => (
   </svg>
 )
 
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.8 5.1a1 1 0 0 1 1.5-.87l10.2 6.03a1 1 0 0 1 0 1.74L9.3 18.97a1 1 0 0 1-1.5-.87z" fill="currentColor" />
+  </svg>
+)
+
+const PauseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="8" y="5" width="3.1" height="14" rx="1.4" fill="currentColor" />
+    <rect x="12.9" y="5" width="3.1" height="14" rx="1.4" fill="currentColor" />
+  </svg>
+)
+
+const PrevIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M18.4 6.3a.9.9 0 0 1 1.4.75v9.9a.9.9 0 0 1-1.4.75L10.7 12.7a.9.9 0 0 1 0-1.4z" fill="currentColor" />
+    <rect x="5.4" y="5.6" width="2.2" height="12.8" rx="1.1" fill="currentColor" />
+  </svg>
+)
+
+const NextIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5.6 6.3A.9.9 0 0 0 4.2 7v9.9a.9.9 0 0 0 1.4.75l7.7-5.05a.9.9 0 0 0 0-1.4z" fill="currentColor" />
+    <rect x="16.4" y="5.6" width="2.2" height="12.8" rx="1.1" fill="currentColor" />
+  </svg>
+)
+
+const ShuffleIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3.6 7.2h2.9l9.9 9.6h3" />
+    <path d="M3.6 16.8h2.9l3.1-3" />
+    <path d="M14.6 7.2h4.8" />
+    <path d="m17.2 4.6 2.6 2.6-2.6 2.6" />
+    <path d="m17.2 14.2 2.6 2.6-2.6 2.6" />
+  </svg>
+)
+
+const RepeatIcon = ({ one }: { one?: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M6.4 8.2h9.4a2.6 2.6 0 0 1 2.6 2.6v1.4" />
+    <path d="m16.1 5.9 2.3 2.3-2.3 2.3" />
+    <path d="M17.6 15.8H8.2a2.6 2.6 0 0 1-2.6-2.6v-1.4" />
+    <path d="m7.9 18.1-2.3-2.3 2.3-2.3" />
+    {one && <path d="M11.2 11.4 12.3 10.6v3.2" strokeLinecap="round" />}
+  </svg>
+)
+
 const SpeakerIcon = ({ muted, volume }: { muted: boolean; volume: number }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4 9h3l4-3.5v13L7 15H4z" fill="currentColor" />
+    <path
+      d="M11.4 4.9 6.6 8.6H3.9a.9.9 0 0 0-.9.9v5a.9.9 0 0 0 .9.9h2.7l4.8 3.7a.7.7 0 0 0 1.1-.55V5.45a.7.7 0 0 0-1.1-.55z"
+      fill="currentColor"
+    />
     {muted ? (
-      <path d="M15 9.5l4.5 5M19.5 9.5L15 14.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      <path d="m15.3 9.4 4.4 5.2M19.7 9.4l-4.4 5.2" strokeLinecap="round" />
     ) : (
-      <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none">
-        {volume > 0.02 && <path d="M14.4 9.9a3.2 3.2 0 010 4.2" />}
-        {volume > 0.35 && <path d="M16.7 8.2a6.1 6.1 0 010 7.6" />}
-      </g>
+      <>
+        {volume > 0.02 && <path d="M14.9 9.7a3.5 3.5 0 0 1 0 4.6" strokeLinecap="round" />}
+        {volume > 0.35 && <path d="M17.4 7.7a7 7 0 0 1 0 8.6" strokeLinecap="round" />}
+      </>
     )}
   </svg>
 )
 
-/* One small pane of the app's glass behind a single menu item. */
-function ItemGlass({ radius, strong = false }: { radius: number; strong?: boolean }) {
+const ArrowIcon = ({ back }: { back?: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {back ? <path d="M14.4 6 8.4 12l6 6" /> : <path d="M9.6 6l6 6-6 6" />}
+  </svg>
+)
+
+const LyricsIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 5.4h11.2M4 10.4h16M4 15.4h12.4M4 20.2h7.6" strokeLinecap="round" />
+  </svg>
+)
+
+function Art({ track, size }: { track: MusicTrack | null | undefined; size?: string }) {
+  const url = artUrl(track?.artwork)
   return (
-    <span className="music-page__item-glass" aria-hidden="true">
-      <GlassSurface
-        className="music-page__item-surface"
-        width="100%"
-        height="100%"
-        borderRadius={radius}
-        backgroundOpacity={strong ? 0.16 : 0.08}
-        saturation={1.25}
-        displace={0.35}
-      />
+    <span className={`music-page__art${size === 'big' ? ' music-page__art--big' : ''}`} aria-hidden="true">
+      {url ? <img src={url} alt="" loading="lazy" draggable={false} /> : <NoteIcon />}
     </span>
   )
 }
 
-/* The cover is the songs themselves: up to four artworks from the playlist. */
-function PlaylistCover({ tracks }: { tracks: MusicTrack[] }) {
-  const art = tracks
-    .map((track) => artUrl(track.artwork))
-    .filter((url): url is string => Boolean(url))
-    .slice(0, 4)
+/* One shelf of big cards, scrolled a page at a time. */
+function Shelf({
+  title,
+  tracks,
+  currentKey,
+  onPlay,
+  loading,
+}: {
+  title: string
+  tracks: MusicTrack[]
+  currentKey: string | null
+  onPlay: (list: MusicTrack[], index: number) => void
+  loading: boolean
+}) {
+  const railRef = useRef<HTMLDivElement>(null)
 
-  if (!art.length) {
+  const scrollBy = (direction: number) => {
+    const rail = railRef.current
+    if (!rail) return
+    rail.scrollBy({ left: direction * rail.clientWidth * 0.8, behavior: 'smooth' })
+  }
+
+  if (loading && tracks.length === 0) {
     return (
-      <span className="music-page__cover music-page__cover--empty" aria-hidden="true">
-        <NoteIcon />
-      </span>
+      <section className="music-page__section">
+        <div className="music-page__section-head">
+          <h2>{title}</h2>
+        </div>
+        <p className="music-page__note">Loading…</p>
+      </section>
+    )
+  }
+
+  if (tracks.length === 0) {
+    return (
+      <section className="music-page__section">
+        <div className="music-page__section-head">
+          <h2>{title}</h2>
+        </div>
+        <p className="music-page__note">Nothing here yet.</p>
+      </section>
     )
   }
 
   return (
-    <span className={`music-page__cover music-page__cover--${art.length}`} aria-hidden="true">
-      {art.map((url, index) => (
-        <img key={`${url}-${index}`} src={url} alt="" loading="lazy" draggable={false} />
-      ))}
-    </span>
+    <section className="music-page__section">
+      <div className="music-page__section-head">
+        <h2>{title}</h2>
+        <div className="music-page__arrows">
+          <button type="button" onClick={() => scrollBy(-1)} aria-label={`Scroll ${title} back`}>
+            <ArrowIcon back />
+          </button>
+          <button type="button" onClick={() => scrollBy(1)} aria-label={`Scroll ${title} forward`}>
+            <ArrowIcon />
+          </button>
+        </div>
+      </div>
+      <div className="music-page__rail" ref={railRef}>
+        {tracks.map((item, index) => {
+          const key = trackKey(item)
+          return (
+            <button
+              key={`${key}-${index}`}
+              type="button"
+              className={`music-page__card${currentKey === key ? ' is-current' : ''}`}
+              onClick={() => onPlay(tracks, index)}
+              title={`${item.title} · ${item.artist || 'Unknown artist'}`}
+            >
+              <Art track={item} size="big" />
+              <span className="music-page__card-title">{item.title}</span>
+              <span className="music-page__card-artist">{item.artist || 'Unknown artist'}</span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+/* Two columns of compact rows with a duration at the end. */
+function TrackGrid({
+  title,
+  tracks,
+  currentKey,
+  currentIndex,
+  onPlay,
+  onQueue,
+  onSave,
+  playlistName,
+  added,
+}: {
+  title: string
+  tracks: MusicTrack[]
+  currentKey: string | null
+  currentIndex: number
+  onPlay: (list: MusicTrack[], index: number) => void
+  onQueue: (track: MusicTrack) => void
+  onSave?: (track: MusicTrack) => void
+  playlistName?: string
+  added: string | null
+}) {
+  const rows = useMemo(() => tracks.map((item, index) => ({ item, index })), [tracks])
+
+  return (
+    <section className="music-page__section">
+      <div className="music-page__section-head">
+        <h2>{title}</h2>
+      </div>
+      {rows.length === 0 ? (
+        <p className="music-page__note">Nothing here yet.</p>
+      ) : (
+        <div className="music-page__tracks">
+          {rows.map(({ item, index }) => {
+            const key = trackKey(item)
+            const current = currentKey === key && currentIndex === index
+            return (
+              <div key={`${key}-${index}`} className={`music-page__track${current ? ' is-current' : ''}`}>
+                <button type="button" className="music-page__track-hit" onClick={() => onPlay(tracks, index)}>
+                  <Art track={item} />
+                  <span className="music-page__track-text">
+                    <span className="music-page__track-title">{item.title}</span>
+                    <span className="music-page__track-artist">{item.artist || 'Unknown artist'}</span>
+                  </span>
+                </button>
+                <span className="music-page__track-time">{clock(item.duration)}</span>
+                {onSave && playlistName && (
+                  <button
+                    type="button"
+                    className={`music-page__track-action${added === key ? ' is-done' : ''}`}
+                    onClick={() => onSave(item)}
+                    aria-label={`Add ${item.title} to ${playlistName}`}
+                    title={`Add to ${playlistName}`}
+                  >
+                    {added === key ? <CheckIcon /> : <PlusIcon />}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="music-page__track-action"
+                  onClick={() => onQueue(item)}
+                  aria-label={`Add ${item.title} to queue`}
+                  title="Add to queue"
+                >
+                  <PlusIcon />
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -186,23 +345,70 @@ export default function MusicPage() {
   const library = useMusicPlaylists()
   const track = trackOf(player)
   const playing = player.state === 'playing'
-  const art = artUrl(track?.artwork)
-  const selected = activePlaylist(library)
+  const currentKey = track ? trackKey(track) : null
 
+  const [view, setView] = useState<View>('browse')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<MusicTrack[]>([])
   const [searchState, setSearchState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+
+  const [catalog, setCatalog] = useState<MusicTrack[]>([])
+  const [catalogState, setCatalogState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const [moods, setMoods] = useState<Record<string, MusicTrack[]>>({})
+  const [moodsState, setMoodsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
 
   const [creating, setCreating] = useState(false)
   const [draftName, setDraftName] = useState('')
   const [added, setAdded] = useState<string | null>(null)
   const addedTimer = useRef<number | null>(null)
+
+  const [lyricsOpen, setLyricsOpen] = useState(false)
+  const [full, setFull] = useState(false)
   const [lyrics, setLyrics] = useState<Lyrics | null>(null)
   const [lyricsState, setLyricsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
-  const [popular, setPopular] = useState<MusicTrack[]>([])
-  const [popularState, setPopularState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
-  const popularRequested = useRef(false)
 
+  const searchRef = useRef<HTMLInputElement>(null)
+  const selected = activePlaylist(library)
+
+  const popular = useMemo(() => catalog.slice(0, 12), [catalog])
+  const fresh = useMemo(() => catalog.slice(12, 24), [catalog])
+
+  /* The front page of the music server: popular songs and the rest. */
+  useEffect(() => {
+    const controller = new AbortController()
+    setCatalogState('loading')
+    browseMusic(controller.signal)
+      .then((tracks) => {
+        setCatalog(tracks)
+        setCatalogState('ready')
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCatalogState('error')
+      })
+    return () => controller.abort()
+  }, [])
+
+  /* All the mood shelves load together, once. A shelf that fails stays empty. */
+  useEffect(() => {
+    const controller = new AbortController()
+    setMoodsState('loading')
+
+    Promise.all(
+      MOODS.map((mood) =>
+        searchMusic(mood.query, controller.signal)
+          .then((found) => [mood.query, found.items] as const)
+          .catch(() => [mood.query, [] as MusicTrack[]] as const),
+      ),
+    ).then((entries) => {
+      if (controller.signal.aborted) return
+      setMoods(Object.fromEntries(entries))
+      setMoodsState('ready')
+    })
+
+    return () => controller.abort()
+  }, [])
+
+  /* Searching the pill at the top opens the search view. */
   useEffect(() => {
     const term = query.trim()
     if (term.length < 2) {
@@ -243,9 +449,8 @@ export default function MusicPage() {
 
   const lyricsKey = track ? trackKey(track) : null
 
-  /* Lyrics follow whatever the record is holding. */
   useEffect(() => {
-    if (!track) {
+    if (!track || (!lyricsOpen && !full)) {
       setLyrics(null)
       setLyricsState('idle')
       return undefined
@@ -266,27 +471,17 @@ export default function MusicPage() {
       })
 
     return () => controller.abort()
-  }, [lyricsKey])
+  }, [lyricsKey, lyricsOpen, full])
 
-  /* An empty queue shows what is popular instead of an empty list. Fetched once. */
+  /* Escape closes the full player. */
   useEffect(() => {
-    if (player.queue.length > 0 || popularRequested.current) return undefined
-    popularRequested.current = true
-
-    setPopularState('loading')
-
-    browseMusic()
-      .then((tracks) => {
-        setPopular(tracks)
-        setPopularState('ready')
-      })
-      .catch((error: unknown) => {
-        console.warn('[music] Popular songs unavailable:', error)
-        setPopularState('error')
-      })
-
-    return undefined
-  }, [player.queue.length])
+    if (!full) return undefined
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFull(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [full])
 
   const flashAdded = (key: string) => {
     setAdded(key)
@@ -303,6 +498,7 @@ export default function MusicPage() {
   const pickPlaylist = (id: string) => {
     const playlist = library.playlists.find((entry) => entry.id === id)
     setActivePlaylist(id)
+    setView('library')
     if (playlist && playlist.tracks.length) playQueue(playlist.tracks)
   }
 
@@ -313,498 +509,521 @@ export default function MusicPage() {
     setCreating(false)
   }
 
+  const focusSearch = () => {
+    setView('search')
+    window.setTimeout(() => searchRef.current?.focus(), 0)
+  }
+
   const progress =
     player.duration > 0 ? `${Math.min(100, (player.position / player.duration) * 100)}%` : '0%'
 
+  const playlist = selected ?? null
+
   return (
     <div className="music-page">
-      <header className="music-page__head">
-        <h1>Music</h1>
-        <p className="music-page__sub">Your own shelf, playing one record at a time.</p>
-      </header>
+      <div className="music-page__top">
+        <label className="music-page__search">
+          <span className="music-page__search-icon" aria-hidden="true">
+            <SearchIcon />
+          </span>
+          <input
+            ref={searchRef}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setView('search')
+            }}
+            onFocus={() => setView('search')}
+            placeholder="search songs, artists…"
+            aria-label="Search music"
+            spellCheck={false}
+          />
+          {query.length > 0 && (
+            <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+              <CloseIcon />
+            </button>
+          )}
+        </label>
+      </div>
 
-      <div className="music-page__grid">
-        <aside className="music-page__panel music-page__panel--left">
-          <div className="music-page__panel-inner">
-            <div className="music-page__panel-head">
-              <h2>Playlists</h2>
-              <span className="music-page__status">{library.playlists.length || ''}</span>
-            </div>
+      <div className="music-page__body">
+        <aside className="music-page__rail-side">
+          <nav className="music-page__nav">
+            <button
+              type="button"
+              className={view === 'browse' ? 'is-active' : ''}
+              onClick={() => setView('browse')}
+            >
+              <BrowseIcon />
+              browse
+            </button>
+            <button type="button" className={view === 'search' ? 'is-active' : ''} onClick={focusSearch}>
+              <SearchIcon />
+              search
+            </button>
+            <button
+              type="button"
+              className={view === 'library' ? 'is-active' : ''}
+              onClick={() => setView('library')}
+            >
+              <LibraryIcon />
+              your library
+            </button>
+          </nav>
 
-            {library.status === 'signed-out' ? (
+          <p className="music-page__label">playlists</p>
+
+          {creating ? (
+            <form className="music-page__create" onSubmit={submitPlaylist}>
+              <input
+                autoFocus
+                value={draftName}
+                onChange={(event) => setDraftName(event.target.value)}
+                placeholder="playlist name"
+                aria-label="New playlist name"
+                maxLength={60}
+              />
+              <button type="submit" aria-label="Create playlist">
+                <CheckIcon />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreating(false)
+                  setDraftName('')
+                }}
+                aria-label="Cancel"
+              >
+                <CloseIcon />
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="music-page__new"
+              onClick={() => setCreating(true)}
+              disabled={library.status === 'loading'}
+            >
+              <PlusIcon />
+              <span>new playlist</span>
+            </button>
+          )}
+
+          <div className="music-page__playlists">
+            {library.status === 'signed-out' && (
               <div className="music-page__gate">
-                <ItemGlass radius={12} />
-                <p>Sign in to make playlists. They stay with your account on every device.</p>
+                <p>Sign in to make playlists. They follow your account.</p>
                 <button
                   type="button"
                   onClick={() => window.dispatchEvent(new CustomEvent('plu:open-account'))}
                 >
-                  Sign in
+                  sign in
                 </button>
               </div>
-            ) : (
-              <>
-                {creating ? (
-                  <form className="music-page__create" onSubmit={submitPlaylist}>
-                    <ItemGlass radius={11} />
-                    <input
-                      autoFocus
-                      value={draftName}
-                      onChange={(event) => setDraftName(event.target.value)}
-                      placeholder="Playlist name"
-                      aria-label="New playlist name"
-                      maxLength={60}
-                    />
-                    <button type="submit" aria-label="Create playlist">
-                      <CheckIcon />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreating(false)
-                        setDraftName('')
-                      }}
-                      aria-label="Cancel"
-                    >
-                      <CloseIcon />
-                    </button>
-                  </form>
-                ) : (
-                  <button
-                    type="button"
-                    className="music-page__new"
-                    onClick={() => setCreating(true)}
-                    disabled={library.status === 'loading'}
-                  >
-                    <ItemGlass radius={11} />
-                    <PlusIcon />
-                    <span>New playlist</span>
-                  </button>
-                )}
-
-                <div className="music-page__playlists">
-                  {library.status === 'loading' && <p className="music-page__note">Loading playlists…</p>}
-                  {library.status === 'error' && (
-                    <p className="music-page__note">Playlists could not be loaded.</p>
-                  )}
-                  {library.status === 'ready' && library.playlists.length === 0 && (
-                    <p className="music-page__note">
-                      No playlists yet. Make one, then add songs from search or the queue.
-                    </p>
-                  )}
-
-                  {library.playlists.map((playlist) => (
-                    <div
-                      key={playlist.id}
-                      className={`music-page__playlist${selected?.id === playlist.id ? ' is-active' : ''}`}
-                    >
-                      <ItemGlass radius={12} strong={selected?.id === playlist.id} />
-                      <button
-                        type="button"
-                        className="music-page__playlist-hit"
-                        onClick={() => pickPlaylist(playlist.id)}
-                      >
-                        <PlaylistCover tracks={playlist.tracks} />
-                        <span className="music-page__pl-body">
-                          <span className="music-page__pl-name">{playlist.name}</span>
-                          <span className="music-page__pl-meta">
-                            {playlist.tracks.length === 1
-                              ? '1 track'
-                              : `${playlist.tracks.length} tracks`}
-                          </span>
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="music-page__pl-delete"
-                        onClick={() => deletePlaylist(playlist.id)}
-                        aria-label={`Delete ${playlist.name}`}
-                      >
-                        <TrashIcon />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </>
+            )}
+            {library.status === 'loading' && <p className="music-page__note">Loading…</p>}
+            {library.status === 'error' && <p className="music-page__note">Playlists did not load.</p>}
+            {library.status === 'ready' && library.playlists.length === 0 && (
+              <p className="music-page__note">No playlists yet.</p>
             )}
 
-            <div className="music-page__lyrics">
-              <div className="music-page__panel-head">
-                <h2>Lyrics</h2>
-                {lyricsState === 'loading' && <span className="music-page__status">…</span>}
+            {library.playlists.map((entry) => (
+              <div
+                key={entry.id}
+                className={`music-page__playlist${selected?.id === entry.id ? ' is-active' : ''}`}
+              >
+                <button type="button" className="music-page__playlist-hit" onClick={() => pickPlaylist(entry.id)}>
+                  <span className="music-page__playlist-name">{entry.name}</span>
+                  <span className="music-page__playlist-count">
+                    {entry.tracks.length === 1 ? '1 track' : `${entry.tracks.length} tracks`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="music-page__playlist-delete"
+                  onClick={() => deletePlaylist(entry.id)}
+                  aria-label={`Delete ${entry.name}`}
+                >
+                  <TrashIcon />
+                </button>
               </div>
-              {!track && <p className="music-page__note">Play a song to read its lyrics.</p>}
-              {track && lyricsState === 'loading' && (
-                <p className="music-page__note">Fetching lyrics…</p>
-              )}
-              {track && lyricsState === 'error' && (
-                <p className="music-page__note">No lyrics found for this track.</p>
-              )}
-              {track && lyricsState === 'ready' && lyrics && lyrics.synced.length > 0 && (
-                <KaraokeLyrics
-                  lines={lyrics.synced}
-                  position={player.position}
-                  playing={playing}
-                  onSeek={seek}
-                />
-              )}
-              {track && lyricsState === 'ready' && lyrics && lyrics.synced.length === 0 && lyrics.plain && (
-                <p className="music-page__lyrics-body">{lyrics.plain}</p>
-              )}
-            </div>
+            ))}
           </div>
         </aside>
 
-        <section className="music-page__stage">
-          <div className={`music-page__vinyl${playing ? ' is-spinning' : ''}`}>
-            <div
-              className="music-page__platter"
-              aria-busy={player.state === 'loading' || undefined}
-            >
-              {player.state === 'loading' && (
-                <span className="music-page__loading" aria-hidden="true" />
+        <main className="music-page__main">
+          {view === 'browse' && (
+            <>
+              {catalogState === 'error' && (
+                <p className="music-page__note">The music server is not answering right now.</p>
               )}
-              <span className="music-page__grooves" aria-hidden="true" />
-              <div className="music-page__disc">
-                {art ? (
-                  <img className="music-page__art" src={art} alt="" draggable={false} />
-                ) : (
-                  <span className="music-page__art music-page__art--logo" aria-hidden="true">
-                    <img src="/icon-white.png" alt="" draggable={false} />
-                  </span>
-                )}
-                <span className="music-page__hole" aria-hidden="true" />
-              </div>
-              <img
-                className={`music-page__arm${playing ? ' is-down' : ''}`}
-                src="/record-arm.webp"
-                alt=""
-                draggable={false}
+              <Shelf
+                title="popular songs"
+                tracks={popular}
+                currentKey={currentKey}
+                onPlay={(list, index) => playQueue(list, index)}
+                loading={catalogState === 'loading'}
               />
-            </div>
+              <TrackGrid
+                title="new tracks"
+                tracks={fresh}
+                currentKey={currentKey}
+                currentIndex={player.index}
+                onPlay={(list, index) => playQueue(list, index)}
+                onQueue={addToQueue}
+                onSave={saveToPlaylist}
+                playlistName={playlist?.name}
+                added={added}
+              />
+              {MOODS.map((mood) => (
+                <Shelf
+                  key={mood.query}
+                  title={mood.title}
+                  tracks={moods[mood.query] ?? []}
+                  currentKey={currentKey}
+                  onPlay={(list, index) => playQueue(list, index)}
+                  loading={moodsState === 'loading'}
+                />
+              ))}
+            </>
+          )}
+
+          {view === 'search' && (
+            <section className="music-page__section">
+              <div className="music-page__section-head">
+                <h2>{query.trim().length >= 2 ? `results for “${query.trim()}”` : 'search'}</h2>
+              </div>
+              {query.trim().length < 2 && (
+                <p className="music-page__note">Type two letters or more in the bar above.</p>
+              )}
+              {searchState === 'loading' && <p className="music-page__note">Searching…</p>}
+              {searchState === 'error' && <p className="music-page__note">Search is unavailable.</p>}
+              {searchState === 'ready' && results.length === 0 && (
+                <p className="music-page__note">No matches.</p>
+              )}
+              {results.length > 0 && (
+                <div className="music-page__tracks">
+                  {results.map((item, index) => {
+                    const key = trackKey(item)
+                    return (
+                      <div key={`${key}-${index}`} className={`music-page__track${currentKey === key ? ' is-current' : ''}`}>
+                        <button type="button" className="music-page__track-hit" onClick={() => playQueue(results, index)}>
+                          <Art track={item} />
+                          <span className="music-page__track-text">
+                            <span className="music-page__track-title">{item.title}</span>
+                            <span className="music-page__track-artist">{item.artist || 'Unknown artist'}</span>
+                          </span>
+                        </button>
+                        <span className="music-page__track-time">{clock(item.duration)}</span>
+                        {selected && (
+                          <button
+                            type="button"
+                            className={`music-page__track-action${added === key ? ' is-done' : ''}`}
+                            onClick={() => saveToPlaylist(item)}
+                            aria-label={`Add ${item.title} to ${selected.name}`}
+                            title={`Add to ${selected.name}`}
+                          >
+                            {added === key ? <CheckIcon /> : <PlusIcon />}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="music-page__track-action"
+                          onClick={() => addToQueue(item)}
+                          aria-label={`Add ${item.title} to queue`}
+                          title="Add to queue"
+                        >
+                          <PlusIcon />
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {view === 'library' && (
+            <>
+              {library.status === 'signed-out' && (
+                <p className="music-page__note">Sign in to keep playlists on every device.</p>
+              )}
+              {library.playlists.length === 0 && library.status !== 'signed-out' && (
+                <p className="music-page__note">No playlists yet. Make one in the side bar.</p>
+              )}
+              {library.playlists.map((entry) => (
+                <section className="music-page__section" key={entry.id}>
+                  <div className="music-page__section-head">
+                    <h2>{entry.name}</h2>
+                    <button
+                      type="button"
+                      className="music-page__section-action"
+                      onClick={() => {
+                        setActivePlaylist(entry.id)
+                        if (entry.tracks.length) playQueue(entry.tracks)
+                      }}
+                      disabled={entry.tracks.length === 0}
+                    >
+                      play
+                    </button>
+                  </div>
+                  {entry.tracks.length === 0 ? (
+                    <p className="music-page__note">Empty. Add songs with the plus button.</p>
+                  ) : (
+                    <div className="music-page__tracks">
+                      {entry.tracks.map((item, index) => {
+                        const key = trackKey(item)
+                        return (
+                          <div
+                            key={`${key}-${index}`}
+                            className={`music-page__track${selected?.id === entry.id && player.index === index && currentKey === key ? ' is-current' : ''}`}
+                          >
+                            <button type="button" className="music-page__track-hit" onClick={() => playQueue(entry.tracks, index)}>
+                              <Art track={item} />
+                              <span className="music-page__track-text">
+                                <span className="music-page__track-title">{item.title}</span>
+                                <span className="music-page__track-artist">{item.artist || 'Unknown artist'}</span>
+                              </span>
+                            </button>
+                            <span className="music-page__track-time">{clock(item.duration)}</span>
+                            <button
+                              type="button"
+                              className="music-page__track-action"
+                              onClick={() => addToQueue(item)}
+                              aria-label={`Add ${item.title} to queue`}
+                              title="Add to queue"
+                            >
+                              <PlusIcon />
+                            </button>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </section>
+              ))}
+            </>
+          )}
+        </main>
+      </div>
+
+      {lyricsOpen && (
+        <div className="music-page__lyrics">
+          <div className="music-page__lyrics-head">
+            <h2>lyrics</h2>
+            <button type="button" onClick={() => setLyricsOpen(false)} aria-label="Close lyrics">
+              <CloseIcon />
+            </button>
+          </div>
+          {!track && <p className="music-page__note">Play a song to read its lyrics.</p>}
+          {track && lyricsState === 'loading' && <p className="music-page__note">Fetching lyrics…</p>}
+          {track && lyricsState === 'error' && <p className="music-page__note">No lyrics found for this track.</p>}
+          {track && lyricsState === 'ready' && lyrics && lyrics.synced.length > 0 && (
+            <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} onSeek={seek} />
+          )}
+          {track && lyricsState === 'ready' && lyrics && lyrics.synced.length === 0 && lyrics.plain && (
+            <p className="music-page__lyrics-body">{lyrics.plain}</p>
+          )}
+        </div>
+      )}
+
+      {full && (
+        <div className="music-page__full" role="dialog" aria-label="Now playing">
+          <button
+            type="button"
+            className="music-page__full-close"
+            onClick={() => setFull(false)}
+            aria-label="Close full player"
+          >
+            <CloseIcon />
+          </button>
+
+          <div className="music-page__full-art">
+            {artUrl(track?.artwork) ? (
+              <img src={artUrl(track?.artwork) ?? ''} alt="" draggable={false} />
+            ) : (
+              <span className="music-page__full-mark" aria-hidden="true">
+                <NoteIcon />
+              </span>
+            )}
           </div>
 
-          <div className="music-page__deck">
-            <div className="music-page__now">
-              <h2 title={track?.title}>{track?.title ?? 'Nothing playing'}</h2>
+          <div className="music-page__full-controls">
+            <div className="music-page__full-text">
+              <h2>{track?.title ?? 'Nothing playing'}</h2>
               <p>
                 {track
                   ? [track.artist, track.album].filter(Boolean).join(' · ') || 'Unknown artist'
-                  : 'Search for a song, or pick one of your playlists.'}
+                  : 'Pick a song to start.'}
               </p>
-              {player.state === 'error' && (
-                <span className="music-page__error">{player.error ?? 'Stream unavailable'}</span>
-              )}
             </div>
-
-            <div className="music-page__row">
-              <div className="music-page__controls">
-                <button
-                  type="button"
-                  className={`music-page__control${player.shuffle ? ' is-on' : ''}`}
-                  onClick={toggleShuffle}
-                  aria-label="Shuffle"
-                  aria-pressed={player.shuffle}
-                >
-                  <ShuffleIcon />
-                </button>
-                <button type="button" className="music-page__control" onClick={prevTrack} aria-label="Previous track">
-                  <PrevIcon />
-                </button>
-                <button type="button" className="music-page__control" onClick={nextTrack} aria-label="Next track">
-                  <NextIcon />
-                </button>
-                <button
-                  type="button"
-                  className={`music-page__control${player.repeat !== 'off' ? ' is-on' : ''}`}
-                  onClick={cycleRepeat}
-                  aria-label={`Repeat ${player.repeat}`}
-                  aria-pressed={player.repeat !== 'off'}
-                >
-                  <RepeatIcon one={player.repeat === 'one'} />
-                </button>
-              </div>
-
-              <div className="music-page__scrub">
-                <span>{clock(player.position)}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={Math.max(1, Math.floor(player.duration))}
-                  step={1}
-                  value={Math.min(Math.floor(player.position), Math.max(0, Math.floor(player.duration)))}
-                  onChange={(event) => seek(Number(event.target.value))}
-                  style={{ '--fill': progress } as CSSProperties}
-                  aria-label="Seek"
-                  disabled={!track}
-                />
-                <span>{clock(player.duration)}</span>
-              </div>
-
-              <div className="music-page__volume">
-                <div className="music-page__dial">
-                  <CometDial
-                    className="music-page__dial-control"
-                    value={Math.round(player.volume * 100)}
-                    min={0}
-                    max={100}
-                    step={1}
-                    unit="%"
-                    label="Volume"
-                    accent="#ffffff"
-                    ink="rgba(255, 255, 255, 0.9)"
-                    size={96}
-                    sweep={300}
-                    thickness={6}
-                    speed={30}
-                    onChange={(next) => setMusicVolume(next / 100)}
-                  />
-                  <button
-                    type="button"
-                    className="music-page__mute"
-                    onClick={toggleMusicMute}
-                    aria-label={player.muted ? 'Unmute' : 'Mute'}
-                    aria-pressed={player.muted}
-                  >
-                    <GlassSurface
-                      className="music-page__mute-glass"
-                      width="100%"
-                      height="100%"
-                      borderRadius={999}
-                      backgroundOpacity={0.16}
-                      saturation={1.3}
-                      displace={0.3}
-                    />
-                    <span className="music-page__mute-icon">
-                      <SpeakerIcon muted={player.muted} volume={player.volume} />
-                    </span>
-                  </button>
-                </div>
-                <span className="music-page__volume-value">{Math.round(player.volume * 100)}%</span>
-              </div>
+            <div className="music-page__scrub">
+              <span>{clock(player.position)}</span>
+              <input
+                type="range"
+                min={0}
+                max={Math.max(1, Math.floor(player.duration))}
+                step={1}
+                value={Math.min(Math.floor(player.position), Math.max(0, Math.floor(player.duration)))}
+                onChange={(event) => seek(Number(event.target.value))}
+                style={{ '--fill': progress } as CSSProperties}
+                aria-label="Seek"
+                disabled={!track}
+              />
+              <span>{clock(player.duration)}</span>
             </div>
-
-            <div className="music-page__bottom">
+            <div className="music-page__bar-controls">
               <button
                 type="button"
-                className={`music-page__play${playing ? ' is-playing' : ''}`}
+                className={`music-page__control${player.shuffle ? ' is-on' : ''}`}
+                onClick={toggleShuffle}
+                aria-label="Shuffle"
+                aria-pressed={player.shuffle}
+              >
+                <ShuffleIcon />
+              </button>
+              <button type="button" className="music-page__control" onClick={prevTrack} aria-label="Previous track">
+                <PrevIcon />
+              </button>
+              <button
+                type="button"
+                className="music-page__play"
                 onClick={togglePlay}
                 aria-label={playing ? 'Pause' : 'Play'}
                 disabled={!track}
               >
-                <span key={playing ? 'pause' : 'play'}>
-                  {playing ? <PauseIcon /> : <PlayIcon />}
-                </span>
+                {playing ? <PauseIcon /> : <PlayIcon />}
+              </button>
+              <button type="button" className="music-page__control" onClick={nextTrack} aria-label="Next track">
+                <NextIcon />
+              </button>
+              <button
+                type="button"
+                className={`music-page__control${player.repeat !== 'off' ? ' is-on' : ''}`}
+                onClick={cycleRepeat}
+                aria-label={`Repeat ${player.repeat}`}
+                aria-pressed={player.repeat !== 'off'}
+              >
+                <RepeatIcon one={player.repeat === 'one'} />
               </button>
             </div>
           </div>
-        </section>
 
-        <aside className="music-page__panel music-page__panel--right">
-          <div className="music-page__panel-inner">
-            <label className="music-page__search">
-              <ItemGlass radius={11} />
-              <span className="music-page__search-icon" aria-hidden="true">
-                <SearchIcon />
-              </span>
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search songs, artists"
-                aria-label="Search music"
-                spellCheck={false}
-              />
-              {query.length > 0 && (
-                <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
-                  <CloseIcon />
-                </button>
-              )}
-            </label>
-
-            {query.trim().length >= 2 && (
-              <div className="music-page__results">
-                {searchState === 'loading' && <p className="music-page__note">Searching…</p>}
-                {searchState === 'error' && <p className="music-page__note">Search is unavailable.</p>}
-                {searchState === 'ready' && results.length === 0 && (
-                  <p className="music-page__note">No matches.</p>
-                )}
-                {results.map((result) => {
-                  const key = trackKey(result)
-                  return (
-                    <div
-                      key={key}
-                      className={`music-page__row${track && trackKey(track) === key ? ' is-current' : ''}`}
-                    >
-                      <ItemGlass radius={11} strong={Boolean(track && trackKey(track) === key)} />
-                      <button type="button" className="music-page__row-hit" onClick={() => playTrack(result)}>
-                        <span className="music-page__thumb">
-                          {artUrl(result.artwork) ? (
-                            <img src={artUrl(result.artwork) ?? ''} alt="" loading="lazy" draggable={false} />
-                          ) : (
-                            <NoteIcon />
-                          )}
-                        </span>
-                        <span className="music-page__row-text">
-                          <span className="music-page__row-title">{result.title}</span>
-                          <span className="music-page__row-artist">{result.artist || 'Unknown artist'}</span>
-                        </span>
-                      </button>
-                      {selected && (
-                        <button
-                          type="button"
-                          className={`music-page__row-action${added === key ? ' is-done' : ''}`}
-                          onClick={() => saveToPlaylist(result)}
-                          aria-label={`Add ${result.title} to ${selected.name}`}
-                          title={`Add to ${selected.name}`}
-                        >
-                          {added === key ? <CheckIcon /> : <PlaylistAddIcon />}
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="music-page__row-action"
-                        onClick={() => addToQueue(result)}
-                        aria-label={`Add ${result.title} to queue`}
-                        title="Add to queue"
-                      >
-                        <PlusIcon />
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
+          <div className="music-page__full-lyrics">
+            {!track && <p className="music-page__note">Play a song to read its lyrics.</p>}
+            {track && lyricsState === 'loading' && <p className="music-page__note">Fetching lyrics…</p>}
+            {track && lyricsState === 'error' && <p className="music-page__note">No lyrics found for this track.</p>}
+            {track && lyricsState === 'ready' && lyrics && lyrics.synced.length > 0 && (
+              <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} onSeek={seek} />
             )}
-
-            <div className="music-page__panel-head music-page__panel-head--queue">
-              <h2>{player.queue.length === 0 ? 'Popular now' : 'Queue'}</h2>
-              <span className="music-page__status">
-                {player.queue.length === 0 ? popular.length : player.queue.length}
-              </span>
-            </div>
-
-            <div className="music-page__queue">
-              {player.queue.length === 0 && popularState === 'loading' && (
-                <p className="music-page__note">Loading popular songs…</p>
-              )}
-              {player.queue.length === 0 &&
-                (popularState === 'error' || (popularState === 'ready' && popular.length === 0)) && (
-                  <p className="music-page__note">
-                    Nothing queued yet. Play a playlist or search for a song.
-                  </p>
-                )}
-              {player.queue.length === 0 &&
-                popular.map((hit, index) => {
-                  const key = trackKey(hit)
-                  return (
-                    <div key={`popular-${key}`} className="music-page__row">
-                      <ItemGlass radius={11} />
-                      <button
-                        type="button"
-                        className="music-page__row-hit"
-                        onClick={() => playQueue(popular, index)}
-                      >
-                        <span className="music-page__thumb">
-                          {artUrl(hit.artwork) ? (
-                            <img
-                              src={artUrl(hit.artwork) ?? ''}
-                              alt=""
-                              loading="lazy"
-                              draggable={false}
-                            />
-                          ) : (
-                            <NoteIcon />
-                          )}
-                        </span>
-                        <span className="music-page__row-text">
-                          <span className="music-page__row-title">{hit.title}</span>
-                          <span className="music-page__row-artist">
-                            {hit.artist || 'Unknown artist'}
-                          </span>
-                        </span>
-                      </button>
-                      {selected && (
-                        <button
-                          type="button"
-                          className={`music-page__row-action${added === key ? ' is-done' : ''}`}
-                          onClick={() => saveToPlaylist(hit)}
-                          aria-label={`Add ${hit.title} to ${selected.name}`}
-                          title={`Add to ${selected.name}`}
-                        >
-                          {added === key ? <CheckIcon /> : <PlaylistAddIcon />}
-                        </button>
-                      )}
-                      <span className="music-page__row-time">{clock(hit.duration)}</span>
-                      <button
-                        type="button"
-                        className="music-page__row-action music-page__row-action--play"
-                        onClick={() => playQueue(popular, index)}
-                        aria-label={`Play ${hit.title} now`}
-                        title="Play now"
-                      >
-                        <PlayIcon />
-                      </button>
-                    </div>
-                  )
-                })}
-              {player.queue.length > 0 && player.queue.map((queued, index) => {
-                const key = trackKey(queued)
-                return (
-                  <div
-                    key={`${key}-${index}`}
-                    className={`music-page__row${index === player.index ? ' is-current' : ''}`}
-                  >
-                    <ItemGlass radius={11} strong={index === player.index} />
-                    <button type="button" className="music-page__row-hit" onClick={() => jumpTo(index)}>
-                      <span className="music-page__thumb">
-                        {artUrl(queued.artwork) ? (
-                          <img src={artUrl(queued.artwork) ?? ''} alt="" loading="lazy" draggable={false} />
-                        ) : (
-                          <NoteIcon />
-                        )}
-                      </span>
-                      <span className="music-page__row-text">
-                        <span className="music-page__row-title">{queued.title}</span>
-                        <span className="music-page__row-artist">{queued.artist || 'Unknown artist'}</span>
-                      </span>
-                    </button>
-                    {selected && (
-                      <button
-                        type="button"
-                        className={`music-page__row-action${added === key ? ' is-done' : ''}`}
-                        onClick={() => saveToPlaylist(queued)}
-                        aria-label={`Add ${queued.title} to ${selected.name}`}
-                        title={`Add to ${selected.name}`}
-                      >
-                        {added === key ? <CheckIcon /> : <PlaylistAddIcon />}
-                      </button>
-                    )}
-                    <span className="music-page__row-time">{clock(queued.duration)}</span>
-                    <button
-                      type="button"
-                      className="music-page__row-action music-page__row-action--remove"
-                      onClick={() => removeFromQueue(index)}
-                      aria-label={`Remove ${queued.title} from queue`}
-                    >
-                      <CloseIcon />
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
+            {track && lyricsState === 'ready' && lyrics && lyrics.synced.length === 0 && lyrics.plain && (
+              <p className="music-page__lyrics-body">{lyrics.plain}</p>
+            )}
           </div>
-        </aside>
-      </div>
+        </div>
+      )}
 
-      <div className="music-page__wave" aria-hidden="true">
-        <RadioVisualizer
-          active={playing}
-          className="music-page__wave-canvas"
-          gap={4}
-          color="rgba(255, 255, 255, 0.68)"
-          analyserSource={getMusicAnalyser}
-          gain={1.7}
-        />
-      </div>
+      <footer className="music-page__bar">
+        <button type="button" className="music-page__now" onClick={() => setFull(true)} aria-label="Open full player">
+          <Art track={track} />
+          <span className="music-page__now-text">
+            <span className="music-page__now-title">{track?.title ?? 'Nothing playing'}</span>
+            <span className="music-page__now-artist">
+              {track
+                ? [track.artist, track.album].filter(Boolean).join(' · ') || 'Unknown artist'
+                : 'Pick a song to start.'}
+            </span>
+          </span>
+        </button>
+
+        <div className="music-page__bar-center">
+          <div className="music-page__bar-controls">
+            <button
+              type="button"
+              className={`music-page__control${player.shuffle ? ' is-on' : ''}`}
+              onClick={toggleShuffle}
+              aria-label="Shuffle"
+              aria-pressed={player.shuffle}
+            >
+              <ShuffleIcon />
+            </button>
+            <button type="button" className="music-page__control" onClick={prevTrack} aria-label="Previous track">
+              <PrevIcon />
+            </button>
+            <button
+              type="button"
+              className="music-page__play"
+              onClick={togglePlay}
+              aria-label={playing ? 'Pause' : 'Play'}
+              disabled={!track}
+            >
+              {playing ? <PauseIcon /> : <PlayIcon />}
+            </button>
+            <button type="button" className="music-page__control" onClick={nextTrack} aria-label="Next track">
+              <NextIcon />
+            </button>
+            <button
+              type="button"
+              className={`music-page__control${player.repeat !== 'off' ? ' is-on' : ''}`}
+              onClick={cycleRepeat}
+              aria-label={`Repeat ${player.repeat}`}
+              aria-pressed={player.repeat !== 'off'}
+            >
+              <RepeatIcon one={player.repeat === 'one'} />
+            </button>
+          </div>
+          <div className="music-page__scrub">
+            <span>{clock(player.position)}</span>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(1, Math.floor(player.duration))}
+              step={1}
+              value={Math.min(Math.floor(player.position), Math.max(0, Math.floor(player.duration)))}
+              onChange={(event) => seek(Number(event.target.value))}
+              style={{ '--fill': progress } as CSSProperties}
+              aria-label="Seek"
+              disabled={!track}
+            />
+            <span>{clock(player.duration)}</span>
+          </div>
+        </div>
+
+        <div className="music-page__bar-side">
+          {track?.source && <span className="music-page__source">{track.source}</span>}
+          <button
+            type="button"
+            className={`music-page__control${lyricsOpen ? ' is-on' : ''}`}
+            onClick={() => setLyricsOpen((open) => !open)}
+            aria-label="Lyrics"
+            aria-pressed={lyricsOpen}
+          >
+            <LyricsIcon />
+          </button>
+          <button
+            type="button"
+            className="music-page__control"
+            onClick={toggleMusicMute}
+            aria-label={player.muted ? 'Unmute' : 'Mute'}
+            aria-pressed={player.muted}
+          >
+            <SpeakerIcon muted={player.muted} volume={player.volume} />
+          </button>
+          <WakeSlider
+            className="music-page__volume"
+            value={Math.round(player.volume * 100)}
+            min={0}
+            max={100}
+            step={1}
+            bars={18}
+            height={22}
+            restHeight={4}
+            gap={3}
+            ariaLabel="Volume"
+            onChange={(next) => setMusicVolume(next / 100)}
+          />
+        </div>
+      </footer>
     </div>
   )
 }

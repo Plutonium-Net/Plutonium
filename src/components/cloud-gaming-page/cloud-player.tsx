@@ -10,43 +10,33 @@ import {
   type CgSession,
 } from '@/lib/cgapi'
 import { CgPlayer } from '@/lib/cg-player'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
 import './cloud-player.css'
 
 type Stage = 'account' | 'queue' | 'connecting' | 'retrying' | 'playing' | 'error'
 
-function GlassButton({
+function PlayerButton({
   children,
   onClick,
   primary = false,
   end = false,
-  buttonClassName = '',
 }: {
   children: ReactNode
   onClick: () => void
   primary?: boolean
   end?: boolean
-  buttonClassName?: string
 }) {
   return (
-    <span className={`cg-player__glass-button${primary ? ' is-primary' : ''}${end ? ' is-end' : ''}`}>
-      <GlassSurface
-        className="cg-player__glass-button__glass"
-        width="100%"
-        height="100%"
-        borderRadius={end ? 9 : 999}
-        backgroundOpacity={primary ? 0.3 : end ? 0.1 : 0.08}
-        saturation={1.3}
-        displace={0.4}
-      />
-      <button type="button" className={`cg-player__button ${buttonClassName}`.trim()} onClick={onClick}>
-        {children}
-      </button>
-    </span>
+    <button
+      type="button"
+      className={`cg-player__button${primary ? ' is-primary' : ''}${end ? ' is-end' : ''}`}
+      onClick={onClick}
+    >
+      {children}
+    </button>
   )
 }
 
-function GlassIconButton({
+function PlayerIcon({
   label,
   onClick,
   children,
@@ -56,20 +46,9 @@ function GlassIconButton({
   children: ReactNode
 }) {
   return (
-    <span className="cg-player__glass-icon">
-      <GlassSurface
-        className="cg-player__glass-icon__glass"
-        width="100%"
-        height="100%"
-        borderRadius={9}
-        backgroundOpacity={0.12}
-        saturation={1.3}
-        displace={0.4}
-      />
-      <button type="button" className="cg-player__icon" aria-label={label} onClick={onClick}>
-        {children}
-      </button>
-    </span>
+    <button type="button" className="cg-player__icon" aria-label={label} onClick={onClick}>
+      {children}
+    </button>
   )
 }
 
@@ -244,23 +223,14 @@ export default function CloudPlayer({
           <div className="cg-player__status">
             {stage === 'error' ? (
               <div className="cg-player__card">
-                <GlassSurface
-                  className="cg-player__card-glass"
-                  width="100%"
-                  height="100%"
-                  borderRadius={18}
-                  backgroundOpacity={0.18}
-                  saturation={1.3}
-                  displace={0.35}
-                />
                 <div className="cg-player__card-inner">
                   <h2 className="cg-player__heading">{game.title} could not start</h2>
                   <p className="cg-player__detail">{message}</p>
                   <div className="cg-player__buttons">
-                    <GlassButton primary onClick={retry}>
+                    <PlayerButton primary onClick={retry}>
                       Try again
-                    </GlassButton>
-                    <GlassButton onClick={onClose}>Close</GlassButton>
+                    </PlayerButton>
+                    <PlayerButton onClick={onClose}>Close</PlayerButton>
                   </div>
                 </div>
               </div>
@@ -278,35 +248,26 @@ export default function CloudPlayer({
         )}
 
         <div className="cg-player__bar">
-          <GlassSurface
-            className="cg-player__bar-glass"
-            width="100%"
-            height="100%"
-            borderRadius={14}
-            backgroundOpacity={0.14}
-            saturation={1.25}
-            displace={0.35}
-          />
           <div className="cg-player__bar-inner">
             <span className="cg-player__title">
               <span className={`cg-player__dot is-${stage === 'playing' ? 'live' : stage === 'error' ? 'down' : 'waiting'}`} />
               {game.title}
             </span>
             <div className="cg-player__tools">
-              <GlassIconButton label={muted ? 'Unmute' : 'Mute'} onClick={toggleMute}>
+              <PlayerIcon label={muted ? 'Unmute' : 'Mute'} onClick={toggleMute}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
                   {muted ? <path d="M16 9l5 6M21 9l-5 6" /> : <path d="M16.5 8.5a5 5 0 010 7" />}
                 </svg>
-              </GlassIconButton>
-              <GlassIconButton label="Toggle fullscreen" onClick={toggleFullscreen}>
+              </PlayerIcon>
+              <PlayerIcon label="Toggle fullscreen" onClick={toggleFullscreen}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
                 </svg>
-              </GlassIconButton>
-              <GlassButton end buttonClassName="cg-player__end" onClick={onClose}>
+              </PlayerIcon>
+              <PlayerButton end onClick={onClose}>
                 End session
-              </GlassButton>
+              </PlayerButton>
             </div>
           </div>
         </div>

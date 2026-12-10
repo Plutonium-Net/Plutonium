@@ -1,10 +1,6 @@
-import { useState } from 'react'
-import type { ReactNode } from 'react'
-import PillGlass from '@/components/glass-pill/pill-glass'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import type { ReactNode, PointerEvent as ReactPointerEvent } from 'react'
 import SplitFlapText from '@/components/split-flap-text/SplitFlapText'
-import SystemDock from '@/components/system-dock/system-dock'
-import WeatherDock from '@/components/weather-dock/weather-dock'
-import { useDock } from '@/hooks/use-dock'
 import { usePerformance } from '@/hooks/use-performance'
 import './quick-apps.css'
 
@@ -37,15 +33,19 @@ const ITEMS: AppItem[] = [
     label: 'Plutonium Client',
     words: ['PLUTONIUM CLIENT'],
     href: 'pluto://mc',
-    // Rounded take on the pixel grass-block mark: a rounded tile, a stepped
-    // pixel edge across the top and a few loose dirt pixels below it.
+    // Rounded tile with a plain creeper face inside it: two square eyes, the
+    // wide mouth and the two chin blocks, drawn on an 8x8 pixel grid.
     icon: (
       <>
         <rect x="3" y="3" width="18" height="18" rx="4.5" />
-        <path d="M5 9.5h2V8h2v1.5h2V8h2v1.5h2V8h2v1.5h2V8h2" />
-        <rect x="8.4" y="12.6" width="2.4" height="2.4" rx="0.6" />
-        <rect x="13.2" y="12.6" width="2.4" height="2.4" rx="0.6" />
-        <rect x="10.8" y="16" width="2.4" height="2.4" rx="0.6" />
+        <g className="clear-icon-face" fill="currentColor" stroke="none">
+          <rect x="7.2" y="7.2" width="3.2" height="3.2" />
+          <rect x="13.6" y="7.2" width="3.2" height="3.2" />
+          <rect x="10.4" y="10.4" width="3.2" height="1.6" />
+          <rect x="8.8" y="12" width="6.4" height="3.2" />
+          <rect x="8.8" y="15.2" width="1.6" height="1.6" />
+          <rect x="13.6" y="15.2" width="1.6" height="1.6" />
+        </g>
       </>
     ),
   },
@@ -178,20 +178,6 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
-    id: 'apps',
-    label: 'Applications',
-    words: ['APPLICATIONS'],
-    href: 'pluto://apps',
-    icon: (
-      <>
-        <rect width="7" height="7" x="3" y="3" rx="1.4" />
-        <rect width="7" height="7" x="14" y="3" rx="1.4" />
-        <rect width="7" height="7" x="14" y="14" rx="1.4" />
-        <rect width="7" height="7" x="3" y="14" rx="1.4" />
-      </>
-    ),
-  },
-  {
     id: 'ptransfer',
     label: 'pTransfer',
     words: ['PTRANSFER'],
@@ -209,24 +195,125 @@ const ITEMS: AppItem[] = [
 const PILL_IDS: string[][] = [
   ['games', 'mc', 'playables', 'cloud-gaming', 'ai', 'vms'],
   ['music', 'radio', 'media'],
-  ['chat', 'clips', 'sounds', 'apps', 'ptransfer'],
+  ['chat', 'clips', 'sounds', 'ptransfer'],
 ]
 
 const PILL_LABELS = ['Interact', 'Entertain', 'Empower']
+
+// The same cursor magnification the pins row uses: a bell of influence around
+// the pointer that scales each button, lifts it and pushes its neighbours away.
+const MAGNIFY = 0.35
+const FALLOFF = 96
+const SPREAD = 0.38
+const ARC = 0.4
+const TAU = 0.075
+const SETTLED = 0.0015
+
+type Pose = { scale: number; shift: number; lift: number }
+const REST: Pose = { scale: 1, shift: 0, lift: 0 }
 
 const BY_ID = new Map(ITEMS.map((item) => [item.id, item]))
 const PILLS = PILL_IDS.map((ids) => ids.map((id) => BY_ID.get(id)).filter((item) => item !== undefined))
 
 export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: string) => void; hidden?: boolean }) {
   const performance = usePerformance()
-  const dock = useDock()
   const [hovered, setHovered] = useState<string | null>(null)
+  const rowRef = useRef<HTMLDivElement>(null)
+  const targetsRef = useRef<Pose[]>([])
+  const posesRef = useRef<Pose[]>([])
+  const frameRef = useRef<number | null>(null)
+  const lastRef = useRef(0)
   const active = ITEMS.find((item) => item.id === hovered) ?? null
   // Performance Mode keeps the hover label, but as plain text instead of the animated tiles.
   const labelEffectOff = performance.enabled && performance.features.animations
 
   const label = (id: string) => setHovered((current) => (current === id ? current : id))
   const clear = (id: string) => setHovered((current) => (current === id ? null : current))
+
+  const buttons = () =>
+    Array.from(rowRef.current?.querySelectorAll<HTMLButtonElement>('.quick-apps__btn') ?? [])
+
+  const step = useCallback((now: number) => {
+    const elapsed = lastRef.current ? Math.min((now - lastRef.current) / 1000, 0.05) : 1 / 60
+    lastRef.current = now
+    const ease = 1 - Math.exp(-elapsed / TAU)
+    let moving = false
+
+    buttons().forEach((button, index) => {
+      const target = targetsRef.current[index] ?? REST
+      const pose = posesRef.current[index] ?? { ...REST }
+
+      pose.scale += (target.scale - pose.scale) * ease
+      pose.shift += (target.shift - pose.shift) * ease
+      pose.lift += (target.lift - pose.lift) * ease
+
+      const close =
+        Math.abs(target.scale - pose.scale) < SETTLED &&
+        Math.abs(target.shift - pose.shift) < SETTLED * 100 &&
+        Math.abs(target.lift - pose.lift) < SETTLED * 100
+
+      if (close) {
+        pose.scale = target.scale
+        pose.shift = target.shift
+        pose.lift = target.lift
+      } else {
+        moving = true
+      }
+
+      posesRef.current[index] = pose
+      button.style.setProperty('--pin-scale', pose.scale.toFixed(4))
+      button.style.setProperty('--pin-shift', `${pose.shift.toFixed(2)}px`)
+      button.style.setProperty('--pin-lift', `${pose.lift.toFixed(2)}px`)
+    })
+
+    frameRef.current = moving ? requestAnimationFrame(step) : null
+    if (!moving) lastRef.current = 0
+  }, [])
+
+  const ensureFrame = useCallback(() => {
+    if (frameRef.current !== null) return
+    lastRef.current = 0
+    frameRef.current = requestAnimationFrame(step)
+  }, [step])
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const row = rowRef.current
+    if (!row) return
+    const rowRect = row.getBoundingClientRect()
+    const pointerX = event.clientX - rowRect.left
+    const pointerY = event.clientY - rowRect.top
+
+    buttons().forEach((button, index) => {
+      const centerX = button.offsetLeft + button.offsetWidth / 2
+      const centerY = button.offsetTop + button.offsetHeight / 2
+      const across = pointerX - centerX
+      const down = pointerY - centerY
+      const weight = Math.exp(-((across / FALLOFF) ** 2)) * Math.exp(-((down / (FALLOFF * 0.8)) ** 2))
+      const scale = 1 + MAGNIFY * weight
+      const rise = (scale - 1) * button.offsetHeight * ARC
+
+      targetsRef.current[index] = {
+        scale,
+        shift: -Math.sign(across) * rise * SPREAD,
+        lift: -rise,
+      }
+    })
+
+    ensureFrame()
+  }
+
+  function resetRow() {
+    const count = buttons().length
+    targetsRef.current = Array.from({ length: count }, () => REST)
+    ensureFrame()
+  }
+
+  useEffect(
+    () => () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
+    },
+    [],
+  )
 
   const renderItem = (item: AppItem) => (
     <button
@@ -255,35 +342,33 @@ export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: s
     </button>
   )
 
-  // Reserved section pills either side of the grouped ones; contents come later.
-  const renderSection = (id: 'weather' | 'system', label: string) => {
-    if (!dock[id]) return null
-    return (
-      <div className="quick-apps__group quick-apps__group--empty" key={id} role="group" aria-label={label}>
-        <div className={`quick-apps__pill quick-apps__pill--${id}`}>
-          <PillGlass />
-          {id === 'weather' && <WeatherDock />}
-          {id === 'system' && <SystemDock />}
-        </div>
-        <span className="quick-apps__caption">{label}</span>
-      </div>
-    )
-  }
-
   return (
     <nav className={`quick-apps${hidden ? ' is-hidden' : ''}`} aria-label="Pages" aria-hidden={hidden || undefined}>
-      <div className="quick-apps__row">
-        {renderSection('weather', 'Weather')}
+      <div
+        className="quick-apps__row"
+        ref={rowRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={resetRow}
+        onPointerCancel={resetRow}
+        onPointerOut={(event) => {
+          const next = event.relatedTarget as Node | null
+          if (!next || !event.currentTarget.contains(next)) resetRow()
+        }}
+      >
         {PILLS.map((group, index) => (
-          <div className="quick-apps__group" key={PILL_LABELS[index]}>
-            <div className="quick-apps__pill" role="group" aria-label={PILL_LABELS[index]}>
-              <PillGlass />
-              {group.map(renderItem)}
+          <Fragment key={PILL_LABELS[index]}>
+            {index > 0 && (
+              <span className="quick-apps__sep" aria-hidden="true">
+                ⋅
+              </span>
+            )}
+            <div className="quick-apps__group">
+              <div className="quick-apps__buttons" role="group" aria-label={PILL_LABELS[index]}>
+                {group.map(renderItem)}
+              </div>
             </div>
-            <span className="quick-apps__caption">{PILL_LABELS[index]}</span>
-          </div>
+          </Fragment>
         ))}
-        {renderSection('system', 'System')}
       </div>
       {active && (
         <span className="quick-apps__label" aria-hidden="true">
@@ -297,17 +382,17 @@ export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: s
               stagger={0.012}
               cycleDelay={1500}
               charset="alphanumeric"
-              flipsPerChar={3}
+              flipsPerChar={1}
               order="center"
               align="center"
               tileStyle="minimal"
-              tileColor="#111827"
-              textColor="currentColor"
+              tileColor="var(--plu-height-2)"
+              textColor="var(--plu-highlight)"
               glare={0}
               depth={0.6}
-              tileRadius={8}
-              gap={1}
-              fontSize={10}
+              tileRadius={6}
+              gap={2}
+              fontSize={12}
               padTo={active.words.reduce((max, word) => Math.max(max, word.length), 1)}
               loop={active.words.length > 1}
               intro

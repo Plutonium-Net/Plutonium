@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
 import VoiceMode from '@/components/ai-page/voice-mode'
 import LiteMarkdown from '@/components/ai-page/lite-markdown'
-import PillGlass from '@/components/glass-pill/pill-glass'
 import CharacterMark from '@/components/ai-page/character-mark'
 import { CHAT_MODELS, VOICES, streamChat, type ChatMessage, type ChatModel, type VoiceId } from '@/lib/ai'
 import {
@@ -41,7 +39,6 @@ export default function AiPage() {
   const [chats, setChats] = useState<Record<string, ChatMessage[]>>({})
   const [conversations, setConversations] = useState<ConversationSummary[]>([])
   const [openId, setOpenId] = useState(() => newConversationId())
-  const [rail, setRail] = useState<'chats' | 'characters'>('chats')
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
   const [model, setModel] = useState<ChatModel>('openai/gpt-oss-120b')
@@ -269,67 +266,27 @@ export default function AiPage() {
   const suggestions = useMemo(() => SUGGESTIONS[active.id] || FALLBACK_SUGGESTIONS, [active.id])
 
   return (
-    <div
-      className="ai-page"
-      style={{
-        ['--ai-hue' as string]: active.hue,
-        ...(active.neutral ? { ['--ai-sat' as string]: '0%' } : null),
-      }}
-    >
-      <aside className="ai-rail">
-        <span className="ai-rail__glass" aria-hidden="true">
-          <GlassSurface
-            className="ai-rail__surface"
-            width="100%"
-            height="100%"
-            borderRadius={16}
-            backgroundOpacity={0.07}
-            saturation={1.25}
-            displace={0.45}
-          />
-        </span>
-
-        <div className="ai-rail__head">
-          <div className="ai-rail__seg" role="tablist" aria-label="Rail view">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rail === 'chats'}
-              className={`ai-rail__seg-btn${rail === 'chats' ? ' is-active' : ''}`}
-              onClick={() => setRail('chats')}
-            >
-              Chats
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rail === 'characters'}
-              className={`ai-rail__seg-btn${rail === 'characters' ? ' is-active' : ''}`}
-              onClick={() => setRail('characters')}
-            >
-              Characters
-            </button>
-          </div>
-          {rail === 'characters' && (
-            <button
-              type="button"
-              className="ai-rail__add"
-              onClick={() => setEditing(blankCharacter())}
-              title="New character"
-              aria-label="New character"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-            </button>
-          )}
+    <div className="ai-page">
+      <aside className="ai-side ai-side--chats">
+        <div className="ai-side__head">
+          <span className="ai-side__label">chats</span>
+          <button
+            type="button"
+            className="ai-side__add"
+            onClick={() => startChat()}
+            title="New chat"
+            aria-label="New chat"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
         </div>
 
-        {rail === 'chats' ? (
-          <div className="ai-rail__list">
-            {conversations.length === 0 ? (
-              <p className="ai-rail__empty">Saved chats show up here.</p>
-            ) : (
+        <div className="ai-side__list">
+          {conversations.length === 0 ? (
+            <p className="ai-side__empty">Saved chats show up here.</p>
+          ) : (
               conversations.map((conversation) => {
                 const owner = characters.find((character) => character.id === conversation.characterId) || active
                 return (
@@ -365,9 +322,26 @@ export default function AiPage() {
                 )
               })
             )}
-          </div>
-        ) : (
-          <div className="ai-rail__list">
+        </div>
+      </aside>
+
+      <aside className="ai-side ai-side--characters">
+        <div className="ai-side__head">
+          <span className="ai-side__label">characters</span>
+          <button
+            type="button"
+            className="ai-side__add"
+            onClick={() => setEditing(blankCharacter())}
+            title="New character"
+            aria-label="New character"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        </div>
+
+        <div className="ai-side__list">
             {characters.map((character) => (
               <button
                 key={character.id}
@@ -387,19 +361,7 @@ export default function AiPage() {
                 </span>
               </button>
             ))}
-          </div>
-        )}
-
-        <button
-          type="button"
-          className="ai-rail__footer"
-          onClick={() => (rail === 'chats' ? startChat() : setEditing(blankCharacter()))}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          {rail === 'chats' ? 'New chat' : 'New character'}
-        </button>
+        </div>
       </aside>
 
       <section className="ai-chat">
@@ -415,7 +377,6 @@ export default function AiPage() {
           <div className="ai-chat__tools">
             <div className="ai-model">
               <button type="button" className="ai-pill" onClick={() => setModelOpen((open) => !open)} aria-expanded={modelOpen}>
-                <PillGlass />
                 {CHAT_MODELS.find((entry) => entry.id === model)?.label}
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M6 9l6 6 6-6" />
@@ -444,7 +405,7 @@ export default function AiPage() {
             </div>
 
             <button type="button" className="ai-pill ai-pill--icon" onClick={() => setVoiceOpen(true)} title="Voice mode">
-              <PillGlass />
+              
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="9.5" y="3.5" width="5" height="10" rx="2.5" />
                 <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3.5" />
@@ -453,7 +414,6 @@ export default function AiPage() {
 
             {!active.builtin && (
               <button type="button" className="ai-pill ai-pill--icon" onClick={() => setEditing(active)} title="Edit character">
-                <PillGlass />
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 20h4l9.5-9.5-4-4L4 16z" />
                   <path d="M13.5 6.5l4 4" />
@@ -462,7 +422,7 @@ export default function AiPage() {
             )}
 
             <button type="button" className="ai-pill" onClick={clearChat} disabled={!messages.length}>
-              <PillGlass />
+              
               New chat
             </button>
           </div>
@@ -477,8 +437,7 @@ export default function AiPage() {
               <div className="ai-intro__chips">
                 {suggestions.map((suggestion) => (
                   <button key={suggestion} type="button" className="ai-chip" onClick={() => void ask(suggestion)}>
-                    <PillGlass />
-                    {suggestion}
+                        {suggestion}
                   </button>
                 ))}
               </div>
@@ -505,16 +464,7 @@ export default function AiPage() {
         {note && <p className="ai-chat__note">{note}</p>}
 
         <div className="ai-composer">
-          <GlassSurface
-            className="ai-composer__glass"
-            width="100%"
-            height="100%"
-            borderRadius={20}
-            backgroundOpacity={0.11}
-            saturation={1.2}
-            displace={0.5}
-          >
-            <div className="ai-composer__inner">
+          <div className="ai-composer__inner">
               <textarea
                 ref={textRef}
                 className="ai-composer__input"
@@ -536,7 +486,6 @@ export default function AiPage() {
                 title="Talk instead"
                 aria-label="Talk instead"
               >
-                <PillGlass />
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <rect x="9.5" y="4" width="5" height="9" rx="2.5" />
                   <path d="M6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3" />
@@ -559,8 +508,7 @@ export default function AiPage() {
                   </svg>
                 </button>
               )}
-            </div>
-          </GlassSurface>
+          </div>
         </div>
       </section>
 
@@ -656,19 +604,7 @@ function CharacterDialog({
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div className="ai-dialog__panel" style={{ ['--char-hue' as string]: draft.hue }}>
-        <span className="ai-dialog__glass" aria-hidden="true">
-          <GlassSurface
-            className="ai-dialog__surface"
-            width="100%"
-            height="100%"
-            borderRadius={18}
-            backgroundOpacity={0.12}
-            saturation={1.3}
-            displace={0.5}
-          />
-        </span>
-
+      <div className="ai-dialog__panel">
         <div className="ai-dialog__body">
         <header className="ai-dialog__head">
           <CharacterMark character={draft} className="ai-dialog__orb" />
@@ -736,22 +672,6 @@ function CharacterDialog({
                 </button>
               ))}
             </div>
-          </div>
-        </div>
-
-        <div className="ai-field">
-          <span>Colour</span>
-          <div className="ai-hues">
-            {[268, 205, 328, 158, 42, 232, 12, 186].map((hue) => (
-              <button
-                key={hue}
-                type="button"
-                className={`ai-hue${draft.hue === hue ? ' is-active' : ''}`}
-                style={{ ['--hue' as string]: hue }}
-                onClick={() => update('hue', hue)}
-                aria-label={`Accent ${hue}`}
-              />
-            ))}
           </div>
         </div>
 

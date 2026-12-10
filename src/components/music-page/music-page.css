@@ -1,439 +1,160 @@
-@font-face {
-  font-family: 'Plutonium';
-  src: url('../../assets/fonts/plutonium.otf') format('opentype');
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
+/* Music: a browse page. Search pill on top, shelves in the middle, player at the foot. */
 
-/*
- * Centred page title on top, then playlists on the left, the record in the
- * middle with its deck underneath, and search over the queue on the right.
- */
 .music-page {
-  position: relative;
-  /* Above the shell's fixed top blur ramp, same as the other pages. */
-  z-index: 11;
-  flex: 1 1 auto;
-  min-height: 0;
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   margin: 8px;
   overflow: hidden;
 }
 
-.music-page__head {
+.music-page button {
+  font: inherit;
+  color: inherit;
+}
+
+/* Top search pill. */
+.music-page .music-page__top {
   display: flex;
+  justify-content: center;
   flex: 0 0 auto;
-  flex-direction: column;
+  padding: 14px 24px 10px;
+}
+
+.music-page .music-page__search {
+  display: flex;
   align-items: center;
-  padding: 6px 20px 14px;
-  text-align: center;
-}
-
-.music-page__head h1 {
-  margin: 0;
-  font-family: 'Plutonium', sans-serif;
-  font-size: clamp(36px, 4.4vw, 56px);
-  font-weight: 400;
-  line-height: 1;
-  letter-spacing: 0.03em;
-  color: rgba(255, 255, 255, 0.84);
-  text-align: center;
-  user-select: none;
-  animation: music-title-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes music-title-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-    filter: blur(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
-  }
-}
-
-.music-page__sub {
-  margin: 8px auto 0;
-  max-width: 440px;
-  font-size: 11.5px;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.42);
-  text-align: center;
-}
-
-.music-page__grid {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 236px minmax(0, 1fr) 318px;
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-areas: 'playlists stage rail';
   gap: 14px;
-  padding: 0 6px 8px;
-}
-
-/* Panels --------------------------------------------------------------- */
-
-.music-page__panel {
-  position: relative;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border-radius: 22px;
-}
-
-.music-page__panel--left {
-  grid-area: playlists;
-}
-
-.music-page__panel--right {
-  grid-area: rail;
-}
-
-/*
- * The menus carry no sheet of their own: every playlist and queue row is its
- * own pane of the app's GlassSurface, one instance per item.
- */
-.music-page__item-glass {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  transition: filter 0.16s ease;
-}
-
-.music-page__item-surface {
-  width: 100%;
-  height: 100%;
-}
-
-.music-page__item-surface .glass-surface__content {
-  padding: 0;
-}
-
-.music-page__playlist,
-.music-page__gate,
-.music-page__new,
-.music-page__create,
-.music-page__search,
-.music-page__queue .music-page__row,
-.music-page__results .music-page__row {
-  position: relative;
-  isolation: isolate;
-}
-
-/* Item contents sit above their pane of glass. */
-.music-page__playlist > *:not(.music-page__item-glass),
-.music-page__gate > *:not(.music-page__item-glass),
-.music-page__new > *:not(.music-page__item-glass),
-.music-page__create > *:not(.music-page__item-glass),
-.music-page__search > *:not(.music-page__item-glass),
-.music-page__queue .music-page__row > *:not(.music-page__item-glass),
-.music-page__results .music-page__row > *:not(.music-page__item-glass) {
-  position: relative;
-  z-index: 1;
-}
-
-/* Hover lights the glass itself instead of painting a tint over it. */
-.music-page__playlist:hover .music-page__item-glass,
-.music-page__playlist:focus-within .music-page__item-glass,
-.music-page__new:hover:not(:disabled) .music-page__item-glass,
-.music-page__queue .music-page__row:hover .music-page__item-glass,
-.music-page__results .music-page__row:hover .music-page__item-glass,
-.music-page__queue .music-page__row:focus-within .music-page__item-glass,
-.music-page__results .music-page__row:focus-within .music-page__item-glass {
-  filter: brightness(1.3);
-}
-
-.music-page__panel-inner {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-  height: 100%;
-  padding: 14px 12px 12px;
-}
-
-.music-page__panel-head {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 6px;
-}
-
-.music-page__panel-head--queue {
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.music-page__panel-head h2 {
-  margin: 0;
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.music-page__status {
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.32);
-  font-variant-numeric: tabular-nums;
-}
-
-.music-page__playlists,
-.music-page__queue,
-.music-page__results {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
-}
-
-.music-page__playlists,
-.music-page__queue {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.music-page__playlists::-webkit-scrollbar,
-.music-page__queue::-webkit-scrollbar,
-.music-page__results::-webkit-scrollbar {
-  width: 5px;
-}
-
-.music-page__playlists::-webkit-scrollbar-thumb,
-.music-page__queue::-webkit-scrollbar-thumb,
-.music-page__results::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 3px;
-}
-
-/* Playlists ------------------------------------------------------------ */
-
-.music-page__gate {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 11px;
-  border-radius: 12px;
-}
-
-.music-page__gate p {
-  margin: 0;
-  font-size: 10.5px;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.music-page__gate button {
-  align-self: flex-start;
-  height: 28px;
-  padding: 0 13px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  width: min(560px, 100%);
+  height: 58px;
+  padding: 0 22px;
+  border: 1px solid var(--plu-height-1);
   border-radius: 999px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.84);
-  font: inherit;
-  font-size: 10px;
-  cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease;
+  background: var(--plu-height-1);
+  cursor: text;
+  transition: border-color 0.16s ease;
 }
 
-.music-page__gate button:hover {
-  border-color: rgba(255, 255, 255, 0.32);
-  color: #fff;
+.music-page .music-page__search:focus-within {
+  border-color: var(--plu-height-2);
 }
 
-.music-page__new {
-  display: flex;
+.music-page .music-page__search-icon {
+  display: grid;
+  place-items: center;
   flex: 0 0 auto;
-  align-items: center;
-  gap: 7px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 11px;
-  color: rgba(255, 255, 255, 0.6);
-  font: inherit;
-  font-size: 11px;
-  cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+  color: var(--plu-muted);
 }
 
-.music-page__new svg {
-  width: 13px;
-  height: 13px;
+.music-page .music-page__search-icon svg {
+  width: 17px;
+  height: 17px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 1.6;
   stroke-linecap: round;
 }
 
-.music-page__new:hover:not(:disabled) {
-  color: #fff;
-}
-
-.music-page__new:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.music-page__create {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 11px;
-}
-
-.music-page__create input {
+.music-page .music-page__search input {
   flex: 1 1 auto;
   min-width: 0;
-  height: 26px;
-  padding: 0 8px;
+  height: 100%;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: #fff;
+  background: none;
+  color: var(--plu-highlight);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 14px;
   outline: none;
 }
 
-.music-page__create input:focus {
-  border-color: rgba(255, 255, 255, 0.28);
+.music-page .music-page__search input::placeholder {
+  color: var(--plu-muted);
 }
 
-.music-page__create input::placeholder {
-  color: rgba(255, 255, 255, 0.34);
-}
-
-.music-page__create button {
+.music-page .music-page__search button {
   display: grid;
-  flex: 0 0 auto;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.66);
+  border-radius: 6px;
+  background: none;
+  color: var(--plu-muted);
   cursor: pointer;
 }
 
-.music-page__create button:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+.music-page .music-page__search button:hover {
+  color: var(--plu-highlight);
 }
 
-.music-page__create button svg {
-  width: 13px;
-  height: 13px;
+.music-page .music-page__search button svg {
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 1.8;
   stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
-.music-page__playlist {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 2px;
-  border-radius: 12px;
-}
-
-.music-page__playlist-hit {
+/* Body: rail and main column. */
+.music-page .music-page__body {
   display: flex;
   flex: 1 1 auto;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  padding: 6px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.8);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  gap: 24px;
+  min-height: 0;
+  padding: 0 20px 0 16px;
 }
 
-.music-page__playlist.is-active .music-page__playlist-hit {
-  color: #fff;
-}
-
-.music-page__pl-body {
+.music-page .music-page__rail-side {
   display: flex;
-  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 196px;
+  min-height: 0;
+  padding: 6px 10px 16px 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.music-page .music-page__nav {
+  display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  margin-bottom: 14px;
 }
 
-.music-page__pl-name {
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.music-page__pl-meta {
-  font-size: 8.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.32);
-}
-
-.music-page__pl-delete {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin-right: 3px;
-  padding: 0;
+.music-page .music-page__nav button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 38px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.45);
+  border-radius: 10px;
+  background: none;
+  color: var(--plu-muted);
+  font-size: 13.5px;
+  text-align: left;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 
-.music-page__playlist:hover .music-page__pl-delete,
-.music-page__playlist:focus-within .music-page__pl-delete {
-  opacity: 1;
+.music-page .music-page__nav button:hover {
+  color: var(--plu-highlight);
 }
 
-.music-page__pl-delete:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+.music-page .music-page__nav button.is-active {
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
 }
 
-.music-page__pl-delete svg {
-  width: 13px;
-  height: 13px;
+.music-page .music-page__nav svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.5;
@@ -441,762 +162,207 @@
   stroke-linejoin: round;
 }
 
-@media (hover: none) {
-  .music-page__pl-delete {
-    opacity: 0.6;
-  }
+.music-page .music-page__label {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  color: var(--plu-muted);
+  font-size: 12px;
 }
 
-/* Collage cover: the playlist's own songs, up to four of them. */
-.music-page__cover {
-  display: grid;
+.music-page .music-page__new,
+.music-page .music-page__create {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
   flex: 0 0 auto;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr 1fr;
-  gap: 1px;
-  width: 38px;
-  height: 38px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 9px;
+  background: none;
+  color: var(--plu-highlight);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.14s ease;
 }
 
-.music-page__cover img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.music-page .music-page__new:hover:not(:disabled) {
+  border-color: var(--plu-muted);
 }
 
-.music-page__cover--1 {
-  grid-template-columns: 1fr;
-  grid-template-rows: 1fr;
+.music-page .music-page__new:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
-.music-page__cover--2 {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 1fr;
-}
-
-.music-page__cover--3 img:first-child {
-  grid-row: span 2;
-}
-
-.music-page__cover--empty {
-  place-items: center;
-  color: rgba(255, 255, 255, 0.36);
-}
-
-.music-page__cover--empty svg {
-  width: 16px;
-  height: 16px;
+.music-page .music-page__new svg,
+.music-page .music-page__create svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.4;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* Stage ---------------------------------------------------------------- */
-
-/*
- * The queue rail is 82px wider than the playlist shelf at both desktop widths,
- * which leaves this middle column 41px left of the page's centre line. The
- * record, arm, deck and controls are shifted across by half that difference so
- * the record itself sits on the centre of the screen, and the whole centre
- * block travels with it.
- */
-.music-page__stage {
-  grid-area: stage;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-height: 0;
-  transform: translateX(41px);
+.music-page .music-page__create {
+  padding-right: 4px;
 }
 
-.music-page__vinyl {
-  --disc: clamp(190px, 35vh, 330px);
-  position: relative;
-  display: grid;
+.music-page .music-page__create input {
   flex: 1 1 auto;
-  /* The record sits near the deck, with all the spare height above it, so the
-     centre block reads low on the page at any window height. */
-  place-items: end center;
-  width: 100%;
-  min-height: 0;
-  padding: 4px 0 28px;
-}
-
-/* Holds the record and the arm, so the arm never spins with the disc. */
-.music-page__platter {
-  position: relative;
-  width: var(--disc);
-  height: var(--disc);
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, #0d0d11 0 33%, #050507 34% 100%);
-  /* Shadow and grooves stay on the still parent, so the only thing moving is
-     the artwork layer. That keeps the spin on the compositor and stops the
-     fine rings from shimmering as they turn. */
-  box-shadow:
-    0 26px 60px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-.music-page__disc {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border-radius: 50%;
-  animation: music-spin 8s linear infinite;
-  animation-play-state: paused;
-  will-change: transform;
-  transform: translateZ(0);
-  backface-visibility: hidden;
-}
-
-.music-page__vinyl.is-spinning .music-page__disc {
-  animation-play-state: running;
-}
-
-/* A full turn of light around the record while a track is being opened. */
-.music-page__loading {
-  position: absolute;
-  inset: -46px;
-  z-index: 5;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 0deg,
-    rgba(255, 255, 255, 0) 0deg 195deg,
-    rgba(255, 255, 255, 0.22) 245deg,
-    rgba(255, 255, 255, 0.9) 340deg,
-    #ffffff 360deg
-  );
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 9px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 9px), #000 calc(100% - 9px));
-  filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.45));
-  animation: music-spin 1.15s linear infinite;
-  pointer-events: none;
-}
-
-@keyframes music-spin {
-  to {
-    transform: translateZ(0) rotate(360deg);
-  }
-}
-
-.music-page__grooves {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: 50%;
-  background:
-    repeating-radial-gradient(
-      circle at 50% 50%,
-      rgba(255, 255, 255, 0.03) 0 1px,
-      transparent 1px 4.5px
-    ),
-    conic-gradient(
-      from 210deg,
-      rgba(255, 255, 255, 0.04),
-      transparent 22%,
-      rgba(255, 255, 255, 0.02) 52%,
-      transparent 78%,
-      rgba(255, 255, 255, 0.035)
-    );
-  pointer-events: none;
-}
-
-.music-page__art {
-  position: absolute;
-  inset: 17%;
-  width: 66%;
-  height: 66%;
-  border-radius: 50%;
-  object-fit: cover;
-  background: #15151a;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
-}
-
-/* Nothing loaded yet: the centre label carries the Plutonium mark. */
-.music-page__art--logo {
-  display: grid;
-  place-items: center;
-  background: radial-gradient(circle at 40% 35%, #15151b, #08080a 72%);
-}
-
-.music-page__art--logo img {
-  width: 46%;
-  height: 46%;
-  object-fit: contain;
-  opacity: 0.92;
-  filter: drop-shadow(0 0 7px rgba(255, 255, 255, 0.16));
-}
-
-.music-page__hole {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #0a0a0c;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
-  transform: translate(-50%, -50%);
-}
-
-/*
- * Tonearm artwork: a 200x200 image whose ring sits at 70.5% / 20.5%. The image
- * is turned about that ring's centre, so the pivot stays put and the arm swings
- * over the record instead of orbiting the picture's corner.
- */
-.music-page__arm {
-  position: absolute;
-  top: -11.7%;
-  left: 77%;
-  z-index: 3;
-  width: 52%;
-  height: 52%;
-  transform-origin: 70.5% 20.5%;
-  transform: rotate(-32deg);
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
-  opacity: 0.94;
-  pointer-events: none;
-  user-select: none;
-}
-
-.music-page__arm.is-down {
-  transform: rotate(-3deg);
-}
-
-/* Deck ----------------------------------------------------------------- */
-
-.music-page__deck {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  gap: 7px;
-  /* Narrow enough that the shifted block stays inside its column. */
-  width: min(640px, calc(100% - 82px));
-  padding: 0 8px 4px;
-}
-
-.music-page__now {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  text-align: center;
-}
-
-.music-page__now h2 {
-  margin: 0;
-  max-width: 100%;
-  overflow: hidden;
-  font-size: clamp(19px, 2.1vw, 25px);
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: rgba(255, 255, 255, 0.94);
-}
-
-.music-page__now p {
-  margin: 0;
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 11px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: rgba(255, 255, 255, 0.44);
-}
-
-.music-page__error {
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  color: rgba(255, 138, 138, 0.85);
-}
-
-.music-page__row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-}
-
-.music-page__controls {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-/* The small controls take the mute button's glass circle, so everything on
-   the deck reads as one set. */
-.music-page__control {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.62);
-  cursor: pointer;
-  transition: color 0.16s ease, background 0.16s ease, transform 0.16s ease;
-}
-
-.music-page__control svg {
-  width: 17px;
-  height: 17px;
-}
-
-@media (hover: hover) {
-  .music-page__control:hover {
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
-  }
-}
-
-.music-page__control:active {
-  transform: scale(0.92);
-}
-
-.music-page__control.is-on {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
-}
-
-.music-page__control:focus-visible,
-.music-page__play:focus-visible,
-.music-page__mute:focus-visible {
-  outline: 2px solid rgba(var(--accent-rgb), 0.65);
-  outline-offset: 2px;
-}
-
-.music-page__scrub {
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 34px;
-  align-items: center;
-  gap: 9px;
   min-width: 0;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.38);
-}
-
-.music-page__scrub span:last-child {
-  text-align: right;
-}
-
-.music-page__scrub input {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 100%;
-  height: 3px;
-  margin: 0;
-  border-radius: 3px;
-  background: linear-gradient(
-    90deg,
-    #ffffff var(--fill, 0%),
-    rgba(255, 255, 255, 0.24) var(--fill, 0%)
-  );
-  cursor: pointer;
-}
-
-.music-page__scrub input:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.music-page__scrub input::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 10px;
-  height: 10px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.5);
-  transition: transform 0.14s ease;
-}
-
-.music-page__scrub input:hover::-webkit-slider-thumb {
-  transform: scale(1.2);
-}
-
-.music-page__scrub input::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
-  border: 0;
-  border-radius: 50%;
-  background: #fff;
-}
-
-/*
- * Volume, the same way radio does it: a circular dial with the mute button
- * wrapped in its centre and the reading underneath.
- */
-/* The reading hangs below the dial, so the dial itself sits on the progress
-   bar's line rather than being pushed up by its own label. */
-.music-page__volume {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.music-page__dial {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.music-page__dial-control {
-  position: relative;
-  z-index: 0;
-}
-
-.music-page__dial-control .comet-dial__readout {
-  display: none;
-}
-
-.music-page__mute {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.85);
-  cursor: pointer;
-  isolation: isolate;
-  transform: translate(-50%, -50%);
-  transition: color 0.15s ease, transform 0.15s ease;
-}
-
-.music-page__mute:hover {
-  color: #fff;
-  transform: translate(-50%, calc(-50% - 1px));
-}
-
-.music-page__mute-glass {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
   height: 100%;
-}
-
-.music-page__mute-icon {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-}
-
-.music-page__mute svg {
-  width: 24px;
-  height: 24px;
-}
-
-.music-page__mute[aria-pressed='true'] {
-  color: var(--accent);
-}
-
-.music-page__volume-value {
-  position: absolute;
-  top: calc(100% + 3px);
-  left: 50%;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.55);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-/* Clears the volume reading that hangs under the dial. */
-.music-page__bottom {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 12px;
-}
-
-/* Play is the same white disc radio uses, down to the icon pop. */
-.music-page__play {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 50%;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.82));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 10px 24px rgba(0, 0, 0, 0.35);
-  color: #0b0c10;
-  cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-
-.music-page__play svg {
-  width: 40px;
-  height: 40px;
-  animation: music-play-pop 320ms cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-@keyframes music-play-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.62) rotate(-18deg);
-  }
-
-  60% {
-    opacity: 1;
-    transform: scale(1.1) rotate(3deg);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
-  }
-}
-
-.music-page__play:hover:not(:disabled) {
-  transform: scale(1.04);
-  background: #fff;
-}
-
-.music-page__play:active {
-  transform: scale(0.97);
-}
-
-.music-page__play:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-
-
-/* Search and queue ----------------------------------------------------- */
-
-.music-page__search {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 11px;
-  transition: box-shadow 0.16s ease;
-}
-
-.music-page__search:focus-within {
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28);
-}
-
-.music-page__search-icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  color: rgba(255, 255, 255, 0.4);
-}
-
-.music-page__search-icon svg {
-  width: 15px;
-  height: 15px;
-}
-
-.music-page__search input {
-  flex: 1 1 auto;
-  min-width: 0;
   border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.9);
+  background: none;
+  color: var(--plu-highlight);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 13px;
   outline: none;
 }
 
-.music-page__search input::placeholder {
-  color: rgba(255, 255, 255, 0.34);
+.music-page .music-page__create input::placeholder {
+  color: var(--plu-muted);
 }
 
-.music-page__search button {
+.music-page .music-page__create button {
   display: grid;
-  flex: 0 0 auto;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
+  width: 24px;
+  height: 24px;
   border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.45);
+  border-radius: 6px;
+  background: none;
+  color: var(--plu-muted);
   cursor: pointer;
 }
 
-.music-page__search button:hover {
-  color: #fff;
+.music-page .music-page__create button:hover {
+  color: var(--plu-highlight);
 }
 
-.music-page__search button svg {
-  width: 13px;
-  height: 13px;
+.music-page .music-page__note {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
-.music-page__results {
-  flex: 0 1 auto;
-  max-height: 46%;
+.music-page .music-page__gate {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding-bottom: 4px;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 10px;
 }
 
-.music-page__note {
-  margin: 2px 6px;
-  font-size: 10.5px;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.4);
+.music-page .music-page__gate p {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
-.music-page__queue .music-page__row,
-.music-page__results .music-page__row {
+.music-page .music-page__gate button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 7px;
+  background: none;
+  color: var(--plu-highlight);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.music-page .music-page__gate button:hover {
+  border-color: var(--plu-highlight);
+}
+
+.music-page .music-page__playlists {
   display: flex;
-  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.music-page .music-page__playlist {
+  display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px 5px;
-  border-radius: 11px;
+  gap: 4px;
+  border-radius: 9px;
+  transition: background 0.14s ease;
 }
 
-.music-page__row-hit {
+.music-page .music-page__playlist:hover {
+  background: var(--plu-height-2);
+}
+
+.music-page .music-page__playlist.is-active {
+  background: var(--plu-height-2);
+}
+
+.music-page .music-page__playlist-hit {
   display: flex;
+  flex-direction: column;
+  gap: 1px;
   flex: 1 1 auto;
-  align-items: center;
-  gap: 9px;
   min-width: 0;
-  padding: 4px;
+  padding: 7px 12px;
   border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
+  background: none;
   text-align: left;
   cursor: pointer;
 }
 
-.music-page__thumb {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 30px;
-  height: 30px;
+.music-page .music-page__playlist-name {
   overflow: hidden;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.4);
-}
-
-.music-page__thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.music-page__thumb svg {
-  width: 14px;
-  height: 14px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.music-page__row-text {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.music-page__row-title,
-.music-page__row-artist {
-  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 13px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.music-page__row-title {
+.music-page .music-page__playlist:hover .music-page__playlist-name,
+.music-page .music-page__playlist.is-active .music-page__playlist-name {
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__playlist-count {
+  color: var(--plu-muted);
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.88);
 }
 
-.music-page__row.is-current .music-page__row-title {
-  color: #fff;
-}
-
-.music-page__row-artist {
-  font-size: 9.5px;
-  color: rgba(255, 255, 255, 0.42);
-}
-
-.music-page__row-time {
-  flex: 0 0 auto;
-  padding: 0 3px;
-  font-size: 9.5px;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.3);
-}
-
-.music-page__row-action {
+.music-page .music-page__playlist-delete {
   display: grid;
-  flex: 0 0 auto;
   place-items: center;
-  width: 23px;
-  height: 23px;
-  padding: 0;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
   border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.4);
-  cursor: pointer;
+  border-radius: 6px;
+  background: none;
+  color: var(--plu-muted);
   opacity: 0;
-  transition: opacity 0.14s ease, color 0.14s ease, background 0.14s ease;
+  cursor: pointer;
+  transition: opacity 0.14s ease, color 0.14s ease;
 }
 
-.music-page__row:hover .music-page__row-action,
-.music-page__row:focus-within .music-page__row-action {
+.music-page .music-page__playlist:hover .music-page__playlist-delete,
+.music-page .music-page__playlist-delete:focus-visible {
   opacity: 1;
 }
 
-.music-page__row-action:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+.music-page .music-page__playlist-delete:hover {
+  color: var(--plu-highlight);
 }
 
-.music-page__row-action.is-done {
-  opacity: 1;
-  color: var(--accent);
-}
-
-.music-page__row-action svg {
+.music-page .music-page__playlist-delete svg {
   width: 13px;
   height: 13px;
   fill: none;
@@ -1206,130 +372,365 @@
   stroke-linejoin: round;
 }
 
-@media (hover: none) {
-  .music-page__row-action {
-    opacity: 0.6;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .music-page__disc {
-    animation: none;
-  }
-}
-
-/* Narrower windows ----------------------------------------------------- */
-
-@media (max-width: 1180px) {
-  .music-page__grid {
-    grid-template-columns: 200px minmax(0, 1fr) 282px;
-    gap: 10px;
-  }
-}
-
-@media (max-width: 980px) {
-  .music-page {
-    overflow-y: auto;
-  }
-
-  .music-page__grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    grid-template-areas:
-      'stage'
-      'rail'
-      'playlists';
-    gap: 12px;
-    padding-bottom: 16px;
-  }
-
-  .music-page__stage {
-    min-height: 520px;
-    transform: none;
-  }
-
-  .music-page__deck {
-    width: min(640px, 100%);
-  }
-
-  .music-page__panel--left {
-    max-height: 300px;
-  }
-
-  .music-page__panel--right {
-    height: 400px;
-  }
-
-  .music-page__vinyl {
-    --disc: clamp(180px, 46vw, 280px);
-  }
-}
-
-@media (max-width: 560px) {
-  .music-page__row {
-    grid-template-columns: auto minmax(0, 1fr) 32px;
-    gap: 8px;
-  }
-
-  .music-page__control {
-    width: 29px;
-    height: 29px;
-  }
-
-  .music-page__play {
-    width: 46px;
-    height: 46px;
-  }
-}
-
-/* Level trace --------------------------------------------------------- */
-
-/* Full-width trace along the bottom edge, the same one radio and the widget use. */
-.music-page__wave {
-  position: relative;
-  flex: 0 0 auto;
-  width: 100%;
-  height: 50px;
-  margin-top: 2px;
-  pointer-events: none;
-  -webkit-mask-image: linear-gradient(to top, #000 84%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 84%, transparent 100%);
-}
-
-/* A hairline keeps the strip anchored while nothing is playing. */
-.music-page__wave::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.music-page__wave-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.18));
-}
-
-/* Lyrics --------------------------------------------------------------- */
-
-.music-page__lyrics {
+/* Main column. */
+.music-page .music-page__main {
   display: flex;
-  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 30px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 4px 24px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.music-page .music-page__section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.music-page .music-page__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.music-page .music-page__section-head h2 {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.music-page .music-page__section-action {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 8px;
+  background: none;
+  color: var(--plu-highlight);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.music-page .music-page__section-action:hover:not(:disabled) {
+  border-color: var(--plu-highlight);
+}
+
+.music-page .music-page__section-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.music-page .music-page__arrows {
+  display: flex;
+  gap: 6px;
+}
+
+.music-page .music-page__arrows button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.music-page .music-page__arrows button:hover {
+  opacity: 0.75;
+}
+
+.music-page .music-page__arrows svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Card shelf. */
+.music-page .music-page__rail {
+  display: flex;
+  gap: 16px;
+  min-width: 0;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.music-page .music-page__rail::-webkit-scrollbar {
+  display: none;
+}
+
+.music-page .music-page__card {
+  display: flex;
   flex-direction: column;
   gap: 2px;
-  min-height: 0;
-  max-height: 48%;
-  margin-top: -10px;
+  flex: 0 0 156px;
+  width: 156px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
 }
 
-/* Karaoke -------------------------------------------------------------- */
+.music-page .music-page__art {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 7px;
+  background: var(--plu-height-2);
+  color: var(--plu-muted);
+}
 
-/* A masked window onto a long track of lines. The track scrolls itself so the
-   sung line always comes to rest across the middle of the window. */
+.music-page .music-page__art svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.music-page .music-page__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.music-page .music-page__card .music-page__art--big {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  background: var(--plu-height-1);
+}
+
+.music-page .music-page__card-title {
+  overflow: hidden;
+  margin-top: 6px;
+  color: var(--plu-highlight);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__card-artist {
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__card:hover .music-page__card-artist {
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__card.is-current .music-page__card-title::after {
+  content: ' ·  playing';
+  color: var(--plu-muted);
+  font-weight: 500;
+}
+
+/* Track rows, two columns. */
+.music-page .music-page__tracks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 24px;
+}
+
+.music-page .music-page__track {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 9px;
+  transition: background 0.14s ease;
+}
+
+.music-page .music-page__track:hover {
+  background: var(--plu-height-2);
+}
+
+.music-page .music-page__track.is-current {
+  background: var(--plu-height-2);
+}
+
+.music-page .music-page__track-hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-page .music-page__track-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.music-page .music-page__track-title {
+  overflow: hidden;
+  color: var(--plu-highlight);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__track-artist {
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__track-time {
+  flex: 0 0 auto;
+  color: var(--plu-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.music-page .music-page__track-action {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--plu-muted);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.14s ease, color 0.14s ease;
+}
+
+.music-page .music-page__track:hover .music-page__track-action,
+.music-page .music-page__track-action:focus-visible,
+.music-page .music-page__track-action.is-done {
+  opacity: 1;
+}
+
+.music-page .music-page__track-action:hover,
+.music-page .music-page__track-action.is-done {
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__track-action svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Lyrics sheet above the player bar. */
+.music-page .music-page__lyrics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  max-height: 34vh;
+  padding: 12px 24px 16px;
+  border-top: 1px solid var(--plu-height-2);
+  background: var(--plu-height-1);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+  animation: music-sheet-in 0.16s ease-out;
+}
+
+@keyframes music-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.music-page .music-page__lyrics-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.music-page .music-page__lyrics-head h2 {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.music-page .music-page__lyrics-head button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--plu-muted);
+  cursor: pointer;
+}
+
+.music-page .music-page__lyrics-head button:hover {
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__lyrics-head svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.music-page .music-page__lyrics-body {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+
+
+/* Karaoke view, shared with the home screen strip. */
 .music-page__karaoke {
   position: relative;
   flex: 0 0 auto;
@@ -1498,31 +899,564 @@
   }
 }
 
-.music-page__lyrics-body {
+/* Player bar. */
+.music-page .music-page__bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 620px) minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+  flex: 0 0 auto;
+  min-height: 78px;
+  margin: 0 12px 12px;
+  padding: 10px 20px 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 14px;
+  background: var(--plu-height-1);
+}
+
+.music-page .music-page__now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.music-page .music-page__now:hover {
+  background: var(--plu-height-2);
+}
+
+.music-page .music-page__now:focus-visible {
+  outline: 1px solid var(--plu-muted);
+  outline-offset: 1px;
+}
+
+.music-page .music-page__now .music-page__art {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+}
+
+.music-page .music-page__now-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.music-page .music-page__now-title {
+  overflow: hidden;
+  color: var(--plu-highlight);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__now-artist {
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__bar-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.music-page .music-page__bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.music-page .music-page__control {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--plu-muted);
+  cursor: pointer;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.music-page .music-page__control:hover {
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__control.is-on {
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__control svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Solid parts of the icons keep their fill. */
+.music-page .music-page__control svg [fill='currentColor'] {
+  fill: currentColor;
+  stroke: none;
+}
+
+.music-page .music-page__play {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+  cursor: pointer;
+  transition: opacity 0.14s ease;
+}
+
+.music-page .music-page__play:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.music-page .music-page__play:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.music-page .music-page__play svg {
+  width: 16px;
+  height: 16px;
+}
+
+.music-page .music-page__scrub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.music-page .music-page__scrub span {
+  flex: 0 0 auto;
+  color: var(--plu-muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.music-page .music-page__scrub input[type='range'] {
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--plu-highlight) 0 var(--fill, 0%),
+    var(--plu-height-2) var(--fill, 0%) 100%
+  );
+  appearance: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.music-page .music-page__scrub input[type='range'] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.music-page .music-page__scrub input[type='range']:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.music-page .music-page__scrub input[type='range']::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--plu-highlight);
+  appearance: none;
+}
+
+.music-page .music-page__scrub input[type='range']::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--plu-highlight);
+}
+
+.music-page .music-page__bar-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.music-page .music-page__source {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  max-width: 92px;
+  padding: 0 8px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 6px;
+  color: var(--plu-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Volume uses the same bar slider as the volume menu on the top bar. */
+.music-page .music-page__volume {
+  width: 108px;
+  flex: 0 0 auto;
+  margin-left: 2px;
+}
+
+.music-page .music-page__volume .wake-slider__track {
+  min-height: 24px;
+}
+
+@media (max-width: 1180px) {
+  .music-page .music-page__rail-side {
+    flex-basis: 176px;
+  }
+
+  .music-page .music-page__card {
+    flex-basis: 140px;
+    width: 140px;
+  }
+
+  .music-page .music-page__bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  }
+
+  .music-page .music-page__volume {
+    width: 80px;
+  }
+}
+
+@media (max-width: 900px) {
+  .music-page .music-page__body {
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 14px;
+    overflow-y: auto;
+  }
+
+  .music-page .music-page__rail-side {
+    flex: 0 0 auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 0 8px;
+    overflow: visible;
+  }
+
+  .music-page .music-page__nav {
+    flex-direction: row;
+    gap: 4px;
+    margin: 0;
+  }
+
+  .music-page .music-page__nav button {
+    height: 32px;
+    padding: 0 10px;
+  }
+
+  .music-page .music-page__label,
+  .music-page .music-page__playlists {
+    display: none;
+  }
+
+  .music-page .music-page__main {
+    overflow: visible;
+  }
+
+  .music-page .music-page__search {
+    height: 48px;
+    padding: 0 16px;
+  }
+
+  .music-page .music-page__tracks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .music-page .music-page__bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    margin: 0 8px 8px;
+    padding: 8px 12px;
+  }
+
+  .music-page .music-page__bar-center {
+    align-items: flex-end;
+  }
+
+  .music-page .music-page__scrub {
+    display: none;
+  }
+
+  .music-page .music-page__bar-side {
+    display: none;
+  }
+}
+
+/* Full view player: big cover left, controls under it, lyrics right. */
+.music-page .music-page__full {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 24px 32px;
+  padding: 56px 36px 32px;
+  background: var(--plu-base);
+  animation: music-full-in 0.18s ease-out;
+}
+
+@keyframes music-full-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.music-page .music-page__full-close {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 50%;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
+  cursor: pointer;
+  transition: color 0.14s ease, background 0.14s ease;
+}
+
+.music-page .music-page__full-close:hover {
+  background: var(--plu-height-2);
+}
+
+.music-page .music-page__full-close svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.music-page .music-page__full-art {
+  grid-column: 1;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+
+.music-page .music-page__full-art img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 16px;
+  object-fit: cover;
+}
+
+.music-page .music-page__full-mark {
+  display: grid;
+  place-items: center;
+  width: min(100%, 420px);
+  aspect-ratio: 1;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 16px;
+  background: var(--plu-height-1);
+  color: var(--plu-muted);
+}
+
+.music-page .music-page__full-mark svg {
+  width: 54px;
+  height: 54px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Controls sit in the middle of the screen, under both columns. */
+.music-page .music-page__full-controls {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* Bigger, clearer transport row in the focused player. */
+.music-page .music-page__full-controls .music-page__bar-controls {
+  justify-content: center;
+  gap: 18px;
+}
+
+.music-page .music-page__full-controls .music-page__control {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--plu-highlight);
+  opacity: 0.55;
+}
+
+.music-page .music-page__full-controls .music-page__control:hover,
+.music-page .music-page__full-controls .music-page__control.is-on {
+  background: var(--plu-height-2);
+  opacity: 1;
+}
+
+.music-page .music-page__full-controls .music-page__control svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.6;
+}
+
+.music-page .music-page__full-controls .music-page__play {
+  width: 52px;
+  height: 52px;
+  margin: 0 10px;
+}
+
+.music-page .music-page__full-controls .music-page__play svg {
+  width: 20px;
+  height: 20px;
+}
+
+.music-page .music-page__full-controls .music-page__scrub {
+  max-width: 560px;
+}
+
+.music-page .music-page__full-controls .music-page__scrub input[type='range'] {
+  height: 4px;
+}
+
+.music-page .music-page__full-controls .music-page__scrub span {
+  font-size: 12px;
+}
+
+.music-page .music-page__full-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+
+.music-page .music-page__full-text h2 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__full-text p {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13px;
+}
+
+/* Plain column, no panel: the same centred karaoke view as the home screen. */
+.music-page .music-page__full-lyrics {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.music-page .music-page__full-lyrics .music-page__karaoke {
   flex: 1 1 auto;
   min-height: 0;
-  margin: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  white-space: pre-wrap;
-  font-size: 10.5px;
-  line-height: 1.7;
-  color: rgba(255, 255, 255, 0.58);
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  height: auto;
+  padding: 0;
 }
 
-.music-page__lyrics .music-page__note {
-  overflow-y: auto;
+/* Bigger words in the full player: the column has room for them. */
+.music-page .music-page__full-lyrics .music-page__karaoke-line {
+  font-size: 30px;
+  line-height: 1.3;
 }
 
-/* Popular rows keep their play button showing: it is the row's main action. */
-.music-page__queue .music-page__row-action--play {
-  opacity: 0.5;
-  color: rgba(255, 255, 255, 0.82);
+.music-page .music-page__full-lyrics .music-page__karaoke-line.is-current {
+  font-size: 34px;
 }
 
-.music-page__queue .music-page__row:hover .music-page__row-action--play,
-.music-page__queue .music-page__row:focus-within .music-page__row-action--play {
-  opacity: 1;
+.music-page .music-page__full-lyrics .music-page__karaoke-track {
+  gap: 22px;
+}
+
+@media (max-width: 900px) {
+  .music-page .music-page__full {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 16px;
+    padding: 52px 16px 22px;
+  }
+
+  .music-page .music-page__full-art {
+    grid-row: 1;
+  }
+
+  .music-page .music-page__full-art img {
+    max-height: 40vh;
+  }
+
+  .music-page .music-page__full-controls {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .music-page .music-page__full-lyrics {
+    grid-column: 1;
+    grid-row: 3;
+    max-height: 34vh;
+  }
 }

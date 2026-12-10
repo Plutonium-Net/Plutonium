@@ -5,7 +5,7 @@
   align-items: center;
   gap: 7px;
   white-space: nowrap;
-  color: #ffffff;
+  color: var(--plu-highlight);
   font-size: 11px;
   line-height: 1;
   pointer-events: none;
@@ -18,8 +18,31 @@
   gap: 4px;
 }
 
+/* Battery tone: green from 40%, orange from 15%, red below that. Only the icon
+   takes the colour; the percentage stays in the highlight. */
+.system-dock .system-dock__battery.is-good .system-dock__icon {
+  color: #3ddc84;
+}
+
+.system-dock .system-dock__battery.is-low .system-dock__icon {
+  color: #ffa53d;
+}
+
+.system-dock .system-dock__battery.is-critical .system-dock__icon {
+  color: #ff5c5c;
+}
+
+.system-dock .system-dock__pct {
+  color: var(--plu-highlight);
+}
+
 .system-dock .system-dock__network {
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--plu-highlight);
+}
+
+/* Only the wifi mark is green; the connection type stays in the highlight. */
+.system-dock .system-dock__network .system-dock__icon {
+  color: #3ddc84;
 }
 
 .system-dock .system-dock__icon {
@@ -38,13 +61,13 @@
   width: 11px;
   height: 11px;
   display: block;
-  color: #4ade80;
+  color: var(--plu-muted);
 }
 
 .system-dock .system-dock__sep {
   width: 1px;
   height: 14px;
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--plu-muted);
 }
 
 /* Drop the percentage first when the row gets tight, then the network text. */

@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Modal from '@/components/modal/modal'
-import PillGlass from '@/components/glass-pill/pill-glass'
 import SignInView from '@/components/account-center/sign-in-view'
 import AccountView from '@/components/account-center/account-view'
 import { useAccount } from '@/hooks/use-account'
-import { loadProfilePhoto, saveProfilePhoto } from '@/lib/cloud-store'
+import { useProfilePhoto } from '@/hooks/use-profile-photo'
 import './account-center.css'
-
-const AVATAR_KEY = 'plu_avatar_'
 const GREETINGS_URL = '/data/greetings.json'
 const DEFAULT_GREETING = 'Welcome back'
 
@@ -32,10 +30,9 @@ function initials(name: string) {
 export default function AccountCenter({ showTrigger = true }: { showTrigger?: boolean }) {
   const { user } = useAccount()
   const [open, setOpen] = useState(false)
-  const [photo, setPhoto] = useState('')
+  const { photo, fileRef, pickPhoto } = useProfilePhoto(user)
   // One pick per page load, from the greetings list.
   const [greeting, setGreeting] = useState(DEFAULT_GREETING)
-  const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     let alive = true
@@ -69,88 +66,20 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [open])
 
-  useEffect(() => {
-    if (!user) {
-      setPhoto('')
-      return
-    }
-    let alive = true
-    let cached = ''
-    try {
-      cached = localStorage.getItem(`${AVATAR_KEY}${user.uid}`) ?? ''
-    } catch {
-      cached = ''
-    }
-    setPhoto(cached || user.photoUrl || '')
-    void loadProfilePhoto().then((remote) => {
-      if (!alive || !remote) return
-      setPhoto(remote)
-      try {
-        localStorage.setItem(`${AVATAR_KEY}${user.uid}`, remote)
-      } catch {
-      }
-    })
-    return () => {
-      alive = false
-    }
-  }, [user])
-
-  function pickPhoto(file: File | undefined) {
-    if (!file || !file.type.startsWith('image/') || !user) return
-    const url = URL.createObjectURL(file)
-    const image = new Image()
-    image.onload = () => {
-      URL.revokeObjectURL(url)
-      const size = 256
-      const canvas = document.createElement('canvas')
-      canvas.width = size
-      canvas.height = size
-      const context = canvas.getContext('2d')
-      if (!context) return
-      const edge = Math.min(image.width, image.height)
-      context.drawImage(image, (image.width - edge) / 2, (image.height - edge) / 2, edge, edge, 0, 0, size, size)
-      let dataUrl = ''
-      try {
-        dataUrl = canvas.toDataURL('image/webp', 0.82)
-      } catch {
-        dataUrl = ''
-      }
-      if (!dataUrl || dataUrl.length > 90_000) dataUrl = canvas.toDataURL('image/jpeg', 0.8)
-      setPhoto(dataUrl)
-      try {
-        localStorage.setItem(`${AVATAR_KEY}${user.uid}`, dataUrl)
-      } catch {
-      }
-      void saveProfilePhoto(dataUrl).catch(() => {
-      })
-    }
-    image.onerror = () => URL.revokeObjectURL(url)
-    image.src = url
-  }
-
   const name = user?.displayName || user?.email?.split('@')[0] || 'Account'
 
   return (
     <>
       {showTrigger && (
         <>
-          {user && (
-            <div className="account-greeting">
-              <span className="account-greeting__hello">{greeting}</span>
-              <span className="account-greeting__name">{name.split(/\s+/)[0]}.</span>
-            </div>
-          )}
-        <div className="account-corner">
+          {/* The greeting is still fetched and kept in state, but it is not
+              shown any more. */}
+          <div className="account-corner">
           {user ? (
             <>
-              <button
-                type="button"
-                className="account-trigger"
-                onClick={() => setOpen(true)}
-                aria-label={`Account: ${name}`}
-                title={name}
-              >
-                <PillGlass />
+              {/* The avatar no longer opens the dialog. The dialog itself is
+                  kept, and still opens from the plu:open-account event. */}
+              <button type="button" className="account-trigger" aria-label={`Account: ${name}`} title={name}>
                 {photo ? (
                   <img className="account-trigger__photo" src={photo} alt="" draggable={false} />
                 ) : (
@@ -159,8 +88,7 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
               </button>
             </>
           ) : (
-            <button type="button" className="account-trigger account-trigger--signin" onClick={() => setOpen(true)}>
-              <PillGlass />
+            <button type="button" className="account-trigger account-trigger--signin">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="8.5" r="3.5" />
                 <path d="M5 20a7 7 0 0 1 14 0" />
@@ -172,7 +100,9 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
         </>
       )}
 
-      {open && (
+      {/* The trigger now sits in the top bar, which has its own stacking context.
+          The dialog goes to the body so it stays above every page. */}
+      {open && createPortal(
         <Modal className="account-center" label={user ? 'Account' : 'Sign in'} onClose={() => setOpen(false)}>
           <div className="account-center__head">
             <span className="account-center__title">{user ? 'Account' : 'Welcome to Plutonium'}</span>
@@ -197,7 +127,8 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
               event.target.value = ''
             }}
           />
-        </Modal>
+        </Modal>,
+        document.body,
       )}
     </>
   )

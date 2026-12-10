@@ -1,9 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import CometDial from '@/components/comet-dial/CometDial'
-import RadioVisualizer from '@/components/radio-visualizer/radio-visualizer'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
-import LineSidebar from '@/components/line-sidebar/LineSidebar'
-import ScrollStack, { ScrollStackItem } from '@/components/scroll-stack/ScrollStack'
+import { useEffect, useMemo, useState } from 'react'
+import WakeSlider from '@/components/wake-slider/WakeSlider'
 import {
   DEFAULT_SERVER_ID,
   RAPI_SERVERS,
@@ -27,10 +23,6 @@ function storedServer(): string {
   }
 }
 
-function genreLabel(genre: string) {
-  return genre.charAt(0).toUpperCase() + genre.slice(1)
-}
-
 function catalogueShelves(channels: RadioChannel[], genres: RadioGenre[]) {
   const order = genres.map((entry) => entry.genre)
   const shelves = order
@@ -42,20 +34,74 @@ function catalogueShelves(channels: RadioChannel[], genres: RadioGenre[]) {
   return shelves
 }
 
+const SearchIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10.8" cy="10.8" r="5.6" />
+    <path d="m15.2 15.2 4 4" />
+  </svg>
+)
+
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4" />
+  </svg>
+)
+
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.8 5.1a1 1 0 0 1 1.5-.87l10.2 6.03a1 1 0 0 1 0 1.74L9.3 18.97a1 1 0 0 1-1.5-.87z" fill="currentColor" />
+  </svg>
+)
+
+const PauseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="8" y="5" width="3.1" height="14" rx="1.4" fill="currentColor" />
+    <rect x="12.9" y="5" width="3.1" height="14" rx="1.4" fill="currentColor" />
+  </svg>
+)
+
+const SpeakerIcon = ({ muted, volume }: { muted: boolean; volume: number }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M11.4 4.9 6.6 8.6H3.9a.9.9 0 0 0-.9.9v5a.9.9 0 0 0 .9.9h2.7l4.8 3.7a.7.7 0 0 0 1.1-.55V5.45a.7.7 0 0 0-1.1-.55z"
+      fill="currentColor"
+    />
+    {muted ? (
+      <path d="m15.3 9.4 4.4 5.2M19.7 9.4l-4.4 5.2" strokeLinecap="round" />
+    ) : (
+      <>
+        {volume > 0.02 && <path d="M14.9 9.7a3.5 3.5 0 0 1 0 4.6" strokeLinecap="round" />}
+        {volume > 0.35 && <path d="M17.4 7.7a7 7 0 0 1 0 8.6" strokeLinecap="round" />}
+      </>
+    )}
+  </svg>
+)
+
+const ArrowIcon = ({ back }: { back?: boolean }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    {back ? <path d="M14.4 6 8.4 12l6 6" /> : <path d="M9.6 6l6 6-6 6" />}
+  </svg>
+)
+
+const RadioIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3.4" y="8.6" width="17.2" height="11" rx="2.4" />
+    <path d="m7.6 8.6 8.4-4.2" strokeLinecap="round" />
+    <circle cx="8.6" cy="14.1" r="2.4" />
+    <path d="M14.6 12.6h3.4M14.6 16h3.4" strokeLinecap="round" />
+  </svg>
+)
+
 export default function RadioPage() {
   const [channels, setChannels] = useState<RadioChannel[]>([])
   const [genres, setGenres] = useState<RadioGenre[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
   const [serverId, setServerId] = useState(storedServer)
+  const [query, setQuery] = useState('')
+  const [genre, setGenre] = useState<string | null>(null)
   const { channel: selected, state: playerState, track, volume, muted } = useRadioPlayer()
-  const scrollRef = useRef<HTMLDivElement>(null)
   const base = serverById(serverId).base
-  const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    setScrollRoot(scrollRef.current)
-  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -88,7 +134,19 @@ export default function RadioPage() {
     }
   }
 
-  const shelves = catalogueShelves(channels, genres)
+  const shelves = useMemo(() => {
+    const term = query.trim().toLowerCase()
+    const filtered = term
+      ? channels.filter(
+          (channel) =>
+            channel.name.toLowerCase().includes(term) || channel.genre.toLowerCase().includes(term),
+        )
+      : channels
+    const all = catalogueShelves(filtered, genres)
+    return genre ? all.filter((shelf) => shelf.genre === genre) : all
+  }, [channels, genres, query, genre])
+
+  const playing = playerState === 'playing'
   const trackLine = !selected
     ? 'Pick a station to start'
     : playerState === 'error'
@@ -99,240 +157,169 @@ export default function RadioPage() {
 
   return (
     <div className="radio-page">
-      <LineSidebar
-        className="radio-page__servers"
-        items={RAPI_SERVERS.map((server) => server.label)}
-        defaultActive={Math.max(0, RAPI_SERVERS.findIndex((server) => server.id === serverId))}
-        accentColor="#ffffff"
-        textColor="rgba(255, 255, 255, 0.6)"
-        markerColor="rgba(255, 255, 255, 0.2)"
-        showIndex={false}
-        showMarker
-        scaleTick
-        proximityRadius={90}
-        maxShift={14}
-        markerLength={28}
-        markerGap={10}
-        tickScale={0.5}
-        itemGap={14}
-        fontSize={0.8}
-        smoothing={90}
-        onItemClick={(index) => selectServer(RAPI_SERVERS[index].id)}
-      />
-
-      <div
-        className={`radio-player${playerState === 'playing' ? ' radio-player--playing' : ''}`}
-        role="group"
-        aria-label="Player"
-      >
-        <div className="radio-player__panel">
-        <GlassSurface
-          className="radio-player__glass"
-          width="100%"
-          height="100%"
-          borderRadius={26}
-          backgroundOpacity={0.18}
-          saturation={1.3}
-          displace={0.4}
-        />
-
-        <div className="radio-player__inner">
-        <div className="radio-player__art">
-          {selected?.image ? <img src={selected.image} alt="" draggable={false} /> : <div className="radio-player__blank" />}
-          <span className="radio-player__live">
-            <GlassSurface
-              className="radio-player__live-glass"
-              width="100%"
-              height="100%"
-              borderRadius={999}
-              backgroundOpacity={0.14}
-              saturation={1.3}
-              displace={0.3}
-            />
-            <span className="radio-player__live-text">
-              {playerState === 'playing' ? 'Live' : selected ? selected.genre : 'Idle'}
-            </span>
+      <div className="radio-page__top">
+        <label className="radio-page__search">
+          <span className="radio-page__search-icon" aria-hidden="true">
+            <SearchIcon />
           </span>
-          <div className="radio-player__overlay">
-            <p className="radio-player__station">{selected ? selected.name : 'Pick a station'}</p>
-            <p className="radio-player__track">{trackLine}</p>
-          </div>
-        </div>
-
-        <div className="radio-player__wave" aria-hidden="true">
-          <RadioVisualizer
-            active={playerState === 'playing'}
-            className="radio-player__lines"
-            gap={5}
-            color="rgba(255, 255, 255, 0.6)"
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="search stations, genres…"
+            aria-label="Search stations"
+            spellCheck={false}
           />
-        </div>
-
-        <div className="radio-player__controls">
-          <button
-            type="button"
-            className="radio-player__play"
-            onClick={() => selected && playChannel(selected, base)}
-            disabled={!selected}
-            aria-label={playerState === 'playing' ? 'Pause' : 'Play'}
-          >
-            <svg key={playerState === 'playing' ? 'pause' : 'play'} viewBox="0 0 24 24" aria-hidden="true">
-              {playerState === 'playing' ? (
-                <path
-                  d="M9.4 5.8v12.4M14.6 5.8v12.4"
-                  stroke="currentColor"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              ) : (
-                <path
-                  d="M7.8 5.2 18 12 7.8 18.8Z"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinejoin="round"
-                />
-              )}
-            </svg>
-          </button>
-        </div>
-
-        </div>
-        </div>
-
-        <div className="radio-player__volume">
-          <div className="radio-player__dial">
-            <CometDial
-              className="radio-player__dial-control"
-              value={Math.round(volume * 100)}
-              min={0}
-              max={100}
-              step={1}
-              unit="%"
-              label="Volume"
-              accent="#ffffff"
-              ink="rgba(255, 255, 255, 0.9)"
-              size={200}
-              sweep={300}
-              thickness={6}
-              speed={30}
-              onChange={(next) => setVolume(next / 100)}
-            />
-            <button
-              type="button"
-              className="radio-player__mute"
-              onClick={toggleMute}
-              aria-label={muted ? 'Unmute' : 'Mute'}
-              aria-pressed={muted}
-            >
-              <GlassSurface
-                className="radio-player__mute-glass"
-                width="100%"
-                height="100%"
-                borderRadius={999}
-                backgroundOpacity={0.16}
-                saturation={1.3}
-                displace={0.3}
-              />
-              <span
-                key={muted ? 'muted' : 'live'}
-                className="radio-player__mute-icon"
-                aria-hidden="true"
-              >
-                <svg viewBox="0 0 24 24">
-                  <path d="M4 9h3l4-3.5v13L7 15H4z" fill="currentColor" />
-                  {muted ? (
-                    <path
-                      d="M15 9.5l4.5 5M19.5 9.5L15 14.5"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      fill="none"
-                    />
-                  ) : (
-                    <g stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none">
-                      {volume > 0.02 && <path d="M14.4 9.9a3.2 3.2 0 010 4.2" />}
-                      {volume > 0.35 && <path d="M16.7 8.2a6.1 6.1 0 010 7.6" />}
-                      {volume > 0.7 && <path d="M19 6.5a9.1 9.1 0 010 11" />}
-                    </g>
-                  )}
-                </svg>
-              </span>
+          {query.length > 0 && (
+            <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+              <CloseIcon />
             </button>
-          </div>
-          <span className="radio-player__volume-value">{Math.round(volume * 100)}%</span>
-        </div>
+          )}
+        </label>
       </div>
 
-      <div className="radio-page__scroll" ref={scrollRef}>
-        <div className="radio-page__inner">
-          <header className="radio-page__head">
-            <h1 className="radio-page__title">Radio</h1>
-            <p className="radio-page__sub">
-              Stations with nothing but music: rock, country, lofi and chill.
-            </p>
-          </header>
+      <div className="radio-page__body">
+        <aside className="radio-page__rail">
+          <p className="radio-page__label">servers</p>
+          <nav className="radio-page__nav">
+            {RAPI_SERVERS.map((server) => (
+              <button
+                key={server.id}
+                type="button"
+                className={server.id === serverId ? 'is-active' : ''}
+                onClick={() => selectServer(server.id)}
+              >
+                <RadioIcon />
+                {server.label}
+              </button>
+            ))}
+          </nav>
 
+          <p className="radio-page__label">genres</p>
+          <div className="radio-page__genres">
+            <button
+              type="button"
+              className={genre === null ? 'is-active' : ''}
+              onClick={() => setGenre(null)}
+            >
+              all
+            </button>
+            {genres.map((entry) => (
+              <button
+                key={entry.genre}
+                type="button"
+                className={genre === entry.genre ? 'is-active' : ''}
+                onClick={() => setGenre(entry.genre)}
+              >
+                {entry.genre}
+              </button>
+            ))}
+          </div>
+        </aside>
+
+        <main className="radio-page__main">
           {status === 'loading' && <p className="radio-page__note">Tuning the dial…</p>}
 
           {status === 'error' && (
             <div className="radio-page__error">
-              <h2>No stations came back</h2>
-              <p>RAPI did not answer with a catalogue. Try again in a moment.</p>
-              <button type="button" className="radio-page__retry" onClick={() => setAttempt((value) => value + 1)}>
-                Retry
+              <p>RAPI did not answer with a catalogue.</p>
+              <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+                retry
               </button>
             </div>
           )}
 
-          {status === 'ready' && (
-            <div className="radio-page__shelves">
-              {shelves.map((shelf) => (
-                <section className="radio-shelf" key={shelf.genre}>
-                  <div className="radio-shelf__head">
-                    <h2 className="radio-shelf__title">{genreLabel(shelf.genre)}</h2>
-                  </div>
-                  <div className="radio-shelf__stack">
-                    <ScrollStack
-                      scrollRoot={scrollRoot}
-                      itemDistance={26}
-                      itemStackDistance={16}
-                      stackPosition="12%"
-                      itemScale={0.02}
-                      baseScale={0.94}
-                      dimAmount={0.12}
-                      holdDistance={120}
-                      smoothScroll={false}
-                      snap={false}
-                    >
-                      {shelf.items.map((channel) => {
-                        const image = channel.image
-                        return (
-                          <ScrollStackItem
-                            key={channel.id}
-                            itemClassName={`radio-card${selected?.id === channel.id ? ' radio-card--active' : ''}`}
-                            style={image ? { backgroundImage: `url("${image}")` } : undefined}
-                          >
-                            <button
-                              type="button"
-                              className="radio-card__hit"
-                              onClick={() => playChannel(channel, base)}
-                              aria-label={`Play ${channel.name}`}
-                            >
-                              <span className="radio-card__name">{channel.name}</span>
-                            </button>
-                          </ScrollStackItem>
-                        )
-                      })}
-                    </ScrollStack>
-                  </div>
-                </section>
-              ))}
-            </div>
+          {status === 'ready' && shelves.length === 0 && (
+            <p className="radio-page__note">No stations match that.</p>
           )}
-        </div>
+
+          {status === 'ready' &&
+            shelves.map((shelf) => (
+              <section className="radio-page__section" key={shelf.genre}>
+                <div className="radio-page__section-head">
+                  <h2>{shelf.genre}</h2>
+                  <span className="radio-page__count">{shelf.items.length}</span>
+                </div>
+                <div className="radio-page__cards">
+                  {shelf.items.map((channel) => (
+                    <button
+                      key={channel.id}
+                      type="button"
+                      className={`radio-page__card${selected?.id === channel.id ? ' is-current' : ''}`}
+                      onClick={() => playChannel(channel, base)}
+                      title={`Play ${channel.name}`}
+                    >
+                      <span className="radio-page__art">
+                        {channel.image ? (
+                          <img src={channel.image} alt="" loading="lazy" draggable={false} />
+                        ) : (
+                          <RadioIcon />
+                        )}
+                      </span>
+                      <span className="radio-page__card-name">{channel.name}</span>
+                      <span className="radio-page__card-genre">{channel.genre}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+        </main>
       </div>
+
+      <footer className="radio-page__bar">
+        <div className="radio-page__now">
+          <span className="radio-page__now-art">
+            {selected?.image ? (
+              <img src={selected.image} alt="" draggable={false} />
+            ) : (
+              <RadioIcon />
+            )}
+          </span>
+          <span className="radio-page__now-text">
+            <span className="radio-page__now-title">{selected ? selected.name : 'Nothing playing'}</span>
+            <span className="radio-page__now-track">{trackLine}</span>
+          </span>
+        </div>
+
+        <div className="radio-page__bar-center">
+          <button
+            type="button"
+            className="radio-page__play"
+            onClick={() => selected && playChannel(selected, base)}
+            disabled={!selected}
+            aria-label={playing ? 'Pause' : 'Play'}
+          >
+            {playing ? <PauseIcon /> : <PlayIcon />}
+          </button>
+          <span className={`radio-page__live${playing ? ' is-live' : ''}`}>
+            {playing ? 'live' : selected ? 'paused' : 'idle'}
+          </span>
+        </div>
+
+        <div className="radio-page__bar-side">
+          <button
+            type="button"
+            className="radio-page__control"
+            onClick={toggleMute}
+            aria-label={muted ? 'Unmute' : 'Mute'}
+            aria-pressed={muted}
+          >
+            <SpeakerIcon muted={muted} volume={volume} />
+          </button>
+          <WakeSlider
+            className="radio-page__volume"
+            value={Math.round(volume * 100)}
+            min={0}
+            max={100}
+            step={1}
+            bars={18}
+            height={22}
+            restHeight={4}
+            gap={3}
+            ariaLabel="Volume"
+            onChange={(next) => setVolume(next / 100)}
+          />
+        </div>
+      </footer>
     </div>
   )
 }

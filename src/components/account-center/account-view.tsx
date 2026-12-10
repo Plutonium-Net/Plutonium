@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import PillGlass from '@/components/glass-pill/pill-glass'
 import { GitHubMark, GoogleMark } from '@/components/account-center/account-marks'
 import {
   changePassword,
@@ -335,7 +334,6 @@ export default function AccountView({
             }}
           />
           <button type="button" className="acct-btn" disabled={busy} onClick={() => void savePassword()}>
-            <PillGlass radius={9} />
             {hasPassword ? 'Update' : 'Save'}
           </button>
         </div>
@@ -344,7 +342,6 @@ export default function AccountView({
       <div className="acct-section">
         <div className="acct-section__label">Data</div>
         <button type="button" className="acct-btn acct-btn--wide" disabled={busy} onClick={() => void exportData()}>
-          <PillGlass radius={9} />
           Export my data
         </button>
       </div>
@@ -376,18 +373,15 @@ export default function AccountView({
             </div>
             <div className="acct-inline">
               <button type="button" className="acct-btn" onClick={() => setConfirmDelete(false)} disabled={busy}>
-                <PillGlass radius={9} />
                 Cancel
               </button>
               <button type="button" className="acct-btn acct-btn--danger" onClick={() => void remove()} disabled={busy}>
-                <PillGlass radius={9} />
                 Delete forever
               </button>
             </div>
           </>
         ) : (
           <button type="button" className="acct-btn acct-btn--danger-outline" onClick={() => setConfirmDelete(true)}>
-            <PillGlass radius={9} />
             Delete account
           </button>
         )}

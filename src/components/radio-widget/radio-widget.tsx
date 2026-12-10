@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
 import WakeSlider from '@/components/wake-slider/WakeSlider'
 import RadioVisualizer from '@/components/radio-visualizer/radio-visualizer'
 import { useRadioPlayer } from '@/hooks/use-radio-player'
@@ -59,7 +58,7 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
   const [open, setOpen] = useState(false)
   const [faded, setFaded] = useState(false)
   const [hidden, setHidden] = useState(false)
-  const [position, setPosition] = useState<{ top: number; right: number } | null>(null)
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
   // Kept mounted for one beat after closing so its exit animation can play.
   const [menuClosing, setMenuClosing] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -79,13 +78,18 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
     return () => window.clearTimeout(timer)
   }, [open])
 
-  // The menu lives in a body portal, so it is placed against the widget's box.
+  // The menu lives in a body portal, so it is placed against the widget's box:
+  // centred on the bar, and kept inside the window.
+  const MENU_WIDTH = 212
   useLayoutEffect(() => {
     if (!open) return undefined
     const place = () => {
       const rect = rootRef.current?.getBoundingClientRect()
       if (!rect) return
-      setPosition({ top: Math.round(rect.bottom + 8), right: Math.round(window.innerWidth - rect.right) })
+      const half = MENU_WIDTH / 2
+      const centre = rect.left + rect.width / 2
+      const left = Math.min(Math.max(centre, half + 8), window.innerWidth - half - 8)
+      setPosition({ top: Math.round(rect.bottom + 8), left: Math.round(left - half) })
     }
     place()
     window.addEventListener('resize', place)
@@ -133,11 +137,37 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
     }
   }, [open])
 
-  if ((!radio.channel && !usingMusic) || hidden) return null
+  // Nothing chosen yet, or the stopped stream has finished fading out: the bar
+  // invites the pages instead of going blank.
+  const idle = !radio.channel && !usingMusic
+  if (idle || hidden) {
+    return (
+      <div className="radio-widget is-idle">
+        <button type="button" className="radio-widget__link" onClick={() => onOpen?.('pluto://music')}>
+          <svg className="radio-widget__link-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9.2 18.2V5.6l9.6-1.9v12.5" />
+            <circle cx="6.6" cy="18.4" r="2.6" />
+            <circle cx="16.2" cy="16.2" r="2.6" />
+          </svg>
+          Play Music
+        </button>
+        <button type="button" className="radio-widget__link" onClick={() => onOpen?.('pluto://radio')}>
+          <svg className="radio-widget__link-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2.5" y="7.5" width="19" height="12.5" rx="2.5" />
+            <path d="m7 7.5 8.7-4.3" />
+            <circle cx="8" cy="13.8" r="2.6" />
+            <path d="M13.6 11.6h4.4M13.6 14h4.4M13.6 16.4h4.4" />
+          </svg>
+          Play Radio
+        </button>
+      </div>
+    )
+  }
 
   const playing = state === 'playing'
   const counting = state !== 'playing' && !faded
   const href = usingMusic ? 'pluto://music' : 'pluto://radio'
+  // Cover art of the track, or the station picture, behind the name.
   const artwork = usingMusic ? artUrl(musicTrack?.artwork) : radio.channel?.image || null
 
   // Live streams report the current song separately from the station name.
@@ -178,11 +208,12 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
       aria-hidden={faded || undefined}
       onClick={handleOpen}
     >
-      <div
-        className="radio-widget__photo"
-        style={artwork ? { backgroundImage: `url("${artwork}")` } : undefined}
-      />
-      <span className="radio-widget__shade" />
+      {artwork && (
+        <>
+          <div className="radio-widget__photo" style={{ backgroundImage: `url("${artwork}")` }} />
+          <span className="radio-widget__shade" />
+        </>
+      )}
       <RadioVisualizer
         active={playing}
         className="radio-widget__lines"
@@ -248,17 +279,8 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
           <div
             className={`radio-widget__menu${open ? '' : ' is-closing'}`}
             ref={menuRef}
-            style={{ top: position.top, right: position.right }}
+            style={{ top: position.top, left: position.left }}
           >
-            <GlassSurface
-              className="radio-widget__menu-glass"
-              width="100%"
-              height="100%"
-              borderRadius={12}
-              backgroundOpacity={0.3}
-              saturation={1.3}
-              displace={0.3}
-            />
             <div className="radio-widget__menu-inner">
               <WakeSlider
                 className="radio-widget__wake"
@@ -271,8 +293,8 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
                 restHeight={8}
                 gap={3}
                 reach={4}
-                fillColor="#ffffff"
-                trackColor="rgba(255, 255, 255, 0.24)"
+                fillColor="var(--plu-highlight)"
+                trackColor="var(--plu-muted)"
                 ariaLabel="Volume"
                 onChange={changeVolume}
               />

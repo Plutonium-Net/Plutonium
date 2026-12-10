@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import BorderBeam from '@/components/border-beam/border-beam'
-import GlassHighlight from '@/components/glass-highlight/glass-highlight'
-import GlassSurface from '@/components/glass-surface/GlassSurface'
-import { BEAM_PROPS } from '@/lib/beam'
 import {
   KIND_LABEL,
-  KIND_WORD,
   SEARCH_HINT,
   isAdultCert,
   loadCatalog,
@@ -23,20 +18,73 @@ import {
 import './media-page.css'
 
 const SECTIONS: { kind: MediaKind; label: string }[] = [
-  { kind: 'movie', label: 'Movies' },
-  { kind: 'tv', label: 'TV Shows' },
-  { kind: 'anime', label: 'Anime' },
+  { kind: 'movie', label: 'movies' },
+  { kind: 'tv', label: 'tv shows' },
+  { kind: 'anime', label: 'anime' },
 ]
+
+const SearchIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="10.8" cy="10.8" r="5.6" />
+    <path d="m15.2 15.2 4 4" />
+  </svg>
+)
+
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4" />
+  </svg>
+)
+
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M7.8 5.1a1 1 0 0 1 1.5-.87l10.2 6.03a1 1 0 0 1 0 1.74L9.3 18.97a1 1 0 0 1-1.5-.87z" fill="currentColor" />
+  </svg>
+)
+
+const FilmIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.2" />
+    <path d="M8.2 5.4v13.2M15.8 5.4v13.2M3.4 12h17.2" />
+  </svg>
+)
+
+const TvIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3.4" y="6.6" width="17.2" height="11.4" rx="2.2" />
+    <path d="m9 3.6 3 3 3-3" strokeLinecap="round" />
+  </svg>
+)
+
+const SparkIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3.6l1.9 4.9 4.9 1.9-4.9 1.9L12 17.2l-1.9-4.9L5.2 10.4l4.9-1.9z" />
+    <path d="M18.4 15.4l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" />
+  </svg>
+)
+
+/* US age ratings TMDB answers for each section. */
+const AGE_FILTERS: Record<MediaKind, string[]> = {
+  movie: ['G', 'PG', 'PG-13', 'R', 'NC-17'],
+  tv: ['TV-Y', 'TV-Y7', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA'],
+  anime: ['TV-Y', 'TV-Y7', 'TV-G', 'TV-PG', 'TV-14', 'TV-MA'],
+}
+
+const SECTION_ICON: Record<MediaKind, () => React.JSX.Element> = {
+  movie: FilmIcon,
+  tv: TvIcon,
+  anime: SparkIcon,
+}
 
 export default function MediaPage() {
   const [kind, setKind] = useState<MediaKind>('movie')
+  const [cert, setCert] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const [items, setItems] = useState<MediaItem[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [focused, setFocused] = useState(false)
 
   const [preview, setPreview] = useState<MediaDetails | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
@@ -54,7 +102,7 @@ export default function MediaPage() {
     const needle = query.trim()
     const timer = window.setTimeout(
       () => {
-        const load = needle ? searchCatalog(kind, needle) : loadCatalog(kind, 1)
+        const load = needle ? searchCatalog(kind, needle) : loadCatalog(kind, 1, cert)
         load
           .then((list) => {
             if (!alive) return
@@ -78,7 +126,7 @@ export default function MediaPage() {
       alive = false
       window.clearTimeout(timer)
     }
-  }, [kind, query])
+  }, [kind, query, cert])
 
   useEffect(() => {
     if (query.trim() || !hasMore || busy) return
@@ -88,7 +136,7 @@ export default function MediaPage() {
       (entries) => {
         if (!entries[0]?.isIntersecting) return
         setBusy(true)
-        loadCatalog(kind, page + 1)
+        loadCatalog(kind, page + 1, cert)
           .then((next) => {
             setItems((current) => [...current, ...next.filter((item) => !current.some((seen) => seen.id === item.id))])
             setPage((current) => current + 1)
@@ -101,7 +149,7 @@ export default function MediaPage() {
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [kind, page, hasMore, busy, query])
+  }, [kind, page, hasMore, busy, query, cert])
 
   function openPreview(item: MediaItem) {
     setPreviewBusy(true)
@@ -148,106 +196,111 @@ export default function MediaPage() {
 
   const adult = useMemo(() => (preview ? isAdultCert(preview.cert) : false), [preview])
   const countLabel = query.trim() ? `${items.length} results` : `${items.length} titles`
+  const sectionLabel = SECTIONS.find((section) => section.kind === kind)?.label ?? ''
 
   return (
     <div className="media-page">
-      <div className="media-page__scroll">
-        <header className="media-page__head">
-          <h1 className="media-page__title" key={kind}>
-            {KIND_WORD[kind]}
-          </h1>
+      <div className="media-page__top">
+        <label className="media-page__search">
+          <span className="media-page__search-icon" aria-hidden="true">
+            <SearchIcon />
+          </span>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={SEARCH_HINT[kind]}
+            aria-label={SEARCH_HINT[kind]}
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {query.length > 0 && (
+            <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+              <CloseIcon />
+            </button>
+          )}
+        </label>
+      </div>
 
-          <div className="media-page__tabs-shell">
-            <GlassSurface
-              className="media-page__tabs-glass"
-              width="100%"
-              height="100%"
-              borderRadius={999}
-              backgroundOpacity={0.08}
-              saturation={1.25}
-              displace={0.4}
-            >
-              <div className="media-page__tabs" role="tablist" aria-label="Media sections">
-                {SECTIONS.map((section) => (
-                  <button
-                    key={section.kind}
-                    type="button"
-                    role="tab"
-                    aria-selected={kind === section.kind}
-                    className={`media-page__tab${kind === section.kind ? ' is-active' : ''}`}
-                    onClick={() => setKind(section.kind)}
-                  >
-                    {kind === section.kind && <GlassHighlight radius={999} />}
-                    <span className="media-page__tab-label">{section.label}</span>
-                  </button>
-                ))}
-              </div>
-            </GlassSurface>
+      <div className="media-page__body">
+        <aside className="media-page__rail">
+          <p className="media-page__label">sections</p>
+          <nav className="media-page__nav">
+            {SECTIONS.map((section) => {
+              const Icon = SECTION_ICON[section.kind]
+              return (
+                <button
+                  key={section.kind}
+                  type="button"
+                  className={kind === section.kind ? 'is-active' : ''}
+                  onClick={() => {
+                    setKind(section.kind)
+                    setCert(null)
+                  }}
+                >
+                  <Icon />
+                  {section.label}
+                </button>
+              )
+            })}
+          </nav>
+        </aside>
+
+        <main className="media-page__main">
+          <div className="media-page__section-head">
+            <h2>{sectionLabel}</h2>
+            <span className="media-page__count">
+              {status === 'loading' ? 'loading…' : status === 'error' ? 'unavailable' : countLabel}
+            </span>
           </div>
 
-          <div className={`media-page__search${focused ? ' is-focused' : ''}`}>
-            <BorderBeam className="media-page__search-beam" {...BEAM_PROPS} borderRadius={999} active={focused}>
-              <GlassSurface
-                className="media-page__search-glass"
-                width="100%"
-                height="100%"
-                borderRadius={999}
-                backgroundOpacity={0.1}
-                saturation={1.2}
-                displace={0.5}
+          {!query.trim() && (
+            <div className="media-page__filters" role="group" aria-label="Age rating">
+              <button
+                type="button"
+                className={cert === null ? 'is-active' : ''}
+                onClick={() => setCert(null)}
               >
-                <form className="media-page__search-inner" onSubmit={(event) => event.preventDefault()}>
-                  <svg className="media-page__search-icon" viewBox="0 0 20 20" aria-hidden="true">
-                    <circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-                    <line
-                      x1="13.4"
-                      y1="13.4"
-                      x2="17.5"
-                      y2="17.5"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <input
-                    className="media-page__search-input"
-                    type="search"
-                    value={query}
-                    placeholder={SEARCH_HINT[kind]}
-                    aria-label={SEARCH_HINT[kind]}
-                    autoComplete="off"
-                    spellCheck={false}
-                    onChange={(event) => setQuery(event.target.value)}
-                    onFocus={() => setFocused(true)}
-                    onBlur={() => setFocused(false)}
-                  />
-                </form>
-              </GlassSurface>
-            </BorderBeam>
-          </div>
+                all ages
+              </button>
+              {AGE_FILTERS[kind].map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  className={cert === option ? 'is-active' : ''}
+                  onClick={() => setCert(option)}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
 
-          <p className="media-page__meta">
-            {status === 'loading' ? 'loading…' : status === 'error' ? 'unavailable' : countLabel}
-          </p>
-        </header>
+          {status === 'error' && (
+            <p className="media-page__note">The catalog could not be reached. Try again in a moment.</p>
+          )}
 
-        {status === 'error' ? (
-          <p className="media-page__note">The catalog could not be reached. Try again in a moment.</p>
-        ) : status === 'empty' ? (
-          <p className="media-page__note">
-            {query.trim() ? `Nothing matches “${query.trim()}”.` : 'Nothing to show here yet.'}
-          </p>
-        ) : (
-          <div className="media-page__grid">
-            {items.map((item) => (
-              <MediaCard key={`${item.kind}-${item.id}`} item={item} onOpen={() => openPreview(item)} />
-            ))}
-            {status === 'loading' &&
-              Array.from({ length: 10 }, (_, index) => <span key={`skeleton-${index}`} className="media-page__skeleton" />)}
-          </div>
-        )}
+          {status === 'empty' && (
+            <p className="media-page__note">
+              {query.trim()
+                ? `Nothing matches “${query.trim()}”.`
+                : cert
+                  ? `Nothing rated ${cert} here yet.`
+                  : 'Nothing to show here yet.'}
+            </p>
+          )}
 
-        {!query.trim() && hasMore && <div className="media-page__sentinel" ref={sentinelRef} />}
+          {status !== 'error' && status !== 'empty' && (
+            <div className="media-page__grid">
+              {items.map((item) => (
+                <MediaCard key={`${item.kind}-${item.id}`} item={item} onOpen={() => openPreview(item)} />
+              ))}
+              {status === 'loading' &&
+                Array.from({ length: 10 }, (_, index) => <span key={`skeleton-${index}`} className="media-page__skeleton" />)}
+            </div>
+          )}
+
+          {!query.trim() && hasMore && <div className="media-page__sentinel" ref={sentinelRef} />}
+        </main>
       </div>
 
       {preview && (
@@ -260,115 +313,87 @@ export default function MediaPage() {
             if (event.target === event.currentTarget) setPreview(null)
           }}
         >
-          <div className="media-page__preview-shell">
-            <GlassSurface
-              className="media-page__preview-glass"
-              width="100%"
-              height="100%"
-              borderRadius={18}
-              backgroundOpacity={0.16}
-              saturation={1.3}
-              displace={0.5}
+          <div className="media-page__sheet">
+            <button
+              type="button"
+              className="media-page__sheet-close"
+              onClick={() => setPreview(null)}
+              aria-label="Close preview"
             >
-            <div className="media-page__preview-body">
-              <button
-                type="button"
-                className="media-page__preview-close"
-                onClick={() => setPreview(null)}
-                aria-label="Close preview"
-              >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
+              <CloseIcon />
+            </button>
 
-              <div className="media-page__preview-media">
-                {posterUrl(preview) ? (
-                  <img className="media-page__poster" src={posterUrl(preview) ?? ''} alt="" />
-                ) : (
-                  <span className="media-page__poster media-page__poster--empty" />
+            <div className="media-page__sheet-media">
+              {posterUrl(preview) ? (
+                <img className="media-page__poster" src={posterUrl(preview) ?? ''} alt="" />
+              ) : (
+                <span className="media-page__poster media-page__poster--empty" />
+              )}
+            </div>
+
+            <div className="media-page__sheet-info">
+              <h2 className="media-page__sheet-title">{preview.name}</h2>
+              <div className="media-page__chips">
+                <span className="media-page__chip">{KIND_LABEL[preview.kind]}</span>
+                {preview.year && preview.year !== 'N/A' && <span className="media-page__chip">{preview.year}</span>}
+                {preview.runtime && <span className="media-page__chip">{preview.runtime}</span>}
+                {preview.rating !== 'N/A' && <span className="media-page__chip">{preview.rating}</span>}
+                {preview.cert && preview.cert !== 'NR' && (
+                  <span className={`media-page__chip${adult ? ' is-adult' : ''}`}>{preview.cert}</span>
                 )}
               </div>
 
-              <div className="media-page__preview-info">
-                <h2 className="media-page__preview-title">{preview.name}</h2>
-                <div className="media-page__chips">
-                  <span className="media-page__chip">{KIND_LABEL[preview.kind]}</span>
-                  {preview.year && preview.year !== 'N/A' && <span className="media-page__chip">{preview.year}</span>}
-                  {preview.runtime && <span className="media-page__chip">{preview.runtime}</span>}
-                  {preview.rating !== 'N/A' && (
-                    <span className="media-page__chip media-page__chip--rating">
-                      <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M12 4l2.4 5 5.6.8-4 3.9.9 5.4L12 16.6 7.1 19.1l.9-5.4-4-3.9 5.6-.8z" />
-                      </svg>
-                      {preview.rating}
-                    </span>
-                  )}
-                  {preview.cert && preview.cert !== 'NR' && (
-                    <span className={`media-page__chip${adult ? ' media-page__chip--adult' : ''}`}>{preview.cert}</span>
-                  )}
-                </div>
+              <p className="media-page__overview">{preview.overview || 'No description available yet.'}</p>
 
-                <p className="media-page__overview">{preview.overview || 'No description available yet.'}</p>
-
-                {preview.kind !== 'movie' && preview.seasons.length > 0 && (
-                  <div className="media-page__pickers">
-                    <label className="media-page__picker">
-                      <span>Season</span>
-                      <select value={season} onChange={(event) => setSeason(Number(event.target.value))}>
-                        {preview.seasons.map((option) => (
+              {preview.kind !== 'movie' && preview.seasons.length > 0 && (
+                <div className="media-page__pickers">
+                  <label className="media-page__picker">
+                    <span>season</span>
+                    <select value={season} onChange={(event) => setSeason(Number(event.target.value))}>
+                      {preview.seasons.map((option) => (
+                        <option key={option.number} value={option.number}>
+                          {option.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="media-page__picker">
+                    <span>episode</span>
+                    <select value={episode} onChange={(event) => setEpisode(Number(event.target.value))}>
+                      {(episodes.length ? episodes : Array.from({ length: 1 }, (_, index) => ({ number: index + 1, name: 'Episode 1' }))).map(
+                        (option) => (
                           <option key={option.number} value={option.number}>
-                            {option.name}
+                            {`E${option.number} · ${option.name}`}
                           </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="media-page__picker">
-                      <span>Episode</span>
-                      <select value={episode} onChange={(event) => setEpisode(Number(event.target.value))}>
-                        {(episodes.length ? episodes : Array.from({ length: 1 }, (_, index) => ({ number: index + 1, name: 'Episode 1' }))).map(
-                          (option) => (
-                            <option key={option.number} value={option.number}>
-                              {`E${option.number} · ${option.name}`}
-                            </option>
-                          ),
-                        )}
-                      </select>
-                    </label>
-                  </div>
-                )}
-
-                <div className="media-page__actions">
-                  <button
-                    type="button"
-                    className="media-page__watch"
-                    onClick={() => {
-                      void document.documentElement.requestFullscreen?.().catch(() => {})
-                      setPlaying({ item: preview, season, episode })
-                      setPreview(null)
-                    }}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M8 5.5l10 6.5-10 6.5z" />
-                    </svg>
-                    Watch now
-                  </button>
-                  {previewBusy && <span className="media-page__hint">Loading details…</span>}
+                        ),
+                      )}
+                    </select>
+                  </label>
                 </div>
+              )}
+
+              <div className="media-page__actions">
+                <button
+                  type="button"
+                  className="media-page__watch"
+                  onClick={() => {
+                    void document.documentElement.requestFullscreen?.().catch(() => {})
+                    setPlaying({ item: preview, season, episode })
+                    setPreview(null)
+                  }}
+                >
+                  <PlayIcon />
+                  watch now
+                </button>
+                {previewBusy && <span className="media-page__hint">loading details…</span>}
               </div>
-              </div>
-            </GlassSurface>
+            </div>
           </div>
         </div>
       )}
 
       {playing && (
-        <MediaPlayer
-          item={playing.item}
-          season={playing.season}
-          episode={playing.episode}
-          onClose={() => setPlaying(null)}
-        />
+        <MediaPlayer item={playing.item} season={playing.season} episode={playing.episode} onClose={() => setPlaying(null)} />
       )}
     </div>
   )
@@ -379,20 +404,24 @@ function MediaCard({ item, onOpen }: { item: MediaItem; onOpen: () => void }) {
   const src = posterUrl(item)
 
   return (
-    <button type="button" className="media-page__card" onClick={onOpen}>
-      {src && !broken ? (
-        <img
-          className="media-page__card-image"
-          src={src}
-          alt=""
-          loading="lazy"
-          draggable={false}
-          onError={() => setBroken(true)}
-        />
-      ) : (
-        <span className="media-page__card-image media-page__card-image--empty" />
-      )}
-      <span className="media-page__badge">{item.rating}</span>
+    <button type="button" className="media-page__card" onClick={onOpen} title={item.name}>
+      <span className="media-page__card-art">
+        {src && !broken ? (
+          <img
+            className="media-page__card-image"
+            src={src}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            onError={() => setBroken(true)}
+          />
+        ) : (
+          <span className="media-page__card-image media-page__card-image--empty">
+            <FilmIcon />
+          </span>
+        )}
+        {item.rating && item.rating !== 'N/A' && <span className="media-page__badge">{item.rating}</span>}
+      </span>
       <span className="media-page__card-name">{item.name}</span>
     </button>
   )
@@ -437,35 +466,23 @@ function MediaPlayer({
         allowFullScreen
       />
       <div className="media-player__dock" role="toolbar" aria-label="Player controls">
-        <GlassSurface
-          className="media-player__glass"
-          width="100%"
-          height="100%"
-          borderRadius={999}
-          backgroundOpacity={0.12}
-          saturation={1.25}
-          displace={0.45}
-        >
-          <div className="media-player__dock-inner">
-            <button type="button" className="media-player__back" onClick={onClose} title="Back to media">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
-              Media
-            </button>
-            <span className="media-player__divider" />
-            <div className="media-player__identity">
-              <span className="media-player__name">{item.name}</span>
-              <span className="media-player__sub">{item.kind === 'movie' ? item.year : `S${season} · E${episode}`}</span>
-            </div>
-            <span className="media-player__divider" />
-            <button type="button" className="media-player__fullscreen" title="Fullscreen" onClick={toggleFullscreen}>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5" />
-              </svg>
-            </button>
-          </div>
-        </GlassSurface>
+        <button type="button" className="media-player__back" onClick={onClose} title="Back to media">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          media
+        </button>
+        <span className="media-player__divider" />
+        <div className="media-player__identity">
+          <span className="media-player__name">{item.name}</span>
+          <span className="media-player__sub">{item.kind === 'movie' ? item.year : `S${season} · E${episode}`}</span>
+        </div>
+        <span className="media-player__divider" />
+        <button type="button" className="media-player__fullscreen" title="Fullscreen" onClick={toggleFullscreen}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4H4v5M15 4h5v5M15 20h5v-5M9 20H4v-5" />
+          </svg>
+        </button>
       </div>
     </div>,
     document.body,

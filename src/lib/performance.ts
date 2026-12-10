@@ -3,13 +3,10 @@ import { getPref, loadPrefs, setPref } from './prefs'
 
 export type PerformanceFeatureId =
   | 'simpleGlass'
-  | 'glowCursor'
   | 'borderBeam'
   | 'particleText'
-  | 'flatBackground'
   | 'glow'
   | 'animations'
-  | 'topBlur'
 
 export type PerformanceFeature = {
   id: PerformanceFeatureId
@@ -25,11 +22,6 @@ export const PERFORMANCE_FEATURES: PerformanceFeature[] = [
     hint: 'Swap glass UI for a standard CSS blur',
   },
   {
-    id: 'glowCursor',
-    label: 'Cursor glow',
-    hint: 'Turn off the light trail that follows your pointer',
-  },
-  {
     id: 'borderBeam',
     label: 'Border beams',
     hint: 'Turn off the glowing beams that trace element borders',
@@ -40,11 +32,6 @@ export const PERFORMANCE_FEATURES: PerformanceFeature[] = [
     hint: 'Turn off the particle effect on the Plutonium title',
   },
   {
-    id: 'flatBackground',
-    label: 'Flat wallpaper',
-    hint: 'Remove wallpapers, effects and colours for a plain white and grey backdrop',
-  },
-  {
     id: 'glow',
     label: 'Glow effects',
     hint: 'Remove every glow, halo and shadow across the interface',
@@ -53,11 +40,6 @@ export const PERFORMANCE_FEATURES: PerformanceFeature[] = [
     id: 'animations',
     label: 'UI animations',
     hint: 'Turn off transitions and motion across the interface',
-  },
-  {
-    id: 'topBlur',
-    label: 'Top blur',
-    hint: 'Turn off the blur ramp behind the tab bar',
   },
 ]
 

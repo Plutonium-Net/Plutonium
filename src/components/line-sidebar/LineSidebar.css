@@ -1,7 +1,7 @@
 .line-sidebar {
-  --accent-color: #a855f7;
-  --text-color: #c4c4c4;
-  --marker-color: #6c6c6c;
+  --accent-color: var(--plu-highlight);
+  --text-color: var(--plu-muted);
+  --marker-color: var(--plu-height-2);
   --marker-length: 60px;
   --marker-gap: 0px;
   --tick-scale: 0.5;

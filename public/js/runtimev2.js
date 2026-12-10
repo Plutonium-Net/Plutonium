@@ -68,7 +68,10 @@
   function createFrame() {
     var element = document.getElementById('page-frame')
     if (!element) throw new Error('no #page-frame to proxy into')
-    frame = controller.createFrame(element)
+    // Extensions attach here: the host hands us one plugin per page frame.
+    var host = window.PluSapphireHost
+    var plugins = host && typeof host.plugins === 'function' ? host.plugins() : []
+    frame = controller.createFrame(element, { plugins: plugins })
     frameContext = frame.context
     return frame
   }
@@ -80,6 +83,17 @@
     await loadScript(FILES.scramjet)
     await loadScript(FILES.controller)
     await loadScript(FILES.transport)
+
+    // Extensions read the controller global, so they load after it and before a
+    // frame exists. A failure here leaves the proxy working without them.
+    var extensionHost = window.PluSapphireHost
+    if (extensionHost && typeof extensionHost.prepare === 'function') {
+      try {
+        await extensionHost.prepare()
+      } catch (e) {
+        console.warn('[runtimev2] extension host failed:', e)
+      }
+    }
 
     var api = window.$scramjetController
     if (!api || !api.Controller) throw new Error('scramjet controller missing')
@@ -162,6 +176,7 @@
     decodeUrl: decodeUrl,
     base: BASE,
     get ready() { return ready },
+    get controller() { return controller },
     get prefix() { return frameContext ? frameContext.prefix.href : '' },
   }
 })()

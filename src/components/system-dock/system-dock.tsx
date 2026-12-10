@@ -62,7 +62,7 @@ function BatteryIcon({ level, charging }: { level: number | null; charging: bool
           width={12.8 * ratio}
           height="6.8"
           rx="1.4"
-          fill={charging ? '#4ade80' : 'currentColor'}
+          fill="currentColor"
           stroke="none"
         />
       )}
@@ -156,9 +156,13 @@ export default function SystemDock() {
     }
   }, [])
 
+  // Green while there is plenty, orange when it gets low, red when it is nearly
+  // gone.
+  const batteryTone = level === null ? '' : level >= 40 ? ' is-good' : level >= 15 ? ' is-low' : ' is-critical'
+
   return (
     <span className="system-dock" title={`Battery ${level === null ? 'unavailable' : `${level}%`}${charging ? ' (charging)' : ''} · ${network.text}`}>
-      <span className="system-dock__battery">
+      <span className={`system-dock__battery${batteryTone}`}>
         <BatteryIcon level={level} charging={charging} />
         <span className="system-dock__pct">{level === null ? 'N/A' : `${level}%`}</span>
         {charging && (

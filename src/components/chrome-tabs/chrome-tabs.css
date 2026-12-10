@@ -4,6 +4,9 @@
   align-items: flex-end;
   height: 46px;
   padding: 5px 8px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+  background: var(--plu-height-1);
   font-family: inherit;
   font-size: 12px;
   overflow: hidden;
@@ -14,38 +17,15 @@
   font: inherit;
 }
 
-.chrome-tabs.has-centered-add {
-  overflow: visible;
-}
-
-.chrome-tabs.has-centered-add .chrome-tabs-content {
-  overflow: hidden;
-}
-
-.chrome-tabs .chrome-tabs-add-dock {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  translate: -50% 0;
-  z-index: 30;
-  display: flex;
-}
-
 .chrome-tabs-content {
   position: relative;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px;
   height: 100%;
   flex: 1;
   min-width: 0;
-}
-
-.chrome-tabs:not(.has-centered-add) .chrome-tabs-content::before {
-  content: '';
-  flex: 0 0 auto;
-  width: 32px;
 }
 
 .chrome-tabs .chrome-tab {
@@ -77,14 +57,24 @@
   cursor: grabbing;
 }
 
-.chrome-tabs .chrome-tab-beam,
-.chrome-tabs .chrome-tab-glass {
+/* Flat tab surface: an inactive tab sits on the strip, the active one rises. */
+.chrome-tabs .chrome-tab-surface {
   width: 100%;
   height: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+  background: var(--plu-height-1);
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
-.chrome-tabs .chrome-tab[data-active] .chrome-tab-glass {
-  background-color: rgba(255, 255, 255, 0.06);
+.chrome-tabs .chrome-tab:hover .chrome-tab-surface {
+  border-color: var(--plu-muted);
+}
+
+.chrome-tabs .chrome-tab[data-active] .chrome-tab-surface {
+  background: var(--plu-height-2);
+  border-color: var(--plu-muted);
 }
 
 .chrome-tabs .chrome-tab-inner {
@@ -92,6 +82,8 @@
   align-items: center;
   gap: 6px;
   width: 100%;
+  height: 100%;
+  padding: 0 8px;
   min-width: 0;
 }
 
@@ -109,50 +101,54 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
   text-align: center;
-  color: rgba(255, 255, 255, 0.7);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent);
+  color: var(--plu-muted);
+  transition: color 0.16s ease;
 }
 
 .chrome-tabs .chrome-tab[data-active] .chrome-tab-title {
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--plu-highlight);
 }
 
+/* The close cross is drawn from the button colour, so no image colour is added. */
 .chrome-tabs .chrome-tab-close {
   flex: 0 0 auto;
   position: relative;
   width: 16px;
   height: 16px;
-  border-radius: 5px;
+  padding: 0;
   border: none;
-  background-color: transparent;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path stroke='rgba(255,255,255,.7)' stroke-linecap='round' stroke-width='1.6' d='M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5'/></svg>");
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: 10px 10px;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border-radius: 5px;
+  background: none;
+  color: var(--plu-muted);
+  transition: color 0.16s ease, background-color 0.16s ease;
 }
 
-@media (hover: hover) {
-  .chrome-tabs .chrome-tab-close:hover {
-    background-color: rgba(242, 139, 130, 0.18);
-    border-color: rgba(242, 139, 130, 0.4);
-    transform: rotate(90deg);
-    box-shadow: 0 0 10px rgba(242, 139, 130, 0.12);
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path stroke='rgba(255,120,120,1)' stroke-linecap='round' stroke-width='1.6' d='M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5'/></svg>");
-  }
+.chrome-tabs .chrome-tab-close::before,
+.chrome-tabs .chrome-tab-close::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
 
-  .chrome-tabs .chrome-tab-close:hover:active {
-    transform: rotate(90deg) scale(0.85);
-    background-color: rgba(255, 60, 60, 0.3);
-    border-color: rgba(255, 80, 80, 0.55);
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path stroke='rgba(255,150,150,1)' stroke-linecap='round' stroke-width='1.6' d='M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5'/></svg>");
-  }
+.chrome-tabs .chrome-tab-close::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
 
-  .chrome-tabs .chrome-tab:not([data-active]) .chrome-tab-close:not(:hover):not(:active) {
-    opacity: 0.7;
-  }
+.chrome-tabs .chrome-tab-close:hover {
+  color: var(--plu-highlight);
+  background: var(--plu-height-1);
+}
+
+.chrome-tabs .chrome-tab-close:active {
+  background: var(--plu-base);
 }
 
 .chrome-tabs .chrome-tabs-newtab-btn {
@@ -166,34 +162,30 @@
   height: 26px;
   margin: 0;
   padding: 0;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 8px;
-  background: transparent;
-  color: #ffffff;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.16s ease;
 }
 
 .chrome-tabs .chrome-tabs-newtab-btn .newtab-icon {
   width: 13px;
   height: 13px;
   display: block;
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .chrome-tabs .chrome-tabs-newtab-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(var(--accent-rgb), 0.55);
-  color: var(--accent);
-  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.22);
-  transform: scale(1.1);
-}
-
-.chrome-tabs .chrome-tabs-newtab-btn:hover .newtab-icon {
-  transform: rotate(90deg);
+  background: var(--plu-height-2);
 }
 
 .chrome-tabs .chrome-tabs-newtab-btn:active {
-  transform: scale(0.92);
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--plu-height-1);
+}
+
+.chrome-tabs .chrome-tabs-newtab-btn:focus-visible,
+.chrome-tabs .chrome-tab-close:focus-visible {
+  outline: 1px solid var(--plu-highlight);
+  outline-offset: 2px;
 }

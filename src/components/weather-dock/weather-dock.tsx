@@ -1,7 +1,19 @@
 import { useEffect, useState } from 'react'
 import WeatherIcon from './weather-icon'
-import { loadWeather, peekWeather, type WeatherNow } from '@/lib/weather'
+import { loadWeather, peekWeather, type WeatherIconId, type WeatherNow } from '@/lib/weather'
 import './weather-dock.css'
+
+/* One colour per condition, so the icon reads at a glance. */
+const ICON_COLORS: Record<WeatherIconId, string> = {
+  sun: '#ffc247',
+  partly: '#ffd27a',
+  cloud: '#c3c9d4',
+  fog: '#9aa3b0',
+  drizzle: '#7fb8ff',
+  rain: '#5aa2ff',
+  snow: '#bfe6ff',
+  thunder: '#ffd166',
+}
 
 export default function WeatherDock() {
   const [weather, setWeather] = useState<WeatherNow | null>(peekWeather)
@@ -22,7 +34,7 @@ export default function WeatherDock() {
 
   return (
     <span className="weather-dock" title={title}>
-      <WeatherIcon id={weather.icon} color={weather.color} />
+      <WeatherIcon id={weather.icon} color={ICON_COLORS[weather.icon] ?? 'var(--plu-highlight)'} />
       <span className="weather-dock__temp">{weather.tempF}°F</span>
       <span className="weather-dock__desc">{weather.desc}</span>
       {weather.windMph > 0 && (

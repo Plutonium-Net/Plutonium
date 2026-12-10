@@ -1,40 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AccountCenter from '@/components/account-center/account-center'
+import SystemDock from '@/components/system-dock/system-dock'
+import WeatherDock from '@/components/weather-dock/weather-dock'
 import AddressBar from '@/components/address-bar/address-bar'
-import Background from '@/components/backgrounds/backgrounds'
 import ChromeTabs from '@/components/chrome-tabs/chrome-tabs'
 import ClipButton, { useClipAvailability } from '@/components/clip-button/clip-button'
 import ClipToaster from '@/components/clip-button/clip-toaster'
 import Clock from '@/components/clock/clock'
-import CustomizePanel from '@/components/customize-panel/customize-panel'
 import DesktopGate from '@/components/desktop-gate/desktop-gate'
 import DistortionWave from '@/components/distortion-wave/distortion-wave'
 import type { WaveOrigin, WavePhase } from '@/components/distortion-wave/distortion-wave'
-import HistoryPanel from '@/components/history-panel/history-panel'
-import HomeStatus from '@/components/home-status/home-status'
 import FeedbackPanel from '@/components/feedback-panel/feedback-panel'
-import GlowCursor from '@/components/glow-cursor/GlowCursor'
 import HandleGate from '@/components/handle-gate/handle-gate'
-import GradualBlur from '@/components/gradual-blur/gradual-blur'
-import InfoPanel from '@/components/info-panel/info-panel'
 import LegalPanel from '@/components/legal-panel/legal-panel'
 import type { LegalSection } from '@/lib/legal'
 import PageFrame from '@/components/page-frame/page-frame'
 import PageView from '@/components/page-view/page-view'
-import PerformancePanel from '@/components/performance-panel/performance-panel'
+import HomeFooter from '@/components/home-footer/home-footer'
 import HomeLyrics from '@/components/home-lyrics/home-lyrics'
 import Pins from '@/components/pins/pins'
-import ProxySwitcher from '@/components/proxy-switcher/proxy-switcher'
 import QuickApps from '@/components/quick-apps/quick-apps'
 import RadioWidget from '@/components/radio-widget/radio-widget'
-import RegionMenu from '@/components/region-menu/region-menu'
 import SearchBar from '@/components/search-bar/search-bar'
-import SideMenu from '@/components/side-menu/side-menu'
-import SidePanelHost from '@/components/side-panel-host/side-panel-host'
 import SocialLinks from '@/components/social-links/social-links'
-import TabCloakMenu from '@/components/tab-cloak/tab-cloak-menu'
 import TransferOverlay from '@/components/transfer-overlay/transfer-overlay'
-import { useAccent } from '@/hooks/use-accent'
 import { useCloak } from '@/hooks/use-cloak'
 import { useNet } from '@/hooks/use-net'
 import { usePerformance } from '@/hooks/use-performance'
@@ -46,19 +35,14 @@ import { isWebUrl } from '@/lib/net/url'
 import { resolveUrl } from '@/lib/pluto-routes'
 import '@/lib/radio/sync'
 import '@/lib/music/sync'
+import { initExtensions, setExtensionHost } from '@/lib/extensions/sapphire'
 import './app-shell.css'
 
 export default function App() {
-  const { tabs, activeId, addTab, selectTab, closeTab, moveTab, navigate, openPage, back, forward } = useTabs()
+  const { tabs, activeId, addTab, selectTab, closeTab, moveTab, navigate, openPage, back, forward, newTabPage } = useTabs()
   const net = useNet()
-  const accent = useAccent()
   const performance = usePerformance()
   const cloak = useCloak()
-  const glowCursorOff = performance.enabled && performance.features.glowCursor
-  const topBlurOff = performance.enabled && performance.features.topBlur
-  const [panel, setPanel] = useState<
-    'history' | 'info' | 'proxy' | 'region' | 'customize' | 'performance' | 'cloak' | null
-  >(null)
   const [dialog, setDialog] = useState<'feedback' | 'legal' | null>(null)
   const [legalSection, setLegalSection] = useState<LegalSection>('terms')
   const [reloadToken, setReloadToken] = useState(0)
@@ -107,6 +91,19 @@ export default function App() {
   }, [navigate])
 
   const activeTab = tabs.find((tab) => tab.id === activeId)
+
+  // Extensions see the same tab list the chrome shows, and their tabs.* calls
+  // drive these same handlers.
+  useEffect(() => {
+    setExtensionHost(
+      { tabs: tabs.map((tab) => ({ id: tab.id, title: tab.title, url: tab.url })), activeId },
+      { navigate: (input) => void navigate(input), addTab, closeTab, selectTab },
+    )
+  }, [tabs, activeId, navigate, addTab, closeTab, selectTab])
+
+  useEffect(() => {
+    initExtensions()
+  }, [])
   const page = activeTab ? resolveUrl(activeTab.url) : null
   const onWeb = !!activeTab && isWebUrl(activeTab.url)
   const clipReady = useClipAvailability() === 'ready'
@@ -132,42 +129,15 @@ export default function App() {
   }, [cloak.tab, cloak.global, cloak.target])
 
   useEffect(() => {
-    if (!panel && !dialog) return
-    function onPointerDown(event: PointerEvent) {
-      const target = event.target as HTMLElement | null
-      if (!target) return
-      if (
-        target.closest('.proxy-panel') ||
-        target.closest('.history-panel') ||
-        target.closest('.customize-panel') ||
-        target.closest('.performance-panel') ||
-        target.closest('.info-panel') ||
-        target.closest('.region-menu') ||
-        target.closest('.tab-cloak-menu') ||
-        target.closest('.side-menu') ||
-        target.closest('.glass-modal')
-      )
-        return
-      setPanel(null)
-    }
+    if (!dialog) return
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape') return
-      if (dialog) {
-        setDialog(null)
-        return
-      }
-      setPanel(null)
+      if (event.key === 'Escape') setDialog(null)
     }
-    document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown, true)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [panel, dialog])
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [dialog])
 
   useEffect(() => {
-    setPanel(null)
     setSearchActive(false)
   }, [activeId, activeTab?.url, home])
 
@@ -177,17 +147,19 @@ export default function App() {
 
   return (
     <>
-      <Background />
       <div className={clientPage ? 'app-shell is-client' : 'app-shell'}>
-        <div className="app-shell__tabs">
-          <ChromeTabs
+        <div className="app-shell__bar">
+          <button type="button" className="app-shell__logo-btn" onClick={newTabPage} aria-label="New tab" title="New tab">
+            <img className="app-shell__logo" src="/plutonium-logo.png" alt="Plutonium" draggable={false} />
+          </button>
+          <div className="app-shell__zone app-shell__zone--tabs">
+            <ChromeTabs
             tabs={tabs}
             activeId={activeId}
             onSelect={selectTab}
             onAdd={addTab}
             onClose={closeTab}
             onReorder={moveTab}
-            addCentered={home}
             trailing={
               onWeb && clipReady ? (
                 <ClipButton
@@ -198,24 +170,26 @@ export default function App() {
                 />
               ) : null
             }
-          />
-          <RadioWidget onOpen={(href) => void openPage(href)} />
-          {!topBlurOff && (
-            <div className="app-shell__tabs-blur">
-              {/* Ramp hugs the top of the viewport and eases downward behind the tab bar. */}
-              <GradualBlur
-                position="top"
-                height="6rem"
-                strength={3}
-                layers={10}
-                curve="linear"
-                exponential
-                tint="transparent"
-                hoverIntensity={1}
-                autoHide={false}
-              />
+            />
+          </div>
+          {/* Its own bar, between the tabs and the read-outs. */}
+          <div className="app-shell__zone app-shell__zone--now">
+            <RadioWidget onOpen={(href) => void openPage(href)} />
+          </div>
+          {/* Right third of the bar, cut into three separate bars. */}
+          <div className="app-shell__group">
+            <div className="app-shell__zone app-shell__zone--readout">
+              <WeatherDock />
             </div>
-          )}
+            <div className="app-shell__zone app-shell__zone--readout">
+              <SystemDock />
+            </div>
+            <div className="app-shell__zone app-shell__zone--readout">
+              <Clock />
+            </div>
+          </div>
+          {/* Off the bar, in the same top-right corner but larger. */}
+          <AccountCenter showTrigger />
         </div>
 
         {onWeb && activeTab && (
@@ -251,56 +225,18 @@ export default function App() {
 
       {home && (
         <>
-          {!glowCursorOff && (
-            <GlowCursor
-              color={accent.hex}
-            intensity={1.3}
-            trailWidth={3}
-            linger={1.4}
-            glow={1.2}
-            clickBurst
-            theme="dark"
-              style={{ position: 'fixed', inset: 0, zIndex: 4, pointerEvents: 'none' }}
-            />
-          )}
-          <SearchBar onNavigate={searchWithWave} onActiveChange={setSearchActive} />
-          <HomeStatus />
+          <SearchBar
+            onNavigate={searchWithWave}
+            onActiveChange={setSearchActive}
+            onOpenSettings={() => void navigate('pluto://settings')}
+          />
           <Pins minimized={searchActive} onOpen={(href) => void navigate(href)} />
           <HomeLyrics hidden={searchActive} />
           <QuickApps hidden={searchActive} onOpen={(href) => void navigate(href)} />
-          <SideMenu activePanel={panel} onTogglePanel={(next) => setPanel(panel === next ? null : next)} />
-          <SocialLinks showLite onlineHidden={searchActive} />
+          <HomeFooter hidden={searchActive} />
+          <SocialLinks />
         </>
       )}
-
-      <SidePanelHost panel={panel}>
-        {(id) => {
-          if (id === 'proxy') return <ProxySwitcher />
-          if (id === 'region') return <RegionMenu />
-          if (id === 'customize') return <CustomizePanel onClose={() => setPanel(null)} />
-          if (id === 'performance') return <PerformancePanel onClose={() => setPanel(null)} />
-          if (id === 'cloak') return <TabCloakMenu onClose={() => setPanel(null)} />
-          if (id === 'info')
-            return (
-              <InfoPanel
-                onClose={() => setPanel(null)}
-                onOpenFeedback={() => setDialog('feedback')}
-                onOpenLegal={(section) => {
-                  setLegalSection(section)
-                  setDialog('legal')
-                }}
-              />
-            )
-          return (
-            <HistoryPanel
-              onNavigate={(url) => {
-                setPanel(null)
-                void navigate(url)
-              }}
-            />
-          )
-        }}
-      </SidePanelHost>
 
       {dialog === 'feedback' && (
         <FeedbackPanel
@@ -315,8 +251,6 @@ export default function App() {
         <LegalPanel section={legalSection} onSectionChange={setLegalSection} onClose={() => setDialog(null)} />
       )}
 
-      {!onWeb && !page && <Clock />}
-      <AccountCenter showTrigger={home} />
       <DesktopGate />
       <TransferOverlay />
       <ClipToaster />

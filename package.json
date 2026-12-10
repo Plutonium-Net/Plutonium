@@ -16,6 +16,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@mercuryworkshop/scramjet-controller": "0.0.14",
+    "@x8r/sapphire": "0.1.4",
     "border-beam": "^1.4.1",
     "clsx": "^2.1.1",
     "gsap": "^3.15.1",

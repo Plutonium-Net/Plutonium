@@ -26,9 +26,9 @@ export default function HomeStatus() {
     <div className="home-status" aria-label="Connection status">
       <LineSidebar
         items={[`Region · ${region}`, `Ping · ${ping}`, `Engine · ${engineLabel(net.engine)}`, `Cloak · ${cloakLabel}`]}
-        accentColor="var(--accent)"
-        textColor="#ffffff"
-        markerColor="#ffffff"
+        accentColor="var(--plu-highlight)"
+        textColor="var(--plu-muted)"
+        markerColor="var(--plu-height-2)"
         showIndex={false}
         showMarker
         scaleTick
