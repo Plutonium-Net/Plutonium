@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { isArtFile } from './art.js';
 import { createCatalog } from './catalog.js';
 import { createLive } from './live.js';
+import { PAGE } from './page.js';
 import { proxyAudio } from './proxy.js';
 import { json, corsHeaders, clientIp } from './util.js';
 
@@ -106,6 +107,17 @@ export function createApp(options = {}) {
     const body = await readFile(new URL(`../public/art/${name}`, import.meta.url));
     res.writeHead(200, {
       'content-type': 'image/jpeg',
+      'content-length': body.length,
+      'cache-control': 'public, max-age=604800, immutable',
+      ...cors
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  }
+
+  async function servePng(req, res, name, cors) {
+    const body = await readFile(new URL(`../public/${name}`, import.meta.url));
+    res.writeHead(200, {
+      'content-type': 'image/png',
       'content-length': body.length,
       'cache-control': 'public, max-age=604800, immutable',
       ...cors
@@ -238,7 +250,38 @@ export function createApp(options = {}) {
 
     const url = new URL(req.url || '/', 'http://localhost');
 
-    if (url.pathname === '/' || url.pathname === '/healthz') {
+    if (url.pathname === '/') {
+      const body = PAGE;
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'content-length': Buffer.byteLength(body),
+        'cache-control': 'public, max-age=300',
+        ...cors
+      });
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
+
+    if (url.pathname === '/favicon.png') {
+      servePng(req, res, 'favicon.png', cors).catch(() => {
+        if (!res.headersSent) json(res, 500, { error: 'internal' }, cors);
+        else res.destroy();
+      });
+      return;
+    }
+
+    if (url.pathname === '/health') {
+      json(res, 200, {
+        status: 'ok',
+        service: 'rapi',
+        version: config.version,
+        time: new Date().toISOString(),
+        uptime_s: Math.round((Date.now() - startedAt) / 1000)
+      }, { ...cors, 'cache-control': 'no-store' });
+      return;
+    }
+
+    if (url.pathname === '/healthz') {
       const stats = catalog.stats();
       json(res, 200, {
         ok: true,
