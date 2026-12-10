@@ -2,7 +2,7 @@
 
 A music backend in Fastify, running on Bun. It answers JSON on a small set of routes under `/api/music`, plus ranged audio for the player. Catalogue data (search, albums, artists, artwork) comes from Tidal. Audio comes from YouTube Music through yt-dlp, downloaded once per track and then served from disk.
 
-There is no bundled UI. Bring your own client and point it at the routes below.
+There is no bundled client UI. The root serves a small status page, and clients point at the routes below.
 
 ## Requirements
 
@@ -38,7 +38,9 @@ Every route returns JSON unless noted. Errors carry `{ "error": "..." }` and the
 
 | Route | What it does |
 | --- | --- |
-| `GET /` | Health check: `{ "message": "MAPI is up", "status": "ok", ... }` with uptime, memory, the sources that are configured and the stream and cache counters |
+| `GET /` | The status page in HTML |
+| `GET /health` | Health check: `{ "status": "ok", "service": "music", "time": "...", "uptime_s": 0, ... }` with memory, the sources that are configured and the stream and cache counters |
+| `GET /favicon.png` | The white Plutonium icon |
 | `GET /api/music/search` | Tracks from the active source, plus Tidal albums and artists. `q` is the query, `limit` defaults to `30`, `source` forces `ytm` or `tidal`. Cached for two minutes |
 | `GET /api/music/stream` | Audio as `206` with `content-range`, which is what a `<audio>` element needs to seek. Takes `id`, and optionally `source`, `title`, `artist`, `duration`, `isrc`, `quality` |
 | `GET /api/music/track` | The same lookup as `stream` without the bytes: the resolved URL, MIME type and length as JSON |
@@ -124,7 +126,7 @@ index.ts      Server entry: CORS, rate limit, routes, boot
 3. Mount a volume at `data/`, or point `ART_CACHE_DIR` and `YTM_CACHE_DIR` at one. Without a writable cache every play downloads the track again.
 4. Put a reverse proxy in front for TLS and timeouts. The process listens on `0.0.0.0`, CORS allows every origin, and there is no authentication, so a reverse proxy is also what keeps the port off the open internet.
 
-Two things to know before you deploy: the process does not trap `SIGTERM`, so a stop cuts open streams instead of draining them, and there is no health route. `/api/music/source` is the cheapest check that the process is up and answering, though it also triggers a source ping.
+One thing to know before you deploy: the process does not trap `SIGTERM`, so a stop cuts open streams instead of draining them. `/health` is the cheapest check that the process is up and answering.
 
 ## Tests
 

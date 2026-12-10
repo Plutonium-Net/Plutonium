@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
@@ -6,8 +7,10 @@ import { startCacheSweep } from "./lib/cacheSweep";
 import { artCacheDir, artCacheStats } from "./lib/artCache";
 import { r2 } from "./lib/r2";
 import { ytmBase, ytmCacheDir, ytmConfigured, ytmStats } from "./lib/ytm";
+import { musicPage } from "./lib/page";
 
 const fastify = Fastify({ logger: { level: "info" } });
+const icon = readFileSync(new URL("./favicon.png", import.meta.url));
 
 async function startServer() {
   await fastify.register(cors, { origin: true });
@@ -15,15 +18,24 @@ async function startServer() {
   await fastify.register(rateLimit, { global: false });
   fastify.register(musicRoutes);
 
-  // Plain health check at the root: a monitor or a curious browser gets a
-  // yes/no plus enough state to tell what the server is running without.
-  fastify.get("/", async () => {
+  // The page a browser gets at the root. The readings it shows come from
+  // /health below.
+  fastify.get("/", async (_req, reply) => {
+    reply.type("text/html; charset=utf-8").header("cache-control", "public, max-age=300");
+    return musicPage;
+  });
+
+  // Health check for monitors and for the page: a yes/no plus enough state to
+  // tell what the server is running without.
+  fastify.get("/health", async () => {
     const mem = process.memoryUsage();
     return {
-      message: "MAPI is up",
       status: "ok",
-      uptimeSec: Math.round(process.uptime()),
-      memoryMb: {
+      service: "music",
+      time: new Date().toISOString(),
+      uptime_s: Math.round(process.uptime()),
+      message: "MAPI is up",
+      memory_mb: {
         rss: Math.round(mem.rss / 1048576),
         heapUsed: Math.round(mem.heapUsed / 1048576),
       },
@@ -31,6 +43,12 @@ async function startServer() {
       streams: musicStats(),
       caches: { art: artCacheStats(), ytm: ytmStats() },
     };
+  });
+
+  // The page links /favicon.png, which is the white Plutonium icon.
+  fastify.get("/favicon.png", async (_req, reply) => {
+    reply.type("image/png").header("cache-control", "public, max-age=86400");
+    return icon;
   });
 
   fastify.setNotFoundHandler((req, res) => {
