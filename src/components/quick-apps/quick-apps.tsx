@@ -190,15 +190,30 @@ const ITEMS: AppItem[] = [
       </>
     ),
   },
+  {
+    id: 'partners',
+    label: 'Partners',
+    words: ['PARTNERS'],
+    href: 'pluto://partners',
+    icon: (
+      <>
+        <circle cx="9" cy="8.6" r="3.2" />
+        <circle cx="16.6" cy="9.8" r="2.6" />
+        <path d="M3.4 19.2a5.8 5.8 0 0 1 11.2 0" />
+        <path d="M14.4 15.2a5 5 0 0 1 6.4 4" />
+      </>
+    ),
+  },
 ]
 
 const PILL_IDS: string[][] = [
   ['games', 'mc', 'playables', 'cloud-gaming', 'ai', 'vms'],
   ['music', 'radio', 'media'],
   ['chat', 'clips', 'sounds', 'ptransfer'],
+  ['partners'],
 ]
 
-const PILL_LABELS = ['Interact', 'Entertain', 'Empower']
+const PILL_LABELS = ['Interact', 'Entertain', 'Empower', 'Partners']
 
 // The same cursor magnification the pins row uses: a bell of influence around
 // the pointer that scales each button, lifts it and pushes its neighbours away.

@@ -17,6 +17,6 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  server: { headers: isolationHeaders },
+  server: { headers: isolationHeaders, allowedHosts: ['.trycloudflare.com'] },
   preview: { headers: isolationHeaders },
 })

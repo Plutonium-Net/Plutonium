@@ -1,0 +1,322 @@
+/* Partners: one big card per markdown file, each on its own row. */
+
+.partners-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 8px;
+  overflow: hidden;
+}
+
+.partners-page .partners-page__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1180px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 22px 28px 32px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.partners-page .partners-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.partners-page .partners-page__title {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.partners-page .partners-page__lede {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13.5px;
+}
+
+.partners-page .partners-page__empty {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13px;
+}
+
+.partners-page .partners-page__list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One big partner card. */
+.partners-page .partner-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 32px;
+  padding: 32px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 18px;
+  background: var(--plu-height-1);
+}
+
+.partners-page .partner-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.partners-page .partner-card__name {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: clamp(30px, 4vw, 46px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.partners-page .partner-card__blurb {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--plu-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.partners-page .partner-card__sections {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 4px;
+}
+
+.partners-page .partner-card__section-title {
+  margin: 0 0 10px;
+  color: var(--plu-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.partners-page .partner-card__features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px 24px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partners-page .partner-card__features li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--plu-highlight);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.partners-page .partner-card__features li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--plu-muted);
+}
+
+.partners-page .partner-card__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.partners-page .partner-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  text-decoration: none;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.partners-page .partner-card__link:hover {
+  border-color: var(--plu-highlight);
+  color: var(--plu-highlight);
+}
+
+.partners-page .partner-card__link svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.partners-page .partner-card__side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+
+/* Discord invite embed. */
+.partners-page .partners-discord {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #3c3f45;
+  border-left: 4px solid #5865f2;
+  border-radius: 12px;
+  background: #2b2d31;
+  text-decoration: none;
+  transition: background 0.14s ease;
+}
+
+.partners-page .partners-discord:hover {
+  background: #313338;
+}
+
+.partners-page .partners-discord__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.partners-page .partners-discord__mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #5865f2;
+  color: #ffffff;
+}
+
+.partners-page .partners-discord__mark svg {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
+.partners-page .partners-discord__photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.partners-page .partners-discord__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.partners-page .partners-discord__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b5bac1;
+  font-size: 12.5px;
+}
+
+.partners-page .partners-discord__online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #23a55a;
+}
+
+.partners-page .partners-discord__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.partners-page .partners-discord__eyebrow {
+  color: #b5bac1;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.partners-page .partners-discord__title {
+  overflow: hidden;
+  color: #f2f3f5;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.partners-page .partners-discord__invite {
+  overflow: hidden;
+  color: #b5bac1;
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.partners-page .partners-discord__join {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: #5865f2;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .partners-page .partner-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 24px;
+  }
+
+  .partners-page .partner-card__side {
+    max-width: 360px;
+  }
+}
+
+@media (max-width: 560px) {
+  .partners-page .partners-page__inner {
+    padding: 16px 14px 24px;
+  }
+
+  .partners-page .partner-card {
+    padding: 20px;
+  }
+
+  .partners-page .partner-card__features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -8,6 +8,7 @@ import GamesPage from '@/components/games-page/games-page'
 import McPage from '@/components/mc-page/mc-page'
 import MediaPage from '@/components/media-page/media-page'
 import MusicPage from '@/components/music-page/music-page'
+import PartnersPage from '@/components/partners-page/partners-page'
 import PlayablesPage from '@/components/playables-page/playables-page'
 import SoundsPage from '@/components/sounds-page/sounds-page'
 import VmsPage from '@/components/vms-page/vms-page'
@@ -66,6 +67,10 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'chat') {
     return <ChatPage />
+  }
+
+  if (page.id === 'partners') {
+    return <PartnersPage />
   }
 
   if (page.id === 'settings') {
