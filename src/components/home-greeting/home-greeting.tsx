@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import ShinyText from '@/components/shiny-text/shiny-text'
 import { useAccount } from '@/hooks/use-account'
+import { useEco } from '@/hooks/use-eco'
 import './home-greeting.css'
 
 const GREETINGS_URL = '/data/greetings.json'
@@ -16,6 +17,7 @@ function pickGreeting(list: unknown) {
 /* The hello line and the name, above the search bar on the home screen. */
 export default function HomeGreeting() {
   const { user } = useAccount()
+  const eco = useEco()
   const [greeting, setGreeting] = useState(DEFAULT_GREETING)
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function HomeGreeting() {
         trigger="loop"
         bands={3}
         direction="right"
+        disabled={!eco.shimmer}
       />
       <ShinyText
         className="home-greeting__name"
@@ -62,6 +65,7 @@ export default function HomeGreeting() {
         trigger="loop"
         bands={3}
         direction="right"
+        disabled={!eco.shimmer}
       />
     </div>
   )
