@@ -1214,6 +1214,29 @@ async function fetchWithFallback(path, name, options = {}) {
       }
     }
 
+    // The QUIT button in the game only opens its own "you can not go anywhere"
+    // message, because a web page cannot close its own tab. This page watches
+    // that spot on the canvas, so it can do something else when it is iframed.
+    // The spot is a fraction of the canvas, so it holds at any window size.
+    const QUIT_SPOT = { x: 0.5, y: 0.658, width: 0.46, height: 0.08 };
+
+    canvas.addEventListener("pointerdown", event => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      const y = (event.clientY - rect.top) / rect.height;
+      const onQuit =
+        Math.abs(x - QUIT_SPOT.x) <= QUIT_SPOT.width / 2 &&
+        Math.abs(y - QUIT_SPOT.y) <= QUIT_SPOT.height / 2;
+
+      if (!onQuit) return;
+
+      // In an iframe, Plutonium is the parent page. Ask it to go back.
+      // Opened on its own, the game keeps its own message.
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "pluto:back-to-plutonium" }, "*");
+      }
+    }, true);
+
     retryButton.addEventListener("click", () => {
       startGame();
     });
