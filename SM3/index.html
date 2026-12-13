@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en-us">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SM3</title>
+    <link rel="stylesheet" href="zombies11.css">
+    <script src="utkaUnityProgress.js"></script>
+    <script src="scrapUnityLoader.js"></script>
+    <style>
+      /* The menu font, taken from the game itself. */
+      @font-face {
+        font-family: "Interceptor";
+        src: url("fonts/Interceptor.ttf") format("truetype");
+        font-weight: normal;
+        font-style: normal;
+        font-display: block;
+      }
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: #231F20;
+      }
+      .webgl-content {
+        width: 100%;
+        height: 100%;
+      }
+      #unityContainer {
+        width: 100%;
+        height: 100%;
+      }
+      #unityContainer canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+      }
+
+      /* Extra main menu item, drawn over the game canvas, under "About".
+         The real menu is compiled into the game and cannot take new items. */
+      #backToPlutonium {
+        position: fixed;
+        left: 50%;
+        top: calc(50% + 134px);
+        transform: translate(-50%, -50%);
+        border: 0;
+        padding: 2px 8px;
+        margin: 0;
+        background: transparent;
+        color: #565352;
+        font-family: "Interceptor", "Arial Narrow", "Segoe UI", Arial, sans-serif;
+        font-size: 17px;
+        font-weight: normal;
+        letter-spacing: 0.4px;
+        line-height: 1.2;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s, color 0.15s;
+      }
+      #backToPlutonium.visible {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      #backToPlutonium:hover,
+      #backToPlutonium:focus-visible {
+        color: #ffffff;
+        outline: none;
+      }
+    </style>
+    <script>
+      var unityInstance = UnityLoader.instantiate("unityContainer", "ScrapMetal3.json", {onProgress: UnityProgress});
+
+      // Fit the drawing buffer to the full page, also after a window resize.
+      function fitCanvas() {
+        var canvas = document.querySelector("#unityContainer canvas");
+        if (!canvas) return;
+        var dpr = window.devicePixelRatio || 1;
+        var w = Math.max(1, Math.round(window.innerWidth * dpr));
+        var h = Math.max(1, Math.round(window.innerHeight * dpr));
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
+      }
+      window.addEventListener("resize", fitCanvas);
+      window.addEventListener("load", fitCanvas);
+      setInterval(fitCanvas, 500);
+
+      // The extra item belongs to the main menu only. Read a small copy of the
+      // game screen every 400 ms and look for the menu:
+      //   - the left and right edges are almost black,
+      //   - the red MAIN MENU title is near the centre.
+      // A game scene is bright at the edges, so the item goes away on Play Game
+      // and comes back when the player returns to the menu.
+      var sample = null;
+      var sampleCtx = null;
+      var everRead = false;
+      var started = Date.now();
+
+      function readScreen() {
+        var canvas = document.querySelector("#unityContainer canvas");
+        if (!canvas || !canvas.width || !canvas.height) return null;
+        if (!sample) {
+          sample = document.createElement("canvas");
+          sample.width = 160;
+          sample.height = 100;
+          sampleCtx = sample.getContext("2d", { willReadFrequently: true });
+        }
+        try {
+          sampleCtx.drawImage(canvas, 0, 0, 160, 100);
+        } catch (e) {
+          return null;
+        }
+        var data;
+        try {
+          data = sampleCtx.getImageData(0, 0, 160, 100).data;
+        } catch (e) {
+          return null;
+        }
+        var edgeSum = 0;
+        var edgeCount = 0;
+        var wholeSum = 0;
+        var red = 0;
+        for (var y = 0; y < 100; y++) {
+          for (var x = 0; x < 160; x++) {
+            var i = (y * 160 + x) * 4;
+            var r = data[i];
+            var g = data[i + 1];
+            var b = data[i + 2];
+            wholeSum += r + g + b;
+            if (y > 30 && y < 70 && (x < 26 || x > 133)) {
+              edgeSum += (r + g + b) / 3;
+              edgeCount++;
+            }
+            if (x > 55 && x < 105 && y > 33 && y < 52 &&
+                r > 90 && r > g * 1.6 && r > b * 1.6) {
+              red++;
+            }
+          }
+        }
+        return {
+          whole: wholeSum / (160 * 100 * 3),
+          edge: edgeSum / edgeCount,
+          red: red
+        };
+      }
+
+      function showExtraItem() {
+        var item = document.getElementById("backToPlutonium");
+        if (item) item.classList.add("visible");
+      }
+      function hideExtraItem() {
+        var item = document.getElementById("backToPlutonium");
+        if (item) item.classList.remove("visible");
+      }
+
+      function updateExtraItem() {
+        var s = readScreen();
+
+        if (s && s.whole > 0.5) {
+          everRead = true;
+          if (s.edge < 26 && s.red > 2) showExtraItem();
+          else hideExtraItem();
+          return;
+        }
+
+        // A black screen is a scene that is still loading, so keep it hidden.
+        if (everRead) {
+          hideExtraItem();
+          return;
+        }
+
+        // If this browser never lets the page read the game screen, fall back
+        // to showing the item after a while.
+        if (Date.now() - started > 60000) showExtraItem();
+      }
+      setInterval(updateExtraItem, 400);
+
+      // The click sends a message to the page that holds this game.
+      window.addEventListener("load", function () {
+        document.getElementById("backToPlutonium").addEventListener("click", function () {
+          window.parent.postMessage({ type: "pluto:back-to-plutonium" }, "*");
+        });
+        document.getElementById("backToPlutonium").addEventListener("mouseenter", showExtraItem);
+      });
+    </script>
+  </head>
+  <body>
+    <div class="webgl-content">
+      <div id="unityContainer"></div>
+    </div>
+    <button id="backToPlutonium" type="button">Back To Plutonium</button>
+  </body>
+</html>
