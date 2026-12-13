@@ -11,6 +11,7 @@ import MusicPage from '@/components/music-page/music-page'
 import PartnersPage from '@/components/partners-page/partners-page'
 import PlayablesPage from '@/components/playables-page/playables-page'
 import SoundsPage from '@/components/sounds-page/sounds-page'
+import SpecialtyPage from '@/components/specialty-page/specialty-page'
 import VmsPage from '@/components/vms-page/vms-page'
 import SettingsPage from '@/components/settings-page/settings-page'
 import type { PlutoRoute } from '@/lib/pluto-routes'
@@ -47,6 +48,10 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'clips') {
     return <ClipsPage />
+  }
+
+  if (page.id === 'specialty') {
+    return <SpecialtyPage launchId={page.hash} />
   }
 
   if (page.id === 'mc') {

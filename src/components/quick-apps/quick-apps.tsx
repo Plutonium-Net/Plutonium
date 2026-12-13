@@ -29,24 +29,13 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
-    id: 'mc',
-    label: 'Plutonium Client',
-    words: ['PLUTONIUM CLIENT'],
-    href: 'pluto://mc',
-    // Rounded tile with a plain creeper face inside it: two square eyes, the
-    // wide mouth and the two chin blocks, drawn on an 8x8 pixel grid.
+    id: 'specialty',
+    label: 'Specialty Games',
+    words: ['SPECIALTY GAMES'],
+    href: 'pluto://specialty',
+    // A five-point star.
     icon: (
-      <>
-        <rect x="3" y="3" width="18" height="18" rx="4.5" />
-        <g className="clear-icon-face" fill="currentColor" stroke="none">
-          <rect x="7.2" y="7.2" width="3.2" height="3.2" />
-          <rect x="13.6" y="7.2" width="3.2" height="3.2" />
-          <rect x="10.4" y="10.4" width="3.2" height="1.6" />
-          <rect x="8.8" y="12" width="6.4" height="3.2" />
-          <rect x="8.8" y="15.2" width="1.6" height="1.6" />
-          <rect x="13.6" y="15.2" width="1.6" height="1.6" />
-        </g>
-      </>
+      <path d="M12 3.4l2.6 5.6 6.1.8-4.5 4.3 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.3 9.8l6.1-.8z" />
     ),
   },
   {
@@ -208,7 +197,7 @@ const ITEMS: AppItem[] = [
 ]
 
 const PILL_IDS: string[][] = [
-  ['games', 'mc', 'playables', 'cloud-gaming', 'ai', 'vms'],
+  ['games', 'specialty', 'playables', 'cloud-gaming', 'ai', 'vms'],
   ['music', 'radio', 'media'],
   ['chat', 'clips', 'sounds', 'ptransfer'],
   ['partners'],

@@ -109,7 +109,8 @@ export default function App() {
   const clipReady = useClipAvailability() === 'ready'
   const family = familyFor(net.engine)
   const home = !onWeb && !page
-  const clientPage = page?.id === 'mc'
+  // The client, and a specialty game, own the whole viewport.
+  const clientPage = page?.id === 'mc' || (page?.id === 'specialty' && !!page.hash)
 
   useEffect(() => {
     void ensureConnected()

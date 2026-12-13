@@ -1,0 +1,137 @@
+/* The specialty games page: the same block width and flat text as playables. */
+
+.specialty-page {
+  position: relative;
+  /* Above the shell's fixed top blur ramp. */
+  z-index: 11;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 8px;
+  overflow: hidden;
+}
+
+.specialty-page .specialty-page__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.specialty-page .specialty-page__scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.specialty-page .specialty-page__scroll::-webkit-scrollbar-thumb {
+  background: var(--plu-height-2);
+  border-radius: 3px;
+}
+
+.specialty-page .specialty-page__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 22px 28px 40px;
+}
+
+.specialty-page .specialty-page__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.specialty-page .specialty-page__title {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.specialty-page .specialty-page__meta,
+.specialty-page .specialty-page__note {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13.5px;
+}
+
+/* Each slot holds one tilting card at cover size. */
+.specialty-page .specialty-page__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(315px, 1fr));
+  gap: 22px;
+}
+
+.specialty-page .specialty-page__card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+}
+
+/* The name, over the bottom of the cover, on a dark ramp for legibility. */
+.specialty-page .specialty-page__card-label {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 44px 14px 14px;
+  text-align: center;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+.specialty-page .specialty-page__card-name {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.specialty-page .specialty-page__card-meta {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12.5px;
+}
+
+/* A game takes the whole viewport: no bar, no frame edge, as the client does. */
+.specialty-page--playing {
+  margin: 0;
+}
+
+.specialty-page .specialty-page__frame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: #000;
+}
+
+@media (max-width: 720px) {
+  .specialty-page .specialty-page__inner {
+    gap: 20px;
+    padding: 16px 16px 32px;
+  }
+
+  .specialty-page .specialty-page__head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .specialty-page .specialty-page__grid {
+    grid-template-columns: 1fr;
+  }
+}
