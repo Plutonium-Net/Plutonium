@@ -1,0 +1,56 @@
+<!doctype html><html lang="en-us"><head><meta charset="utf-8"><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><title>Subnautica</title><link rel="stylesheet" href="TemplateData/style.css"><script src="TemplateData/splitfetch.js"></script><script>
+(function(){
+var C={"text":"Back To Plutonium","href":"https://plutoniumnet.work/","bottom":62,"offsetX":-281,"fontSize":29,"paddingX":22,"paddingY":12,"radius":40,"width":337};
+var MENU=/FmodWeb\/audio\/MainMenu\//i;
+var WORLD=/FmodWeb\/audio\/(EnvBackground[1-4]|Env|Creatures|Cyclops)\//i;
+var el=null;
+function set(on){if(!el)return;el.style.display=on?"inline-flex":"none"}
+function note(u){if(typeof u!=="string")return;if(MENU.test(u))set(true);else if(WORLD.test(u))set(false)}
+function wrap(){
+var f=window.fetch;
+if(f&&!f.__btp){var w=function(i){try{note(typeof i==="string"?i:(i&&i.url))}catch(e){}return f.apply(this,arguments)};w.__btp=1;window.fetch=w}
+var o=XMLHttpRequest.prototype.open;
+if(o&&!o.__btp){var x=function(m,u){try{note(u)}catch(e){}return o.apply(this,arguments)};x.__btp=1;XMLHttpRequest.prototype.open=x}
+}
+function build(){
+if(el||/[?&]nobutton=1/.test(location.search))return;
+el=document.createElement("a");
+el.id="back-to-plutonium";
+el.href=C.href;
+el.textContent=C.text;
+el.style.cssText=["position:fixed","box-sizing:border-box","left:50%","bottom:"+C.bottom+"px","margin-left:"+C.offsetX+"px","transform:translateX(-50%)","display:none","align-items:center","justify-content:center","background:#19529c","background-image:radial-gradient(100% 100% at 50% 50%,#19529c 18%,#1a57a2 42%,#2b7fcc 66%,#45b0f0 84%,#a6ecff 100%)","color:#fff","text-shadow:0 1px 2px rgba(0,20,50,.7)","border:1px solid rgba(210,250,255,1)","border-radius:"+C.radius+"px","font-family:arial,helvetica,sans-serif","font-size:"+C.fontSize+"px","line-height:1.2","padding:"+C.paddingY+"px "+C.paddingX+"px","text-decoration:none","cursor:pointer","transition:width .12s ease,margin-left .12s ease,filter .12s ease","z-index:2147483647","box-shadow:inset 0 0 16px rgba(150,235,255,.7),inset 0 0 34px rgba(80,185,255,.45),0 0 22px rgba(86,180,255,.6)","width:"+(C.width==="auto"?"auto":C.width+"px")].join(";");
+var hovered=false;
+el.addEventListener("mouseenter",function(){
+if(hovered)return;
+hovered=true;
+var w=el.offsetWidth;
+el.style.width=(w+30)+"px";
+el.style.marginLeft=(C.offsetX+15)+"px";
+el.style.filter="brightness(1.14)"
+});
+el.addEventListener("mouseleave",function(){
+if(!hovered)return;
+hovered=false;
+el.style.width=(C.width==="auto"?"auto":C.width+"px");
+el.style.marginLeft=C.offsetX+"px";
+el.style.filter="none"
+});
+el.addEventListener("click",function(e){
+try{window.parent.postMessage({type:"pluto:back-to-plutonium"},"*")}catch(err){}
+if(window.parent!==window)e.preventDefault()
+});
+document.body.appendChild(el);
+if(/[?&]menu=1/.test(location.search))set(true)
+}
+function watch(){
+try{
+if(window.PerformanceObserver&&(PerformanceObserver.supportedEntryTypes||[]).indexOf("resource")>-1){
+new PerformanceObserver(function(l){l.getEntries().forEach(function(e){note(e.name)})}).observe({type:"resource",buffered:true})
+}
+}catch(e){}
+wrap()
+}
+watch();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",build);else build();
+})();
+</script></head><body><div id="unity-container" class="unity-desktop"><canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas><div id="unity-loading-bar"><div id="unity-logo"></div><div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div></div><div id="unity-warning"></div><div id="unity-footer"><div id="unity-logo-title-footer"></div><div id="unity-fullscreen-button"></div><div id="unity-build-title">Subnautica</div></div></div><script>var canvas=document.querySelector("#unity-canvas");function unityShowBanner(e,t){var n=document.querySelector("#unity-warning");function a(){n.style.display=n.children.length?"block":"none"}var i=document.createElement("div");i.innerHTML=e,n.appendChild(i),"error"==t?i.style="background: red; padding: 10px;":("warning"==t&&(i.style="background: yellow; padding: 10px;"),setTimeout(function(){n.removeChild(i),a()},5e3)),a()}var buildUrl="Build",loaderUrl=buildUrl+"/SubnauticaPort.loader.js",config={arguments:[],dataUrl:buildUrl+"/SubnauticaPort.data",frameworkUrl:buildUrl+"/SubnauticaPort.framework.js",codeUrl:buildUrl+"/SubnauticaPort.wasm",streamingAssetsUrl:"StreamingAssets",companyName:"Unknown Worlds",productName:"Subnautica",productVersion:"1.22.83031",showBanner:unityShowBanner};if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)){var meta=document.createElement("meta");meta.name="viewport",meta.content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes",document.getElementsByTagName("head")[0].appendChild(meta),document.querySelector("#unity-container").className="unity-mobile",canvas.className="unity-mobile"}else document.querySelector("#unity-container").className="unity-mobile unity-fill",canvas.className="unity-mobile unity-fill";document.querySelector("#unity-loading-bar").style.display="block";var script=document.createElement("script");script.src=loaderUrl,script.onload=()=>{/[?&]quality=high/.test(location.search)||(config.devicePixelRatio=/[?&]quality=low/.test(location.search)?.5:.75),createUnityInstance(canvas,config,e=>{document.querySelector("#unity-progress-bar-full").style.width=100*e+"%"}).then(e=>{window.unityInstance=e,document.querySelector("#unity-loading-bar").style.display="none",document.querySelector("#unity-fullscreen-button").onclick=()=>{e.SetFullscreen(1)}}).catch(e=>{alert(e)})},document.body.appendChild(script)</script></body></html>
