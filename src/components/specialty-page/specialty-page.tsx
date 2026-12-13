@@ -32,6 +32,30 @@ const GAMES: SpecialtyGame[] = [
     cover: '/specialty/subnautica.jpg',
     url: 'https://subnautica.plutoniumnet.work',
   },
+  {
+    id: 'gd',
+    name: 'Geometry Dash',
+    cover: '/specialty/gd.webp',
+    url: 'https://gd.plutoniumnet.work',
+  },
+  {
+    id: 'msc2',
+    name: 'Madalin Stunt Cars 2',
+    cover: '/specialty/msc2.webp',
+    url: 'https://msc2.plutoniumnet.work',
+  },
+  {
+    id: 'msc3',
+    name: 'Madalin Stunt Cars 3',
+    cover: '/specialty/msc3.webp',
+    url: 'https://msc3.plutoniumnet.work',
+  },
+  {
+    id: 'sm3',
+    name: 'Scrap Metal 3',
+    cover: '/specialty/sm3.webp',
+    url: 'https://sm3.plutoniumnet.work',
+  },
 ]
 
 // Posted by a game's own quit button, the way the client posts it.
