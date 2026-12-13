@@ -1,0 +1,1490 @@
+<linker>
+  <assembly fullname="Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="AcidicBrineDamageTrigger" preserve="all" />
+    <type fullname="ActionProgress" preserve="all" />
+    <type fullname="ActivatePrisonCreatureBehaviour" preserve="all" />
+    <type fullname="AddressablesPrefabSpawn" preserve="all" />
+    <type fullname="AggressiveOnDamage" preserve="all" />
+    <type fullname="AggressiveToPilotingVehicle" preserve="all" />
+    <type fullname="AggressiveWhenSeePlayer" preserve="all" />
+    <type fullname="AggressiveWhenSeeTarget" preserve="all" />
+    <type fullname="AimIKTarget" preserve="all" />
+    <type fullname="AirBladder" preserve="all" />
+    <type fullname="AlignWithVelocity" preserve="all" />
+    <type fullname="AmbientParticles" preserve="all" />
+    <type fullname="AnalyticsController" preserve="all" />
+    <type fullname="AnglesConstraint" preserve="all" />
+    <type fullname="AnimateByVelocity" preserve="all" />
+    <type fullname="AnimateCreatureLook" preserve="all" />
+    <type fullname="AnimateOnStoryGoal" preserve="all" />
+    <type fullname="AnimationSound" preserve="all" />
+    <type fullname="AnimatorLink" preserve="all" />
+    <type fullname="AnimatorSetBoolOnStateExit" preserve="all" />
+    <type fullname="AnteChamber" preserve="all" />
+    <type fullname="ApplicationFocus" preserve="all" />
+    <type fullname="Aquarium" preserve="all" />
+    <type fullname="AquariumFish" preserve="all" />
+    <type fullname="ArmsController" preserve="all" />
+    <type fullname="AspectRatioLayoutElement" preserve="all" />
+    <type fullname="AssetBundleManager" preserve="all" />
+    <type fullname="AtmosphereDirector" preserve="all" />
+    <type fullname="AtmosphereVolume" preserve="all" />
+    <type fullname="AttachAndSuck" preserve="all" />
+    <type fullname="AttachToVehicle" preserve="all" />
+    <type fullname="AttackCyclops" preserve="all" />
+    <type fullname="AttackLastTarget" preserve="all" />
+    <type fullname="AuroraWarnings" preserve="all" />
+    <type fullname="AutomatedProfiler" preserve="all" />
+    <type fullname="AutoParent" preserve="all" />
+    <type fullname="AutopilotConsoleCommand" preserve="all" />
+    <type fullname="AvatarInputHandler" preserve="all" />
+    <type fullname="AvoidEscapePod" preserve="all" />
+    <type fullname="AvoidObstacles" preserve="all" />
+    <type fullname="AvoidPosition" preserve="all" />
+    <type fullname="AvoidTerrain" preserve="all" />
+    <type fullname="Base" preserve="all" />
+    <type fullname="BaseAddBulkheadGhost" preserve="all" />
+    <type fullname="BaseAddCellGhost" preserve="all" />
+    <type fullname="BaseAddConnectorGhost" preserve="all" />
+    <type fullname="BaseAddCorridorGhost" preserve="all" />
+    <type fullname="BaseAddFaceGhost" preserve="all" />
+    <type fullname="BaseAddLadderGhost" preserve="all" />
+    <type fullname="BaseAddMapRoomGhost" preserve="all" />
+    <type fullname="BaseAddModuleGhost" preserve="all" />
+    <type fullname="BaseAddPartitionDoorGhost" preserve="all" />
+    <type fullname="BaseAddPartitionGhost" preserve="all" />
+    <type fullname="BaseAddWaterPark" preserve="all" />
+    <type fullname="BaseBioReactor" preserve="all" />
+    <type fullname="BaseBioReactorGeometry" preserve="all" />
+    <type fullname="BaseCell" preserve="all" />
+    <type fullname="BaseDeconstructable" preserve="all" />
+    <type fullname="BaseEntranceTrigger" preserve="all" />
+    <type fullname="BaseExitTrigger" preserve="all" />
+    <type fullname="BaseFiltrationMachineGeometry" preserve="all" />
+    <type fullname="BaseFloodSim" preserve="all" />
+    <type fullname="BaseFoundationPiece" preserve="all" />
+    <type fullname="BaseGhost" preserve="all" />
+    <type fullname="BaseHullStrength" preserve="all" />
+    <type fullname="BaseLadder" preserve="all" />
+    <type fullname="BaseModuleLighting" preserve="all" />
+    <type fullname="BaseNuclearReactor" preserve="all" />
+    <type fullname="BaseNuclearReactorGeometry" preserve="all" />
+    <type fullname="BasePartitionDoor" preserve="all" />
+    <type fullname="BasePipeConnector" preserve="all" />
+    <type fullname="BasePowerRelay" preserve="all" />
+    <type fullname="BaseRoot" preserve="all" />
+    <type fullname="BaseSpotLight" preserve="all" />
+    <type fullname="BaseSurfaceModel" preserve="all" />
+    <type fullname="BaseUpgradeConsole" preserve="all" />
+    <type fullname="BaseUpgradeConsoleGeometry" preserve="all" />
+    <type fullname="BaseWaterPlane" preserve="all" />
+    <type fullname="BaseWaterPlaneManager" preserve="all" />
+    <type fullname="Battery" preserve="all" />
+    <type fullname="BatteryCharger" preserve="all" />
+    <type fullname="BatterySource" preserve="all" />
+    <type fullname="Beacon" preserve="all" />
+    <type fullname="BeaconLabel" preserve="all" />
+    <type fullname="Bed" preserve="all" />
+    <type fullname="BehaviourLOD" preserve="all" />
+    <type fullname="Bench" preserve="all" />
+    <type fullname="Billboard" preserve="all" />
+    <type fullname="BiomeConsoleCommand" preserve="all" />
+    <type fullname="BirdFlapSound" preserve="all" />
+    <type fullname="BirdsFlapping" preserve="all" />
+    <type fullname="Biter" preserve="all" />
+    <type fullname="Bladderfish" preserve="all" />
+    <type fullname="Bleeder" preserve="all" />
+    <type fullname="BleederAttachTarget" preserve="all" />
+    <type fullname="Blinker" preserve="all" />
+    <type fullname="BlockSeamoth" preserve="all" />
+    <type fullname="BloodGrass" preserve="all" />
+    <type fullname="BloomCreature" preserve="all" />
+    <type fullname="BlueprintHandTarget" preserve="all" />
+    <type fullname="BoneShark" preserve="all" />
+    <type fullname="Boomerang" preserve="all" />
+    <type fullname="BrainCoral" preserve="all" />
+    <type fullname="Breach" preserve="all" />
+    <type fullname="BreakableResource" preserve="all" />
+    <type fullname="BreakFall" preserve="all" />
+    <type fullname="BreathingSound" preserve="all" />
+    <type fullname="Bubble" preserve="all" />
+    <type fullname="BubblesConsoleCommand" preserve="all" />
+    <type fullname="BuildBotBeamPoints" preserve="all" />
+    <type fullname="BuildBotPath" preserve="all" />
+    <type fullname="BuilderTool" preserve="all" />
+    <type fullname="BulkheadDoor" preserve="all" />
+    <type fullname="BurningChunk" preserve="all" />
+    <type fullname="CameraToPlayerManager" preserve="all" />
+    <type fullname="CaveCrawler" preserve="all" />
+    <type fullname="CaveCrawlerGravity" preserve="all" />
+    <type fullname="Centrifuge" preserve="all" />
+    <type fullname="CinematicHatchControl" preserve="all" />
+    <type fullname="CinematicModeTrigger" preserve="all" />
+    <type fullname="CircleAroundSameKind" preserve="all" />
+    <type fullname="Cleaner" preserve="all" />
+    <type fullname="CockpitSwitch" preserve="all" />
+    <type fullname="CoffeeMachineLegacy" preserve="all" />
+    <type fullname="CoffeeVendingMachine" preserve="all" />
+    <type fullname="Coil" preserve="all" />
+    <type fullname="CollectShiny" preserve="all" />
+    <type fullname="CollisionSound" preserve="all" />
+    <type fullname="ColorCorrection" preserve="all" />
+    <type fullname="ColorCustomizer" preserve="all" />
+    <type fullname="ColoredLabel" preserve="all" />
+    <type fullname="ConsoleDebugGUI" preserve="all" />
+    <type fullname="ConsoleMainMenuNews" preserve="all" />
+    <type fullname="ConsoleMainMenuNewsController" preserve="all" />
+    <type fullname="Constructable" preserve="all" />
+    <type fullname="ConstructableBase" preserve="all" />
+    <type fullname="ConstructableBounds" preserve="all" />
+    <type fullname="ConstructionObstacle" preserve="all" />
+    <type fullname="Constructor" preserve="all" />
+    <type fullname="ConstructorAnimationEventsForward" preserve="all" />
+    <type fullname="ConstructorBuildBot" preserve="all" />
+    <type fullname="ConstructorCinematicController" preserve="all" />
+    <type fullname="ConstructorInput" preserve="all" />
+    <type fullname="CoralBlendWhite" preserve="all" />
+    <type fullname="CrabSnake" preserve="all" />
+    <type fullname="CrabsnakeAnimationController" preserve="all" />
+    <type fullname="CrabsnakeMeleeAttack" preserve="all" />
+    <type fullname="CrabsnakeMushroom" preserve="all" />
+    <type fullname="CrabSquid" preserve="all" />
+    <type fullname="CrafterGhostModel" preserve="all" />
+    <type fullname="CrafterLogic" preserve="all" />
+    <type fullname="CraftingAnalytics" preserve="all" />
+    <type fullname="Crash" preserve="all" />
+    <type fullname="CrashedShipAmbientSound" preserve="all" />
+    <type fullname="CrashedShipExploder" preserve="all" />
+    <type fullname="CrashHome" preserve="all" />
+    <type fullname="CrawlerAttackLastTarget" preserve="all" />
+    <type fullname="CrawlerAvoidEdges" preserve="all" />
+    <type fullname="CrawlerJumpRandom" preserve="all" />
+    <type fullname="CreateConsoleCommand" preserve="all" />
+    <type fullname="Creature" preserve="all" />
+    <type fullname="CreatureDeath" preserve="all" />
+    <type fullname="CreatureDebugger" preserve="all" />
+    <type fullname="CreatureEgg" preserve="all" />
+    <type fullname="CreatureFear" preserve="all" />
+    <type fullname="CreatureFlinch" preserve="all" />
+    <type fullname="CreatureFollowPlayer" preserve="all" />
+    <type fullname="CreatureFriend" preserve="all" />
+    <type fullname="CreatureUtils" preserve="all" />
+    <type fullname="Creepvine" preserve="all" />
+    <type fullname="CreepvineSeed" preserve="all" />
+    <type fullname="CreepvineSeedPod" preserve="all" />
+    <type fullname="CrushDamage" preserve="all" />
+    <type fullname="CSVEntitySpawner" preserve="all" />
+    <type fullname="CullingCamera" preserve="all" />
+    <type fullname="CullingOccludee" preserve="all" />
+    <type fullname="CullingOccluder" preserve="all" />
+    <type fullname="Current" preserve="all" />
+    <type fullname="CustomizedSpawn" preserve="all" />
+    <type fullname="CuteFish" preserve="all" />
+    <type fullname="CuteFishHandTarget" preserve="all" />
+    <type fullname="CyclopsBatteryHandTargetWrapper" preserve="all" />
+    <type fullname="CyclopsCameraInput" preserve="all" />
+    <type fullname="CyclopsCompassHUD" preserve="all" />
+    <type fullname="CyclopsCullManager" preserve="all" />
+    <type fullname="CyclopsDamagePoint" preserve="all" />
+    <type fullname="CyclopsDecoy" preserve="all" />
+    <type fullname="CyclopsDecoyLaunchButton" preserve="all" />
+    <type fullname="CyclopsDecoyLauncher" preserve="all" />
+    <type fullname="CyclopsDecoyLoadingTube" preserve="all" />
+    <type fullname="CyclopsDecoyManager" preserve="all" />
+    <type fullname="CyclopsDecoyScreenHUDManager" preserve="all" />
+    <type fullname="CyclopsDestructionEvent" preserve="all" />
+    <type fullname="CyclopsEngineChangeState" preserve="all" />
+    <type fullname="CyclopsEngineSpinManager" preserve="all" />
+    <type fullname="CyclopsEntryHatch" preserve="all" />
+    <type fullname="CyclopsExternalCams" preserve="all" />
+    <type fullname="CyclopsExternalCamsButton" preserve="all" />
+    <type fullname="CyclopsExternalDamageManager" preserve="all" />
+    <type fullname="CyclopsFireSuppressionSystemButton" preserve="all" />
+    <type fullname="CyclopsHelmHUDManager" preserve="all" />
+    <type fullname="CyclopsHolographicHUD" preserve="all" />
+    <type fullname="CyclopsHolographicHUD_WarningPings" preserve="all" />
+    <type fullname="CyclopsHornButton" preserve="all" />
+    <type fullname="CyclopsHornControl" preserve="all" />
+    <type fullname="CyclopsHUDSonarPing" preserve="all" />
+    <type fullname="CyclopsJetFx" preserve="all" />
+    <type fullname="CyclopsLightingControlFloodlightsButton" preserve="all" />
+    <type fullname="CyclopsLightingControlLightingButton" preserve="all" />
+    <type fullname="CyclopsLightingPanel" preserve="all" />
+    <type fullname="CyclopsLocker" preserve="all" />
+    <type fullname="CyclopsMotorMode" preserve="all" />
+    <type fullname="CyclopsMotorModeButton" preserve="all" />
+    <type fullname="CyclopsNoiseManager" preserve="all" />
+    <type fullname="CyclopsProximitySensors" preserve="all" />
+    <type fullname="CyclopsScrew" preserve="all" />
+    <type fullname="CyclopsShieldButton" preserve="all" />
+    <type fullname="CyclopsSilentRunningAbilityButton" preserve="all" />
+    <type fullname="CyclopsSmokeScreenFX" preserve="all" />
+    <type fullname="CyclopsSmokeScreenFXController" preserve="all" />
+    <type fullname="CyclopsSonarButton" preserve="all" />
+    <type fullname="CyclopsSonarCreatureDetector" preserve="all" />
+    <type fullname="CyclopsSonarDisplay" preserve="all" />
+    <type fullname="CyclopsSubNameScreen" preserve="all" />
+    <type fullname="CyclopsUpgradeConsoleHUDManager" preserve="all" />
+    <type fullname="CyclopsUpgradeConsoleIcon" preserve="all" />
+    <type fullname="CyclopsVehicleStorageTerminalButton" preserve="all" />
+    <type fullname="CyclopsVehicleStorageTerminalManager" preserve="all" />
+    <type fullname="Damage" preserve="all" />
+    <type fullname="DamageFX" preserve="all" />
+    <type fullname="DamageModifier" preserve="all" />
+    <type fullname="DamageOnPickup" preserve="all" />
+    <type fullname="DamagePlayerInRadius" preserve="all" />
+    <type fullname="DamageScreenFX" preserve="all" />
+    <type fullname="DamageSphere" preserve="all" />
+    <type fullname="DataboxSpawner" preserve="all" />
+    <type fullname="DayNightCycle" preserve="all" />
+    <type fullname="DayNightLight" preserve="all" />
+    <type fullname="DeactivateInGhostBase" preserve="all" />
+    <type fullname="DeadAnimationOnEnable" preserve="all" />
+    <type fullname="DealDamageOnImpact" preserve="all" />
+    <type fullname="DebugSoundConsoleCommand" preserve="all" />
+    <type fullname="DebugTargetConsoleCommand" preserve="all" />
+    <type fullname="DecontaminatedSpawn" preserve="all" />
+    <type fullname="DeferredSpawner" preserve="all" />
+    <type fullname="DeployableStorage" preserve="all" />
+    <type fullname="Deprecate" preserve="all" />
+    <type fullname="DepthAlarms" preserve="all" />
+    <type fullname="DescendToGround" preserve="all" />
+    <type fullname="DescentToLava" preserve="all" />
+    <type fullname="DestroyDuplicates" preserve="all" />
+    <type fullname="DestroyOnStart" preserve="all" />
+    <type fullname="DevConsole" preserve="all" />
+    <type fullname="DisableBeforeExplosion" preserve="all" />
+    <type fullname="DisableEmissiveOnStoryGoal" preserve="all" />
+    <type fullname="DisableOnConsoles" preserve="all" />
+    <type fullname="DisableOnPC" preserve="all" />
+    <type fullname="DisableSkyBox" preserve="all" />
+    <type fullname="DisableWaterRenderingVolume" preserve="all" />
+    <type fullname="DisplayManager" preserve="all" />
+    <type fullname="DistanceCull" preserve="all" />
+    <type fullname="DistanceCullManager" preserve="all" />
+    <type fullname="DiveReel" preserve="all" />
+    <type fullname="DiveReelAnchor" preserve="all" />
+    <type fullname="DiveReelNode" preserve="all" />
+    <type fullname="DNADatabase" preserve="all" />
+    <type fullname="DockedVehicleHandTarget" preserve="all" />
+    <type fullname="DockingBayDoor" preserve="all" />
+    <type fullname="Drillable" preserve="all" />
+    <type fullname="DropEnzymes" preserve="all" />
+    <type fullname="DropSand" preserve="all" />
+    <type fullname="DropTool" preserve="all" />
+    <type fullname="Drowning" preserve="all" />
+    <type fullname="DummyWorldEntity" preserve="all" />
+    <type fullname="DynamicResolution" preserve="all" />
+    <type fullname="Eatable" preserve="all" />
+    <type fullname="Echo" preserve="all" />
+    <type fullname="EcoEventFeedback" preserve="all" />
+    <type fullname="EcoManager" preserve="all" />
+    <type fullname="EcosystemIndicator" preserve="all" />
+    <type fullname="EcoTarget" preserve="all" />
+    <type fullname="EcoTargetDistanceTracker" preserve="all" />
+    <type fullname="ElectricalDefense" preserve="all" />
+    <type fullname="ElevatorCallControl" preserve="all" />
+    <type fullname="ElevatorController" preserve="all" />
+    <type fullname="EmailBox" preserve="all" />
+    <type fullname="EMPAttack" preserve="all" />
+    <type fullname="EMPBlast" preserve="all" />
+    <type fullname="EndCreditsManager" preserve="all" />
+    <type fullname="EndSequenceManager" preserve="all" />
+    <type fullname="EndSequenceWarpScreenFX" preserve="all" />
+    <type fullname="EndSequenceWarpScreenFXController" preserve="all" />
+    <type fullname="EnergyEffect" preserve="all" />
+    <type fullname="EnergyInterface" preserve="all" />
+    <type fullname="EnergyMixin" preserve="all" />
+    <type fullname="EngineRpmSFXManager" preserve="all" />
+    <type fullname="EnterExitHelper" preserve="all" />
+    <type fullname="EntitySlot" preserve="all" />
+    <type fullname="EntitySlotsPlaceholder" preserve="all" />
+    <type fullname="EntityTag" preserve="all" />
+    <type fullname="EnzymeBall" preserve="all" />
+    <type fullname="EnzymeCloud" preserve="all" />
+    <type fullname="EnzymeEmitter" preserve="all" />
+    <type fullname="ErrorMessage" preserve="all" />
+    <type fullname="EscapePod" preserve="all" />
+    <type fullname="EscapePodCinematicControl" preserve="all" />
+    <type fullname="EscapePodFirstUseCinematicsController" preserve="all" />
+    <type fullname="ExecutionLogger" preserve="all" />
+    <type fullname="Exosuit" preserve="all" />
+    <type fullname="ExosuitClawArm" preserve="all" />
+    <type fullname="ExosuitDrillArm" preserve="all" />
+    <type fullname="ExosuitGrapplingArm" preserve="all" />
+    <type fullname="ExosuitPropulsionArm" preserve="all" />
+    <type fullname="ExosuitTorpedoArm" preserve="all" />
+    <type fullname="ExplosionScreenFX" preserve="all" />
+    <type fullname="Eyeye" preserve="all" />
+    <type fullname="Fabricator" preserve="all" />
+    <type fullname="FairRandomizer" preserve="all" />
+    <type fullname="FakeSunShafts" preserve="all" />
+    <type fullname="FanPlant" preserve="all" />
+    <type fullname="FiltrationMachine" preserve="all" />
+    <type fullname="FinsVisibilityController" preserve="all" />
+    <type fullname="Fire" preserve="all" />
+    <type fullname="FireExtinguisher" preserve="all" />
+    <type fullname="FireExtinguisherHolder" preserve="all" />
+    <type fullname="FixedBounds" preserve="all" />
+    <type fullname="Flare" preserve="all" />
+    <type fullname="FlashingLightsDisclaimer" preserve="all" />
+    <type fullname="FlashLight" preserve="all" />
+    <type fullname="FleeOnDamage" preserve="all" />
+    <type fullname="FleeWhenScared" preserve="all" />
+    <type fullname="FlexibleGridLayout" preserve="all" />
+    <type fullname="Floater" preserve="all" />
+    <type fullname="FloatingStone" preserve="all" />
+    <type fullname="FlyAboveMinHeight" preserve="all" />
+    <type fullname="FlyAwayWhenScared" preserve="all" />
+    <type fullname="FMOD_CustomEmitter" preserve="all" />
+    <type fullname="FMOD_CustomLoopingEmitter" preserve="all" />
+    <type fullname="FMOD_CustomLoopingEmitterWithCallback" preserve="all" />
+    <type fullname="FMODASRPlayer" preserve="all" />
+    <type fullname="FMODGameParams" preserve="all" />
+    <type fullname="FollowTransform" preserve="all" />
+    <type fullname="FootstepSounds" preserve="all" />
+    <type fullname="ForwardOnPlayerEntered" preserve="all" />
+    <type fullname="FPModel" preserve="all" />
+    <type fullname="FPSCounter" preserve="all" />
+    <type fullname="FPSInputModule" preserve="all" />
+    <type fullname="FreecamController" preserve="all" />
+    <type fullname="FreezeRigidbodyWhenFar" preserve="all" />
+    <type fullname="FruitPlant" preserve="all" />
+    <type fullname="GameInfoIcon" preserve="all" />
+    <type fullname="GameModeConsoleCommands" preserve="all" />
+    <type fullname="GamepadInputModule" preserve="all" />
+    <type fullname="GameSettings" preserve="all" />
+    <type fullname="GammaCorrection" preserve="all" />
+    <type fullname="Garryfish" preserve="all" />
+    <type fullname="GasoPod" preserve="all" />
+    <type fullname="GasPod" preserve="all" />
+    <type fullname="GeneratorRoomAmbientSound" preserve="all" />
+    <type fullname="GenericConsole" preserve="all" />
+    <type fullname="GenericDropper" preserve="all" />
+    <type fullname="GenericHandTarget" preserve="all" />
+    <type fullname="GenericPlaySound" preserve="all" />
+    <type fullname="GenericSign" preserve="all" />
+    <type fullname="Geyser" preserve="all" />
+    <type fullname="GhostLeviatanVoid" preserve="all" />
+    <type fullname="GhostLeviathan" preserve="all" />
+    <type fullname="GhostLeviathanMeleeAttack" preserve="all" />
+    <type fullname="GhostRay" preserve="all" />
+    <type fullname="GlobalTextures" preserve="all" />
+    <type fullname="GoalManager" preserve="all" />
+    <type fullname="GoalObject" preserve="all" />
+    <type fullname="GoalStatusUI" preserve="all" />
+    <type fullname="GotoConsoleCommand" preserve="all" />
+    <type fullname="Grabcrab" preserve="all" />
+    <type fullname="GrabcrabHome" preserve="all" />
+    <type fullname="GraphicsDebugGUI" preserve="all" />
+    <type fullname="GrapplingHook" preserve="all" />
+    <type fullname="Gravsphere" preserve="all" />
+    <type fullname="GroundMotor" preserve="all" />
+    <type fullname="GrowingPlant" preserve="all" />
+    <type fullname="GUIController" preserve="all" />
+    <type fullname="GUIHand" preserve="all" />
+    <type fullname="HandReticle" preserve="all" />
+    <type fullname="HangingStinger" preserve="all" />
+    <type fullname="HardnessMixin" preserve="all" />
+    <type fullname="HeatBlade" preserve="all" />
+    <type fullname="HeroPeeperHealingTrigger" preserve="all" />
+    <type fullname="Hide" preserve="all" />
+    <type fullname="HideForPlatform" preserve="all" />
+    <type fullname="HideForScreenshots" preserve="all" />
+    <type fullname="HighlightingRendererProvider" preserve="all" />
+    <type fullname="Hint" preserve="all" />
+    <type fullname="HintSwimToSurface" preserve="all" />
+    <type fullname="Holefish" preserve="all" />
+    <type fullname="Hoopfish" preserve="all" />
+    <type fullname="Hoverfish" preserve="all" />
+    <type fullname="HullReinforcer" preserve="all" />
+    <type fullname="IgnoreTrigger" preserve="all" />
+    <type fullname="ImmuneToPropulsioncannon" preserve="all" />
+    <type fullname="Incubator" preserve="all" />
+    <type fullname="IncubatorActivationTerminal" preserve="all" />
+    <type fullname="IncubatorComputerTerminal" preserve="all" />
+    <type fullname="IncubatorEgg" preserve="all" />
+    <type fullname="IncubatorEggAnimation" preserve="all" />
+    <type fullname="InfectConsoleCommand" preserve="all" />
+    <type fullname="InfectedMixin" preserve="all" />
+    <type fullname="IngameMenu" preserve="all" />
+    <type fullname="IngameMenuPanel" preserve="all" />
+    <type fullname="IngameMenuQuitConfirmation" preserve="all" />
+    <type fullname="IngameMenuTopLevel" preserve="all" />
+    <type fullname="IngameMenuUnstuckConfirmation" preserve="all" />
+    <type fullname="InputHandlerStack" preserve="all" />
+    <type fullname="InspectOnFirstPickup" preserve="all" />
+    <type fullname="InteractionVolume" preserve="all" />
+    <type fullname="InteractionVolumeCollider" preserve="all" />
+    <type fullname="IntermittentInstantiate" preserve="all" />
+    <type fullname="IntroFireExtinguisherHandTarget" preserve="all" />
+    <type fullname="IntroLifepodDirector" preserve="all" />
+    <type fullname="IntroLifepodRadioRepair" preserve="all" />
+    <type fullname="IntroLifepodWeldableWires" preserve="all" />
+    <type fullname="Inventory" preserve="all" />
+    <type fullname="InventoryConsoleCommands" preserve="all" />
+    <type fullname="InventoryModel" preserve="all" />
+    <type fullname="InvertMotion" preserve="all" />
+    <type fullname="ItemPrefabData" preserve="all" />
+    <type fullname="Jellyray" preserve="all" />
+    <type fullname="JointHelper" preserve="all" />
+    <type fullname="Jumper" preserve="all" />
+    <type fullname="JumperDrift" preserve="all" />
+    <type fullname="JumperWalkOnGround" preserve="all" />
+    <type fullname="JuvenileEmperorMeleeAttack" preserve="all" />
+    <type fullname="JuvenileEmperorSpawner" preserve="all" />
+    <type fullname="KeepDistance" preserve="all" />
+    <type fullname="KeypadDoorConsole" preserve="all" />
+    <type fullname="KeypadDoorConsoleButton" preserve="all" />
+    <type fullname="KeypadDoorConsoleUnlock" preserve="all" />
+    <type fullname="KeypadDoorConsoleUnlockButton" preserve="all" />
+    <type fullname="Knife" preserve="all" />
+    <type fullname="Language" preserve="all" />
+    <type fullname="LanguageUpdater" preserve="all" />
+    <type fullname="LargeRoomWaterPark" preserve="all" />
+    <type fullname="LargeRoomWaterParkGeometry" preserve="all" />
+    <type fullname="LargeRoomWaterParkPlanter" preserve="all" />
+    <type fullname="LargeWorld" preserve="all" />
+    <type fullname="LargeWorldBatchRoot" preserve="all" />
+    <type fullname="LargeWorldEntity" preserve="all" />
+    <type fullname="LargeWorldEntityCell" preserve="all" />
+    <type fullname="LargeWorldEntityUpdater" preserve="all" />
+    <type fullname="LargeWorldStreamer" preserve="all" />
+    <type fullname="LaserCutObject" preserve="all" />
+    <type fullname="LaserCutter" preserve="all" />
+    <type fullname="LastTarget" preserve="all" />
+    <type fullname="LaunchRocket" preserve="all" />
+    <type fullname="Lava" preserve="all" />
+    <type fullname="LavaDatabase" preserve="all" />
+    <type fullname="LavaLarva" preserve="all" />
+    <type fullname="LavaLarvaAttachPoint" preserve="all" />
+    <type fullname="LavaLarvaTarget" preserve="all" />
+    <type fullname="LavaLiazardRangedAttack" preserve="all" />
+    <type fullname="Lavalift" preserve="all" />
+    <type fullname="LavaLizard" preserve="all" />
+    <type fullname="LavaMeteor" preserve="all" />
+    <type fullname="LavaShell" preserve="all" />
+    <type fullname="Leakable" preserve="all" />
+    <type fullname="LeakingRadiation" preserve="all" />
+    <type fullname="LEDLight" preserve="all" />
+    <type fullname="LeftHandButton" preserve="all" />
+    <type fullname="LensWater" preserve="all" />
+    <type fullname="LensWaterController" preserve="all" />
+    <type fullname="LightAnimator" preserve="all" />
+    <type fullname="LightingController" preserve="all" />
+    <type fullname="LightIntensityOnStoryGoal" preserve="all" />
+    <type fullname="LightmappedPrefabs" preserve="all" />
+    <type fullname="LightShadowQuality" preserve="all" />
+    <type fullname="LiveMixin" preserve="all" />
+    <type fullname="LiveMixinData" preserve="all" />
+    <type fullname="Living" preserve="all" />
+    <type fullname="LockLayer" preserve="all" />
+    <type fullname="Locomotion" preserve="all" />
+    <type fullname="LookAtPlayer" preserve="all" />
+    <type fullname="LootSpawner" preserve="all" />
+    <type fullname="LowOxygenAlert" preserve="all" />
+    <type fullname="MagmaParticlesMover" preserve="all" />
+    <type fullname="MagmaPillar" preserve="all" />
+    <type fullname="MagmaPillarSpawn" preserve="all" />
+    <type fullname="MainCameraControl" preserve="all" />
+    <type fullname="MainCameraV2" preserve="all" />
+    <type fullname="MainGameController" preserve="all" />
+    <type fullname="MainMenuController" preserve="all" />
+    <type fullname="MainMenuDeleteGame" preserve="all" />
+    <type fullname="MainMenuEmailHandler" preserve="all" />
+    <type fullname="MainMenuGroup" preserve="all" />
+    <type fullname="MainMenuLoadButton" preserve="all" />
+    <type fullname="MainMenuLoadMenu" preserve="all" />
+    <type fullname="MainMenuLoadPanel" preserve="all" />
+    <type fullname="MainMenuLoadScroll" preserve="all" />
+    <type fullname="MainMenuMusic" preserve="all" />
+    <type fullname="MainMenuPlayerName" preserve="all" />
+    <type fullname="MainMenuPrimaryOptionsMenu" preserve="all" />
+    <type fullname="MainMenuRedemptionHandler" preserve="all" />
+    <type fullname="MainMenuRightSide" preserve="all" />
+    <type fullname="MainMenuSaveMigrationPanel" preserve="all" />
+    <type fullname="MainMenuShifter" preserve="all" />
+    <type fullname="MainMenuSubscriptionFeedback" preserve="all" />
+    <type fullname="MainMenuSwitchUser" preserve="all" />
+    <type fullname="MapRoomCamera" preserve="all" />
+    <type fullname="MapRoomCameraBlip" preserve="all" />
+    <type fullname="MapRoomCameraDocking" preserve="all" />
+    <type fullname="MapRoomCameraScreenFX" preserve="all" />
+    <type fullname="MapRoomCameraScreenFXController" preserve="all" />
+    <type fullname="MapRoomFunctionality" preserve="all" />
+    <type fullname="MapRoomScreen" preserve="all" />
+    <type fullname="MarmoLifepodSky" preserve="all" />
+    <type fullname="MarmoSkies" preserve="all" />
+    <type fullname="MedicalCabinet" preserve="all" />
+    <type fullname="MeleeAttack" preserve="all" />
+    <type fullname="MenuLogo" preserve="all" />
+    <type fullname="MenuSceneFadeIn" preserve="all" />
+    <type fullname="MenuTooltip" preserve="all" />
+    <type fullname="Mesmer" preserve="all" />
+    <type fullname="MesmerizedScreenFX" preserve="all" />
+    <type fullname="MesmerizedScreenFXController" preserve="all" />
+    <type fullname="mGUI_Change_Legend_On_Select" preserve="all" />
+    <type fullname="MiniWorld" preserve="all" />
+    <type fullname="MinSpecWarning" preserve="all" />
+    <type fullname="MixedNavigation" preserve="all" />
+    <type fullname="ModularStairs" preserve="all" />
+    <type fullname="Moonpool" preserve="all" />
+    <type fullname="MoveAndRotateWithTransform" preserve="all" />
+    <type fullname="MoveOnGround" preserve="all" />
+    <type fullname="MoveOnSurface" preserve="all" />
+    <type fullname="MovePoint" preserve="all" />
+    <type fullname="MoveTowardsTarget" preserve="all" />
+    <type fullname="mset.Sky" preserve="all" />
+    <type fullname="mset.SkyAnchor" preserve="all" />
+    <type fullname="mset.SkyManager" preserve="all" />
+    <type fullname="MushroomAttack" preserve="all" />
+    <type fullname="NewsfeedLayoutGroup" preserve="all" />
+    <type fullname="NibbleMeat" preserve="all" />
+    <type fullname="NitrogenLevel" preserve="all" />
+    <type fullname="NoCostConsoleCommand" preserve="all" />
+    <type fullname="NoDamageConsoleCommand" preserve="all" />
+    <type fullname="ObservatoryAmbientSound" preserve="all" />
+    <type fullname="Ocean" preserve="all" />
+    <type fullname="OculusFish" preserve="all" />
+    <type fullname="OneScale" preserve="all" />
+    <type fullname="OnGroundTracker" preserve="all" />
+    <type fullname="OnlyInEditor" preserve="all" />
+    <type fullname="OnPlayerCinematicModeEndForward" preserve="all" />
+    <type fullname="OnSurfaceDownforce" preserve="all" />
+    <type fullname="OnSurfaceMovement" preserve="all" />
+    <type fullname="OnSurfaceTracker" preserve="all" />
+    <type fullname="OnTouch" preserve="all" />
+    <type fullname="Openable" preserve="all" />
+    <type fullname="OpenURL" preserve="all" />
+    <type fullname="OptimizedLight" preserve="all" />
+    <type fullname="OutOfBoundsWarp" preserve="all" />
+    <type fullname="Oxygen" preserve="all" />
+    <type fullname="OxygenArea" preserve="all" />
+    <type fullname="OxygenConsoleCommand" preserve="all" />
+    <type fullname="OxygenManager" preserve="all" />
+    <type fullname="OxygenPipe" preserve="all" />
+    <type fullname="ParticleCuller" preserve="all" />
+    <type fullname="ParticlesInBiome" preserve="all" />
+    <type fullname="PassDepthParam" preserve="all" />
+    <type fullname="PassSpeedParam" preserve="all" />
+    <type fullname="PAXTerrainController" preserve="all" />
+    <type fullname="PDA" preserve="all" />
+    <type fullname="PDAConsoleCommands" preserve="all" />
+    <type fullname="PDAData" preserve="all" />
+    <type fullname="PDANotification" preserve="all" />
+    <type fullname="PDASounds" preserve="all" />
+    <type fullname="Peeper" preserve="all" />
+    <type fullname="PerformanceConsoleCommands" preserve="all" />
+    <type fullname="PickPrefab" preserve="all" />
+    <type fullname="Pickupable" preserve="all" />
+    <type fullname="PickupableStorage" preserve="all" />
+    <type fullname="PictureFrame" preserve="all" />
+    <type fullname="PilotingChair" preserve="all" />
+    <type fullname="PingInstance" preserve="all" />
+    <type fullname="Pipe" preserve="all" />
+    <type fullname="PipeSurfaceFloater" preserve="all" />
+    <type fullname="PlaceTool" preserve="all" />
+    <type fullname="Plantable" preserve="all" />
+    <type fullname="PlantBehaviour" preserve="all" />
+    <type fullname="Planter" preserve="all" />
+    <type fullname="PlatformFontResizer" preserve="all" />
+    <type fullname="PlatformUtils" preserve="all" />
+    <type fullname="PlayAnimation" preserve="all" />
+    <type fullname="Player" preserve="all" />
+    <type fullname="PlayerAnimationEventManager" preserve="all" />
+    <type fullname="PlayerBreathBubbles" preserve="all" />
+    <type fullname="PlayerCinematicController" preserve="all" />
+    <type fullname="PlayerController" preserve="all" />
+    <type fullname="PlayerDamageSounds" preserve="all" />
+    <type fullname="PlayerDistanceTracker" preserve="all" />
+    <type fullname="PlayerEntropy" preserve="all" />
+    <type fullname="PlayerMask" preserve="all" />
+    <type fullname="PlayerSoundTrigger" preserve="all" />
+    <type fullname="PlayerTeleportButton" preserve="all" />
+    <type fullname="PlayerTimeCapsule" preserve="all" />
+    <type fullname="PlayerTriggerAnimation" preserve="all" />
+    <type fullname="PlayerWorldArrows" preserve="all" />
+    <type fullname="PointOfInterest" preserve="all" />
+    <type fullname="Poop" preserve="all" />
+    <type fullname="PositionConstraint" preserve="all" />
+    <type fullname="PowerCellCharger" preserve="all" />
+    <type fullname="PowerConsumer" preserve="all" />
+    <type fullname="PowerFX" preserve="all" />
+    <type fullname="PowerGenerator" preserve="all" />
+    <type fullname="PowerRelay" preserve="all" />
+    <type fullname="PowerSource" preserve="all" />
+    <type fullname="PowerSystemPreview" preserve="all" />
+    <type fullname="PrecursorActivatedPillar" preserve="all" />
+    <type fullname="PrecursorAquariumIncubatorTrigger" preserve="all" />
+    <type fullname="PrecursorAquariumPlatformTrigger" preserve="all" />
+    <type fullname="PrecursorAquariumSand" preserve="all" />
+    <type fullname="PrecursorAquariumTeleporterTrigger" preserve="all" />
+    <type fullname="PrecursorComputerTerminal" preserve="all" />
+    <type fullname="PrecursorDisableGunTerminal" preserve="all" />
+    <type fullname="PrecursorDisableGunTerminalArea" preserve="all" />
+    <type fullname="PrecursorDoorMotorModeSetter" preserve="all" />
+    <type fullname="PrecursorDoorTrigger" preserve="all" />
+    <type fullname="PrecursorDoorway" preserve="all" />
+    <type fullname="PrecursorGlobalKeyActivator" preserve="all" />
+    <type fullname="PrecursorGunAim" preserve="all" />
+    <type fullname="PrecursorGunCentralColumn" preserve="all" />
+    <type fullname="PrecursorGunStoryEvents" preserve="all" />
+    <type fullname="PrecursorGunTarget" preserve="all" />
+    <type fullname="PrecursorKeyTerminal" preserve="all" />
+    <type fullname="PrecursorKeyTerminalTrigger" preserve="all" />
+    <type fullname="PrecursorMoonPoolTrigger" preserve="all" />
+    <type fullname="PrecursorPeeperPipes" preserve="all" />
+    <type fullname="PrecursorPrisonAntechamber_ParamInterconnect" preserve="all" />
+    <type fullname="PrecursorPrisonVent" preserve="all" />
+    <type fullname="PrecursorSickScanner" preserve="all" />
+    <type fullname="PrecursorSurfaceVent" preserve="all" />
+    <type fullname="PrecursorTeleporter" preserve="all" />
+    <type fullname="PrecursorTeleporterActivationTerminal" preserve="all" />
+    <type fullname="PrecursorTeleporterActivationTerminalProxy" preserve="all" />
+    <type fullname="PrecursorTeleporterCollider" preserve="all" />
+    <type fullname="PrecursorTeleporterExitCinematicController" preserve="all" />
+    <type fullname="PrecursorTeleporterWorldCoords" preserve="all" />
+    <type fullname="PrecursorVentEntryTrigger" preserve="all" />
+    <type fullname="PrefabListSpawner" preserve="all" />
+    <type fullname="PrefabPlaceholder" preserve="all" />
+    <type fullname="PrefabPlaceholdersGroup" preserve="all" />
+    <type fullname="PrefabSpawn" preserve="all" />
+    <type fullname="PreflightCheckSwitch" preserve="all" />
+    <type fullname="PreventDeconstruction" preserve="all" />
+    <type fullname="PrisonCreatureBehaviour" preserve="all" />
+    <type fullname="PrisonManager" preserve="all" />
+    <type fullname="PrisonPredatorSwimToPlayer" preserve="all" />
+    <type fullname="Projectile" preserve="all" />
+    <type fullname="PropulsionCannon" preserve="all" />
+    <type fullname="PropulsionCannonWeapon" preserve="all" />
+    <type fullname="ProtectCrashHome" preserve="all" />
+    <type fullname="PullCreatures" preserve="all" />
+    <type fullname="QualityBasedVFXSimplifier" preserve="all" />
+    <type fullname="QuickSlotTransform" preserve="all" />
+    <type fullname="RabbitRay" preserve="all" />
+    <type fullname="RadialBlurScreenFX" preserve="all" />
+    <type fullname="RadialBlurScreenFXController" preserve="all" />
+    <type fullname="RadiatePlayerInRange" preserve="all" />
+    <type fullname="RadiationLeak" preserve="all" />
+    <type fullname="RadiationsScreenFX" preserve="all" />
+    <type fullname="RadiationsScreenFXController" preserve="all" />
+    <type fullname="Radio" preserve="all" />
+    <type fullname="RandomStart" preserve="all" />
+    <type fullname="RandomZsortOffset" preserve="all" />
+    <type fullname="RangeAttacker" preserve="all" />
+    <type fullname="RangedAttackLastTarget" preserve="all" />
+    <type fullname="RangeTargeter" preserve="all" />
+    <type fullname="ReactOnClick" preserve="all" />
+    <type fullname="ReaperLeviathan" preserve="all" />
+    <type fullname="ReaperMeleeAttack" preserve="all" />
+    <type fullname="RebreatherDepthWarnings" preserve="all" />
+    <type fullname="Reefback" preserve="all" />
+    <type fullname="ReefbackLife" preserve="all" />
+    <type fullname="ReefbackSlotsData" preserve="all" />
+    <type fullname="RegeneratePowerSource" preserve="all" />
+    <type fullname="Reginald" preserve="all" />
+    <type fullname="RegistredLightSource" preserve="all" />
+    <type fullname="RemoveSoundsOnKill" preserve="all" />
+    <type fullname="RepulsionCannon" preserve="all" />
+    <type fullname="ResourceTracker" preserve="all" />
+    <type fullname="Respawn" preserve="all" />
+    <type fullname="RespawnPoint" preserve="all" />
+    <type fullname="RestoreAnimatorState" preserve="all" />
+    <type fullname="RippleMover" preserve="all" />
+    <type fullname="Rocket" preserve="all" />
+    <type fullname="RocketAtmoTrigger" preserve="all" />
+    <type fullname="RocketBuilderTooltip" preserve="all" />
+    <type fullname="RocketConstructor" preserve="all" />
+    <type fullname="RocketElevatorBlocker" preserve="all" />
+    <type fullname="RocketLocker" preserve="all" />
+    <type fullname="RocketPDANotification" preserve="all" />
+    <type fullname="RocketPreflightCheckManager" preserve="all" />
+    <type fullname="RocketPreflightCheckScreenElement" preserve="all" />
+    <type fullname="RocketPreflightSoundFX" preserve="all" />
+    <type fullname="RoomLinks" preserve="all" />
+    <type fullname="Roost" preserve="all" />
+    <type fullname="Rotater" preserve="all" />
+    <type fullname="SandboxConsoleCommand" preserve="all" />
+    <type fullname="SandPile" preserve="all" />
+    <type fullname="SandShark" preserve="all" />
+    <type fullname="Sandworm" preserve="all" />
+    <type fullname="SandwormCollider" preserve="all" />
+    <type fullname="SaveLoadManager" preserve="all" />
+    <type fullname="SavingIndicator" preserve="all" />
+    <type fullname="ScaleDie" preserve="all" />
+    <type fullname="ScannerTool" preserve="all" />
+    <type fullname="Scareable" preserve="all" />
+    <type fullname="ScareWhenSee" preserve="all" />
+    <type fullname="SceneCleaner" preserve="all" />
+    <type fullname="SceneObjectIdentifier" preserve="all" />
+    <type fullname="SceneObjectManager" preserve="all" />
+    <type fullname="SDFCutout" preserve="all" />
+    <type fullname="SeaDragon" preserve="all" />
+    <type fullname="SeaDragonAggressiveTowardsSharks" preserve="all" />
+    <type fullname="SeaDragonAnimationEventsHandler" preserve="all" />
+    <type fullname="SeaDragonCurrents" preserve="all" />
+    <type fullname="SeaDragonMeleeAttack" preserve="all" />
+    <type fullname="SeaEmperor" preserve="all" />
+    <type fullname="SeaEmperorBabiesSpawner" preserve="all" />
+    <type fullname="SeaEmperorBaby" preserve="all" />
+    <type fullname="SeaEmperorBabyCinematicController" preserve="all" />
+    <type fullname="SeaEmperorJuvenile" preserve="all" />
+    <type fullname="SeaEmperorTeleporterTrigger" preserve="all" />
+    <type fullname="Seaglide" preserve="all" />
+    <type fullname="Sealed" preserve="all" />
+    <type fullname="SeaMoth" preserve="all" />
+    <type fullname="SeamothStorageContainer" preserve="all" />
+    <type fullname="SeamothStorageInput" preserve="all" />
+    <type fullname="SeamothTorpedo" preserve="all" />
+    <type fullname="SeamothTorpedoWhirlpool" preserve="all" />
+    <type fullname="SeaTreader" preserve="all" />
+    <type fullname="SeaTreaderMeleeAttack" preserve="all" />
+    <type fullname="SeaTreaderSounds" preserve="all" />
+    <type fullname="SentrySdkManager" preserve="all" />
+    <type fullname="Serum" preserve="all" />
+    <type fullname="SetRotationInVr" preserve="all" />
+    <type fullname="ShaderGlobals" preserve="all" />
+    <type fullname="ShadowMapCopy" preserve="all" />
+    <type fullname="ShipExteriorCull" preserve="all" />
+    <type fullname="ShipExteriorCullManager" preserve="all" />
+    <type fullname="Shocker" preserve="all" />
+    <type fullname="ShockerMeleeAttack" preserve="all" />
+    <type fullname="Sign" preserve="all" />
+    <type fullname="Signal" preserve="all" />
+    <type fullname="SignalPing" preserve="all" />
+    <type fullname="SimpleAnimation" preserve="all" />
+    <type fullname="SimpleInputHandler" preserve="all" />
+    <type fullname="SimpleTooltip" preserve="all" />
+    <type fullname="SinkingGroundChunk" preserve="all" />
+    <type fullname="SkyApplier" preserve="all" />
+    <type fullname="SkyApplierUpdater" preserve="all" />
+    <type fullname="Skyray" preserve="all" />
+    <type fullname="Slime" preserve="all" />
+    <type fullname="SmallStorage" preserve="all" />
+    <type fullname="SNCameraRoot" preserve="all" />
+    <type fullname="SnoozeBall" preserve="all" />
+    <type fullname="SolarPanel" preserve="all" />
+    <type fullname="SonarScreenFX" preserve="all" />
+    <type fullname="SoundOnDamage" preserve="all" />
+    <type fullname="SoundSystem" preserve="all" />
+    <type fullname="Spadefish" preserve="all" />
+    <type fullname="SpawnConsoleCommand" preserve="all" />
+    <type fullname="SpawnEscapePodSupplies" preserve="all" />
+    <type fullname="SpawnOnKill" preserve="all" />
+    <type fullname="SpawnRandom" preserve="all" />
+    <type fullname="SpawnRandomChild" preserve="all" />
+    <type fullname="SpecialHullPlate" preserve="all" />
+    <type fullname="SpecimenAnalyzer" preserve="all" />
+    <type fullname="SpecimenAnalyzerBase" preserve="all" />
+    <type fullname="SpeedConsoleCommand" preserve="all" />
+    <type fullname="SpikePlant" preserve="all" />
+    <type fullname="SpineEel" preserve="all" />
+    <type fullname="SplineFollowing" preserve="all" />
+    <type fullname="Stabilizer" preserve="all" />
+    <type fullname="Stalker" preserve="all" />
+    <type fullname="StarshipDoor" preserve="all" />
+    <type fullname="StarshipDoorLocked" preserve="all" />
+    <type fullname="StartScreen" preserve="all" />
+    <type fullname="StartScreenFade" preserve="all" />
+    <type fullname="StartScreenPressStart" preserve="all" />
+    <type fullname="StasisRifle" preserve="all" />
+    <type fullname="StasisSphere" preserve="all" />
+    <type fullname="StayAtLeashPosition" preserve="all" />
+    <type fullname="Stillsuit" preserve="all" />
+    <type fullname="StorageContainer" preserve="all" />
+    <type fullname="Story.BiomeGoalData" preserve="all" />
+    <type fullname="Story.BiomeGoalTracker" preserve="all" />
+    <type fullname="Story.CompoundGoalData" preserve="all" />
+    <type fullname="Story.CompoundGoalTracker" preserve="all" />
+    <type fullname="Story.ItemGoalData" preserve="all" />
+    <type fullname="Story.ItemGoalTracker" preserve="all" />
+    <type fullname="Story.LocationGoalData" preserve="all" />
+    <type fullname="Story.LocationGoalTracker" preserve="all" />
+    <type fullname="Story.OnGoalUnlockData" preserve="all" />
+    <type fullname="Story.OnGoalUnlockTracker" preserve="all" />
+    <type fullname="Story.StoryGoalManager" preserve="all" />
+    <type fullname="Story.StoryGoalScheduler" preserve="all" />
+    <type fullname="StoryGoalCustomEventHandler" preserve="all" />
+    <type fullname="StoryHandTarget" preserve="all" />
+    <type fullname="SubConsoleCommand" preserve="all" />
+    <type fullname="SubControl" preserve="all" />
+    <type fullname="SubDamageSounds" preserve="all" />
+    <type fullname="SubFire" preserve="all" />
+    <type fullname="SubFloodAlarm" preserve="all" />
+    <type fullname="SubModuleHandler" preserve="all" />
+    <type fullname="SubName" preserve="all" />
+    <type fullname="SubNameInput" preserve="all" />
+    <type fullname="SubRoot" preserve="all" />
+    <type fullname="Subtitles" preserve="all" />
+    <type fullname="SunbeamEventLocalVolume" preserve="all" />
+    <type fullname="SunOrbit" preserve="all" />
+    <type fullname="SupplyCrate" preserve="all" />
+    <type fullname="Survival" preserve="all" />
+    <type fullname="SwimBehaviour" preserve="all" />
+    <type fullname="SwimInGroup" preserve="all" />
+    <type fullname="SwimInSchool" preserve="all" />
+    <type fullname="SwimRandom" preserve="all" />
+    <type fullname="SwimToEnzymeCloud" preserve="all" />
+    <type fullname="SwimToHeroPeeper" preserve="all" />
+    <type fullname="SwimToMeat" preserve="all" />
+    <type fullname="SwimToMushroom" preserve="all" />
+    <type fullname="SwimToTarget" preserve="all" />
+    <type fullname="SwimToVent" preserve="all" />
+    <type fullname="SwimWaterSplash" preserve="all" />
+    <type fullname="SwitchColorChange" preserve="all" />
+    <type fullname="SystemsSpawner" preserve="all" />
+    <type fullname="TakeDamageOnCollide" preserve="all" />
+    <type fullname="TechLight" preserve="all" />
+    <type fullname="TechLightModel" preserve="all" />
+    <type fullname="TechTag" preserve="all" />
+    <type fullname="Telemetry" preserve="all" />
+    <type fullname="TelepathyScreenFX" preserve="all" />
+    <type fullname="TelepathyScreenFXController" preserve="all" />
+    <type fullname="TeleportCommandData" preserve="all" />
+    <type fullname="TeleporterManager" preserve="all" />
+    <type fullname="TeleportScreenFX" preserve="all" />
+    <type fullname="TeleportScreenFXController" preserve="all" />
+    <type fullname="TemperatureDamage" preserve="all" />
+    <type fullname="Terraformer" preserve="all" />
+    <type fullname="TerrainColliderMarker" preserve="all" />
+    <type fullname="TerrainDebugGUI" preserve="all" />
+    <type fullname="TestDrone" preserve="all" />
+    <type fullname="ThermalPlant" preserve="all" />
+    <type fullname="ThermalPlantModel" preserve="all" />
+    <type fullname="ThrowSwitch" preserve="all" />
+    <type fullname="TimeCapsule" preserve="all" />
+    <type fullname="TimeCapsuleHandScanner" preserve="all" />
+    <type fullname="ToggleButton" preserve="all" />
+    <type fullname="ToggleLights" preserve="all" />
+    <type fullname="Trail_v2" preserve="all" />
+    <type fullname="TrailManager" preserve="all" />
+    <type fullname="TranslateOnStart" preserve="all" />
+    <type fullname="TranslationLiveUpdate" preserve="all" />
+    <type fullname="Trashcan" preserve="all" />
+    <type fullname="TreaderMoveOnSurface" preserve="all" />
+    <type fullname="TreaderPath" preserve="all" />
+    <type fullname="TreaderStayAtLeashPosition" preserve="all" />
+    <type fullname="TriggerCull" preserve="all" />
+    <type fullname="Troubleshooting" preserve="all" />
+    <type fullname="uGUI" preserve="all" />
+    <type fullname="uGUI_AdaptiveBrightness" preserve="all" />
+    <type fullname="uGUI_BasicColorSwap" preserve="all" />
+    <type fullname="uGUI_Binding" preserve="all" />
+    <type fullname="uGUI_BindingData" preserve="all" />
+    <type fullname="uGUI_Bindings" preserve="all" />
+    <type fullname="uGUI_Block" preserve="all" />
+    <type fullname="uGUI_BlueprintEntry" preserve="all" />
+    <type fullname="uGUI_BlueprintProgress" preserve="all" />
+    <type fullname="uGUI_BlueprintsTab" preserve="all" />
+    <type fullname="uGUI_BuildBotScreen" preserve="all" />
+    <type fullname="uGUI_BuilderMenu" preserve="all" />
+    <type fullname="uGUI_BuildWatermark" preserve="all" />
+    <type fullname="uGUI_ButtonSound" preserve="all" />
+    <type fullname="uGUI_CameraCyclops" preserve="all" />
+    <type fullname="uGUI_CameraDrone" preserve="all" />
+    <type fullname="uGUI_CanvasScaler" preserve="all" />
+    <type fullname="uGUI_Choice" preserve="all" />
+    <type fullname="uGUI_CircularBar" preserve="all" />
+    <type fullname="uGUI_ColorChoice" preserve="all" />
+    <type fullname="uGUI_ColorPicker" preserve="all" />
+    <type fullname="uGUI_Compass" preserve="all" />
+    <type fullname="uGUI_ControlInputPanel" preserve="all" />
+    <type fullname="uGUI_Controls" preserve="all" />
+    <type fullname="uGUI_CraftingMenu" preserve="all" />
+    <type fullname="uGUI_DepthCompass" preserve="all" />
+    <type fullname="uGUI_DeveloperPanel" preserve="all" />
+    <type fullname="uGUI_Dialog" preserve="all" />
+    <type fullname="uGUI_DialogButton" preserve="all" />
+    <type fullname="uGUI_EncyclopediaTab" preserve="all" />
+    <type fullname="uGUI_Equipment" preserve="all" />
+    <type fullname="uGUI_EquipmentSlot" preserve="all" />
+    <type fullname="uGUI_EscapePod" preserve="all" />
+    <type fullname="uGUI_ExosuitHUD" preserve="all" />
+    <type fullname="uGUI_Fader" preserve="all" />
+    <type fullname="uGUI_FeedbackCollector" preserve="all" />
+    <type fullname="uGUI_FeedbackPanel" preserve="all" />
+    <type fullname="uGUI_FoodBar" preserve="all" />
+    <type fullname="uGUI_GalleryTab" preserve="all" />
+    <type fullname="uGUI_GraphicRaycaster" preserve="all" />
+    <type fullname="uGUI_GraphicsDeviceName" preserve="all" />
+    <type fullname="uGUI_HandReticleIcon" preserve="all" />
+    <type fullname="uGUI_HardcoreGameOver" preserve="all" />
+    <type fullname="uGUI_HealthBar" preserve="all" />
+    <type fullname="uGUI_HideForScreenshots" preserve="all" />
+    <type fullname="uGUI_Icon" preserve="all" />
+    <type fullname="uGUI_IconGrid" preserve="all" />
+    <type fullname="uGUI_IconNotifier" preserve="all" />
+    <type fullname="uGUI_InputField" preserve="all" />
+    <type fullname="uGUI_InputGroup" preserve="all" />
+    <type fullname="uGUI_IntroTab" preserve="all" />
+    <type fullname="uGUI_InventoryTab" preserve="all" />
+    <type fullname="uGUI_ItemDropTarget" preserve="all" />
+    <type fullname="uGUI_ItemIcon" preserve="all" />
+    <type fullname="uGUI_ItemsContainer" preserve="all" />
+    <type fullname="uGUI_ItemsContainerView" preserve="all" />
+    <type fullname="uGUI_ItemSelector" preserve="all" />
+    <type fullname="uGUI_LegendBar" preserve="all" />
+    <type fullname="uGUI_LegendItem" preserve="all" />
+    <type fullname="uGUI_ListEntry" preserve="all" />
+    <type fullname="uGUI_LogEntry" preserve="all" />
+    <type fullname="uGUI_LogEntryData" preserve="all" />
+    <type fullname="uGUI_Logo" preserve="all" />
+    <type fullname="uGUI_LogTab" preserve="all" />
+    <type fullname="uGUI_MainMenu" preserve="all" />
+    <type fullname="uGUI_MainMenuNewGameMenu" preserve="all" />
+    <type fullname="uGUI_MapRoomCancel" preserve="all" />
+    <type fullname="uGUI_MapRoomResourceNode" preserve="all" />
+    <type fullname="uGUI_MapRoomScanner" preserve="all" />
+    <type fullname="uGUI_MessageQueue" preserve="all" />
+    <type fullname="uGUI_NavigableControlGrid" preserve="all" />
+    <type fullname="uGUI_NewsfeedPopup" preserve="all" />
+    <type fullname="uGUI_NotificationLabel" preserve="all" />
+    <type fullname="uGUI_OptionSelection" preserve="all" />
+    <type fullname="uGUI_OptionsPanel" preserve="all" />
+    <type fullname="uGUI_Overlays" preserve="all" />
+    <type fullname="uGUI_OxygenBar" preserve="all" />
+    <type fullname="uGUI_PDA" preserve="all" />
+    <type fullname="uGUI_Ping" preserve="all" />
+    <type fullname="uGUI_PingEntry" preserve="all" />
+    <type fullname="uGUI_Pings" preserve="all" />
+    <type fullname="uGUI_PingTab" preserve="all" />
+    <type fullname="uGUI_PinnedRecipes" preserve="all" />
+    <type fullname="uGUI_PlayerDeath" preserve="all" />
+    <type fullname="uGUI_PlayerSleep" preserve="all" />
+    <type fullname="uGUI_PleaseWait" preserve="all" />
+    <type fullname="uGUI_PopupMessage" preserve="all" />
+    <type fullname="uGUI_PopupNotification" preserve="all" />
+    <type fullname="uGUI_PopupNotificationDefault" preserve="all" />
+    <type fullname="uGUI_PowerIndicator" preserve="all" />
+    <type fullname="uGUI_QuickSlots" preserve="all" />
+    <type fullname="uGUI_RadiationWarning" preserve="all" />
+    <type fullname="uGUI_RadioMessageIndicator" preserve="all" />
+    <type fullname="uGUI_RecipeEntry" preserve="all" />
+    <type fullname="uGUI_RecipeItem" preserve="all" />
+    <type fullname="uGUI_RectTransformCallback" preserve="all" />
+    <type fullname="uGUI_ResourceTracker" preserve="all" />
+    <type fullname="uGUI_RocketBuildScreen" preserve="all" />
+    <type fullname="uGUI_RotateImage" preserve="all" />
+    <type fullname="uGUI_SafeAreaDisabler" preserve="all" />
+    <type fullname="uGUI_SafeAreaScaler" preserve="all" />
+    <type fullname="uGUI_ScannerIcon" preserve="all" />
+    <type fullname="uGUI_SceneConfirmation" preserve="all" />
+    <type fullname="uGUI_SceneControllerDisconnected" preserve="all" />
+    <type fullname="uGUI_SceneHUD" preserve="all" />
+    <type fullname="uGUI_SceneIntro" preserve="all" />
+    <type fullname="uGUI_SceneLoading" preserve="all" />
+    <type fullname="uGUI_SceneProgressBar" preserve="all" />
+    <type fullname="uGUI_SceneRespawning" preserve="all" />
+    <type fullname="uGUI_SeamothHUD" preserve="all" />
+    <type fullname="uGUI_Signal" preserve="all" />
+    <type fullname="uGUI_SignInput" preserve="all" />
+    <type fullname="uGUI_SliderWithLabel" preserve="all" />
+    <type fullname="uGUI_SnappingSlider" preserve="all" />
+    <type fullname="uGUI_SunbeamCountdown" preserve="all" />
+    <type fullname="uGUI_Text" preserve="all" />
+    <type fullname="uGUI_TextFade" preserve="all" />
+    <type fullname="uGUI_TextGradient" preserve="all" />
+    <type fullname="uGUI_TimeCapsuleTab" preserve="all" />
+    <type fullname="uGUI_Toolbar" preserve="all" />
+    <type fullname="uGUI_Tooltip" preserve="all" />
+    <type fullname="uGUI_TooltipIcon" preserve="all" />
+    <type fullname="uGUI_UserInput" preserve="all" />
+    <type fullname="uGUI_VictoryScreen" preserve="all" />
+    <type fullname="uGUI_WaterBar" preserve="all" />
+    <type fullname="UIGoalPing" preserve="all" />
+    <type fullname="UnderwaterMotor" preserve="all" />
+    <type fullname="UnderWaterTracker" preserve="all" />
+    <type fullname="UnityEngine.PostProcessing.PostProcessingBehaviour" preserve="all" />
+    <type fullname="UnityEngine.PostProcessing.PostProcessingProfile" preserve="all" />
+    <type fullname="UnstuckPlayer" preserve="all" />
+    <type fullname="UnusableInLifepodIntro" preserve="all" />
+    <type fullname="UpdateSFXDepth" preserve="all" />
+    <type fullname="UpdateSwimCharge" preserve="all" />
+    <type fullname="UpgradeConsole" preserve="all" />
+    <type fullname="UpgradeCyclopsPower" preserve="all" />
+    <type fullname="UseableDiveHatch" preserve="all" />
+    <type fullname="uSky.uSkyLight" preserve="all" />
+    <type fullname="uSky.uSkymapRenderer" preserve="all" />
+    <type fullname="uSkyManager" preserve="all" />
+    <type fullname="UWE.LargeWorldStreamerGUI" preserve="all" />
+    <type fullname="UwePostProcessingManager" preserve="all" />
+    <type fullname="VehicleDockingBay" preserve="all" />
+    <type fullname="VehicleInterface_EnergyBar" preserve="all" />
+    <type fullname="VehicleInterface_GlowEffect" preserve="all" />
+    <type fullname="VehicleInterface_MapController" preserve="all" />
+    <type fullname="VehicleInterface_Rotate" preserve="all" />
+    <type fullname="VehicleUpgradeConsoleInput" preserve="all" />
+    <type fullname="VendingMachine" preserve="all" />
+    <type fullname="VFXAnimator" preserve="all" />
+    <type fullname="VFXBurstModel" preserve="all" />
+    <type fullname="VFXClouds" preserve="all" />
+    <type fullname="VFXConsoleCommands" preserve="all" />
+    <type fullname="VFXConstructing" preserve="all" />
+    <type fullname="VFXController" preserve="all" />
+    <type fullname="VFXCureBall" preserve="all" />
+    <type fullname="VFXDestroyAfterSeconds" preserve="all" />
+    <type fullname="VFXEarthquake" preserve="all" />
+    <type fullname="VFXElectricArcs" preserve="all" />
+    <type fullname="VFXElectricLine" preserve="all" />
+    <type fullname="VFXEnableAfterCall" preserve="all" />
+    <type fullname="VFXExplosionPlayerFX" preserve="all" />
+    <type fullname="VFXExtinguishableFire" preserve="all" />
+    <type fullname="VFXFabricating" preserve="all" />
+    <type fullname="VFXFallingChunk" preserve="all" />
+    <type fullname="VFXFallingDebris" preserve="all" />
+    <type fullname="VFXFallingRocks" preserve="all" />
+    <type fullname="VFXGrapplingRope" preserve="all" />
+    <type fullname="VFXIgnoreOverlayMaterial" preserve="all" />
+    <type fullname="VFXKeepAtDistance" preserve="all" />
+    <type fullname="VFXLerpColor" preserve="all" />
+    <type fullname="VFXLerpScale" preserve="all" />
+    <type fullname="VFXMaterialsFlashesSlowdown" preserve="all" />
+    <type fullname="VFXOnAttack" preserve="all" />
+    <type fullname="VFXParticlesFlashesSlowdown" preserve="all" />
+    <type fullname="VFXParticlesPool" preserve="all" />
+    <type fullname="VFXPassYboundsToMat" preserve="all" />
+    <type fullname="VFXPlayOnVelocity" preserve="all" />
+    <type fullname="VFXPrecursorDisableGunTerminal" preserve="all" />
+    <type fullname="VFXPrecursorGunElevator" preserve="all" />
+    <type fullname="VFXPrecursorTeleporter" preserve="all" />
+    <type fullname="VFXPushBodiesFromCenter" preserve="all" />
+    <type fullname="VFXRandomPlayStop" preserve="all" />
+    <type fullname="VFXScaleWaving" preserve="all" />
+    <type fullname="VFXScan" preserve="all" />
+    <type fullname="VFXSchoolFish" preserve="all" />
+    <type fullname="VFXSchoolFishManager" preserve="all" />
+    <type fullname="VFXSchoolFishRepulsor" preserve="all" />
+    <type fullname="VFXSeamothDamages" preserve="all" />
+    <type fullname="VFXShockerElec" preserve="all" />
+    <type fullname="VFXShockerElecLine" preserve="all" />
+    <type fullname="VFXSplash" preserve="all" />
+    <type fullname="VFXSpotlight" preserve="all" />
+    <type fullname="VFXStopAfterSeconds" preserve="all" />
+    <type fullname="VFXSubLeakPoint" preserve="all" />
+    <type fullname="VFXSunbeam" preserve="all" />
+    <type fullname="VFXSurface" preserve="all" />
+    <type fullname="VFXSurfaceTypeDatabase" preserve="all" />
+    <type fullname="VFXSurfaceTypeManager" preserve="all" />
+    <type fullname="VFXTechLight" preserve="all" />
+    <type fullname="VFXUnparentAfterSeconds" preserve="all" />
+    <type fullname="VFXVehicleDamages" preserve="all" />
+    <type fullname="VFXVolumetricLight" preserve="all" />
+    <type fullname="VFXWarpTube" preserve="all" />
+    <type fullname="VFXWaterFall" preserve="all" />
+    <type fullname="VFXWaterSpray" preserve="all" />
+    <type fullname="VFXWeatherManager" preserve="all" />
+    <type fullname="VirtualEntitiesManager" preserve="all" />
+    <type fullname="VirtualPrefabIdentifier" preserve="all" />
+    <type fullname="VisualizeDepth" preserve="all" />
+    <type fullname="VoiceNotification" preserve="all" />
+    <type fullname="VoiceNotificationManager" preserve="all" />
+    <type fullname="VoidGhostLeviathansSpawner" preserve="all" />
+    <type fullname="VolumeCullManager" preserve="all" />
+    <type fullname="VoxelandHelper" preserve="all" />
+    <type fullname="VRInitialization" preserve="all" />
+    <type fullname="WaitScreen" preserve="all" />
+    <type fullname="WalkBehaviour" preserve="all" />
+    <type fullname="WarpBall" preserve="all" />
+    <type fullname="Warper" preserve="all" />
+    <type fullname="WarperData" preserve="all" />
+    <type fullname="WarperInspectPlayer" preserve="all" />
+    <type fullname="WarperLastTarget" preserve="all" />
+    <type fullname="WarperMeleeAttack" preserve="all" />
+    <type fullname="WarperSpawner" preserve="all" />
+    <type fullname="WarpOut" preserve="all" />
+    <type fullname="WarpScreenFX" preserve="all" />
+    <type fullname="WarpScreenFXController" preserve="all" />
+    <type fullname="WaterAmbience" preserve="all" />
+    <type fullname="WaterBiomeManager" preserve="all" />
+    <type fullname="WaterClipProxy" preserve="all" />
+    <type fullname="WaterPark" preserve="all" />
+    <type fullname="WaterParkCreature" preserve="all" />
+    <type fullname="WaterParkCreatureData" preserve="all" />
+    <type fullname="WaterParkGeometry" preserve="all" />
+    <type fullname="WaterParkItem" preserve="all" />
+    <type fullname="WaterPlane" preserve="all" />
+    <type fullname="WaterscapeVolume" preserve="all" />
+    <type fullname="WaterscapeVolumeOnCamera" preserve="all" />
+    <type fullname="WaterSunShaftsOnCamera" preserve="all" />
+    <type fullname="WaterSurface" preserve="all" />
+    <type fullname="WaterSurfaceOnCamera" preserve="all" />
+    <type fullname="WaterTemperatureSimulation" preserve="all" />
+    <type fullname="WBOIT" preserve="all" />
+    <type fullname="WBOITClear" preserve="all" />
+    <type fullname="WeatherManager" preserve="all" />
+    <type fullname="WeightedFollow" preserve="all" />
+    <type fullname="WeldablePoint" preserve="all" />
+    <type fullname="WeldableWallPanelGeneric" preserve="all" />
+    <type fullname="Welder" preserve="all" />
+    <type fullname="Workbench" preserve="all" />
+    <type fullname="WorldArrow" preserve="all" />
+    <type fullname="WorldArrowManager" preserve="all" />
+    <type fullname="WorldForces" preserve="all" />
+    <type fullname="WorldReadySpawn" preserve="all" />
+    <type fullname="WorldSettledTracker" preserve="all" />
+    <type fullname="WorldStreaming.ClipmapChunk" preserve="all" />
+    <type fullname="WorldStreaming.WorldStreamer" preserve="all" />
+    <type fullname="WorldStreaming.WorldStreamerTuner" preserve="all" />
+    <type fullname="ZsortOffset" preserve="all" />
+    <type fullname="HandTargetEvent" preserve="nothing" serialized="true" />
+    <type fullname="HighlightingRendererProvider/Submesh" preserve="nothing" serialized="true" />
+    <type fullname="LightingController/MultiStatesEmissive" preserve="nothing" serialized="true" />
+    <type fullname="LightingController/MultiStatesSky" preserve="nothing" serialized="true" />
+    <type fullname="MultiStatesLight" preserve="nothing" serialized="true" />
+    <type fullname="OrientedBounds" preserve="nothing" serialized="true" />
+    <type fullname="VFXAnimator/VFXAnimatedFloat" preserve="nothing" serialized="true" />
+    <type fullname="VFXController/VFXEmitter" preserve="nothing" serialized="true" />
+    <type fullname="ColorCustomizer/ColorData" preserve="nothing" serialized="true" />
+    <type fullname="Drillable/ResourceType" preserve="nothing" serialized="true" />
+    <type fullname="AmbientLightSettings" preserve="nothing" serialized="true" />
+    <type fullname="FogSettings" preserve="nothing" serialized="true" />
+    <type fullname="SunlightSettings" preserve="nothing" serialized="true" />
+    <type fullname="mset.SHEncoding" preserve="nothing" serialized="true" />
+    <type fullname="LightAnimator/CurveParameters" preserve="nothing" serialized="true" />
+    <type fullname="LightAnimator/FlickerParameters" preserve="nothing" serialized="true" />
+    <type fullname="LightAnimator/PulsateParameters" preserve="nothing" serialized="true" />
+    <type fullname="CinematicModeEvent" preserve="nothing" serialized="true" />
+    <type fullname="Constructor/SpawnPoint" preserve="nothing" serialized="true" />
+    <type fullname="Story.StoryGoal" preserve="nothing" serialized="true" />
+    <type fullname="CreatureTrait" preserve="nothing" serialized="true" />
+    <type fullname="OnTouch/OnTouchEvent" preserve="nothing" serialized="true" />
+    <type fullname="BaseFiltrationMachineGeometry/Item" preserve="nothing" serialized="true" />
+    <type fullname="StorageContainer/UseEvent" preserve="nothing" serialized="true" />
+    <type fullname="VFXExtinguishableFire/FireElement" preserve="nothing" serialized="true" />
+    <type fullname="LightShadowQuality/ShadowQualityPair" preserve="nothing" serialized="true" />
+    <type fullname="BreakableResource/RandomPrefab" preserve="nothing" serialized="true" />
+    <type fullname="BaseFoundationPiece/Pillar" preserve="nothing" serialized="true" />
+    <type fullname="uGUI_Compass/Label" preserve="nothing" serialized="true" />
+    <type fullname="uGUI_IconNotifier/IconAnimator" preserve="nothing" serialized="true" />
+    <type fullname="uGUI_InterGridNavigation" preserve="nothing" serialized="true" />
+    <type fullname="uGUI_Overlays/Overlay" preserve="nothing" serialized="true" />
+    <type fullname="ColorChangeEvent" preserve="nothing" serialized="true" />
+    <type fullname="SubNameInput/ColorData" preserve="nothing" serialized="true" />
+    <type fullname="TreaderPath/PathPoint" preserve="nothing" serialized="true" />
+    <type fullname="uGUI_ColorChoice/ColorEvent" preserve="nothing" serialized="true" />
+    <type fullname="Charger/SlotDefinition" preserve="nothing" serialized="true" />
+    <type fullname="CuteFishHandTarget/CuteFishCinematic" preserve="nothing" serialized="true" />
+    <type fullname="EnergyMixin/BatteryModels" preserve="nothing" serialized="true" />
+    <type fullname="SubName/ColorData" preserve="nothing" serialized="true" />
+    <type fullname="SubName/PropertyData" preserve="nothing" serialized="true" />
+    <type fullname="SubName/RenderData" preserve="nothing" serialized="true" />
+    <type fullname="TorpedoType" preserve="nothing" serialized="true" />
+    <type fullname="VFXSeamothDamages/ParticlesEmitter" preserve="nothing" serialized="true" />
+    <type fullname="VFXVehicleDamages/OverlayHelper" preserve="nothing" serialized="true" />
+    <type fullname="VehicleUpgradeConsoleInput/Slot" preserve="nothing" serialized="true" />
+    <type fullname="ReefbackSlotsData/ReefbackSlotCreature" preserve="nothing" serialized="true" />
+    <type fullname="ReefbackSlotsData/ReefbackSlotPlant" preserve="nothing" serialized="true" />
+    <type fullname="LaunchRocket/Subtitle" preserve="nothing" serialized="true" />
+    <type fullname="VFXAnimator/VFXAnimatedTextureOffset" preserve="nothing" serialized="true" />
+    <type fullname="WaterBiomeManager/BiomeSettings" preserve="nothing" serialized="true" />
+    <type fullname="WaterCausticsGenerator" preserve="nothing" serialized="true" />
+    <type fullname="WaterDisplacementGenerator" preserve="nothing" serialized="true" />
+    <type fullname="WaterscapeVolume/Settings" preserve="nothing" serialized="true" />
+    <type fullname="uSky.uSkyAmbient" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.AmbientOcclusionModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.AmbientOcclusionModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.AntialiasingModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.AntialiasingModel/FxaaSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.AntialiasingModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.AntialiasingModel/TaaSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.BloomModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.BloomModel/BloomSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.BloomModel/LensDirtSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.BloomModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.BuiltinDebugViewsModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.BuiltinDebugViewsModel/DepthSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.BuiltinDebugViewsModel/MotionVectorsSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.BuiltinDebugViewsModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ChromaticAberrationModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ChromaticAberrationModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingCurve" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel/BasicSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel/ChannelMixerSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel/ColorWheelsSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel/CurvesSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel/LinearWheelsSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel/LogWheelsSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ColorGradingModel/TonemappingSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.DepthOfFieldModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.DepthOfFieldModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.DitheringModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.DitheringModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.EyeAdaptationModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.EyeAdaptationModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.FogModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.FogModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.GrainModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.GrainModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.MotionBlurModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.MotionBlurModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ScreenSpaceReflectionModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ScreenSpaceReflectionModel/IntensitySettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ScreenSpaceReflectionModel/ReflectionSettings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ScreenSpaceReflectionModel/ScreenEdgeMask" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.ScreenSpaceReflectionModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.UserLutModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.UserLutModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.VignetteModel" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.PostProcessing.VignetteModel/Settings" preserve="nothing" serialized="true" />
+    <type fullname="RangedAttackLastTarget/RangedAttackType" preserve="nothing" serialized="true" />
+    <type fullname="VFXMaterialsFlashesSlowdown/MaterialConfig" preserve="nothing" serialized="true" />
+    <type fullname="LeftHandButton/OnClickEvent" preserve="nothing" serialized="true" />
+    <type fullname="Gravsphere/GravPad" preserve="nothing" serialized="true" />
+    <type fullname="mset.SkyBlender" preserve="nothing" serialized="true" />
+    <type fullname="Exosuit/ExosuitArmPrefab" preserve="nothing" serialized="true" />
+    <type fullname="uGUI_SignInput/ElementData" preserve="nothing" serialized="true" />
+    <type fullname="DamageScreenFX/ScreenFXOverlay" preserve="nothing" serialized="true" />
+    <type fullname="DamageScreenFX/TextureSlot" preserve="nothing" serialized="true" />
+    <type fullname="GroundMotor/CharacterMotorController" preserve="nothing" serialized="true" />
+    <type fullname="GroundMotor/CharacterMotorFloating" preserve="nothing" serialized="true" />
+    <type fullname="GroundMotor/CharacterMotorJumping" preserve="nothing" serialized="true" />
+    <type fullname="GroundMotor/CharacterMotorMovement" preserve="nothing" serialized="true" />
+    <type fullname="GroundMotor/CharacterMotorMovingPlatform" preserve="nothing" serialized="true" />
+    <type fullname="GroundMotor/CharacterMotorSliding" preserve="nothing" serialized="true" />
+    <type fullname="KnownTech/AnalysisTech" preserve="nothing" serialized="true" />
+    <type fullname="KnownTech/CompoundTech" preserve="nothing" serialized="true" />
+    <type fullname="LowOxygenAlert/Alert" preserve="nothing" serialized="true" />
+    <type fullname="PDAEncyclopedia/EntryData" preserve="nothing" serialized="true" />
+    <type fullname="PDALog/EntryData" preserve="nothing" serialized="true" />
+    <type fullname="PDAScanner/EntryData" preserve="nothing" serialized="true" />
+    <type fullname="Player/EquipmentModel" preserve="nothing" serialized="true" />
+    <type fullname="Player/EquipmentType" preserve="nothing" serialized="true" />
+    <type fullname="PlayerEntropy/TechEntropy" preserve="nothing" serialized="true" />
+    <type fullname="RebreatherDepthWarnings/DepthAlert" preserve="nothing" serialized="true" />
+    <type fullname="Story.BiomeGoal" preserve="nothing" serialized="true" />
+    <type fullname="Story.CompoundGoal" preserve="nothing" serialized="true" />
+    <type fullname="Story.ItemGoal" preserve="nothing" serialized="true" />
+    <type fullname="Story.OnGoalUnlock" preserve="nothing" serialized="true" />
+    <type fullname="Story.UnlockBlueprintData" preserve="nothing" serialized="true" />
+    <type fullname="Story.UnlockSignalData" preserve="nothing" serialized="true" />
+    <type fullname="StoryGoalCustomEventHandler/SunbeamGoal" preserve="nothing" serialized="true" />
+    <type fullname="UISpriteData" preserve="nothing" serialized="true" />
+    <type fullname="LegendButtonData" preserve="nothing" serialized="true" />
+    <type fullname="MixedNavigation/Entry" preserve="nothing" serialized="true" />
+    <type fullname="DamageFX/DamageEffect" preserve="nothing" serialized="true" />
+    <type fullname="LightmappedPrefabs/AutoLoadScene" preserve="nothing" serialized="true" />
+    <type fullname="TeleportPosition" preserve="nothing" serialized="true" />
+    <type fullname="WarperData/WarpInCreature" preserve="nothing" serialized="true" />
+    <type fullname="WarperData/WarpInData" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Assembly-CSharp-firstpass, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="BehaviourUpdateManager" preserve="all" />
+    <type fullname="ChildObjectIdentifier" preserve="all" />
+    <type fullname="DebugDisplay" preserve="all" />
+    <type fullname="DistanceField" preserve="all" />
+    <type fullname="FMOD_StudioEventEmitter" preserve="all" />
+    <type fullname="FMODAsset" preserve="all" />
+    <type fullname="ForwardMessageTrigger" preserve="all" />
+    <type fullname="MainCamera" preserve="all" />
+    <type fullname="PrefabIdentifier" preserve="all" />
+    <type fullname="PreloadedShaders" preserve="all" />
+    <type fullname="ProfileMarkerFirst" preserve="all" />
+    <type fullname="ProfileMarkerLast" preserve="all" />
+    <type fullname="ProjectedDecal" preserve="all" />
+    <type fullname="RootMotion.FinalIK.AimIK" preserve="all" />
+    <type fullname="RootMotion.FinalIK.FullBodyBipedIK" preserve="all" />
+    <type fullname="StopwatchProfiler" preserve="all" />
+    <type fullname="TerrainChunkPiece" preserve="all" />
+    <type fullname="TerrainChunkPieceCollider" preserve="all" />
+    <type fullname="TerrainChunkPieceGrass" preserve="all" />
+    <type fullname="TerrainChunkPieceLayer" preserve="all" />
+    <type fullname="TerrainPoolManager" preserve="all" />
+    <type fullname="UnityStandardAssets.ImageEffects.Grayscale" preserve="all" />
+    <type fullname="UpdateScheduler" preserve="all" />
+    <type fullname="UWE.ConditionRules" preserve="all" />
+    <type fullname="UWE.DebugGizmos" preserve="all" />
+    <type fullname="UWE.DeferredScheduler" preserve="all" />
+    <type fullname="UWE.FrameTimeOverlay" preserve="all" />
+    <type fullname="UWE.TriggerStayTracker" preserve="all" />
+    <type fullname="Voxeland" preserve="all" />
+    <type fullname="AssetReferenceDistanceField" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKSolver/Bone" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKSolverAim" preserve="nothing" serialized="true" />
+    <type fullname="Int3" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.BipedReferences" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.FBIKChain" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.FBIKChain/ChildConstraint" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.FBIKChain/Smoothing" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKConstraintBend" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKEffector" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKMappingBone" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKMappingLimb" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKMappingSpine" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKSolver/Node" preserve="nothing" serialized="true" />
+    <type fullname="RootMotion.FinalIK.IKSolverFullBodyBiped" preserve="nothing" serialized="true" />
+    <type fullname="UWE.FrameTimeOverlay/BaseLine" preserve="nothing" serialized="true" />
+    <type fullname="Voxeland/BuildStats" preserve="nothing" serialized="true" />
+    <type fullname="VoxelandBlockType" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="FMODUnity, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="FMODUnity.StudioEventEmitter" preserve="all" />
+    <type fullname="FMODUnity.StudioListener" preserve="all" />
+  </assembly>
+  <assembly fullname="Sentry, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="SentrySdk" preserve="all" />
+  </assembly>
+  <assembly fullname="Unity.Addressables, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" preserve="all">
+    <type fullname="UnityEngine.AddressableAssets.Addressables" preserve="all" />
+    <type fullname="UnityEngine.AddressableAssets.AssetReferenceGameObject" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="Unity.ResourceManager, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" preserve="all">
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.BundledAssetProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.InstanceProvider" preserve="all" />
+    <type fullname="UnityEngine.ResourceManagement.ResourceProviders.SceneProvider" preserve="all" />
+  </assembly>
+  <assembly fullname="Unity.TextMeshPro, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="TMPro.TextMeshProUGUI" preserve="all" />
+    <type fullname="TMPro.TMP_Dropdown" preserve="all" />
+    <type fullname="TMPro.TMP_FontAsset" preserve="all" />
+    <type fullname="TMPro.TMP_InputField" preserve="all" />
+    <type fullname="TMPro.TMP_SpriteAsset" preserve="all" />
+    <type fullname="TMPro.TMP_StyleSheet" preserve="all" />
+    <type fullname="TMPro.VertexGradient" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/OnChangeEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/SelectionEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/SubmitEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/TextSelectionEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_InputField/TouchScreenKeyboardEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_Dropdown/DropdownEvent" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_Dropdown/OptionData" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_Dropdown/OptionDataList" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.FaceInfo_Legacy" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.FontAssetCreationSettings" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.KerningTable" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_Character" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_FontFeatureTable" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_FontWeightPair" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_SpriteCharacter" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_SpriteGlyph" preserve="nothing" serialized="true" />
+    <type fullname="TMPro.TMP_Style" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="UnityEngine.AIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.AI.NavMeshObstacle" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.AnimationModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Animation" preserve="all" />
+    <type fullname="UnityEngine.AnimationClip" preserve="all" />
+    <type fullname="UnityEngine.Animator" preserve="all" />
+    <type fullname="UnityEngine.Avatar" preserve="all" />
+    <type fullname="UnityEngine.RuntimeAnimatorController" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.AudioModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.AudioListener" preserve="all" />
+    <type fullname="UnityEngine.AudioReverbZone" preserve="all" />
+    <type fullname="UnityEngine.AudioSource" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Camera" preserve="all" />
+    <type fullname="UnityEngine.ComputeShader" preserve="all" />
+    <type fullname="UnityEngine.Cubemap" preserve="all" />
+    <type fullname="UnityEngine.Flare" preserve="all" />
+    <type fullname="UnityEngine.FlareLayer" preserve="all" />
+    <type fullname="UnityEngine.GameObject" preserve="all" />
+    <type fullname="UnityEngine.LensFlare" preserve="all" />
+    <type fullname="UnityEngine.Light" preserve="all" />
+    <type fullname="UnityEngine.LightingSettings" preserve="all" />
+    <type fullname="UnityEngine.LightmapSettings" preserve="all" />
+    <type fullname="UnityEngine.LightProbeGroup" preserve="all" />
+    <type fullname="UnityEngine.LightProbes" preserve="all" />
+    <type fullname="UnityEngine.LineRenderer" preserve="all" />
+    <type fullname="UnityEngine.LODGroup" preserve="all" />
+    <type fullname="UnityEngine.Material" preserve="all" />
+    <type fullname="UnityEngine.Mesh" preserve="all" />
+    <type fullname="UnityEngine.MeshFilter" preserve="all" />
+    <type fullname="UnityEngine.MeshRenderer" preserve="all" />
+    <type fullname="UnityEngine.Object" preserve="all" />
+    <type fullname="UnityEngine.RectTransform" preserve="all" />
+    <type fullname="UnityEngine.RenderSettings" preserve="all" />
+    <type fullname="UnityEngine.RenderTexture" preserve="all" />
+    <type fullname="UnityEngine.Shader" preserve="all" />
+    <type fullname="UnityEngine.ShaderVariantCollection" preserve="all" />
+    <type fullname="UnityEngine.SkinnedMeshRenderer" preserve="all" />
+    <type fullname="UnityEngine.Sprite" preserve="all" />
+    <type fullname="UnityEngine.SpriteRenderer" preserve="all" />
+    <type fullname="UnityEngine.TextAsset" preserve="all" />
+    <type fullname="UnityEngine.Texture2D" preserve="all" />
+    <type fullname="UnityEngine.Texture3D" preserve="all" />
+    <type fullname="UnityEngine.TrailRenderer" preserve="all" />
+    <type fullname="UnityEngine.Transform" preserve="all" />
+    <type fullname="UnityEngine.Events.ArgumentCache" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Events.PersistentCallGroup" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Events.PersistentListenerMode" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.RectOffset" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="UnityEngine.ParticleSystemModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.ParticleSystem" preserve="all" />
+    <type fullname="UnityEngine.ParticleSystemRenderer" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.PhysicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.BoxCollider" preserve="all" />
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all" />
+    <type fullname="UnityEngine.ConstantForce" preserve="all" />
+    <type fullname="UnityEngine.MeshCollider" preserve="all" />
+    <type fullname="UnityEngine.PhysicsMaterial" preserve="all" />
+    <type fullname="UnityEngine.Rigidbody" preserve="all" />
+    <type fullname="UnityEngine.SphereCollider" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.StreamingModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.StreamingController" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.TextRenderingModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Font" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.UI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.EventSystems.EventSystem" preserve="all" />
+    <type fullname="UnityEngine.EventSystems.EventTrigger" preserve="all" />
+    <type fullname="UnityEngine.UI.AspectRatioFitter" preserve="all" />
+    <type fullname="UnityEngine.UI.Button" preserve="all" />
+    <type fullname="UnityEngine.UI.CanvasScaler" preserve="all" />
+    <type fullname="UnityEngine.UI.ContentSizeFitter" preserve="all" />
+    <type fullname="UnityEngine.UI.GraphicRaycaster" preserve="all" />
+    <type fullname="UnityEngine.UI.GridLayoutGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.HorizontalLayoutGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.Image" preserve="all" />
+    <type fullname="UnityEngine.UI.LayoutElement" preserve="all" />
+    <type fullname="UnityEngine.UI.Outline" preserve="all" />
+    <type fullname="UnityEngine.UI.RawImage" preserve="all" />
+    <type fullname="UnityEngine.UI.RectMask2D" preserve="all" />
+    <type fullname="UnityEngine.UI.Scrollbar" preserve="all" />
+    <type fullname="UnityEngine.UI.ScrollRect" preserve="all" />
+    <type fullname="UnityEngine.UI.Slider" preserve="all" />
+    <type fullname="UnityEngine.UI.Toggle" preserve="all" />
+    <type fullname="UnityEngine.UI.ToggleGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.VerticalLayoutGroup" preserve="all" />
+    <type fullname="UnityEngine.UI.MaskableGraphic/CullStateChangedEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.AnimationTriggers" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Button/ButtonClickedEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.ColorBlock" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Navigation" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.SpriteState" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Toggle/ToggleEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.ScrollRect/ScrollRectEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Scrollbar/ScrollEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.UI.Slider/SliderEvent" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.EventSystems.EventTrigger/Entry" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.EventSystems.EventTrigger/TriggerEvent" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="UnityEngine.UIModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.Canvas" preserve="all" />
+    <type fullname="UnityEngine.CanvasGroup" preserve="all" />
+    <type fullname="UnityEngine.CanvasRenderer" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.WindModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
+    <type fullname="UnityEngine.WindZone" preserve="all" />
+  </assembly>
+  <assembly fullname="UnityEngine.IMGUIModule">
+    <type fullname="UnityEngine.GUIStyle" preserve="nothing" serialized="true" />
+  </assembly>
+  <assembly fullname="UnityEngine.TextCoreFontEngineModule">
+    <type fullname="UnityEngine.TextCore.FaceInfo" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.Glyph" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.GlyphMetrics" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.GlyphRect" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.LowLevel.GlyphAdjustmentRecord" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.LowLevel.GlyphPairAdjustmentRecord" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.TextCore.LowLevel.GlyphValueRecord" preserve="nothing" serialized="true" />
+  </assembly>
+</linker>
