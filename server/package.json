@@ -1,0 +1,14 @@
+{
+  "name": "rounds-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ROUNDS game server: Photon protocol 1.8 over WebSocket, plain Node, no packages",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node --check server.js && node --check protocol18.js && echo build ok",
+    "start": "node server.js"
+  }
+}

@@ -1,157 +1,181 @@
-# Plutonium
+# Plutonium ROUNDS
 
-A browser-style web platform that runs in one tab. It has its own tab strip, address bar and history, and it brings games, web proxy engines, Chrome extensions, an AI assistant, media, cloud gaming, virtual machines and a Minecraft client into one window. Accounts sync settings and supported data through Firebase.
+ROUNDS in a browser tab, fully self-hosted. The WebGL build loads from `client/`, and every Photon socket goes to the plain Node server in `server/`. Photon Cloud is not used, and both services have no packages.
 
-The client lives on this branch. The Worker it calls lives on the `API` branch and deploys on its own to `api.plutoniumnet.work`.
+The client is in `client/`, the game server in `server/`, and the region router in `orchestrator/`. One region needs only the first two.
 
 ## Requirements
 
-- Bun 1.2 or newer, or Node.js 20 or newer
-- A modern browser with service worker support, needed by the proxy engines
+- Node.js 18 or newer, for the server only
+- A static host for the client, or the server itself
+- A browser with WebGL
 
 ## Run it
 
 ```bash
-bun install
-bun run dev -- --host 127.0.0.1
+node server/server.js
 ```
 
-The dev server prints its address, normally `http://127.0.0.1:5173`. A production build:
+The server reads the page from `client/` and prints its addresses:
+
+```
+ROUNDS server page: http://127.0.0.1:8124/
+ROUNDS game page: http://127.0.0.1:8124/rounds
+Photon server (protocol 1.8): ws://127.0.0.1:8124/photon
+```
+
+The root is a status page: the title, one line about the server, and four health rows. The game page is at `/rounds`. Open `http://127.0.0.1:8124/rounds` in two windows, set a name in each, then host a room in one and join with the code in the other. Another port:
 
 ```bash
-bun run build
-bun run preview
+PORT=3000 node server/server.js
 ```
 
-`npm install` and `npm run dev` work the same way. `bun.lock` is committed, and `package-lock.json` is kept for the npm path.
+## Regions and the orchestrator
 
-To work against a local Worker, start one from a checkout of the `API` branch and point the client at it:
+The game can run in five places. Each one is a full copy of `server/`.
+
+| Code | Place | Host |
+| --- | --- | --- |
+| `USW` | United States West (Oregon) | `rounds-us-west.plutoniumnet.work` |
+| `USE1` | United States East 1 (Virginia) | `rounds-us-east-1.plutoniumnet.work` |
+| `USE2` | United States East 2 (Ohio) | `rounds-us-east-2.plutoniumnet.work` |
+| `EU` | Europe (Frankfurt) | `rounds-europe.plutoniumnet.work` |
+| `AS` | Asia (Singapore) | `rounds-asia.plutoniumnet.work` |
+
+The client is at `rounds.plutoniumnet.work`, and the orchestrator at `rounds-orchestrator.plutoniumnet.work`.
+
+A region starts like this:
+
+```
+PORT=8080 REGION=EU ORCHESTRATOR=https://rounds-orchestrator.plutoniumnet.work node server.js
+```
+
+Every five seconds a region posts its room names to the orchestrator. The orchestrator is small and has no game state:
+
+| Call | What it answers |
+| --- | --- |
+| `GET /` | The page: one row per region |
+| `GET /status` | Health, latency and room count of each region |
+| `GET /regions` | The region list, with health |
+| `GET /route?rtt=USW:40,EU:190` | The best healthy region for that player |
+| `GET /room/CODE` | The region that holds that room |
+| `POST /report` | A region sends its rooms here |
+| `GET /health` | The orchestrator's own health |
 
 ```bash
-VITE_SOUNDBOARD_API=http://127.0.0.1:8787/soundboard \
-VITE_LYRICS_API=http://127.0.0.1:8787/lyrics \
-VITE_ROOMS_API=http://127.0.0.1:8787 \
-bun run dev -- --host 127.0.0.1
+PORT=8125 REGIONS="USW=rounds-us-west.plutoniumnet.work,EU=rounds-europe.plutoniumnet.work" node orchestrator/orchestrator.js
 ```
+
+`REGIONS` replaced the list in a test. `REPORT_KEY` sets the key that a report must carry.
+
+**How the client picks.** The page times `/health` on all five hosts when it starts, uses the fastest one, and keeps that choice for ten minutes. `?region=EU` picks by hand, and `?join=CODE` asks the orchestrator where that room lives, then connects there. When no region answers, the page falls back to `BAKED_SERVER`.
+
+**Joining a room in another region.** The page reads two requests as they leave the game: `217` (join by code) and `226` (join by room name). It asks the orchestrator where that room lives. When the answer is another region, the page closes its socket, opens one to that region, repeats the opening frames of the session, and sends the same request again. The player sees a short wait and nothing else.
+
+**What does not go through it.** Game traffic. The two players speak to their region directly, byte for byte. The orchestrator sees one report per region every five seconds and one lookup per new room.
+
+**Known limits.**
+
+- A match cannot move between regions. The room lives in one process, and the match state lives in the two browsers.
+- A dead orchestrator stops the room lookup only. Quick match still works, because the page times the regions itself.
 
 ## Scripts
 
 | Script | What it does |
 | --- | --- |
-| `dev` | Vite dev server |
-| `build` | Production build into `dist/` |
-| `preview` | Serve the built output locally |
-| `typecheck` | `tsc --noEmit` |
-| `build:single` | One self-contained HTML file, around 13 MB, in `dist-single/` |
-| `build:cdn` | `app.js`, `app.css` and `payload.json` for the CDN build |
-| `build:pages` | Site build by default. `build:pages download` writes the wrappers to `dist-download/` |
-| `build:icons` | Extension icons |
-| `pack:extension` | Build the browser extension package |
-| `publish:single` | Build, push and purge the single-file CDN build |
+| `npm start` | `node server.js` |
+| `npm run build` | Syntax check of `server.js` and `protocol18.js`, no output files |
 
-`publish:single` needs the GitHub App credentials described in `SINGLEFILE.md`. The icon and extension scripts need none.
-
-## The interface
-
-Every page uses one flat look. The base is near black, cards and bars sit one or two steps above it, and white is used only for actions and for the current item. There is no glass and no blur. A page is a centred block of at most 1180px with a 58px search pill on top, a rail on the left and the options on the right.
-
-Settings is the only place to change how the app behaves. It has these sections:
-
-| Section | What it does |
-| --- | --- |
-| account | Photo, display name, data export, AI usage and account removal. Shows when you are signed in |
-| global server config | The relay regions |
-| proxy engine | Which engine loads pages, and its status |
-| extensions | Install, list, switch off and remove Chrome extensions |
-| cloaking | The tab disguise |
-| credits, legal, feedback | About, the licence text and the report form |
-
-## What is in the app
-
-| Surface | What it does |
-| --- | --- |
-| Browser shell | Tabs, address bar, back and forward, history, pins, a new-tab page |
-| Games | The GCDN catalogue plus Plutonium's own playables |
-| Playables | Chess, checkers, connect four and battleship, with online rooms through the API |
-| Internet | Proxied browsing through the engines in Settings, proxy engine, plus Hyperbeam remote sessions |
-| Extensions | Chrome extensions in proxied pages, through Sapphire |
-| AI | Stelena chat and voice mode, streamed from the API |
-| Media | Film, series and anime catalogue |
-| Music | Search, queue and playback through the API, with word-synced karaoke lyrics |
-| Radio | Live stations, now-playing metadata and a mini player |
-| Sounds | A soundboard on the myinstants catalogue, with layering playback and an endless grid |
-| Cloud gaming | Session based game streaming over WebRTC |
-| Virtual machines | Streamed browser desktops |
-| Minecraft | The Pluto Minecraft client in a frame |
-| Clips | Recording and editing captured gameplay, using the Plutonium Clip extension |
-| Chat | Direct messages with client-side encryption |
-| File transfer | Live handoff of one file between two people. Nothing is stored |
-| Account | Sign in, profile, and sync of supported settings and data |
-
-Components are in `src/components/`, shared logic in `src/lib/` and React hooks in `src/hooks/`. Settings and cached state are stored locally and, when signed in, synced to Firestore.
-
-## Extensions
-
-Extensions run on the Scramjet V2 engine only. Other engines cannot host them, and the section says so when V2 is not the current engine.
-
-- Install a `.crx` or a `.zip` from Settings, extensions. The file picker takes the real file.
-- Each installed extension is listed with its name, version, size and file name, and has an on and off switch. Off keeps the files and stops the extension loading. `remove` deletes it.
-- Packages stay in our own IndexedDB store (`plu_extensions`), so the list works before any proxy boots and cloud sync has whole files to send.
-- With an account signed in, `cloud sync` keeps the set on Firestore, one document per 512 KB slice under `users/<uid>/extension_files/`.
-- uBlock Origin ships as the default. The file is `public/extensions/ublock.crx`, it seeds once per browser, and a removed default stays removed.
-
-Sapphire is loaded from `@x8r/sapphire` only after the Scramjet V2 controller script puts itself on the page. It fakes the `chrome.*` APIs on the proxied page, so content scripts and the extension's own background page run against sites we load. The code is in `src/lib/extensions/`: `sapphire.ts` owns the instance and the tab bindings, `store.ts` the packages, `sync.ts` the account copy and `defaults.ts` the files that ship.
-
-## Music and lyrics
-
-Audio streams come through the API (`/music/api/music/stream`), which keeps the upstream instance address out of the browser. Lyrics come through the API too. `GET /lyrics` asks SyncLRC for word-timed karaoke LRC and LRCLIB for line-synced and plain text, returns both, and caches the result at the edge for a day.
-
-The karaoke view is shared by the music page and the strip on the home screen. It reads per-word timestamps, spreads each word's letters across the gap to the next word, leads the clock by 0.2 seconds, and can be scrolled by hand. A click on a line seeks the track to that line and recentres the view. Tracks without word timings fall back to line timings, then to plain text.
+Both run from inside `server/`.
 
 ## Configuration
 
-Every service address has a build-time override. The defaults point at the deployed Worker.
+The server reads these variables:
 
 | Variable | Default | Used for |
 | --- | --- | --- |
-| `VITE_MUSIC_API` | `https://api.plutoniumnet.work/music` | Music search, browse, stream and artwork |
-| `VITE_LYRICS_API` | `https://api.plutoniumnet.work/lyrics` | Word-synced and line-synced lyrics |
-| `VITE_SOUNDBOARD_API` | `https://api.plutoniumnet.work/soundboard` | Sound catalogue, audio and the one pad button every pad wears |
-| `VITE_ROOMS_API` | `https://api.plutoniumnet.work` | Online playable rooms |
-| `VITE_DROP_SERVERS` | the built-in list | Comma separated file transfer relays |
+| `PORT` | `8124` | The port for the page and the sockets |
+| `HOST` | `127.0.0.1`, or `0.0.0.0` when `RENDER` is set | The address to bind |
+| `STATUS_KEY` | `rounds-debug-2026` | The key for `/_status` |
+
+The page reads these options in its address:
+
+| Option | What it does |
+| --- | --- |
+| `?server=host:port` | Sends the sockets to another server |
+| `?photon=cloud` | Uses real Photon Cloud instead of our server |
+| `?photon=capture` | Records every Photon frame in the browser console |
+
+The page sends the sockets to the address in its own `BAKED_SERVER` line when it is not served from `localhost`. Change that line in both `client/index.html` and `client/rounds.html` when your server has another address.
+
+## How a match runs
+
+1. The page starts, and the loading screen downloads the build in parts from `client/__rounds_assets/`.
+2. Unity starts and asks for a name. The name stays in the browser.
+3. The game logs in, joins the lobby and creates a random room, or joins one by code.
+4. Every game message goes to the server, and the server sends it to the other player in the room, byte for byte.
+5. The game state stays on the two clients. The server only holds rooms and the players in them.
+
+## What the server answers
+
+| Operation | What it does |
+| --- | --- |
+| authenticate | Logs the player in, echoes the region |
+| join lobby | Lists the rooms |
+| create room | Makes a room and makes the caller master |
+| join room | Adds a player by room name |
+| join random room | Finds a room with a free seat, or makes one |
+| raise event | Relays the event to the other players |
+| set properties | Relays the player and room changes |
+| leave | Removes the player and closes the room when it is empty |
+
+`protocol18.js` reads and writes the binary format the game uses (Photon protocol 1.8, `GpBinaryV18`). The server depends on nothing but `http`, `fs`, `path` and `crypto`.
+
+## Endpoints
+
+| Path | What it does |
+| --- | --- |
+| `/` | The status page: title, one line and four health rows |
+| `/rounds` | The game page |
+| `/health` | Health as JSON: `status`, `time`, `uptime_s`, `rooms`, `players` |
+| `/photon` | The game socket |
+| `/_status?key=rounds-debug-2026` | Rooms, players and the last 1500 log lines |
+| `/_capture` | Takes a recorded Photon session as a `POST` |
+
+## The two pages
+
+The loading screen is a black page with one thin white bar, the percent, and one small grey line with the file count. It stays until the build is ready, then the game starts.
+
+The status page at the root has the same one-column look as the RAPI, MAPI and Compaxy pages: a header, a centred title, a `Play ROUNDS` button, and four health rows (status, response time, uptime, last check). The rows ask `/health` again every 15 seconds.
 
 ## Project layout
 
 ```
-src/                 React client
-  components/        One folder per surface or shared piece
-  lib/               Shared logic, including lib/extensions/
-  hooks/             React hooks
-public/              Static assets, proxy runtime, brand icons and extensions/
-scripts/             Build, icon, extension and publish scripts
-firebase/            Firestore rules and indexes
-build/               Packaging helpers for the single-file and CDN output
-index.html           App entry
-download.html        Single-file download page
+client/
+  index.html           The game page at the site root
+  rounds.html          The same page at /rounds
+  __rounds_assets/     The WebGL build, in parts
+  vendor/              The font and its style sheet
+server/
+  server.js            HTTP, WebSocket and the rooms
+  protocol18.js        The binary format
+  landing.js           The page at the root
+  package.json         The start and build scripts
+orchestrator/
+  orchestrator.js      Region health, routing and the room directory
+  package.json         The start and build scripts
 ```
 
 ## Deployment
 
-1. `bun run build`.
-2. Upload `dist/` to a static host. Cloudflare Pages works well, since the API already lives on Cloudflare.
-3. Deploy the Worker from a checkout of the `API` branch, then set the `VITE_` variables above if it does not live at `api.plutoniumnet.work`.
-4. Apply `firebase/firestore.rules` and the indexes in `firebase/firestore.indexes.json` if you run your own Firebase project.
+1. Put `client/` on a static host. Upload the folder so that its contents sit at the root of the address: the page asks for `/__rounds_assets/...`.
+2. Put `server/` on a host that runs Node. Use `npm start`, and let the host set `PORT`.
+3. Set `BAKED_SERVER` in both pages to the server address. The sockets use `wss://` when the page is on `https://`.
 
-The app expects to be served from the root of its origin. It registers service workers at `/sw.js` (scope `/`) and `/runtimev2/sw.js` (scope `/runtimev2/`), so a deployment in a subdirectory needs those scopes changed.
+Cloudflare Pages suits the client, and Render suits the server. The server holds rooms in memory, so one instance keeps every player together.
 
-## Single-file builds
-
-`SINGLEFILE.md` documents the CDN layout, the download wrappers and the publish script. The short version: `public/client.html` loads a published build from jsDelivr, and `bun run publish:single` writes a new build to the `Singlefile` branch.
-
-## Branches
-
-The client is on `Plutonium`, the Cloudflare Worker on `API`, published single-file builds on `Singlefile` and the licence text on `License`. The supporting services (proxy, Wisp, radio API, cloud gaming API, Discord bot, status page and verification site) live on their own branches. Pick the branch that matches your work. They are not designed to merge into one tree.
+For more than one region, deploy `server/` once per place with its own `REGION` and the same `ORCHESTRATOR`. Deploy `orchestrator/` once, near the middle of the player base, and give it a hostname that does not sleep: a Cloudflare Worker with a cron trigger, or a paid instance. Its health checks keep the regions awake.
 
 ## Licence
 
-Plutonium License (PL) v1.0. The full text is on the `License` branch. Commercial use, and putting the source into another project, need written permission.
+No licence file comes with this code. The game build is a community port of ROUNDS, and the page and server code here are ours. Add a licence before you publish this repository.

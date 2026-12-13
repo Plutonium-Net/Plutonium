@@ -1,0 +1,14 @@
+{
+  "name": "rounds-orchestrator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ROUNDS orchestrator: region health, region routing and the room directory, plain Node, no packages",
+  "main": "orchestrator.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node --check orchestrator.js && echo build ok",
+    "start": "node orchestrator.js"
+  }
+}

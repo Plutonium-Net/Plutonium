@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <base href="/">
+  <script>
+  // No outside requests: stop Unity's play telemetry before the game starts.
+  (() => {
+    const blocked = /(^|\.)(cloud\.unity3d\.com|unity3d\.com)$/i;
+    const isBlocked = url => {
+      try {
+        return blocked.test(new URL(String(url), location.href).hostname);
+      } catch {
+        return false;
+      }
+    };
+
+    const nativeFetch = window.fetch;
+    window.fetch = function (input, init) {
+      const url = typeof input === "string" ? input : input && input.url;
+      if (url && isBlocked(url)) return Promise.resolve(new Response(null, { status: 204 }));
+      return nativeFetch.call(this, input, init);
+    };
+
+    const nativeBeacon = navigator.sendBeacon && navigator.sendBeacon.bind(navigator);
+    if (nativeBeacon) {
+      navigator.sendBeacon = function (url, data) {
+        if (isBlocked(url)) return true;
+        return nativeBeacon(url, data);
+      };
+    }
+
+    // Unity can also report with XMLHttpRequest.
+    const nativeOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+      if (isBlocked(url)) {
+        this.__blocked = true;
+        url = location.origin + "/__blocked";
+      }
+      return nativeOpen.call(this, method, url, ...rest);
+    };
+    const nativeSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function (...args) {
+      if (this.__blocked) return undefined;
+      return nativeSend.apply(this, args);
+    };
+  })();
+  </script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#414141">
+  <title>ROUNDS</title>
+
+  <link href="/vendor/fonts.css" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #414141;
+    }
+
+    #unity-container, #unity-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #unity-container { overflow: hidden; }
+
+    #unity-canvas {
+      background: #151515;
+      outline: 0;
+      touch-action: none;
+    }
+
+    #web-start {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #02041b;
+      color: #f49812;
+      font-family: Arial, sans-serif;
+      text-align: center;
+    }
+
+    #web-start h1 {
+      font-size: clamp(42px,9vw,72px);
+      letter-spacing: 4px;
+      margin: 0 0 24px;
+    }
+
+    #web-play {
+      padding: 15px 70px;
+      background: #f49812;
+      color: #02041b;
+      border: 0;
+      font-size: 26px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #web-start p { color: #ddd; }
+
+    #tinkle-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+      color: #fff;
+      transition: opacity .5s ease, visibility .5s ease;
+      font-family: Arial, sans-serif;
+    }
+
+    #tinkle-loader.fading {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .tinkle-diamond { display: none; }
+
+    .tinkle-track {
+      width: min(280px,70vw);
+      height: 2px;
+      background: #333;
+      overflow: hidden;
+    }
+
+    #tinkle-progress {
+      height: 100%;
+      width: 0;
+      background: #fff;
+      transition: width .17s linear;
+    }
+
+    #tinkle-percent {
+      font-size: 15px;
+      letter-spacing: .1em;
+      color: #fff;
+    }
+
+    #tinkle-status {
+      font-size: 12px;
+      color: #fff;
+      opacity: .6;
+      max-width: 85vw;
+      overflow-wrap: anywhere;
+    }
+
+    #retry-button {
+      display: none;
+      border: 1px solid #fff;
+      background: #000;
+      color: #fff;
+      font: 14px Arial, sans-serif;
+      padding: 10px 22px;
+      cursor: pointer;
+    }
+
+    #unity-warning {
+      position: fixed;
+      z-index: 100;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(700px,95vw);
+      color: white;
+      font: 14px Arial, sans-serif;
+      pointer-events: none;
+    }
+
+    #unity-warning > div {
+      padding: 12px;
+      border-radius: 6px;
+      background: #962d28;
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+    <div id="web-start">
+      <h1>ROUNDS</h1>
+      <button id="web-play">PLAY</button>
+      <p>Ported by zaddy</p>
+    </div>
+
+    <div id="tinkle-loader" role="status" aria-live="polite">
+      <div class="tinkle-diamond"></div>
+      <div class="tinkle-track">
+        <div id="tinkle-progress"></div>
+      </div>
+      <div id="tinkle-percent">0%</div>
+      <div id="tinkle-status">Preparing game...</div>
+      <button id="retry-button" type="button">RETRY</button>
+    </div>
+
+    <div id="unity-warning"></div>
+  </div>
+
+    <!-- Photon sockets go to our own Node server. Add ?photon=cloud to use Photon. -->
+    <script>
+    (() => {
+      // ?photon=capture : talk to Photon Cloud and record every frame here.
+      if (/[?&]photon=capture/.test(location.search) && window.WebSocket) {
+        const Native = window.WebSocket;
+        const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+
+        function CapturingSocket(url, protocols) {
+          const socket = new Native(url, protocols);
+          const record = { url: String(url), started: Date.now(), frames: [] };
+          window.__capture = window.__capture || [];
+          window.__capture.push(record);
+
+          // A static host cannot store the frames, so they go to the game
+          // server, which keeps the last few thousand in memory.
+          const localPage = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.host);
+          const captureUrl = localPage
+            ? location.origin + "/_capture"
+            : "https://rounds-backend.plutoniumnet.work/_capture";
+
+          const post = (kind, bytes) => {
+            record.frames.push([Date.now() - record.started, kind, hex(bytes)]);
+            fetch(captureUrl, {
+              method: "POST",
+              body: JSON.stringify({ url: record.url, kind, hex: hex(bytes) })
+            }).catch(() => {});
+          };
+
+          const send = socket.send.bind(socket);
+          socket.send = data => {
+            try {
+              const bytes = typeof data === "string"
+                ? new TextEncoder().encode(data)
+                : new Uint8Array(data);
+              post("out", bytes);
+            } catch (error) {
+              post("out", new Uint8Array(0));
+            }
+            return send(data);
+          };
+
+          socket.addEventListener("message", async event => {
+            let bytes;
+            if (typeof event.data === "string") bytes = new TextEncoder().encode(event.data);
+            else if (event.data && event.data.arrayBuffer) bytes = new Uint8Array(await event.data.arrayBuffer());
+            else bytes = new Uint8Array(event.data);
+            post("in", bytes);
+          });
+
+          return socket;
+        }
+
+        CapturingSocket.prototype = Native.prototype;
+        for (const key of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"]) CapturingSocket[key] = Native[key];
+        window.WebSocket = CapturingSocket;
+        return;
+      }
+
+      const useNode = !/[?&]photon=cloud/.test(location.search);
+      if (!useNode || !window.WebSocket) return;
+
+      const Native = window.WebSocket;
+
+      // The game server address. The page times the five regions and plays on
+      // the fastest one that answers. Overrides: ?server=host:port picks a
+      // server by hand, ?region=CODE picks a region, ?join=CODE asks the
+      // orchestrator where that room lives, and a page opened from this
+      // computer keeps using the server on this computer.
+      //
+      // A room lives in one region. When the game asks a region for a room
+      // that another region holds, the page moves its socket there and sends
+      // the same request again, so the player sees nothing but a short wait.
+      const BAKED_SERVER = "rounds-backend.plutoniumnet.work";
+      const ORCHESTRATOR = window.__ROUNDS_ORCHESTRATOR || "rounds-orchestrator.plutoniumnet.work";
+      const REGIONS = window.__ROUNDS_REGIONS || [
+        { code: "USW", host: "rounds-us-west.plutoniumnet.work" },
+        { code: "USE1", host: "rounds-us-east-1.plutoniumnet.work" },
+        { code: "USE2", host: "rounds-us-east-2.plutoniumnet.work" },
+        { code: "EU", host: "rounds-europe.plutoniumnet.work" },
+        { code: "AS", host: "rounds-asia.plutoniumnet.work" }
+      ];
+
+      const asked = (location.search.match(/[?&]server=([^&]+)/) || [])[1];
+      const askedRegion = (location.search.match(/[?&]region=([A-Za-z0-9]+)/) || [])[1];
+      const joinCode = (location.search.match(/[?&]join=([A-Za-z0-9-]+)/) || [])[1];
+      const localPage = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(location.host);
+      const scheme = location.protocol === "https:" || !localPage ? "wss://" : "ws://";
+
+      // A region host may carry its own scheme, which a local test uses.
+      function httpUrl(host) {
+        const text = String(host || "");
+        if (/^https?:\/\//i.test(text)) return text.replace(/\/+$/, "");
+        return "https://" + text.replace(/\/+$/, "");
+      }
+
+      function socketUrl(host) {
+        const text = String(host || "");
+        if (/^wss?:\/\//i.test(text)) return text.replace(/\/+$/, "");
+        if (/^https?:\/\//i.test(text)) return text.replace(/\/+$/, "").replace(/^http/i, "ws");
+        return scheme + text.replace(/\/+$/, "");
+      }
+
+      let serverHost = asked ? decodeURIComponent(asked) : localPage ? location.host : BAKED_SERVER;
+
+      function useRegion(region) {
+        if (!region) return;
+        serverHost = region.host;
+        window.__photonRegion = region.code;
+        window.__photonHost = socketUrl(serverHost);
+        console.log("[ROUNDS] region " + region.code);
+      }
+
+      window.__photonRegion = localPage || asked ? "" : null;
+      window.__photonHost = socketUrl(serverHost);
+
+      // The fastest region is kept for ten minutes, so a reload is not a test.
+      const REGION_KEY = "rounds-region";
+      const REGION_TTL = 10 * 60 * 1000;
+
+      function savedRegion() {
+        try {
+          const item = JSON.parse(localStorage.getItem(REGION_KEY) || "null");
+          if (!item || Date.now() - item.at > REGION_TTL) return null;
+          return REGIONS.find(region => region.code === item.code) || null;
+        } catch {
+          return null;
+        }
+      }
+
+      function rememberRegion(region) {
+        try {
+          localStorage.setItem(REGION_KEY, JSON.stringify({ code: region.code, at: Date.now() }));
+        } catch {
+          // A browser that blocks storage still plays. It only loses the note.
+        }
+      }
+
+      function timedHealth(region, limit) {
+        return new Promise(resolve => {
+          const started = performance.now();
+          const stop = new AbortController();
+          const timer = setTimeout(() => stop.abort(), limit);
+
+          fetch(httpUrl(region.host) + "/health?_=" + Math.round(started), { cache: "no-store", signal: stop.signal })
+            .then(res => (res.ok ? res.json() : null))
+            .then(body => {
+              clearTimeout(timer);
+              if (body && body.status === "ok") resolve({ region, ms: performance.now() - started });
+              else resolve(null);
+            })
+            .catch(() => {
+              clearTimeout(timer);
+              resolve(null);
+            });
+        });
+      }
+
+      async function askOrchestrator(code) {
+        try {
+          const res = await fetch(httpUrl(ORCHESTRATOR) + "/room/" + encodeURIComponent(String(code).toUpperCase()), { cache: "no-store" });
+          if (!res.ok) return null;
+          const body = await res.json();
+          return REGIONS.find(region => region.code === body.code) || null;
+        } catch {
+          return null;
+        }
+      }
+
+      async function chooseRegion() {
+        const forced = window.__ROUNDS_REGIONS || !localPage;
+        if ((localPage && !forced) || asked) return;
+
+        const wanted = askedRegion && REGIONS.find(region => region.code === String(askedRegion).toUpperCase());
+        if (wanted) {
+          useRegion(wanted);
+          rememberRegion(wanted);
+          return;
+        }
+
+        if (joinCode) {
+          const held = await askOrchestrator(joinCode);
+          if (held) {
+            useRegion(held);
+            return;
+          }
+        }
+
+        const saved = savedRegion();
+        if (saved) {
+          useRegion(saved);
+          return;
+        }
+
+        const answers = (await Promise.all(REGIONS.map(region => timedHealth(region, 2500)))).filter(Boolean);
+        if (!answers.length) return;
+        answers.sort((a, b) => a.ms - b.ms);
+        useRegion(answers[0].region);
+        rememberRegion(answers[0].region);
+        console.log("[ROUNDS] region " + answers[0].region.code + " in " + Math.round(answers[0].ms) + " ms");
+      }
+
+      // ---- reading the two requests that name a room ----
+
+      const PHOTON_MAGIC = 0xf3;
+      const OP_REQUEST = 2;
+      const OP_JOIN_BY_CODE = 217;
+      const OP_JOIN_ROOM = 226;
+      const KEY_GAME_ID = 255;
+      const KEY_CODE = 245;
+
+      function toBytes(data) {
+        if (typeof ArrayBuffer === "undefined" || !data) return null;
+        if (data instanceof ArrayBuffer) return new Uint8Array(data);
+        if (data.buffer instanceof ArrayBuffer && typeof data.byteLength === "number") {
+          return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+        }
+        return null;
+      }
+
+      function readVarint(buf, o) {
+        let value = 0;
+        let shift = 0;
+        for (let i = 0; i < 10; i++) {
+          if (o >= buf.length) return null;
+          const byte = buf[o++];
+          value += (byte & 0x7f) * Math.pow(2, shift);
+          if ((byte & 0x80) === 0) return { value, o };
+          shift += 7;
+        }
+        return null;
+      }
+
+      function readString(buf, o) {
+        if (o + 1 >= buf.length) return null;
+        const length = buf[o] | (buf[o + 1] << 8);
+        const start = o + 2;
+        if (start + length > buf.length) return null;
+        let text = "";
+        for (let i = start; i < start + length; i++) text += String.fromCharCode(buf[i]);
+        try {
+          return { text: decodeURIComponent(escape(text)), o: start + length };
+        } catch {
+          return { text, o: start + length };
+        }
+      }
+
+      // Walk one value and return the next offset.
+      function skipValue(buf, o) {
+        if (o >= buf.length) return -1;
+        const type = buf[o++];
+        switch (type) {
+          case 0x08: case 0x1b: case 0x1c: return o;
+          case 0x02: case 0x03: case 0x0b: case 0x0c: return o + 1 <= buf.length ? o + 1 : -1;
+          case 0x04: case 0x0d: case 0x0e: return o + 2 <= buf.length ? o + 2 : -1;
+          case 0x05: return o + 4 <= buf.length ? o + 4 : -1;
+          case 0x06: return o + 8 <= buf.length ? o + 8 : -1;
+          case 0x07: {
+            const item = readString(buf, o);
+            return item ? item.o : -1;
+          }
+          case 0x09: case 0x0a: {
+            const item = readVarint(buf, o);
+            return item ? item.o : -1;
+          }
+          case 0x43: {
+            if (o + 4 > buf.length) return -1;
+            const length = (buf[o] | (buf[o + 1] << 8) | (buf[o + 2] << 16) | (buf[o + 3] << 24)) >>> 0;
+            return o + 4 + length <= buf.length ? o + 4 + length : -1;
+          }
+          case 0x47: {
+            const count = readVarint(buf, o);
+            if (!count) return -1;
+            let at = count.o;
+            for (let i = 0; i < count.value; i++) {
+              const item = readString(buf, at);
+              if (!item) return -1;
+              at = item.o;
+            }
+            return at;
+          }
+          case 0x14: case 0x15: case 0x17: {
+            const count = readVarint(buf, o);
+            if (!count) return -1;
+            let at = count.o;
+            const pairs = type === 0x17 ? count.value : count.value * 2;
+            for (let i = 0; i < pairs; i++) {
+              at = skipValue(buf, at);
+              if (at < 0) return -1;
+            }
+            return at;
+          }
+          default:
+            return -1;
+        }
+      }
+
+      // The room a request is about: the short code for 217, the room name
+      // for 226. Returns null for every other request.
+      function roomRequest(bytes) {
+        if (!bytes || bytes.length < 4) return null;
+        if (bytes[0] !== PHOTON_MAGIC || (bytes[1] & 0x7f) !== OP_REQUEST) return null;
+
+        const op = bytes[2];
+        if (op !== OP_JOIN_BY_CODE && op !== OP_JOIN_ROOM) return null;
+
+        let o = 3;
+        if (o >= bytes.length) return null;
+        const count = bytes[o++];
+
+        for (let i = 0; i < count; i++) {
+          if (o >= bytes.length) return null;
+          const key = bytes[o++];
+          const isWanted = (op === OP_JOIN_BY_CODE && key === KEY_CODE) || (op === OP_JOIN_ROOM && key === KEY_GAME_ID);
+
+          if (!isWanted) {
+            o = skipValue(bytes, o);
+            if (o < 0) return null;
+            continue;
+          }
+
+          if (bytes[o] !== 0x07) {
+            const next = skipValue(bytes, o);
+            o = next < 0 ? -1 : next;
+            if (o < 0) return null;
+            continue;
+          }
+
+          const item = readString(bytes, o + 1);
+          if (!item) return null;
+          const quoted = /'([A-Za-z0-9-]+)'/.exec(item.text);
+          const value = (quoted ? quoted[1] : item.text).trim();
+          if (!value) return null;
+          return { op, value };
+        }
+
+        return null;
+      }
+
+      // ---- the socket the game uses ----
+
+      function photonSocket(path, protocols) {
+        const listeners = { open: [], message: [], error: [], close: [] };
+        const session = [];
+        let current = null;
+        let currentRegion = window.__photonRegion || null;
+        let busy = false;
+
+        function fire(type, event) {
+          const handler = proxy["on" + type];
+          if (typeof handler === "function") {
+            try {
+              handler(event);
+            } catch (error) {
+              console.error("[ROUNDS] handler failed", error);
+            }
+          }
+          for (const fn of listeners[type].slice()) {
+            try {
+              fn(event);
+            } catch (error) {
+              console.error("[ROUNDS] listener failed", error);
+            }
+          }
+        }
+
+        function open(host) {
+          const socket = new Native(socketUrl(host) + path, protocols);
+          try {
+            socket.binaryType = "arraybuffer";
+          } catch {
+            // A socket that refuses the type still works.
+          }
+
+          for (const type of ["open", "message", "error", "close"]) {
+            socket.addEventListener(type, event => {
+              if (current !== socket) return; // a socket the page left says nothing
+              fire(type, event);
+            });
+          }
+
+          current = socket;
+          return socket;
+        }
+
+        function moveTo(region, frame) {
+          const old = current;
+          current = null;
+          try {
+            if (old) old.close();
+          } catch {
+            // Nothing to do: the socket is already gone.
+          }
+
+          currentRegion = region.code;
+          serverHost = region.host;
+          window.__photonRegion = region.code;
+          window.__photonHost = socketUrl(region.host);
+          console.log("[ROUNDS] room lives in " + region.code + ", moving the socket");
+
+          const replay = session.slice();
+          const socket = open(region.host);
+          socket.addEventListener("open", () => {
+            if (current !== socket) return;
+            for (const stored of replay) socket.send(stored);
+            socket.send(frame);
+          });
+        }
+
+        async function route(frame, data, room) {
+          if (!currentRegion) {
+            // The page is on one server, so there is nowhere to move to.
+            current && current.send(data);
+            return;
+          }
+
+          const target = await askOrchestrator(room.value);
+          if (!target || target.code === currentRegion) {
+            if (current) current.send(data);
+            return;
+          }
+
+          if (!current || current.readyState === Native.CONNECTING) {
+            current && current.send(data);
+            return;
+          }
+
+          moveTo(target, data);
+        }
+
+        function send(data) {
+          const bytes = toBytes(data);
+          const frame = bytes ? new Uint8Array(bytes) : null;
+          const room = frame ? roomRequest(frame) : null;
+          const isRoomOp = room && (room.op === OP_JOIN_BY_CODE || room.op === OP_JOIN_ROOM);
+
+          // Everything that opens the session is kept, so a moved socket can
+          // repeat it before it sends the request that named the room.
+          if (frame && !isRoomOp) session.push(frame);
+
+          if (!room || busy) {
+            if (current) current.send(data);
+            return;
+          }
+
+          console.log("[ROUNDS] request " + room.op + " names " + room.value);
+
+          busy = true;
+          route(frame, data, room)
+            .catch(() => {
+              if (current) current.send(data);
+            })
+            .then(() => {
+              busy = false;
+            });
+        }
+
+        const proxy = {
+          url: socketUrl(serverHost) + path,
+          protocol: protocols || "",
+          extensions: "",
+          bufferedAmount: 0,
+          binaryType: "arraybuffer",
+          onopen: null,
+          onmessage: null,
+          onerror: null,
+          onclose: null,
+          CONNECTING: 0,
+          OPEN: 1,
+          CLOSING: 2,
+          CLOSED: 3,
+          send,
+          close(code, reason) {
+            try {
+              if (current) current.close(code, reason);
+            } catch {
+              // Already closed.
+            }
+          },
+          addEventListener(type, fn) {
+            if (listeners[type]) listeners[type].push(fn);
+          },
+          removeEventListener(type, fn) {
+            const list = listeners[type];
+            if (!list) return;
+            const at = list.indexOf(fn);
+            if (at >= 0) list.splice(at, 1);
+          },
+          dispatchEvent() {
+            return true;
+          }
+        };
+
+        Object.defineProperty(proxy, "readyState", {
+          get: () => (current ? current.readyState : Native.CLOSED)
+        });
+
+        open(serverHost);
+        return proxy;
+      }
+
+      function LocalSocket(url, protocols) {
+        const text = String(url);
+        if (!/^wss?:\/\//i.test(text)) return new Native(url, protocols);
+
+        window.__photonTargets = window.__photonTargets || [];
+        window.__photonTargets.push(text);
+
+        // Same path the game asked for, but on our server.
+        const asked_ = new URL(text);
+        return photonSocket(asked_.pathname + asked_.search, protocols);
+      }
+
+      LocalSocket.prototype = Native.prototype;
+      for (const key of ["CONNECTING", "OPEN", "CLOSING", "CLOSED"]) LocalSocket[key] = Native[key];
+
+      // The build download takes longer than this, so the choice is ready
+      // before Unity opens its socket.
+      chooseRegion();
+
+      window.WebSocket = LocalSocket;
+    })();
+    </script>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // Every file comes from this folder. There is no outside copy.
+    const BUILD_PATH = "Build/";
+
+    const MAX_CONCURRENT = 1;
+    const MAX_ATTEMPTS = 2;
+    const REQUEST_TIMEOUT = 45000;
+
+    const canvas = document.getElementById("unity-canvas");
+    const loader = document.getElementById("tinkle-loader");
+    const bar = document.getElementById("tinkle-progress");
+    const percent = document.getElementById("tinkle-percent");
+    const status = document.getElementById("tinkle-status");
+    const retryButton = document.getElementById("retry-button");
+    const warnings = document.getElementById("unity-warning");
+
+    const parts = [
+      ...["aa","ab","ac","ad","ae","af"].map(s => ({
+        name: `WebBuild.data.part-${s}`,
+        kind: "data"
+      })),
+      ...["aa","ab","ac","ad","ae"].map(s => ({
+        name: `WebBuild.wasm.part-${s}`,
+        kind: "wasm"
+      }))
+    ];
+
+    const loadedParts = new Map();
+    const blobUrls = [];
+    const controllers = new Set();
+
+    let lastProgress = 0;
+    let running = false;
+    let completed = false;
+    let unityStarted = false;
+    let preferredSource = 0;
+
+    const delay = ms =>
+      new Promise(resolve => setTimeout(resolve, ms));
+
+    function progress(value, message) {
+      lastProgress = Math.max(
+        lastProgress,
+        Math.min(100, value)
+      );
+
+      bar.style.width = lastProgress + "%";
+      percent.textContent = Math.floor(lastProgress) + "%";
+
+      if (message) status.textContent = message;
+    }
+
+    function warning(message, type = "error") {
+      const div = document.createElement("div");
+      div.textContent = message;
+
+      if (type === "warning") {
+        div.style.background = "#9b740d";
+      }
+
+      warnings.appendChild(div);
+
+      if (type !== "error") {
+        setTimeout(() => div.remove(), 5000);
+      }
+    }
+
+    function sources(path) {
+  const localPath = path.replace(/^\/+/, "");
+
+  return [
+    new URL(
+      "/__rounds_assets/" + localPath,
+      window.location.origin
+    ).href
+  ];
+}
+
+    function cacheBust(url) {
+      const u = new URL(url);
+      u.searchParams.set("_attempt", Date.now().toString());
+      return u.href;
+    }
+
+    async function fetchOnce(url, responseType, timeout) {
+      const controller = new AbortController();
+      controllers.add(controller);
+
+      const timer = setTimeout(
+        () => controller.abort(),
+        timeout
+      );
+
+      try {
+        const response = await fetch(url, {
+          method: "GET",
+          mode: "cors",
+          credentials: "omit",
+          redirect: "follow",
+          signal: controller.signal,
+          cache: "default"
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        if (response.type === "opaque") {
+          throw new Error("Opaque response cannot be read");
+        }
+
+        const contentType =
+          response.headers.get("content-type") || "";
+
+        if (responseType === "blob") {
+          const blob = await response.blob();
+
+          if (!blob.size) {
+            throw new Error("Empty binary response");
+          }
+
+          // Detect common error pages masquerading as binary files.
+          if (
+            contentType.includes("text/html") ||
+            contentType.includes("application/json")
+          ) {
+            throw new Error(
+              `Unexpected response type: ${contentType}`
+            );
+          }
+
+          return blob;
+        }
+
+        const text = await response.text();
+
+        if (!text.trim()) {
+          throw new Error("Empty script response");
+        }
+
+        if (contentType.includes("text/html")) {
+          throw new Error("Received HTML instead of JavaScript");
+        }
+
+        return text;
+      } finally {
+        clearTimeout(timer);
+        controllers.delete(controller);
+      }
+    }
+
+    
+
+async function fetchWithFallback(path, name, options = {}) {
+  const responseType = options.responseType || "blob";
+  const maxAttempts = 4;
+  const url = sources(path)[0];
+
+  let lastError;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      console.log(
+        `[ROUNDS] Downloading ${name} (${attempt}/${maxAttempts})`
+      );
+
+      // Match the successful Console test.
+      // Do not use the old fetchOnce() timeout logic.
+      const response = await fetch(url, {
+        method: "GET",
+        cache: "default"
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const expected = Number(
+        response.headers.get("content-length")
+      );
+
+      const reader = response.body.getReader();
+      const chunks = [];
+      let received = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        chunks.push(value);
+        received += value.byteLength;
+      }
+
+      if (expected && received !== expected) {
+        throw new Error(
+          `Incomplete download: ${received}/${expected} bytes`
+        );
+      }
+
+      console.log(
+        `[ROUNDS] ${name} downloaded: ${received} bytes`
+      );
+
+      const blob = new Blob(chunks);
+
+      if (responseType === "text") {
+        return await blob.text();
+      }
+
+      if (responseType === "arrayBuffer") {
+        return await blob.arrayBuffer();
+      }
+
+      return blob;
+    } catch (error) {
+      lastError = error;
+
+      console.warn(
+        `[ROUNDS] ${name} failed on attempt ${attempt}:`,
+        error
+      );
+
+      if (attempt < maxAttempts) {
+        await new Promise(resolve =>
+          setTimeout(resolve, attempt * 1500)
+        );
+      }
+    }
+  }
+
+  throw new Error(
+    `${name}: ${lastError?.message || "Download failed"}`
+  );
+}
+
+
+    async function fetchPart(part) {
+      if (loadedParts.has(part.name)) {
+        return loadedParts.get(part.name);
+      }
+
+      const path = BUILD_PATH + part.name;
+
+      const blob = await fetchWithFallback(
+        path,
+        part.name
+      );
+
+      loadedParts.set(part.name, blob);
+
+      const count = loadedParts.size;
+
+      progress(
+        (count / parts.length) * 65,
+        `Downloading game files (${count}/${parts.length})...`
+      );
+
+      return blob;
+    }
+
+    async function downloadParts() {
+      const queue = parts.filter(
+        part => !loadedParts.has(part.name)
+      );
+
+      let nextIndex = 0;
+      let failure = null;
+
+      async function worker() {
+        while (!failure) {
+          const index = nextIndex++;
+
+          if (index >= queue.length) {
+            return;
+          }
+
+          try {
+            await fetchPart(queue[index]);
+          } catch (error) {
+            failure = error;
+            return;
+          }
+        }
+      }
+
+      const workerCount = Math.min(
+        MAX_CONCURRENT,
+        queue.length
+      );
+
+      await Promise.all(
+        Array.from(
+          { length: workerCount },
+          () => worker()
+        )
+      );
+
+      if (failure) throw failure;
+    }
+
+    function makeMergedUrl(kind, mime) {
+      const blobs = parts
+        .filter(part => part.kind === kind)
+        .map(part => loadedParts.get(part.name));
+
+      if (blobs.some(blob => !blob || !blob.size)) {
+        throw new Error(`Missing ${kind} chunks`);
+      }
+
+      const merged = new Blob(blobs, { type: mime });
+      const url = URL.createObjectURL(merged);
+
+      blobUrls.push(url);
+
+      console.info(
+        `[ROUNDS] Combined ${kind}:`,
+        merged.size,
+        "bytes"
+      );
+
+      return url;
+    }
+
+    function cleanupBlobUrls() {
+      for (const url of blobUrls.splice(0)) {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    const config = {
+  dataUrl: "",
+  frameworkUrl: sources(
+    "Build/WebBuild.framework.js"
+  )[0],
+  codeUrl: "",
+  streamingAssetsUrl: sources("StreamingAssets/")[0],
+  companyName: "Landfall Games",
+  productName: "ROUNDS",
+  productVersion: "1.1.2",
+  // Draw at the size of the page, not at twice it on a high density screen.
+  // The big buffer makes the game ask for a 0 x 0 texture on a short window.
+  devicePixelRatio: 1,
+  showBanner: warning
+};
+
+    async function loadUnityLoader() {
+      if (typeof createUnityInstance === "function") {
+        return;
+      }
+
+      const source = await fetchWithFallback(
+        BUILD_PATH + "WebBuild.loader.js",
+        "Unity loader",
+        { responseType: "text" }
+      );
+
+      const tag = document.createElement("script");
+      tag.textContent =
+        source + "\n//# sourceURL=WebBuild.loader.js";
+
+      document.body.appendChild(tag);
+
+      if (typeof createUnityInstance !== "function") {
+        throw new Error(
+          "Unity loader did not initialize"
+        );
+      }
+    }
+
+    async function startGame() {
+      if (running || completed || unityStarted) return;
+
+      running = true;
+      retryButton.style.display = "none";
+      warnings.textContent = "";
+
+      loader.style.display = "flex";
+      loader.classList.remove("fading");
+
+      progress(
+        lastProgress,
+        "Connecting to game servers..."
+      );
+
+      try {
+        // Loader and chunk downloads can proceed together.
+        const results = await Promise.allSettled([
+          downloadParts(),
+          loadUnityLoader()
+        ]);
+
+        const failed = results.find(
+          result => result.status === "rejected"
+        );
+
+        if (failed) {
+          throw failed.reason;
+        }
+
+        progress(65, "Combining game files...");
+
+        config.dataUrl = makeMergedUrl(
+          "data",
+          "application/octet-stream"
+        );
+
+        config.codeUrl = makeMergedUrl(
+          "wasm",
+          "application/wasm"
+        );
+
+        // Use the same successful source for framework JS.
+        config.frameworkUrl = sources(
+          BUILD_PATH + "WebBuild.framework.js"
+        )[preferredSource];
+
+        config.streamingAssetsUrl = sources(
+          "StreamingAssets/"
+        )[preferredSource];
+
+        progress(65, "Starting Unity...");
+
+        unityStarted = true;
+
+        await createUnityInstance(
+          canvas,
+          config,
+          p => progress(
+            65 + p * 35,
+            "Loading ROUNDS..."
+          )
+        );
+
+        completed = true;
+        progress(100, "Ready!");
+
+        loader.classList.add("fading");
+
+        setTimeout(() => {
+          loader.style.display = "none";
+        }, 750);
+      } catch (error) {
+        console.error(
+          "[ROUNDS] Game loading failed:",
+          error
+        );
+
+        status.textContent =
+          `Loading failed: ${error.message || String(error)}`;
+
+        // A Unity initialization failure may leave a partial
+        // runtime behind, so don't blindly create another one.
+        if (!unityStarted) {
+          retryButton.style.display = "inline-block";
+
+          cleanupBlobUrls();
+          config.dataUrl = "";
+          config.codeUrl = "";
+        } else {
+          status.textContent +=
+            " — Reload the page to retry.";
+        }
+      } finally {
+        running = false;
+      }
+    }
+
+    retryButton.addEventListener("click", () => {
+      startGame();
+    });
+
+    window.addEventListener("pagehide", () => {
+      for (const controller of controllers) {
+        controller.abort();
+      }
+
+      cleanupBlobUrls();
+    });
+
+    startGame();
+  })();
+  </script>
+</body>
+</html>
