@@ -1,0 +1,101 @@
+/* Sits above the search bar: the date and the socials on the right, a little in
+   from the edge, with the cog at the far right. */
+.home-socials {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 16px);
+  display: flex;
+  align-items: center;
+}
+
+.home-socials .home-socials__group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  margin-right: 56px;
+}
+
+.home-socials .home-socials__cog {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--plu-muted);
+  cursor: pointer;
+  transition: color 0.16s ease, transform 0.16s ease;
+}
+
+.home-socials .home-socials__cog svg {
+  width: 23px;
+  height: 23px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-socials .home-socials__cog:hover {
+  color: var(--plu-highlight);
+  transform: translateY(-50%) rotate(30deg);
+}
+
+.home-socials .home-socials__cog:focus-visible {
+  outline: 1px solid var(--plu-highlight);
+  outline-offset: 2px;
+}
+
+/* The date sits to the left of the icons, in the clock's date style. */
+.home-socials .home-socials__date {
+  margin-right: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--plu-muted);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.home-socials .home-socials__link {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  opacity: 1;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.home-socials .home-socials__icon {
+  width: 22px;
+  height: 22px;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.home-socials .home-socials__link:hover {
+  transform: translateY(-1px);
+}
+
+.home-socials .home-socials__link:active {
+  transform: translateY(-1px) scale(0.94);
+}
+
+.home-socials .home-socials__link:focus-visible {
+  outline: 1px solid var(--plu-highlight);
+  outline-offset: 2px;
+  opacity: 1;
+}

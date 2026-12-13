@@ -1,0 +1,324 @@
+/* VMs: one settings block, a flat stage and one flat control bar. */
+
+.vms-page {
+  position: relative;
+  z-index: 8;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 8px;
+  overflow: hidden;
+}
+
+.vms-page .vms-page__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.vms-page .vms-page__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 1180px;
+  height: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 22px 28px 24px;
+}
+
+.vms-page .vms-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vms-page .vms-page__title {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.vms-page .vms-page__meta {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13.5px;
+}
+
+.vms-page .vms-page__stack {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+/* Stage: a plain frame that the remote browser fills. */
+.vms-page .vms-stage {
+  flex: 1 1 auto;
+  min-height: 320px;
+  overflow: hidden;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+  background: var(--plu-height-1);
+}
+
+.vms-page .vms-stage:fullscreen {
+  border: 0;
+  border-radius: 0;
+}
+
+.vms-page .vms-stage__remote {
+  width: 100%;
+  height: 100%;
+}
+
+.vms-page .vms-stage__frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--plu-base);
+}
+
+/* Empty state inside the stage. */
+.vms-page .vms-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
+  min-height: 320px;
+  padding: 24px;
+  text-align: center;
+}
+
+.vms-page .vms-empty__mark {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+}
+
+.vms-page .vms-empty__title {
+  color: var(--plu-highlight);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.vms-page .vms-empty__subtitle {
+  max-width: 46ch;
+  color: var(--plu-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* Control bar. */
+.vms-page .vms-controls {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 0 12px 0 16px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+  background: var(--plu-height-1);
+}
+
+.vms-page .vms-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vms-page .vms-status__dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--plu-muted);
+}
+
+.vms-page .vms-status__dot.is-live {
+  background: var(--plu-highlight);
+}
+
+.vms-page .vms-status__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.vms-page .vms-status__title {
+  color: var(--plu-muted);
+  font-size: 12px;
+}
+
+.vms-page .vms-status__value {
+  color: var(--plu-muted);
+  font-size: 13.5px;
+}
+
+.vms-page .vms-status__value.is-live {
+  color: var(--plu-highlight);
+}
+
+.vms-page .vms-status__value.is-warning {
+  color: var(--plu-highlight);
+  text-decoration: underline;
+}
+
+.vms-page .vms-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  color: var(--plu-highlight);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vms-page .vms-timer.is-warning {
+  border-color: var(--plu-highlight);
+}
+
+.vms-page .vms-timer svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.vms-page .vms-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.vms-page .vms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 8px;
+  background: none;
+  color: var(--plu-highlight);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.vms-page .vms-btn:hover:not(:disabled) {
+  border-color: var(--plu-highlight);
+}
+
+.vms-page .vms-btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.vms-page .vms-btn:focus-visible {
+  outline: 1px solid var(--plu-highlight);
+  outline-offset: 2px;
+}
+
+.vms-page .vms-btn svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vms-page .vms-btn--primary {
+  border-color: var(--plu-highlight);
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+}
+
+.vms-page .vms-btn--primary:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+.vms-page .vms-btn--inline {
+  margin-top: 4px;
+}
+
+/* Footnote and messages. */
+.vms-page .vms-page__footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.vms-page .vms-page__footnote svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.vms-page .vms-page__message {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 13px;
+}
+
+@media (max-width: 720px) {
+  .vms-page .vms-page__inner {
+    gap: 14px;
+    padding: 16px 16px 20px;
+  }
+
+  .vms-page .vms-controls {
+    padding: 12px;
+  }
+
+  .vms-page .vms-actions {
+    width: 100%;
+  }
+
+  .vms-page .vms-btn {
+    flex: 1 1 auto;
+  }
+}

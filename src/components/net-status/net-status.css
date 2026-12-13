@@ -1,0 +1,40 @@
+.net-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--plu-muted);
+}
+
+.net-status--ok {
+  color: var(--plu-highlight);
+}
+
+.net-status--error {
+  color: var(--plu-highlight);
+}
+
+.net-status .net-status__icon {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}
+
+.net-status--connecting .net-status__icon {
+  animation: net-status-pulse 1s ease-in-out infinite;
+}
+
+.net-status .net-status__ms {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--plu-muted);
+}
+
+@keyframes net-status-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}

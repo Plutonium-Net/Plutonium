@@ -1,0 +1,43 @@
+/* Sits above the search bar, nudged 10px in from its left edge. */
+.home-greeting {
+  position: absolute;
+  left: 10px;
+  bottom: calc(100% + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-greeting .home-greeting__hello,
+.home-greeting .home-greeting__name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+}
+
+.home-greeting .home-greeting__hello {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--plu-muted);
+}
+
+.home-greeting .home-greeting__name {
+  font-size: 44px;
+  font-weight: 600;
+  color: var(--plu-highlight);
+}
+
+@media (max-width: 560px) {
+  .home-greeting .home-greeting__name {
+    font-size: 32px;
+  }
+}

@@ -1,0 +1,26 @@
+node_modules/
+dist/
+dist-single/
+dist-download/
+dist-download-page/
+dist-cdn/
+
+# Local Drop server and dev-server logs
+.drop-server.log
+.dev-server-*.log
+
+# Local wrangler dev state (Durable Object / KV data)
+api/.wrangler/
+
+# Freebuff workspace marker
+.freebuff/
+
+# Worktree used to keep the API branch checked out next to this one
+.worktrees/
+
+# A Firebase service-account key must never be committed.
+*service-account*.json
+*serviceAccount*.json
+
+# Local screenshots captured during development
+screenshots/

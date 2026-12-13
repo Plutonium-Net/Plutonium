@@ -1,0 +1,69 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { adSeconds, mountAds, type AdKind } from '@/lib/ads'
+import './ad-gate.css'
+
+/**
+ * A short screen before a launch. It loads the banner, popunder and social bar,
+ * counts down, then starts what the visitor asked for.
+ */
+export default function AdGate({
+  kind,
+  label,
+  onDone,
+}: {
+  kind: AdKind
+  label: string
+  onDone: () => void
+}) {
+  const total = adSeconds(kind)
+  const [left, setLeft] = useState(total)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
+
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+
+    let alive = true
+    let cleanup: (() => void) | null = null
+    void mountAds(host).then((stop) => {
+      if (alive) cleanup = stop
+      else stop()
+    })
+
+    return () => {
+      alive = false
+      cleanup?.()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (left <= 0) {
+      doneRef.current()
+      return
+    }
+    const id = window.setTimeout(() => setLeft((value) => value - 1), 1000)
+    return () => window.clearTimeout(id)
+  }, [left])
+
+  return createPortal(
+    <div className="ad-gate" role="dialog" aria-modal="true" aria-label={`Advertisement before ${label}`}>
+      <div className="ad-gate__card">
+        <span className="ad-gate__eyebrow">Starting {label}</span>
+        <span className="ad-gate__count" aria-live="polite">
+          {left > 0 ? left : 'Go'}
+        </span>
+        <p className="ad-gate__copy">
+          {left > 0
+            ? `${label} opens in ${left} second${left === 1 ? '' : 's'}.`
+            : `Opening ${label}…`}
+        </p>
+        <div className="ad-gate__host" ref={hostRef} />
+        <p className="ad-gate__foot">Ads keep Plutonium free. You can turn them off in Customize.</p>
+      </div>
+    </div>,
+    document.body,
+  )
+}

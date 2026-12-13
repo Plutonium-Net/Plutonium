@@ -1,0 +1,10 @@
+.pill-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--pill-radius, inherit);
+  background: var(--plu-height-1);
+  border: 1px solid var(--plu-height-2);
+  box-sizing: border-box;
+  pointer-events: none;
+}
