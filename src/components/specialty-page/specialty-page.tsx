@@ -52,6 +52,13 @@ const GAMES: SpecialtyGame[] = [
   },
 ]
 
+// A link can still name a game that has left the list. That link shows the
+// list, so the shell keeps its top bar. Only a game that is really here takes
+// the whole viewport.
+export function isSpecialtyGame(id: string) {
+  return GAMES.some((game) => game.id === id)
+}
+
 // Posted by a game's own quit button, the way the client posts it.
 const BACK_MESSAGE = 'pluto:back-to-plutonium'
 

@@ -16,6 +16,7 @@ import LegalPanel from '@/components/legal-panel/legal-panel'
 import type { LegalSection } from '@/lib/legal'
 import PageFrame from '@/components/page-frame/page-frame'
 import PageView from '@/components/page-view/page-view'
+import { isSpecialtyGame } from '@/components/specialty-page/specialty-page'
 import HomeFooter from '@/components/home-footer/home-footer'
 import HomeLyrics from '@/components/home-lyrics/home-lyrics'
 import Pins from '@/components/pins/pins'
@@ -109,8 +110,10 @@ export default function App() {
   const clipReady = useClipAvailability() === 'ready'
   const family = familyFor(net.engine)
   const home = !onWeb && !page
-  // The client, and a specialty game, own the whole viewport.
-  const clientPage = page?.id === 'mc' || (page?.id === 'specialty' && !!page.hash)
+  // The client, and a specialty game that exists, own the whole viewport. A
+  // stale link to a game that has left the list shows the list, so it keeps the
+  // top bar.
+  const clientPage = page?.id === 'mc' || (page?.id === 'specialty' && isSpecialtyGame(page.hash))
 
   useEffect(() => {
     void ensureConnected()
