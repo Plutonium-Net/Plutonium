@@ -45,12 +45,6 @@ const GAMES: SpecialtyGame[] = [
     url: 'https://msc2.plutoniumnet.work',
   },
   {
-    id: 'msc3',
-    name: 'Madalin Stunt Cars 3',
-    cover: '/specialty/msc3.webp',
-    url: 'https://msc3.plutoniumnet.work',
-  },
-  {
     id: 'sm3',
     name: 'Scrap Metal 3',
     cover: '/specialty/sm3.webp',
