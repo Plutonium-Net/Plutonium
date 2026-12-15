@@ -246,14 +246,34 @@ function newRoom(name) {
   return room;
 }
 
-// Players type the code by hand, so upper and lower case both work.
+// A room code carries its region: USW-AYRAQC. The page adds the prefix when
+// it creates a room. This keeps the name right when the page does not.
+function withRegion(name) {
+  const base = String(name || "").trim();
+  if (!REGION || !base) return base;
+  const prefix = REGION + "-";
+  return base.toUpperCase().startsWith(prefix) ? base : prefix + base;
+}
+
+// Players type the code by hand, so upper and lower case both work. A player
+// may also type the short code without the region prefix, and the room on
+// this server still matches.
 function findRoom(name) {
-  const wanted = String(name || "");
-  const exact = rooms.get(wanted);
-  if (exact) return exact;
-  const lower = wanted.toLowerCase();
-  for (const room of rooms.values()) {
-    if (room.name.toLowerCase() === lower) return room;
+  const wanted = String(name || "").trim();
+  if (!wanted) return null;
+
+  const candidates = [wanted];
+  if (REGION && !wanted.toUpperCase().startsWith(REGION + "-")) {
+    candidates.push(REGION + "-" + wanted);
+  }
+
+  for (const candidate of candidates) {
+    const exact = rooms.get(candidate);
+    if (exact) return exact;
+    const lower = candidate.toLowerCase();
+    for (const room of rooms.values()) {
+      if (room.name.toLowerCase() === lower) return room;
+    }
   }
   return null;
 }
@@ -508,7 +528,7 @@ function roomResponse(room, actor, includePlayers) {
 }
 
 function onCreateRoom(peer, op, params) {
-  const name = String(params[P.GAME_ID] || "room-" + peer.id);
+  const name = withRegion(params[P.GAME_ID] || "room-" + peer.id);
   const room = rooms.get(name) || newRoom(name);
   // 212 is the room size in the create request; Photon keeps it as 243.
   const maxPlayers = Number(params[212]) > 0 ? Number(params[212]) : ROOM_DEFAULTS[243];
@@ -559,7 +579,7 @@ function roomForQuickMatch() {
     const seats = Number(room.properties && room.properties[243]) || 2;
     if (room.actors.size > 0 && room.actors.size < seats) return room;
   }
-  return newRoom("room-" + crypto.randomBytes(3).toString("hex").toUpperCase());
+  return newRoom(withRegion("room-" + crypto.randomBytes(3).toString("hex").toUpperCase()));
 }
 
 // Search a room by the short code the game shows. The code arrives in
@@ -623,7 +643,7 @@ function onJoinRandomRoom(peer, op, params) {
   }
 
   if (!room) {
-    const name = "room-" + peer.id;
+    const name = withRegion("room-" + peer.id);
     room = newRoom(name);
     const actor = actorFor(peer, room);
     room.masterNr = actor.nr;

@@ -58,7 +58,7 @@ Every five seconds a region posts its room names to the orchestrator. The orches
 | `GET /status` | Health, latency and room count of each region |
 | `GET /regions` | The region list, with health |
 | `GET /route?rtt=USW:40,EU:190` | The best healthy region for that player |
-| `GET /room/CODE` | The region that holds that room |
+| `GET /room/CODE` | The region that holds that room; a code with a region prefix answers at once |
 | `POST /report` | A region sends its rooms here |
 | `GET /health` | The orchestrator's own health |
 
@@ -68,9 +68,11 @@ PORT=8125 REGIONS="USW=rounds-us-west.plutoniumnet.work,EU=rounds-europe.plutoni
 
 `REGIONS` replaced the list in a test. `REPORT_KEY` sets the key that a report must carry.
 
-**How the client picks.** The page times `/health` on all five hosts when it starts, uses the fastest one, and keeps that choice for ten minutes. `?region=EU` picks by hand, and `?join=CODE` asks the orchestrator where that room lives, then connects there. When no region answers, the page falls back to `BAKED_SERVER`.
+**Room codes name their region.** A room code is `USW-AYRAQC`: the region code, a dash, then the short code. The page adds the prefix when the game creates a room, so the code a player reads says which server holds the room. A player who types that code goes straight to that server, and the orchestrator is not asked. A code without a prefix still works: the page asks the orchestrator, and the server on that region also accepts the short code.
 
-**Joining a room in another region.** The page reads two requests as they leave the game: `217` (join by code) and `226` (join by room name). It asks the orchestrator where that room lives. When the answer is another region, the page closes its socket, opens one to that region, repeats the opening frames of the session, and sends the same request again. The player sees a short wait and nothing else.
+**How the client picks.** The page times `/health` on all five hosts when it starts, uses the fastest one, and keeps that choice for ten minutes. `?region=EU` picks by hand, and `?join=CODE` uses the region in the code, or asks the orchestrator when the code has no prefix, then connects there. When no region answers, the page falls back to `BAKED_SERVER`.
+
+**Joining a room in another region.** The page reads two requests as they leave the game: `217` (join by code) and `226` (join by room name). The region prefix in the code or name says where the room lives. When that is another region, the page closes its socket, opens one to that region, repeats the opening frames of the session, and sends the same request again. A code without a prefix asks the orchestrator. The player sees a short wait and nothing else.
 
 **What does not go through it.** Game traffic. The two players speak to their region directly, byte for byte. The orchestrator sees one report per region every five seconds and one lookup per new room.
 
@@ -112,7 +114,7 @@ The page sends the sockets to the address in its own `BAKED_SERVER` line when it
 
 1. The page starts, and the loading screen downloads the build in parts from `client/__rounds_assets/`.
 2. Unity starts and asks for a name. The name stays in the browser.
-3. The game logs in, joins the lobby and creates a random room, or joins one by code.
+3. The game logs in, joins the lobby and creates a room with a code that names its region, or joins one by code.
 4. Every game message goes to the server, and the server sends it to the other player in the room, byte for byte.
 5. The game state stays on the two clients. The server only holds rooms and the players in them.
 

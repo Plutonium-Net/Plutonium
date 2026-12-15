@@ -57,6 +57,9 @@ const health = new Map(REGIONS.map(region => [region.code, { ok: false, ms: null
 // room name -> { region, at }
 const rooms = new Map();
 
+// short code, without the region prefix -> { region, at }
+const aliases = new Map();
+
 // ---- small helpers ----
 
 function nowIso() {
@@ -115,6 +118,16 @@ function healthyRegions() {
     const state = health.get(region.code);
     return state && state.ok;
   });
+}
+
+// A room code can name its region: USW-AYRAQC. The prefix is enough to send
+// the player to the right server, even before the region reports the room.
+function regionFromCode(code) {
+  const text = String(code || "").trim().toUpperCase();
+  const dash = text.indexOf("-");
+  if (dash <= 0) return null;
+  const prefix = text.slice(0, dash);
+  return REGIONS.find(region => region.code === prefix) || null;
 }
 
 // The player sends the round trips it measured itself. The lowest healthy
@@ -179,20 +192,35 @@ function dropOldRooms() {
   for (const [code, item] of rooms) {
     if (item.at < limit) rooms.delete(code);
   }
+  for (const [code, item] of aliases) {
+    if (item.at < limit) aliases.delete(code);
+  }
 }
 
 function recordReport(regionCode, list) {
   const keep = new Set();
+  const keepAliases = new Set();
   for (const raw of Array.isArray(list) ? list : []) {
     const code = String(raw || "").trim().toUpperCase();
     if (!code) continue;
     keep.add(code);
     rooms.set(code, { region: regionCode, at: Date.now() });
+
+    // A player may type the short code without the region prefix.
+    const dash = code.indexOf("-");
+    if (dash > 0) {
+      const short = code.slice(dash + 1);
+      keepAliases.add(short);
+      aliases.set(short, { region: regionCode, at: Date.now() });
+    }
   }
 
   // A room that the region did not list has closed.
   for (const [code, item] of rooms) {
     if (item.region === regionCode && !keep.has(code)) rooms.delete(code);
+  }
+  for (const [code, item] of aliases) {
+    if (item.region === regionCode && !keepAliases.has(code)) aliases.delete(code);
   }
 }
 
@@ -462,7 +490,20 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && path.startsWith("/room/")) {
     dropOldRooms();
     const code = decodeURIComponent(path.slice("/room/".length)).trim().toUpperCase();
-    const held = rooms.get(code);
+
+    // The prefix names the region, so the answer does not wait for a report.
+    const byPrefix = regionFromCode(code);
+    if (byPrefix) {
+      return sendJson(res, 200, {
+        room: code,
+        code: byPrefix.code,
+        host: byPrefix.host,
+        age_ms: 0,
+        source: "prefix"
+      });
+    }
+
+    const held = rooms.get(code) || aliases.get(code);
     if (!held) return sendJson(res, 404, { error: "room not found", room: code });
 
     const region = REGIONS.find(entry => entry.code === held.region);

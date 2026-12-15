@@ -289,9 +289,9 @@
       // orchestrator where that room lives, and a page opened from this
       // computer keeps using the server on this computer.
       //
-      // A room lives in one region. When the game asks a region for a room
-      // that another region holds, the page moves its socket there and sends
-      // the same request again, so the player sees nothing but a short wait.
+      // A room code carries its region: USW-AYRAQC. The page reads the prefix
+      // and connects to that server before it asks for the room. A code without
+      // a prefix falls back to the orchestrator.
       const BAKED_SERVER = "rounds-backend.plutoniumnet.work";
       const ORCHESTRATOR = window.__ROUNDS_ORCHESTRATOR || "rounds-orchestrator.plutoniumnet.work";
       const REGIONS = window.__ROUNDS_REGIONS || [
@@ -377,6 +377,16 @@
         });
       }
 
+      // A room code can name its region: USW-AYRAQC. The prefix says where the
+      // room lives, so the page does not need the orchestrator for it.
+      function regionFromCode(code) {
+        const text = String(code || "").trim();
+        const dash = text.indexOf("-");
+        if (dash <= 0) return null;
+        const prefix = text.slice(0, dash).toUpperCase();
+        return REGIONS.find(region => region.code === prefix) || null;
+      }
+
       async function askOrchestrator(code) {
         try {
           const res = await fetch(httpUrl(ORCHESTRATOR) + "/room/" + encodeURIComponent(String(code).toUpperCase()), { cache: "no-store" });
@@ -400,6 +410,11 @@
         }
 
         if (joinCode) {
+          const direct = regionFromCode(joinCode);
+          if (direct) {
+            useRegion(direct);
+            return;
+          }
           const held = await askOrchestrator(joinCode);
           if (held) {
             useRegion(held);
@@ -427,6 +442,7 @@
       const OP_REQUEST = 2;
       const OP_JOIN_BY_CODE = 217;
       const OP_JOIN_ROOM = 226;
+      const OP_CREATE_ROOM = 227;
       const KEY_GAME_ID = 255;
       const KEY_CODE = 245;
 
@@ -452,18 +468,23 @@
         return null;
       }
 
+      // A string is a varint length and then its UTF-8 bytes, the same as the
+      // server reads in protocol18.js.
       function readString(buf, o) {
-        if (o + 1 >= buf.length) return null;
-        const length = buf[o] | (buf[o + 1] << 8);
-        const start = o + 2;
-        if (start + length > buf.length) return null;
+        const length = readVarint(buf, o);
+        if (!length) return null;
+        const start = length.o;
+        const end = start + length.value;
+        if (end > buf.length) return null;
         let text = "";
-        for (let i = start; i < start + length; i++) text += String.fromCharCode(buf[i]);
+        for (let i = start; i < end; i++) text += String.fromCharCode(buf[i]);
+        const item = { text, o: end, lengthStart: o, end };
         try {
-          return { text: decodeURIComponent(escape(text)), o: start + length };
+          item.text = decodeURIComponent(escape(text));
         } catch {
-          return { text, o: start + length };
+          // Keep the bytes as they are.
         }
+        return item;
       }
 
       // Walk one value and return the next offset.
@@ -471,9 +492,13 @@
         if (o >= buf.length) return -1;
         const type = buf[o++];
         switch (type) {
-          case 0x08: case 0x1b: case 0x1c: return o;
-          case 0x02: case 0x03: case 0x0b: case 0x0c: return o + 1 <= buf.length ? o + 1 : -1;
-          case 0x04: case 0x0d: case 0x0e: return o + 2 <= buf.length ? o + 2 : -1;
+          case 0x08: case 0x1b: case 0x1c: case 0x1d: case 0x1e:
+          case 0x1f: case 0x20: case 0x21: case 0x22:
+            return o;
+          case 0x02: case 0x03: case 0x0b: case 0x0c: case 0x0f: case 0x10:
+            return o + 1 <= buf.length ? o + 1 : -1;
+          case 0x04: case 0x0d: case 0x0e: case 0x11: case 0x12:
+            return o + 2 <= buf.length ? o + 2 : -1;
           case 0x05: return o + 4 <= buf.length ? o + 4 : -1;
           case 0x06: return o + 8 <= buf.length ? o + 8 : -1;
           case 0x07: {
@@ -485,9 +510,10 @@
             return item ? item.o : -1;
           }
           case 0x43: {
-            if (o + 4 > buf.length) return -1;
-            const length = (buf[o] | (buf[o + 1] << 8) | (buf[o + 2] << 16) | (buf[o + 3] << 24)) >>> 0;
-            return o + 4 + length <= buf.length ? o + 4 + length : -1;
+            const length = readVarint(buf, o);
+            if (!length) return -1;
+            const end = length.o + length.value;
+            return end <= buf.length ? end : -1;
           }
           case 0x47: {
             const count = readVarint(buf, o);
@@ -499,6 +525,24 @@
               at = item.o;
             }
             return at;
+          }
+          case 0x49: {
+            const count = readVarint(buf, o);
+            if (!count) return -1;
+            let at = count.o;
+            for (let i = 0; i < count.value; i++) {
+              const item = readVarint(buf, at);
+              if (!item) return -1;
+              at = item.o;
+            }
+            return at;
+          }
+          case 0x44: case 0x45: case 0x46: case 0x4a: {
+            const count = readVarint(buf, o);
+            if (!count) return -1;
+            const size = type === 0x44 ? 2 : type === 0x45 ? 4 : 8;
+            const end = count.o + count.value * size;
+            return end <= buf.length ? end : -1;
           }
           case 0x14: case 0x15: case 0x17: {
             const count = readVarint(buf, o);
@@ -517,13 +561,13 @@
       }
 
       // The room a request is about: the short code for 217, the room name
-      // for 226. Returns null for every other request.
+      // for 226 and 227. Returns null for every other request.
       function roomRequest(bytes) {
         if (!bytes || bytes.length < 4) return null;
         if (bytes[0] !== PHOTON_MAGIC || (bytes[1] & 0x7f) !== OP_REQUEST) return null;
 
         const op = bytes[2];
-        if (op !== OP_JOIN_BY_CODE && op !== OP_JOIN_ROOM) return null;
+        if (op !== OP_JOIN_BY_CODE && op !== OP_JOIN_ROOM && op !== OP_CREATE_ROOM) return null;
 
         let o = 3;
         if (o >= bytes.length) return null;
@@ -532,7 +576,8 @@
         for (let i = 0; i < count; i++) {
           if (o >= bytes.length) return null;
           const key = bytes[o++];
-          const isWanted = (op === OP_JOIN_BY_CODE && key === KEY_CODE) || (op === OP_JOIN_ROOM && key === KEY_GAME_ID);
+          const isWanted = (op === OP_JOIN_BY_CODE && key === KEY_CODE)
+            || ((op === OP_JOIN_ROOM || op === OP_CREATE_ROOM) && key === KEY_GAME_ID);
 
           if (!isWanted) {
             o = skipValue(bytes, o);
@@ -540,22 +585,57 @@
             continue;
           }
 
-          if (bytes[o] !== 0x07) {
+          const type = bytes[o];
+          let item = null;
+          if (type === 0x07) {
+            item = readString(bytes, o + 1);
+          } else if (type === 0x43) {
+            // Some builds send the code as a byte array.
+            const length = readVarint(bytes, o + 1);
+            if (length && length.o + length.value <= bytes.length) {
+              let text = "";
+              for (let at = length.o; at < length.o + length.value; at++) text += String.fromCharCode(bytes[at]);
+              item = { text, o: length.o + length.value, lengthStart: o + 1, end: length.o + length.value };
+            }
+          }
+
+          if (!item) {
             const next = skipValue(bytes, o);
             o = next < 0 ? -1 : next;
             if (o < 0) return null;
             continue;
           }
 
-          const item = readString(bytes, o + 1);
-          if (!item) return null;
           const quoted = /'([A-Za-z0-9-]+)'/.exec(item.text);
           const value = (quoted ? quoted[1] : item.text).trim();
           if (!value) return null;
-          return { op, value };
+          return { op, value, type, lengthStart: item.lengthStart, end: item.end };
         }
 
         return null;
+      }
+
+      // A new room carries its region in its name, so the code a player reads
+      // says which server holds the room.
+      function withRegionPrefix(frame, room, region) {
+        const name = region + "-" + room.value;
+        const bytes = new TextEncoder().encode(name);
+        const length = [];
+        let left = bytes.length;
+        while (left >= 0x80) {
+          length.push((left & 0x7f) | 0x80);
+          left >>>= 7;
+        }
+        length.push(left);
+
+        const head = frame.subarray(0, room.lengthStart);
+        const tail = frame.subarray(room.end);
+        const out = new Uint8Array(head.length + length.length + bytes.length + tail.length);
+        out.set(head, 0);
+        out.set(length, head.length);
+        out.set(bytes, head.length + length.length);
+        out.set(tail, head.length + length.length + bytes.length);
+        return out;
       }
 
       // ---- the socket the game uses ----
@@ -635,7 +715,7 @@
             return;
           }
 
-          const target = await askOrchestrator(room.value);
+          const target = regionFromCode(room.value) || await askOrchestrator(room.value);
           if (!target || target.code === currentRegion) {
             if (current) current.send(data);
             return;
@@ -651,15 +731,23 @@
 
         function send(data) {
           const bytes = toBytes(data);
-          const frame = bytes ? new Uint8Array(bytes) : null;
+          let frame = bytes ? new Uint8Array(bytes) : null;
           const room = frame ? roomRequest(frame) : null;
+
+          // A new room gets the region in its name, so the code a player reads
+          // says which server holds the room.
+          if (room && room.op === OP_CREATE_ROOM && window.__photonRegion && !regionFromCode(room.value)) {
+            frame = withRegionPrefix(frame, room, window.__photonRegion);
+            data = frame;
+          }
+
           const isRoomOp = room && (room.op === OP_JOIN_BY_CODE || room.op === OP_JOIN_ROOM);
 
           // Everything that opens the session is kept, so a moved socket can
           // repeat it before it sends the request that named the room.
           if (frame && !isRoomOp) session.push(frame);
 
-          if (!room || busy) {
+          if (!room || room.op === OP_CREATE_ROOM || busy) {
             if (current) current.send(data);
             return;
           }
