@@ -46,11 +46,17 @@
 
 .page-loading__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.6em;
   margin-bottom: 1.15rem;
   padding-bottom: 0.85rem;
   border-bottom: 1px solid var(--plu-height-2);
+}
+
+.page-loading__spinner {
+  width: 64px;
+  height: 64px;
+  flex: none;
 }
 
 .page-loading__title {

@@ -215,11 +215,7 @@ function SaveIcon({ status }: { status: SaveState['status'] }) {
     )
   }
   if (status === 'saving' || status === 'loading') {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="is-spinning">
-        <path d="M12 4a8 8 0 1 0 8 8" />
-      </svg>
-    )
+    return <img className="game-player__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
   }
   if (status === 'error' || status === 'silent') {
     return (

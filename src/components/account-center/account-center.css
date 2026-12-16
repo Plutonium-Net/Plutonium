@@ -609,6 +609,18 @@
   font-size: 10.5px;
 }
 
+.account-center .acct-section__hint--loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.account-center .acct-section__spinner {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
 .account-center .acct-provider {
   display: flex;
   align-items: center;

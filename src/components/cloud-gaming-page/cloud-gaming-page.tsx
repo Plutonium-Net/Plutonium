@@ -278,13 +278,20 @@ export default function CloudGamingPage() {
               </button>
             </div>
           ) : (
-            <div className="cg-page__grid">
-              {shown.map((game) => (
-                <GameCard key={game.game_id} game={game} onOpen={() => setOpenGame(game)} />
-              ))}
-              {status === 'loading' &&
-                Array.from({ length: 12 }, (_, index) => <span key={`skeleton-${index}`} className="cg-page__skeleton" />)}
-            </div>
+            <>
+              {status === 'loading' && (
+                <div className="cg-page__loading">
+                  <img className="cg-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                </div>
+              )}
+              <div className="cg-page__grid">
+                {shown.map((game) => (
+                  <GameCard key={game.game_id} game={game} onOpen={() => setOpenGame(game)} />
+                ))}
+                {status === 'loading' &&
+                  Array.from({ length: 12 }, (_, index) => <span key={`skeleton-${index}`} className="cg-page__skeleton" />)}
+              </div>
+            </>
           )}
 
           {status === 'ready' && !visible.length && (

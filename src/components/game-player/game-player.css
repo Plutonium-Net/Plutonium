@@ -192,14 +192,10 @@
   color: var(--plu-muted);
 }
 
-.game-player .game-player__save svg.is-spinning {
-  animation: player-spin 0.9s linear infinite;
-}
-
-@keyframes player-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.game-player .game-player__spinner {
+  width: 24px;
+  height: 24px;
+  flex: none;
 }
 
 .game-player .game-player__exit {

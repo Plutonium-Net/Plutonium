@@ -290,13 +290,20 @@ export default function MediaPage() {
           )}
 
           {status !== 'error' && status !== 'empty' && (
-            <div className="media-page__grid">
-              {items.map((item) => (
-                <MediaCard key={`${item.kind}-${item.id}`} item={item} onOpen={() => openPreview(item)} />
-              ))}
-              {status === 'loading' &&
-                Array.from({ length: 10 }, (_, index) => <span key={`skeleton-${index}`} className="media-page__skeleton" />)}
-            </div>
+            <>
+              {status === 'loading' && (
+                <div className="media-page__loading">
+                  <img className="media-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                </div>
+              )}
+              <div className="media-page__grid">
+                {items.map((item) => (
+                  <MediaCard key={`${item.kind}-${item.id}`} item={item} onOpen={() => openPreview(item)} />
+                ))}
+                {status === 'loading' &&
+                  Array.from({ length: 10 }, (_, index) => <span key={`skeleton-${index}`} className="media-page__skeleton" />)}
+              </div>
+            </>
           )}
 
           {!query.trim() && hasMore && <div className="media-page__sentinel" ref={sentinelRef} />}

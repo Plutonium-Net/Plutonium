@@ -303,6 +303,17 @@
 }
 
 /* Tiles: the art, then the name and its genres. */
+.cg-page .cg-page__loading {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 28px;
+}
+
+.cg-page .cg-page__spinner {
+  width: 120px;
+  height: 120px;
+}
+
 .cg-page .cg-page__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));

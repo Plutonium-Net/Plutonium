@@ -385,6 +385,7 @@ export default function TransferOverlay() {
     >
       {skip ? (
         <div className="transfer-overlay__screen">
+          <img className="transfer-overlay__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
           <p className="transfer-overlay__loading">
             Loading
             <span className="transfer-overlay__caret" aria-hidden="true" />

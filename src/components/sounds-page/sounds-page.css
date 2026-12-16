@@ -298,18 +298,9 @@
 }
 
 .sounds-page .sounds-page__more-spinner {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--plu-height-2);
-  border-top-color: var(--plu-highlight);
-  border-radius: 50%;
-  animation: sounds-more-spin 0.9s linear infinite;
-}
-
-@keyframes sounds-more-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  width: 64px;
+  height: 64px;
+  flex: none;
 }
 
 .sounds-page .sounds-page__more-note {

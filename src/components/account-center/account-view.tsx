@@ -276,7 +276,12 @@ export default function AccountView({
 
       <div className="acct-section">
         <div className="acct-section__label">Sign-in methods</div>
-        {providers === null && <div className="acct-section__hint">Loading…</div>}
+        {providers === null && (
+          <div className="acct-section__hint acct-section__hint--loading">
+            <img className="acct-section__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+            Loading…
+          </div>
+        )}
         {providers !== null &&
           PROVIDERS.map((provider) => {
             const isLinked = linked.has(provider.id)
@@ -348,7 +353,12 @@ export default function AccountView({
 
       <div className="acct-section">
         <div className="acct-section__label">AI usage</div>
-        {usageState === 'loading' && <div className="acct-section__hint">Loading…</div>}
+        {usageState === 'loading' && (
+          <div className="acct-section__hint acct-section__hint--loading">
+            <img className="acct-section__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+            Loading…
+          </div>
+        )}
         {usageState === 'unavailable' && <div className="acct-section__hint">AI usage unavailable.</div>}
         {usageState === 'ready' && usage && (
           <div className="acct-quota">

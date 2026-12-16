@@ -218,6 +218,18 @@
   font-size: 13px;
 }
 
+.radio-page .radio-page__note--loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.radio-page .radio-page__spinner {
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+
 .radio-page .radio-page__error {
   display: flex;
   flex-direction: column;

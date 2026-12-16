@@ -152,13 +152,31 @@ export default function ClipsPage() {
           <div className="clips-page__section-head">
             <h2>clips</h2>
             <span className="clips-page__count">
-              {status === 'loading' ? 'loading…' : `${visible.length} of ${clips.length}`}
+              {status === 'loading' ? (
+                <>
+                  <img className="clips-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                  loading…
+                </>
+              ) : (
+                `${visible.length} of ${clips.length}`
+              )}
             </span>
           </div>
 
           <ClipExtensionNotice />
 
-          {status === 'loading' && <p className="clips-page__note">Loading clips…</p>}
+          {status === 'loading' && (
+            <p className="clips-page__note clips-page__note--loading">
+              <img
+                className="clips-page__spinner clips-page__spinner--lg"
+                src="/spinner.svg"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+              />
+              Loading clips…
+            </p>
+          )}
 
           {status === 'error' && (
             <div className="clips-page__empty">

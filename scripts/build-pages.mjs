@@ -28,8 +28,16 @@ if (target === 'site') {
 // SVG/XHTML variants carry it in an iframe, so all three load the published
 // build from jsDelivr instead of inlining it. `npm run build:single` still
 // produces the fully self-contained HTML when one is needed.
+// The lite downloads are single files, so the boot spinner (public/spinner.svg)
+// is written into them as a data URI instead of a sibling file.
+function inlineSpinner(html) {
+  const svg = readFileSync(join(ROOT, 'public/spinner.svg'))
+  const uri = `data:image/svg+xml;base64,${svg.toString('base64')}`
+  return html.split('src="./spinner.svg"').join(`src="${uri}"`)
+}
+
 async function download() {
-  const html = readFileSync(join(ROOT, 'public/client.html'), 'utf8')
+  const html = inlineSpinner(readFileSync(join(ROOT, 'public/client.html'), 'utf8'))
   const svg = toSvg(html)
   const xhtml = toXhtml(html)
 

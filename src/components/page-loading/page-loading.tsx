@@ -112,6 +112,9 @@ export default function PageLoading({ phase, engine, region, host, elapsed, late
     <div className={`page-loading page-loading--${phase}`} role="status" aria-live="polite">
       <div className="page-loading__panel">
         <div className="page-loading__head">
+          {connected || failed ? null : (
+            <img className="page-loading__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+          )}
           <span className="page-loading__title">{title}</span>
           <span className="page-loading__elapsed">{(elapsed / 1000).toFixed(1)}s</span>
         </div>

@@ -28,6 +28,16 @@
   padding: 48px 32px;
 }
 
+.transfer-overlay--quick .transfer-overlay__screen {
+  flex-direction: column;
+  gap: 20px;
+}
+
+.transfer-overlay .transfer-overlay__spinner {
+  width: 160px;
+  height: 160px;
+}
+
 .transfer-overlay__panel {
   width: min(880px, 100%);
   max-height: 100%;

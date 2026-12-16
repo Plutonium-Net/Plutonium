@@ -238,6 +238,9 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
               <div className="clip-studio__card-head">
                 <h2 className="clip-studio__section-title">Trim</h2>
                 <span className="clip-studio__selection">
+                  {exporting && (
+                    <img className="clip-studio__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                  )}
                   {exporting ? `Saving ${Math.round(progress * 100)}%` : `${formatPrecise(selectionSec)} selected`}
                 </span>
               </div>

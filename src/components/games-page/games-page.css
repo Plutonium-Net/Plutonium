@@ -123,9 +123,23 @@
 }
 
 .games-page .games-page__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   color: var(--plu-muted);
   font-size: 13.5px;
+}
+
+.games-page .games-page__spinner {
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+
+.games-page .games-page__spinner--sm {
+  width: 22px;
+  height: 22px;
 }
 
 .games-page .games-page__tabs {
@@ -262,6 +276,12 @@
   font-size: 13.5px;
 }
 
+.games-page .games-page__note--loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .games-page .games-page__note--lumin {
   display: flex;
   align-items: center;
@@ -282,6 +302,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   height: 32px;
   padding: 0 14px;
   border: 1px solid var(--plu-muted);

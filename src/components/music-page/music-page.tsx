@@ -214,7 +214,10 @@ function Shelf({
         <div className="music-page__section-head">
           <h2>{title}</h2>
         </div>
-        <p className="music-page__note">Loading…</p>
+        <p className="music-page__note music-page__note--loading">
+          <img className="music-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+          Loading…
+        </p>
       </section>
     )
   }
@@ -621,7 +624,12 @@ export default function MusicPage() {
                 </button>
               </div>
             )}
-            {library.status === 'loading' && <p className="music-page__note">Loading…</p>}
+            {library.status === 'loading' && (
+              <p className="music-page__note music-page__note--loading">
+                <img className="music-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                Loading…
+              </p>
+            )}
             {library.status === 'error' && <p className="music-page__note">Playlists did not load.</p>}
             {library.status === 'ready' && library.playlists.length === 0 && (
               <p className="music-page__note">No playlists yet.</p>

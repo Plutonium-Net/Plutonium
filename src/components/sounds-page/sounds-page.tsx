@@ -432,7 +432,7 @@ export default function SoundsPage() {
                     </button>
                   ) : (
                     <>
-                      <span className="sounds-page__more-spinner" aria-hidden="true" />
+                      <img className="sounds-page__more-spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
                       <span className="sounds-page__more-note">Loading more sounds…</span>
                     </>
                   )}

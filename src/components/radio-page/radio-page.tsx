@@ -217,7 +217,12 @@ export default function RadioPage() {
         </aside>
 
         <main className="radio-page__main">
-          {status === 'loading' && <p className="radio-page__note">Tuning the dial…</p>}
+          {status === 'loading' && (
+            <p className="radio-page__note radio-page__note--loading">
+              <img className="radio-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+              Tuning the dial…
+            </p>
+          )}
 
           {status === 'error' && (
             <div className="radio-page__error">

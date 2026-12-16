@@ -242,6 +242,17 @@
   color: var(--plu-highlight);
 }
 
+.media-page .media-page__loading {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 28px;
+}
+
+.media-page .media-page__spinner {
+  width: 120px;
+  height: 120px;
+}
+
 .media-page .media-page__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));

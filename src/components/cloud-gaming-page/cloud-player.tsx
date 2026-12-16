@@ -236,7 +236,7 @@ export default function CloudPlayer({
               </div>
             ) : (
               <div className="cg-player__waiting">
-                <span className="cg-player__spinner" aria-hidden="true" />
+                <img className="cg-player__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
                 <p className="cg-player__phase">{status}</p>
                 <p className="cg-player__hint">
                   {region.name}

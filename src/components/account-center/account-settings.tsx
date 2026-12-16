@@ -243,7 +243,12 @@ export default function AccountSettings() {
 
         <Row title="ai usage" desc="how many AI requests you have left in this window.">
           <div className="settings-page__control">
-            {usageState === 'loading' && <span className="settings-page__control-text">Loading…</span>}
+            {usageState === 'loading' && (
+              <span className="settings-page__control-text settings-page__control-text--loading">
+                <img className="settings-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                Loading…
+              </span>
+            )}
             {usageState === 'unavailable' && <span className="settings-page__control-text">AI usage unavailable.</span>}
             {usageState === 'ready' && usage && (
               <>

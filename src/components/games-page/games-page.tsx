@@ -199,6 +199,9 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
                 <div className="games-page__heading">
                   <h1 className="games-page__title">games</h1>
                   <p className="games-page__meta">
+                    {(source === 'lumin' ? luminState !== 'error' && luminState !== 'ready' : state !== 'ready') && (
+                      <img className="games-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                    )}
                     {source === 'lumin'
                       ? luminState === 'error'
                         ? 'unavailable'
@@ -247,7 +250,10 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
                 </button>
               </div>
             ) : luminState !== 'ready' ? (
-              <p className="games-page__note">Starting LuminSDK…</p>
+              <p className="games-page__note games-page__note--loading">
+                <img className="games-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                Starting LuminSDK…
+              </p>
             ) : luminGames.length === 0 ? (
               <p className="games-page__note">No LuminSDK games match “{search.trim()}”.</p>
             ) : (
@@ -268,6 +274,15 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
                 {luminPage < luminPages && (
                   <div className="games-page__more">
                     <button type="button" className="games-page__retry" onClick={moreLumin} disabled={luminBusy}>
+                      {luminBusy && (
+                        <img
+                          className="games-page__spinner games-page__spinner--sm"
+                          src="/spinner.svg"
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                        />
+                      )}
                       {luminBusy ? 'Loading…' : 'Load more'}
                     </button>
                   </div>
