@@ -949,6 +949,35 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // A room lookup for invite links: lets the client check that a code still
+  // names a live room on this region before inviting or joining.
+  const roomPath = req.url.split("?")[0];
+  if (req.method === "GET" && /^\/room\/[^/]+$/.test(roomPath)) {
+    let raw = "";
+    try {
+      raw = decodeURIComponent(roomPath.slice("/room/".length));
+    } catch {
+      raw = "";
+    }
+    const room = findRoom(raw);
+    const body = JSON.stringify(room ? {
+      ok: true,
+      room: {
+        name: room.name,
+        players: room.actors.size,
+        maxPlayers: Number(room.properties && room.properties[243]) || ROOM_DEFAULTS[243]
+      },
+      region: REGION || null
+    } : { ok: false, error: "not_found" });
+    res.writeHead(room ? 200 : 404, {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "no-store"
+    });
+    res.end(body);
+    return;
+  }
+
   // The page sends recorded Photon frames here when it runs in capture mode.
   if (req.method === "POST" && req.url === "/_capture") {
     const parts = [];

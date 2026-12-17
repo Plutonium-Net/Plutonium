@@ -105,6 +105,7 @@ The page reads these options in its address:
 | Option | What it does |
 | --- | --- |
 | `?server=host:port` | Sends the sockets to another server |
+| `?join=CODE` | Joins that room as soon as the game loads |
 | `?photon=cloud` | Uses real Photon Cloud instead of our server |
 | `?photon=capture` | Records every Photon frame in the browser console |
 
@@ -140,6 +141,7 @@ The page sends the sockets to the address in its own `BAKED_SERVER` line when it
 | `/` | The status page: title, one line and four health rows |
 | `/rounds` | The game page |
 | `/health` | Health as JSON: `status`, `time`, `uptime_s`, `rooms`, `players` |
+| `/room/CODE` | Room lookup for invites as JSON: `name`, `players`, `maxPlayers` and `region` |
 | `/photon` | The game socket |
 | `/_status?key=rounds-debug-2026` | Rooms, players and the last 1500 log lines |
 | `/_capture` | Takes a recorded Photon session as a `POST` |

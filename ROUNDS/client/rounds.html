@@ -741,6 +741,14 @@
             data = frame;
           }
 
+          if (room && room.op === OP_CREATE_ROOM && /game/i.test(path)) {
+            const renamed = frame ? roomRequest(frame) : null;
+            const code = renamed ? renamed.value : room.value;
+            if (code && window.parent !== window) {
+              window.parent.postMessage({ plu: true, type: "pluto:rounds-room", code }, "*");
+            }
+          }
+
           const isRoomOp = room && (room.op === OP_JOIN_BY_CODE || room.op === OP_JOIN_ROOM);
 
           // Everything that opens the session is kept, so a moved socket can
@@ -869,6 +877,7 @@
     let running = false;
     let completed = false;
     let unityStarted = false;
+    let unityInstance = null;
     let preferredSource = 0;
 
     const delay = ms =>
@@ -1204,6 +1213,42 @@ async function fetchWithFallback(path, name, options = {}) {
       }
     }
 
+    const initialJoin = (location.search.match(/[?&]join=([A-Za-z0-9-]+)/) || [])[1] || "";
+    let pendingJoinCode = typeof initialJoin === "string" ? initialJoin.trim() : "";
+
+    function postToParent(message) {
+      if (window.parent === window) return;
+      window.parent.postMessage({ plu: true, ...message }, "*");
+    }
+
+    function sendJoin() {
+      if (!pendingJoinCode || !unityInstance) return;
+      const code = pendingJoinCode;
+      pendingJoinCode = "";
+      try {
+        unityInstance.SendMessage("Connection", "JoinRoom", code);
+      } catch (error) {
+        console.error("[ROUNDS] join message failed:", error);
+      }
+    }
+
+    function scheduleJoin() {
+      if (!pendingJoinCode || !unityInstance) return;
+      window.setTimeout(sendJoin, 500);
+    }
+
+    window.addEventListener("message", event => {
+      if (event.source !== window.parent) return;
+      const data = event.data;
+      if (!data || data.plu !== true) return;
+      if (data.type === "pluto:rounds-join" && typeof data.code === "string") {
+        const code = data.code.trim();
+        if (!code) return;
+        pendingJoinCode = code;
+        if (unityInstance) scheduleJoin();
+      }
+    });
+
     async function startGame() {
       if (running || completed || unityStarted) return;
 
@@ -1259,7 +1304,7 @@ async function fetchWithFallback(path, name, options = {}) {
 
         unityStarted = true;
 
-        await createUnityInstance(
+        unityInstance = await createUnityInstance(
           canvas,
           config,
           p => progress(
@@ -1267,6 +1312,8 @@ async function fetchWithFallback(path, name, options = {}) {
             "Loading ROUNDS..."
           )
         );
+        scheduleJoin();
+        window.setTimeout(() => postToParent({ type: "pluto:rounds-ready" }), 700);
 
         completed = true;
         progress(100, "Ready!");
