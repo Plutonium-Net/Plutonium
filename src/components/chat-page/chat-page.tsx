@@ -4,6 +4,7 @@ import { usePchat, type ChatMessage } from '@/hooks/use-pchat'
 import { usePresenceMap } from '@/hooks/use-presence'
 import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import PresenceLine from '@/components/presence-line/presence-line'
+import ProfilePanel, { type ProfileSeed } from '@/components/profile-panel/profile-panel'
 import type { Account, Conversation } from '@/lib/pchat/api'
 import type { PresenceActivity } from '@/lib/presence/types'
 import { acceptChatInvite, isChatInviteExpired, type ChatInvite } from '@/lib/social/chat-invite'
@@ -36,6 +37,7 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [safety, setSafety] = useState('')
+  const [profile, setProfile] = useState<ProfileSeed | null>(null)
   const [busy, setBusy] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [noticeOpen, setNoticeOpen] = useState(false)
@@ -58,6 +60,7 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
     setError('')
     setSafety('')
     setEditingId(null)
+    setProfile(null)
     setNoticeOpen(false)
     setNoticeError('')
   }, [chat.activeId])
@@ -234,16 +237,32 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
     <div className="chat-page">
       <aside className="chat-page__rail">
         <div className="chat-page__me">
-          <ProfileAvatar
-            photoUrl={chat.account?.photoUrl}
-            name={chat.account?.name ?? ''}
-            handle={chat.account?.handle ?? ''}
-            className="chat-page__pfp is-self"
-          />
-          <div className="chat-page__me-text">
-            <span className="chat-page__name">{chat.account?.name}</span>
-            <span className="chat-page__handle">@{chat.account?.handle}</span>
-          </div>
+          <button
+            type="button"
+            className="chat-page__me-profile"
+            title="Open your profile"
+            onClick={() => {
+              if (!chat.account) return
+              setProfile({
+                uid: chat.account.uid,
+                handle: chat.account.handle,
+                name: chat.account.name,
+                photoUrl: chat.account.photoUrl,
+                bio: chat.account.bio,
+              })
+            }}
+          >
+            <ProfileAvatar
+              photoUrl={chat.account?.photoUrl}
+              name={chat.account?.name ?? ''}
+              handle={chat.account?.handle ?? ''}
+              className="chat-page__pfp is-self"
+            />
+            <span className="chat-page__me-text">
+              <span className="chat-page__name">{chat.account?.name}</span>
+              <span className="chat-page__handle">@{chat.account?.handle}</span>
+            </span>
+          </button>
           <button type="button" className="chat-page__ghost" onClick={() => openRoute('pluto://friends')}>
             friends
           </button>
@@ -289,22 +308,35 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
         ) : (
           <>
             <header className="chat-page__thread-head">
-              <div className="chat-page__thread-who">
+              <button
+                type="button"
+                className="chat-page__thread-who chat-page__thread-who--button"
+                title="Open profile"
+                onClick={() =>
+                  setProfile({
+                    uid: chat.activePeerUid,
+                    handle: activePeer?.handle ?? '',
+                    name: activePeer?.name ?? '',
+                    photoUrl: activePeer?.photoUrl,
+                    bio: activePeer?.bio,
+                  })
+                }
+              >
                 <ProfileAvatar
                   photoUrl={activePeer?.photoUrl}
                   name={activePeer?.name ?? ''}
                   handle={activePeer?.handle ?? ''}
                   className="chat-page__pfp"
                 />
-                <div className="chat-page__thread-who-text">
+                <span className="chat-page__thread-who-text">
                   <span className="chat-page__thread-name">{activePeer?.name || 'Unknown'}</span>
                   <span className="chat-page__sub">
                     @{activePeer?.handle ?? 'unknown'} ·{' '}
                     {activeOpen ? 'End-to-end encrypted' : 'Closed — history is read-only'}
                   </span>
                   <PresenceLine activity={activePresence} className="chat-page__thread-presence" />
-                </div>
-              </div>
+                </span>
+              </button>
               <div className="chat-page__thread-actions">
                 <button
                   type="button"
@@ -548,6 +580,38 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
           </>
         )}
       </section>
+
+      {profile && (
+        <ProfilePanel
+          profile={profile}
+          onClose={() => setProfile(null)}
+          actions={
+            profile.uid === chat.account?.uid ? (
+              <button
+                type="button"
+                className="profile-panel__primary"
+                onClick={() => {
+                  setProfile(null)
+                  openRoute('pluto://settings')
+                }}
+              >
+                Edit profile
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="profile-panel__primary"
+                onClick={() => {
+                  setProfile(null)
+                  composer.current?.focus()
+                }}
+              >
+                Message
+              </button>
+            )
+          }
+        />
+      )}
 
       {noticeOpen && (
         <div

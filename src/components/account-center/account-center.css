@@ -696,6 +696,25 @@
   min-width: 0;
 }
 
+.account-center .acct-textarea {
+  min-height: 58px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.account-center .acct-bio-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account-center .acct-bio-count {
+  color: var(--plu-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
 .account-center .acct-quota {
   display: flex;
   flex-direction: column;

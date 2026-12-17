@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createPathDoc, getPathDoc } from '@/lib/cloud-store'
+import { invalidateAccount } from '@/lib/pchat/api'
 import { ensureChatIdentity } from '@/lib/pchat/identity'
 import { ensureDirectoryEntry } from '@/lib/social/api'
 import { useAccount } from '@/hooks/use-account'
@@ -81,6 +82,7 @@ export default function HandleGate() {
             handle: account.handle,
             name: typeof account.name === 'string' ? account.name : '',
             photoUrl: typeof account.photoUrl === 'string' ? account.photoUrl : '',
+            bio: typeof account.bio === 'string' ? account.bio : '',
           }).catch((err) => console.warn('[handle-gate] could not update public user list:', err))
         }
       })
@@ -147,6 +149,7 @@ export default function HandleGate() {
         setError('That handle was claimed, but your account record failed. Try again.')
         return
       }
+      invalidateAccount(user.uid)
 
       // pChat keys come with the handle. A failure here must not hold up the
       // claim; chat and friends will finish setting up the keys on load.

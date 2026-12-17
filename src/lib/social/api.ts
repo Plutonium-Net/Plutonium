@@ -18,6 +18,7 @@ import {
   setPathDoc,
 } from '@/lib/cloud-store'
 import {
+  cacheAccount,
   createConversation,
   loadAccount,
   loadConversation,
@@ -29,12 +30,14 @@ import {
 } from '@/lib/pchat/api'
 
 export const HANDLE_RE = /^[a-z0-9_.]{3,20}$/
+export const BIO_MAX = 160
 
 export type Friend = {
   uid: string
   handle: string
   name: string
   photoUrl: string
+  bio: string
   since: number
   legacyConvId?: string
 }
@@ -66,6 +69,7 @@ export type DirectoryUser = {
   handle: string
   name: string
   photoUrl: string
+  bio: string
 }
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '')
@@ -96,6 +100,7 @@ function directoryRecord(account: Account, listed: boolean) {
     handle: account.handle,
     name: account.name,
     photoUrl: account.photoUrl ?? '',
+    bio: account.bio ?? '',
     listed,
     updatedAt: Date.now(),
   }
@@ -123,6 +128,7 @@ export async function ensureDirectoryEntry(account: Account): Promise<boolean> {
     text(existing.handle) === account.handle &&
     text(existing.name) === account.name &&
     text(existing.photoUrl) === (account.photoUrl ?? '') &&
+    text(existing.bio) === (account.bio ?? '') &&
     existing.listed === listed
   if (!unchanged) {
     await setPathDoc(`directory/${account.uid}`, directoryRecord(account, listed)).catch(() => {})
@@ -132,7 +138,35 @@ export async function ensureDirectoryEntry(account: Account): Promise<boolean> {
 
 /** Hides or shows this account in the public user list. */
 export async function setDirectoryListed(account: Account, listed: boolean): Promise<void> {
-  await setPathDoc(`directory/${account.uid}`, directoryRecord(account, listed))
+  const latest = (await loadAccount(account.uid).catch(() => null)) ?? account
+  await setPathDoc(`directory/${account.uid}`, directoryRecord(latest, listed))
+}
+
+/** Saves the owner's bio on both profile records and refreshes the directory copy. */
+export async function saveAccountBio(uid: string, rawBio: string): Promise<Account> {
+  const bio = rawBio.trim()
+  if (bio.length > BIO_MAX) throw new Error(`Bios can be up to ${BIO_MAX} characters.`)
+  const current = await loadAccount(uid)
+  if (!current) throw new Error('Claim a handle first.')
+  const next = { ...current, bio }
+  await setPathDoc(`accounts/${uid}`, {
+    handle: next.handle,
+    name: next.name,
+    photoUrl: next.photoUrl ?? '',
+    bio,
+    ...(next.encPub ? { encPub: next.encPub } : {}),
+    ...(next.sigPub ? { sigPub: next.sigPub } : {}),
+    shareActivity: next.shareActivity === true,
+    updatedAt: Date.now(),
+  })
+  cacheAccount(uid, next)
+  const directory = await getPathDoc(`directory/${uid}`).catch(() => null)
+  if (directory) {
+    await setPathDoc(`directory/${uid}`, directoryRecord(next, directory.listed !== false)).catch(() => {})
+  } else {
+    await ensureDirectoryEntry(next).catch(() => {})
+  }
+  return next
 }
 
 /** Loads every account that chose to appear in the public user list. */
@@ -155,22 +189,27 @@ export async function listDirectory(selfUid: string): Promise<DirectoryUser[]> {
       handle: text(row.handle),
       name: text(row.name),
       photoUrl: text(row.photoUrl),
+      bio: text(row.bio),
     }))
     .filter((row) => row.uid && row.uid !== selfUid && row.handle)
     .sort((a, b) => (a.name || a.handle).localeCompare(b.name || b.handle))
 }
 
 export async function setShareActivity(account: Account, shareActivity: boolean): Promise<Account> {
+  const latest = (await loadAccount(account.uid).catch(() => null)) ?? account
+  const next = { ...latest, shareActivity }
   await setPathDoc(`accounts/${account.uid}`, {
-    handle: account.handle,
-    name: account.name,
-    photoUrl: account.photoUrl ?? '',
-    ...(account.encPub ? { encPub: account.encPub } : {}),
-    ...(account.sigPub ? { sigPub: account.sigPub } : {}),
+    handle: next.handle,
+    name: next.name,
+    photoUrl: next.photoUrl ?? '',
+    bio: next.bio ?? '',
+    ...(next.encPub ? { encPub: next.encPub } : {}),
+    ...(next.sigPub ? { sigPub: next.sigPub } : {}),
     shareActivity,
     updatedAt: Date.now(),
   })
-  return { ...account, shareActivity }
+  cacheAccount(account.uid, next)
+  return next
 }
 
 /* -------------------------------------------------------------- settings */
@@ -206,6 +245,20 @@ export async function lookupHandle(raw: string, selfUid: string): Promise<Accoun
 
 /* --------------------------------------------------------------- friends */
 
+/** Loads mutual friend UIDs only, without reading account profiles. */
+export async function listFriendUids(uid: string): Promise<string[]> {
+  const edges = await listPathDocs(`users/${uid}/friends`).catch(() => [])
+  const rows = await Promise.all(
+    edges.map(async (raw) => {
+      const edge = edgeOf(raw)
+      if (!edge.uid || edge.uid === uid) return ''
+      const reciprocal = await getPathDoc(`users/${edge.uid}/friends/${uid}`).catch(() => null)
+      return reciprocal ? edge.uid : ''
+    }),
+  )
+  return [...new Set(rows.filter(Boolean))]
+}
+
 /** Loads mutual friendships only: own edge + the other person's edge. */
 export async function listFriends(uid: string): Promise<Friend[]> {
   const edges = await listPathDocs(`users/${uid}/friends`).catch(() => [])
@@ -226,6 +279,7 @@ export async function listFriends(uid: string): Promise<Friend[]> {
         handle: account.handle,
         name: account.name,
         photoUrl: account.photoUrl ?? '',
+        bio: account.bio ?? '',
         since: edge.since,
         legacyConvId: edge.legacyConvId,
       }

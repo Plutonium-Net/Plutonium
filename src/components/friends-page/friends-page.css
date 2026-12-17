@@ -76,7 +76,22 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 4px 2px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.friends-page .friends-page__me:hover {
+  background: var(--plu-height-1);
+}
+
+.friends-page .friends-page__me:hover .friends-page__name {
+  text-decoration: underline;
 }
 
 .friends-page .friends-page__avatar {
@@ -192,7 +207,17 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friends-page .friends-page__found-who:hover strong {
+  text-decoration: underline;
 }
 
 .friends-page .friends-page__found strong {
@@ -327,6 +352,23 @@
   cursor: default;
 }
 
+.friends-page .friends-page__row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friends-page .friends-page__row-main:hover .friends-page__row-name {
+  text-decoration: underline;
+}
+
 .friends-page .friends-page__row-action {
   flex: 0 0 auto;
   height: 26px;
@@ -363,6 +405,19 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.friends-page .friends-page__request-top--button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friends-page .friends-page__request-top--button:hover .friends-page__row-name {
+  text-decoration: underline;
 }
 
 .friends-page .friends-page__request-actions {
@@ -419,6 +474,27 @@
   border: 1px solid var(--plu-height-2);
   border-radius: 14px;
   background: var(--plu-height-1);
+}
+
+.friends-page .friends-page__profile-who {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px 16px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.friends-page .friends-page__profile-who:hover h2 {
+  text-decoration: underline;
+}
+
+.friends-page .friends-page__profile-text {
+  min-width: 0;
 }
 
 .friends-page .friends-page__profile-text h2 {

@@ -140,6 +140,23 @@
   border-radius: 50%;
 }
 
+.chat-page .chat-page__me-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-page .chat-page__me-profile:hover .chat-page__name {
+  text-decoration: underline;
+}
+
 .chat-page .chat-page__me-text {
   display: flex;
   flex-direction: column;
@@ -488,6 +505,18 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+
+.chat-page .chat-page__thread-who--button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-page .chat-page__thread-who--button:hover .chat-page__thread-name {
+  text-decoration: underline;
 }
 
 .chat-page .chat-page__thread-who-text {

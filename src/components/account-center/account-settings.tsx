@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react'
 import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import { useAccount } from '@/hooks/use-account'
 import { useProfilePhoto } from '@/hooks/use-profile-photo'
+import { loadAccount } from '@/lib/pchat/api'
+import { BIO_MAX, saveAccountBio } from '@/lib/social/api'
 import {
   changePassword,
   deleteAccount,
@@ -42,6 +44,9 @@ export default function AccountSettings() {
   const { photo, fileRef, pickPhoto } = useProfilePhoto(user)
 
   const [name, setName] = useState(user?.displayName ?? '')
+  const [bio, setBio] = useState('')
+  const [savedBio, setSavedBio] = useState('')
+  const [bioReady, setBioReady] = useState(false)
   const [password, setPassword] = useState('')
   const [usage, setUsage] = useState<{ remaining: number; max: number } | null>(null)
   const [usageState, setUsageState] = useState<'loading' | 'ready' | 'unavailable'>('loading')
@@ -64,6 +69,31 @@ export default function AccountSettings() {
 
   useEffect(() => {
     setName(user?.displayName ?? '')
+  }, [user])
+
+  useEffect(() => {
+    if (!user) {
+      setBio('')
+      setSavedBio('')
+      setBioReady(false)
+      return
+    }
+    let alive = true
+    setBioReady(false)
+    void loadAccount(user.uid)
+      .then((account) => {
+        if (!alive) return
+        const value = account?.bio ?? ''
+        setBio(value)
+        setSavedBio(value)
+        setBioReady(Boolean(account))
+      })
+      .catch(() => {
+        if (alive) setBioReady(false)
+      })
+    return () => {
+      alive = false
+    }
   }, [user])
 
   if (!user) return null
@@ -107,6 +137,28 @@ export default function AccountSettings() {
     }
   }
 
+  async function saveBio() {
+    if (!user || !bioReady) return
+    const next = bio.trim()
+    if (next === savedBio) {
+      setBio(savedBio)
+      return
+    }
+    setBusy(true)
+    setNote(null)
+    try {
+      const updated = await saveAccountBio(user.uid, next)
+      const value = updated.bio ?? ''
+      setBio(value)
+      setSavedBio(value)
+      setNote({ kind: 'ok', text: 'Bio saved.' })
+    } catch (error) {
+      setNote({ kind: 'error', text: message(error) })
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function exportData() {
     setBusy(true)
     setNote(null)
@@ -120,7 +172,7 @@ export default function AccountSettings() {
     try {
       const data = {
         exportedAt: new Date().toISOString(),
-        account: { email: user?.email, displayName: user?.displayName },
+        account: { email: user?.email, displayName: user?.displayName, bio: savedBio },
         cloud: { tabs: await getDoc('tabs'), preferences: await getDoc('preferences') },
         local: { pins: grab('plu_pins'), net: grab('plu_net') },
       }
@@ -195,6 +247,33 @@ export default function AccountSettings() {
             <button type="button" className="settings-page__action" disabled={busy} onClick={() => void saveName()}>
               Save
             </button>
+          </div>
+        </Row>
+
+        <Row title="bio" desc="a short line shown on your profile. only signed-in users can see it.">
+          <div className="settings-page__control settings-page__control--bio">
+            <textarea
+              className="settings-page__bio-input"
+              maxLength={BIO_MAX}
+              rows={2}
+              value={bio}
+              placeholder={bioReady ? 'Tell people a little about you.' : 'Claim your handle to edit your bio.'}
+              disabled={busy || !bioReady}
+              onChange={(event) => setBio(event.target.value)}
+            />
+            <div className="settings-page__bio-foot">
+              <span className="settings-page__bio-count">
+                {bio.length}/{BIO_MAX}
+              </span>
+              <button
+                type="button"
+                className="settings-page__action"
+                disabled={busy || !bioReady || bio.trim() === savedBio}
+                onClick={() => void saveBio()}
+              >
+                Save
+              </button>
+            </div>
           </div>
         </Row>
 

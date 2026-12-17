@@ -19,6 +19,8 @@ type SocialState = {
   listed: boolean
 }
 
+const SOCIAL_REFRESH_MS = 5 * 60_000
+
 const INITIAL: SocialState = {
   status: 'loading',
   account: null,
@@ -131,7 +133,7 @@ export function useSocial() {
     if (state.status !== 'ready') return
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh()
-    }, 60_000)
+    }, SOCIAL_REFRESH_MS)
     return () => window.clearInterval(timer)
   }, [state.status, refresh])
 

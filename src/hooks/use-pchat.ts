@@ -125,8 +125,8 @@ export function usePchat() {
     await social.migrateLegacyConversations(uid, conversations).catch((error) => {
       console.warn('[pchat] could not migrate chatspaces:', error)
     })
-    const friends = await social.listFriends(uid).catch(() => [])
-    void syncInboxAllow(uid, friends.map((friend) => friend.uid)).catch(() => {})
+    const friendUids = await social.listFriendUids(uid).catch(() => [])
+    void syncInboxAllow(uid, friendUids).catch(() => {})
 
     const peers = await Promise.all(
       conversations
@@ -141,7 +141,7 @@ export function usePchat() {
       ...current,
       conversations,
       accounts,
-      friendUids: new Set(friends.map((friend) => friend.uid)),
+      friendUids: new Set(friendUids),
       pins: local.pins,
       blocks: local.blocks,
       reads: local.reads,
@@ -240,8 +240,8 @@ export function usePchat() {
     ])
 
     await social.migrateLegacyConversations(user.uid, conversations).catch(() => 0)
-    const friends = await social.listFriends(user.uid).catch(() => [])
-    void syncInboxAllow(user.uid, friends.map((friend) => friend.uid)).catch(() => {})
+    const friendUids = await social.listFriendUids(user.uid).catch(() => [])
+    void syncInboxAllow(user.uid, friendUids).catch(() => {})
 
     const accounts = { ...current.accounts }
     const peers = await Promise.all(
@@ -256,7 +256,7 @@ export function usePchat() {
       ...latest,
       conversations,
       accounts,
-      friendUids: new Set(friends.map((friend) => friend.uid)),
+      friendUids: new Set(friendUids),
       ...(local
         ? { pins: local.pins, blocks: local.blocks, reads: local.reads, hidden: local.hidden }
         : {}),

@@ -125,6 +125,20 @@ test('account: anonymous reads are denied', async () => {
   await assertFails(getDoc(ref(null, 'accounts/alice')))
 })
 
+test('account: owner can save a bio up to 160 chars', async () => {
+  await reset()
+  await assertSucceeds(setDoc(ref('alice', 'accounts/alice'), { handle: 'alice', name: 'Alice', bio: 'hello', updatedAt: 2 }))
+  await assertSucceeds(setDoc(ref('alice', 'accounts/alice'), { handle: 'alice', name: 'Alice', bio: 'x'.repeat(160), updatedAt: 3 }))
+  await assertFails(setDoc(ref('alice', 'accounts/alice'), { handle: 'alice', name: 'Alice', bio: 'x'.repeat(161), updatedAt: 4 }))
+  await assertFails(setDoc(ref('alice', 'accounts/alice'), { handle: 'alice', name: 'Alice', bio: 7, updatedAt: 5 }))
+})
+
+test('account: signed-in users can read a bio, anonymous users cannot', async () => {
+  await reset({ 'accounts/alice': { handle: 'alice', name: 'Alice', bio: 'hello', updatedAt: 1 } })
+  await assertSucceeds(getDoc(ref('bob', 'accounts/alice')))
+  await assertFails(getDoc(ref(null, 'accounts/alice')))
+})
+
 /* ------------------------------------------------------------- directory */
 
 const directoryDocs = {
@@ -192,6 +206,50 @@ test('directory: owner can hide or show self; others cannot write', async () => 
     }),
   )
   await assertFails(deleteDoc(ref('alice', 'directory/alice')))
+})
+
+test('directory: owner can save a bio up to 160 chars', async () => {
+  await reset()
+  await assertSucceeds(
+    setDoc(ref('alice', 'directory/alice'), {
+      handle: 'alice',
+      name: 'Alice',
+      photoUrl: '',
+      bio: 'hello',
+      listed: true,
+      updatedAt: 2,
+    }),
+  )
+  await assertSucceeds(
+    setDoc(ref('alice', 'directory/alice'), {
+      handle: 'alice',
+      name: 'Alice',
+      photoUrl: '',
+      bio: 'x'.repeat(160),
+      listed: true,
+      updatedAt: 3,
+    }),
+  )
+  await assertFails(
+    setDoc(ref('alice', 'directory/alice'), {
+      handle: 'alice',
+      name: 'Alice',
+      photoUrl: '',
+      bio: 'x'.repeat(161),
+      listed: true,
+      updatedAt: 4,
+    }),
+  )
+  await assertFails(
+    setDoc(ref('alice', 'directory/alice'), {
+      handle: 'alice',
+      name: 'Alice',
+      photoUrl: '',
+      bio: 7,
+      listed: true,
+      updatedAt: 5,
+    }),
+  )
 })
 
 /* --------------------------------------------------------- friend requests */

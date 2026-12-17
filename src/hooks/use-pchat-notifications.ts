@@ -10,7 +10,7 @@ import {
   type PchatInboxPush,
 } from '@/lib/pchat/notify'
 import type { ChatInvite } from '@/lib/social/chat-invite'
-import { listFriends } from '@/lib/social/api'
+import { listFriendUids } from '@/lib/social/api'
 import {
   importIdentity,
   unwrapVault,
@@ -125,9 +125,9 @@ export function usePchatNotifications(hidden = false) {
       // One read at sign-in gives the baseline for old conversations and the
       // friend list used for the inbox allow list. After this, pushes arrive
       // over RTDB instead of polling Firestore.
-      const [conversations, friends] = await Promise.all([
+      const [conversations, friendUids] = await Promise.all([
         api.listConversations(user.uid).catch(() => [] as api.Conversation[]),
-        listFriends(user.uid).catch(() => null),
+        listFriendUids(user.uid).catch(() => null),
       ])
       if (run !== bootGen.current || userRef.current?.uid !== user.uid) return
 
@@ -135,8 +135,8 @@ export function usePchatNotifications(hidden = false) {
         conversations.map((conversation) => [conversation.id, conversation.lastAt || 0]),
       )
       startedAtRef.current = Date.now()
-      if (friends) {
-        await syncInboxAllow(user.uid, friends.map((friend) => friend.uid)).catch(() => {})
+      if (friendUids) {
+        await syncInboxAllow(user.uid, friendUids).catch(() => {})
         if (run !== bootGen.current || userRef.current?.uid !== user.uid) return
       }
 
@@ -360,9 +360,9 @@ export function usePchatNotifications(hidden = false) {
       allowRequestedAt = now
       const session = sessionRef.current
       if (!session || session.uid !== uid) return
-      const friends = await listFriends(uid).catch(() => null)
-      if (!friends || closed) return
-      await syncInboxAllow(uid, friends.map((friend) => friend.uid)).catch(() => {})
+      const friendUids = await listFriendUids(uid).catch(() => null)
+      if (!friendUids || closed) return
+      await syncInboxAllow(uid, friendUids).catch(() => {})
     }
 
     function onVisibilityOrFocus() {

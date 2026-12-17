@@ -203,13 +203,14 @@ service cloud.firestore {
       allow get: if signedIn() && (resource.data.listed == true || isMe(uid));
       allow list: if signedIn() && resource.data.listed == true;
       allow create, update: if isMe(uid)
-        && request.resource.data.keys().hasOnly(['handle', 'name', 'photoUrl', 'listed', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['handle', 'name', 'photoUrl', 'bio', 'listed', 'updatedAt'])
         && request.resource.data.handle is string
         && request.resource.data.handle.size() >= 3
         && request.resource.data.handle.size() <= 20
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 32
         && request.resource.data.photoUrl is string
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
         && request.resource.data.listed is bool
         && request.resource.data.updatedAt is int
         && get(/databases/$(database)/documents/accounts/$(uid)).data.handle == request.resource.data.handle;
@@ -239,10 +240,12 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 32
         && request.resource.data.updatedAt is int
         && (!('shareActivity' in request.resource.data) || request.resource.data.shareActivity is bool)
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160))
         && get(/databases/$(database)/documents/handles/$(request.resource.data.handle)).data.uid == uid;
       allow update: if isMe(uid)
         && request.resource.data.handle == resource.data.handle
-        && (!('shareActivity' in request.resource.data) || request.resource.data.shareActivity is bool);
+        && (!('shareActivity' in request.resource.data) || request.resource.data.shareActivity is bool)
+        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 160));
       allow delete: if isMe(uid);
     }
 

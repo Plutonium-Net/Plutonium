@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { GitHubMark, GoogleMark } from '@/components/account-center/account-marks'
 import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
+import { loadAccount } from '@/lib/pchat/api'
+import { BIO_MAX, saveAccountBio } from '@/lib/social/api'
 import {
   changePassword,
   deleteAccount,
@@ -46,6 +48,9 @@ export default function AccountView({
   onClose: () => void
 }) {
   const [name, setName] = useState(user.displayName)
+  const [bio, setBio] = useState('')
+  const [savedBio, setSavedBio] = useState('')
+  const [bioReady, setBioReady] = useState(false)
   const [editing, setEditing] = useState(false)
   const [providers, setProviders] = useState<AuthProvider[] | null>(null)
   const [password, setPassword] = useState('')
@@ -56,6 +61,25 @@ export default function AccountView({
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const displayName = user.displayName || user.email.split('@')[0] || 'User'
+
+  useEffect(() => {
+    let alive = true
+    setBioReady(false)
+    void loadAccount(user.uid)
+      .then((account) => {
+        if (!alive) return
+        const value = account?.bio ?? ''
+        setBio(value)
+        setSavedBio(value)
+        setBioReady(Boolean(account))
+      })
+      .catch(() => {
+        if (alive) setBioReady(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [user.uid])
 
   useEffect(() => {
     let alive = true
@@ -96,6 +120,28 @@ export default function AccountView({
     } catch (error) {
       setName(user.displayName)
       setNote({ kind: 'error', text: message(error) })
+    }
+  }
+
+  async function saveBio() {
+    if (!bioReady) return
+    const next = bio.trim()
+    if (next === savedBio) {
+      setBio(savedBio)
+      return
+    }
+    setBusy(true)
+    setNote(null)
+    try {
+      const updated = await saveAccountBio(user.uid, next)
+      const value = updated.bio ?? ''
+      setBio(value)
+      setSavedBio(value)
+      setNote({ kind: 'ok', text: 'Bio saved.' })
+    } catch (error) {
+      setNote({ kind: 'error', text: message(error) })
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -158,7 +204,7 @@ export default function AccountView({
     try {
       const data = {
         exportedAt: new Date().toISOString(),
-        account: { email: user.email, displayName: user.displayName },
+        account: { email: user.email, displayName: user.displayName, bio: savedBio },
         cloud: { tabs: await getDoc('tabs'), preferences: await getDoc('preferences') },
         local: { pins: grab('plu_pins'), net: grab('plu_net') },
       }
@@ -267,6 +313,33 @@ export default function AccountView({
       </div>
 
       {note && <div className={`acct-note acct-note--${note.kind}`}>{note.text}</div>}
+
+      <div className="acct-section">
+        <div className="acct-section__label">Bio</div>
+        <textarea
+          className="acct-input acct-textarea"
+          maxLength={BIO_MAX}
+          rows={2}
+          value={bio}
+          placeholder={bioReady ? 'Tell people a little about you.' : 'Claim your handle to edit your bio.'}
+          disabled={busy || !bioReady}
+          onChange={(event) => setBio(event.target.value)}
+        />
+        <div className="acct-bio-foot">
+          <span className="acct-bio-count">
+            {bio.length}/{BIO_MAX}
+          </span>
+          <button
+            type="button"
+            className="acct-btn"
+            disabled={busy || !bioReady || bio.trim() === savedBio}
+            onClick={() => void saveBio()}
+          >
+            Save bio
+          </button>
+        </div>
+        {!bioReady && <div className="acct-section__hint">Only signed-in users can see profiles.</div>}
+      </div>
 
       <div className="acct-section">
         <div className="acct-section__label">Sign-in methods</div>

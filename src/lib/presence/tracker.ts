@@ -6,7 +6,7 @@
 import { currentSession, getPathDoc, onAuthChange } from '@/lib/cloud-store'
 import { getMusicPlayer, subscribeMusicPlayer, trackOf } from '@/lib/music/player'
 import { getRadioPlayer, subscribeRadioPlayer } from '@/lib/radio/player'
-import { listFriends } from '@/lib/social/api'
+import { listFriendUids } from '@/lib/social/api'
 import { clearPresence, clearPresenceKeepalive, getRtdbToken, writePresence } from './api'
 import {
   PRESENCE_HEARTBEAT_MS,
@@ -111,9 +111,9 @@ function effectiveActivity(): PresenceActivityInput | null {
 
 async function loadVisibleTo(uid: string) {
   try {
-    const friends = await listFriends(uid)
+    const friends = await listFriendUids(uid)
     if (activeUid !== uid) return
-    visibleTo = friends.map((friend) => friend.uid).filter(Boolean)
+    visibleTo = friends
     visibleLoadedAt = Date.now()
   } catch {
     // Keep the last known list. The record still stays readable by its owner.

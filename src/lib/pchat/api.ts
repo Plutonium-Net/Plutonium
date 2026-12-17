@@ -35,6 +35,8 @@ export type Account = {
   name: string
   /** Data URL published with the account record so peers can show an avatar. */
   photoUrl?: string
+  /** Short bio shown on the profile panel. */
+  bio?: string
   encPub?: PublicKey
   sigPub?: PublicKey
   /** Rich activity opt-in, shown to friends. Default off. */
@@ -89,6 +91,7 @@ export function toAccount(uid: string, doc: Record<string, unknown> | null): Acc
     handle: text(doc.handle),
     name: text(doc.name),
     photoUrl: text(doc.photoUrl),
+    bio: text(doc.bio),
     encPub: publicKey(doc.encPub),
     sigPub: publicKey(doc.sigPub),
     shareActivity: doc.shareActivity === true,
@@ -130,8 +133,51 @@ export function peerUidOf(uid: string, members: string[]): string {
   return members.find((member) => member !== uid) ?? ''
 }
 
-export async function loadAccount(uid: string): Promise<Account | null> {
-  return toAccount(uid, await getPathDoc(`accounts/${uid}`))
+const ACCOUNT_CACHE_TTL_MS = 5 * 60_000
+const ACCOUNT_CACHE_MAX = 200
+
+const accountCache = new Map<string, { account: Account | null; at: number }>()
+const accountRequests = new Map<string, Promise<Account | null>>()
+
+/** Drops a cached account after this tab creates or changes it. */
+export function invalidateAccount(uid: string) {
+  if (uid) accountCache.delete(uid)
+}
+
+/** Stores an account value this tab just read or wrote. */
+export function cacheAccount(uid: string, account: Account | null) {
+  if (!uid) return
+  accountCache.delete(uid)
+  accountCache.set(uid, { account, at: Date.now() })
+  while (accountCache.size > ACCOUNT_CACHE_MAX) {
+    const oldest = accountCache.keys().next().value
+    if (typeof oldest !== 'string') break
+    accountCache.delete(oldest)
+  }
+}
+
+async function fetchAccount(uid: string): Promise<Account | null> {
+  const account = toAccount(uid, await getPathDoc(`accounts/${uid}`))
+  cacheAccount(uid, account)
+  return account
+}
+
+export async function loadAccount(uid: string, options?: { fresh?: boolean }): Promise<Account | null> {
+  if (!uid) return null
+  if (!options?.fresh) {
+    const cached = accountCache.get(uid)
+    if (cached && Date.now() - cached.at < ACCOUNT_CACHE_TTL_MS) return cached.account
+    const pending = accountRequests.get(uid)
+    if (pending) return pending
+  }
+
+  const request = fetchAccount(uid)
+  accountRequests.set(uid, request)
+  try {
+    return await request
+  } finally {
+    if (accountRequests.get(uid) === request) accountRequests.delete(uid)
+  }
 }
 
 export async function loadVault(uid: string) {
@@ -147,11 +193,13 @@ export async function publishKeys(uid: string, account: Account, identity: Ident
     handle: account.handle,
     name: account.name,
     photoUrl: account.photoUrl ?? '',
+    bio: account.bio ?? '',
     encPub: identity.encPub,
     sigPub: identity.sigPub,
     shareActivity: account.shareActivity === true,
     updatedAt: Date.now(),
   })
+  cacheAccount(uid, { ...account, encPub: identity.encPub, sigPub: identity.sigPub })
 }
 
 /** Publishes the profile picture (a data URL) on the public account record. */
@@ -160,11 +208,13 @@ export async function saveAccountPhoto(uid: string, account: Account, photoUrl: 
     handle: account.handle,
     name: account.name,
     photoUrl,
+    bio: account.bio ?? '',
     ...(account.encPub ? { encPub: account.encPub } : {}),
     ...(account.sigPub ? { sigPub: account.sigPub } : {}),
     shareActivity: account.shareActivity === true,
     updatedAt: Date.now(),
   })
+  cacheAccount(uid, { ...account, photoUrl })
 }
 
 export async function loadLocal(uid: string): Promise<LocalPchat> {

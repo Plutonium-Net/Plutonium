@@ -3,6 +3,7 @@ import { useSocial } from '@/hooks/use-social'
 import { usePresenceMap } from '@/hooks/use-presence'
 import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import PresenceLine from '@/components/presence-line/presence-line'
+import ProfilePanel, { type ProfileSeed } from '@/components/profile-panel/profile-panel'
 import type { Account } from '@/lib/pchat/api'
 import type { FriendRequest, SentRequest } from '@/lib/social/api'
 import './friends-page.css'
@@ -23,6 +24,7 @@ export default function FriendsPage() {
 
   const [tab, setTab] = useState<Tab>('friends')
   const [selectedUid, setSelectedUid] = useState<string | null>(null)
+  const [viewed, setViewed] = useState<ProfileSeed | null>(null)
   const [addQuery, setAddQuery] = useState('')
   const [found, setFound] = useState<Account | null>(null)
   const [error, setError] = useState('')
@@ -49,6 +51,10 @@ export default function FriendsPage() {
     setConfirmUnfriend(false)
   }, [selectedUid])
 
+  useEffect(() => {
+    setViewed(null)
+  }, [social.account?.uid])
+
   async function run(action: () => Promise<void>) {
     if (busy) return
     setBusy(true)
@@ -72,6 +78,83 @@ export default function FriendsPage() {
   const isFriend = Boolean(found && social.friends.some((friend) => friend.uid === found.uid))
   const incomingFromFound = found ? social.requests.find((request) => request.from === found.uid) : undefined
   const sentToFound = found ? social.sent.find((request) => request.id === found.uid) : undefined
+
+  const viewedFriend = viewed ? (social.friends.find((friend) => friend.uid === viewed.uid) ?? null) : null
+  const viewedIncoming = viewed ? (social.requests.find((request) => request.from === viewed.uid) ?? null) : null
+  const viewedSent = viewed ? (social.sent.find((request) => request.id === viewed.uid) ?? null) : null
+  const viewedIsSelf = Boolean(viewed && social.account && viewed.uid === social.account.uid)
+
+  function profileActions(): ReactNode {
+    if (!viewed) return null
+    if (viewedIsSelf) {
+      return (
+        <button
+          type="button"
+          className="profile-panel__primary"
+          onClick={() => {
+            setViewed(null)
+            openRoute('pluto://settings')
+          }}
+        >
+          Edit profile
+        </button>
+      )
+    }
+    if (viewedFriend) {
+      return (
+        <button
+          type="button"
+          className="profile-panel__primary"
+          disabled={busy}
+          onClick={() => {
+            setViewed(null)
+            messageFriend(viewedFriend.uid)
+          }}
+        >
+          Message
+        </button>
+      )
+    }
+    if (viewedIncoming) {
+      return (
+        <button
+          type="button"
+          className="profile-panel__primary"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              await social.acceptRequest(viewedIncoming)
+              setSelectedUid(viewedIncoming.from)
+              setTab('friends')
+              setViewed(null)
+            })
+          }
+        >
+          Accept request
+        </button>
+      )
+    }
+    if (viewedSent) return null
+    return (
+      <button
+        type="button"
+        className="profile-panel__primary"
+        disabled={busy}
+        onClick={() =>
+          void run(async () => {
+            await social.sendRequest({
+              uid: viewed.uid,
+              handle: viewed.handle,
+              name: viewed.name,
+              photoUrl: viewed.photoUrl ?? '',
+            })
+          })
+        }
+      >
+        Add friend
+      </button>
+    )
+  }
 
   /* ------------------------------------------------------------- screens */
 
@@ -116,18 +199,32 @@ export default function FriendsPage() {
 
   /* ---------------------------------------------------------------- ready */
 
+  const me = social.account
   const dmsOn = !social.settings.dmsOff
 
   return (
     <div className="friends-page">
       <aside className="friends-page__rail">
-        <div className="friends-page__me">
-          <ProfileAvatar photoUrl={social.account.photoUrl} name={social.account.name} handle={social.account.handle} />
+        <button
+          type="button"
+          className="friends-page__me"
+          title="Open your profile"
+          onClick={() =>
+            setViewed({
+              uid: me.uid,
+              handle: me.handle,
+              name: me.name,
+              photoUrl: me.photoUrl,
+              bio: me.bio,
+            })
+          }
+        >
+          <ProfileAvatar photoUrl={me.photoUrl} name={me.name} handle={me.handle} />
           <div className="friends-page__me-text">
-            <span className="friends-page__name">{social.account.name}</span>
-            <span className="friends-page__handle">@{social.account.handle}</span>
+            <span className="friends-page__name">{me.name}</span>
+            <span className="friends-page__handle">@{me.handle}</span>
           </div>
-        </div>
+        </button>
 
         <form
           className="friends-page__add"
@@ -159,13 +256,26 @@ export default function FriendsPage() {
 
         {found && (
           <div className="friends-page__found">
-            <div className="friends-page__found-who">
+            <button
+              type="button"
+              className="friends-page__found-who"
+              title="Open profile"
+              onClick={() =>
+                setViewed({
+                  uid: found.uid,
+                  handle: found.handle,
+                  name: found.name,
+                  photoUrl: found.photoUrl,
+                  bio: found.bio,
+                })
+              }
+            >
               <ProfileAvatar photoUrl={found.photoUrl} name={found.name} handle={found.handle} />
               <div className="friends-page__found-text">
                 <strong>@{found.handle}</strong>
                 <span>{found.name}</span>
               </div>
-            </div>
+            </button>
             {isFriend ? (
               <button type="button" disabled={busy} onClick={() => messageFriend(found.uid)}>
                 open chat
@@ -228,19 +338,32 @@ export default function FriendsPage() {
               </p>
             ) : (
               social.friends.map((friend) => (
-                <button
+                <div
                   key={friend.uid}
-                  type="button"
                   className={`friends-page__row${friend.uid === selectedUid ? ' is-active' : ''}`}
-                  onClick={() => setSelectedUid(friend.uid)}
                 >
-                  <ProfileAvatar photoUrl={friend.photoUrl} name={friend.name} handle={friend.handle} />
-                  <span className="friends-page__row-body">
-                    <span className="friends-page__row-name">{friend.name || friend.handle}</span>
-                    <span className="friends-page__sub">@{friend.handle}</span>
-                    <PresenceLine activity={presence[friend.uid]?.activity ?? null} />
-                  </span>
-                </button>
+                  <button
+                    type="button"
+                    className="friends-page__row-main"
+                    onClick={() => {
+                      setSelectedUid(friend.uid)
+                      setViewed({
+                        uid: friend.uid,
+                        handle: friend.handle,
+                        name: friend.name,
+                        photoUrl: friend.photoUrl,
+                        bio: friend.bio,
+                      })
+                    }}
+                  >
+                    <ProfileAvatar photoUrl={friend.photoUrl} name={friend.name} handle={friend.handle} />
+                    <span className="friends-page__row-body">
+                      <span className="friends-page__row-name">{friend.name || friend.handle}</span>
+                      <span className="friends-page__sub">@{friend.handle}</span>
+                      <PresenceLine activity={presence[friend.uid]?.activity ?? null} />
+                    </span>
+                  </button>
+                </div>
               ))
             ))}
 
@@ -256,11 +379,26 @@ export default function FriendsPage() {
                 const sent = social.sent.find((request) => request.id === person.uid)
                 return (
                   <div key={person.uid} className="friends-page__row friends-page__row--person">
-                    <ProfileAvatar photoUrl={person.photoUrl} name={person.name} handle={person.handle} />
-                    <span className="friends-page__row-body">
-                      <span className="friends-page__row-name">{person.name || person.handle}</span>
-                      <span className="friends-page__sub">@{person.handle}</span>
-                    </span>
+                    <button
+                      type="button"
+                      className="friends-page__row-main"
+                      title="Open profile"
+                      onClick={() =>
+                        setViewed({
+                          uid: person.uid,
+                          handle: person.handle,
+                          name: person.name,
+                          photoUrl: person.photoUrl,
+                          bio: person.bio,
+                        })
+                      }
+                    >
+                      <ProfileAvatar photoUrl={person.photoUrl} name={person.name} handle={person.handle} />
+                      <span className="friends-page__row-body">
+                        <span className="friends-page__row-name">{person.name || person.handle}</span>
+                        <span className="friends-page__sub">@{person.handle}</span>
+                      </span>
+                    </button>
                     {friend ? (
                       <button
                         type="button"
@@ -319,6 +457,14 @@ export default function FriendsPage() {
                     })
                   }
                   onDecline={() => void run(() => social.declineRequest(request))}
+                  onOpenProfile={() =>
+                    setViewed({
+                      uid: request.from,
+                      handle: request.handle,
+                      name: request.name,
+                      photoUrl: request.photoUrl,
+                    })
+                  }
                 />
               ))}
 
@@ -330,6 +476,13 @@ export default function FriendsPage() {
                   request={request}
                   busy={busy}
                   onCancel={() => void run(() => social.cancelRequest(request))}
+                  onOpenProfile={() =>
+                    setViewed({
+                      uid: request.id,
+                      handle: request.handle,
+                      name: request.handle,
+                    })
+                  }
                 />
               ))}
             </>
@@ -342,15 +495,30 @@ export default function FriendsPage() {
 
         {selected ? (
           <div className="friends-page__profile">
-            <ProfileAvatar photoUrl={selected.photoUrl} name={selected.name} handle={selected.handle} size={64} />
-            <div className="friends-page__profile-text">
-              <h2>{selected.name || selected.handle}</h2>
-              <p className="friends-page__profile-handle">@{selected.handle}</p>
-              <PresenceLine activity={selectedActivity} className="friends-page__profile-presence" />
-              {selected.since > 0 && (
-                <p className="friends-page__sub">Friends since {sinceLabel(selected.since)}</p>
-              )}
-            </div>
+            <button
+              type="button"
+              className="friends-page__profile-who"
+              title="Open profile"
+              onClick={() =>
+                setViewed({
+                  uid: selected.uid,
+                  handle: selected.handle,
+                  name: selected.name,
+                  photoUrl: selected.photoUrl,
+                  bio: selected.bio,
+                })
+              }
+            >
+              <ProfileAvatar photoUrl={selected.photoUrl} name={selected.name} handle={selected.handle} size={64} />
+              <div className="friends-page__profile-text">
+                <h2>{selected.name || selected.handle}</h2>
+                <p className="friends-page__profile-handle">@{selected.handle}</p>
+                <PresenceLine activity={selectedActivity} className="friends-page__profile-presence" />
+                {selected.since > 0 && (
+                  <p className="friends-page__sub">Friends since {sinceLabel(selected.since)}</p>
+                )}
+              </div>
+            </button>
             <div className="friends-page__profile-actions">
               <button
                 type="button"
@@ -472,6 +640,20 @@ export default function FriendsPage() {
           </div>
         </div>
       </section>
+
+      {viewed && (
+        <ProfilePanel
+          profile={viewed}
+          onClose={() => setViewed(null)}
+          actions={profileActions()}
+          note={
+            error ||
+            (viewedSent && !viewedFriend && !viewedIncoming && !viewedIsSelf
+              ? 'Request sent. Waiting for an answer.'
+              : undefined)
+          }
+        />
+      )}
     </div>
   )
 }
@@ -487,21 +669,23 @@ function RequestRow({
   busy,
   onAccept,
   onDecline,
+  onOpenProfile,
 }: {
   request: FriendRequest
   busy: boolean
   onAccept: () => void
   onDecline: () => void
+  onOpenProfile: () => void
 }) {
   return (
     <div className="friends-page__request">
-      <div className="friends-page__request-top">
+      <button type="button" className="friends-page__request-top friends-page__request-top--button" onClick={onOpenProfile}>
         <ProfileAvatar photoUrl={request.photoUrl} name={request.name} handle={request.handle} />
         <div className="friends-page__row-body">
           <span className="friends-page__row-name">{request.name || request.handle}</span>
           <span className="friends-page__sub">@{request.handle}</span>
         </div>
-      </div>
+      </button>
       <div className="friends-page__request-actions">
         <button type="button" disabled={busy} onClick={onAccept}>
           accept
@@ -514,15 +698,25 @@ function RequestRow({
   )
 }
 
-function SentRow({ request, busy, onCancel }: { request: SentRequest; busy: boolean; onCancel: () => void }) {
+function SentRow({
+  request,
+  busy,
+  onCancel,
+  onOpenProfile,
+}: {
+  request: SentRequest
+  busy: boolean
+  onCancel: () => void
+  onOpenProfile: () => void
+}) {
   return (
     <div className="friends-page__request">
-      <div className="friends-page__request-top">
+      <button type="button" className="friends-page__request-top friends-page__request-top--button" onClick={onOpenProfile}>
         <div className="friends-page__row-body">
           <span className="friends-page__row-name">@{request.handle || 'pending'}</span>
           <span className="friends-page__sub">Waiting for an answer.</span>
         </div>
-      </div>
+      </button>
       <div className="friends-page__request-actions">
         <button type="button" disabled={busy} onClick={onCancel}>
           cancel
