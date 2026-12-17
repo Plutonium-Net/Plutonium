@@ -1,0 +1,17 @@
+{
+  "name": "plutonium-vcapi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plutonium 1-on-1 voice call WebSocket signaling server",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
