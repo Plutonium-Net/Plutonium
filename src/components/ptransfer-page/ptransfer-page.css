@@ -426,7 +426,25 @@
   line-height: 1.5;
 }
 
-/* Quick send list on a live transfer ticket. */
+/* Quick send list before and during a transfer. */
+.ptransfer-page .ptransfer-page__divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--plu-muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ptransfer-page .ptransfer-page__divider::before,
+.ptransfer-page .ptransfer-page__divider::after {
+  content: '';
+  flex: 1 1 auto;
+  height: 1px;
+  background: var(--plu-height-2);
+}
+
 .ptransfer-page .ptransfer-page__friends {
   display: flex;
   flex-direction: column;

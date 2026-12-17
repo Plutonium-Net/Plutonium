@@ -28,6 +28,16 @@ import {
 import './ptransfer-page.css'
 
 const ABSOLUTE_TTL_MS = 60 * 60 * 1000
+const PASSWORD_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+
+function generateTransferPassword(length = 24): string {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const bytes = crypto.getRandomValues(new Uint8Array(length))
+    const candidate = Array.from(bytes, (byte) => PASSWORD_ALPHABET[byte % PASSWORD_ALPHABET.length]).join('')
+    if (!policyError(candidate, '')) return candidate
+  }
+  return Array.from(crypto.getRandomValues(new Uint8Array(length)), (byte) => PASSWORD_ALPHABET[byte % PASSWORD_ALPHABET.length]).join('')
+}
 
 type Mode = 'send' | 'receive'
 
@@ -99,7 +109,12 @@ export default function PTransferPage() {
 
   const userUid = user?.uid ?? ''
   useEffect(() => {
-    if (!ticket || !userUid) return undefined
+    if (!userUid) {
+      setFriends([])
+      setFriendsState('idle')
+      setQuickSent({})
+      return undefined
+    }
     let alive = true
     setFriendsState('loading')
     setQuickError('')
@@ -119,7 +134,7 @@ export default function PTransferPage() {
     return () => {
       alive = false
     }
-  }, [ticket, userUid])
+  }, [userUid])
 
   const rule = useMemo(
     () => (password ? policyError(password, ticket?.id ?? '') : null),
@@ -198,24 +213,55 @@ export default function PTransferPage() {
   }, [pendingInvite, server, joinWith])
 
   async function quickSend(friend: Friend) {
-    if (!ticket || !user || quickSending) return
+    if (!user || quickSending || busy) return
+    if (!file) {
+      setQuickError('Choose a file first.')
+      return
+    }
+    const targetServer =
+      servers.find((item) => item.url === server && item.online)?.url ||
+      servers.find((item) => item.online)?.url ||
+      server
+    if (!targetServer) {
+      setQuickError('No transfer server is online. Try again in a moment.')
+      return
+    }
     setQuickError('')
     setQuickSending(friend.uid)
     try {
+      let activeTicket = ticket
+      let secret = password
+      if (!activeTicket) {
+        setBusy(true)
+        secret = generateTransferPassword()
+        const created = await createSession(targetServer, file, user.idToken)
+        const key = await deriveKey(secret, created.id)
+        await submitVerifier(targetServer, created.id, created.token, key)
+        const controller = new UploadController(targetServer, created.id, created.token, file, setUpload)
+        uploadRef.current?.cancel()
+        uploadRef.current = controller
+        setUpload(controller.state)
+        activeTicket = { ...created, at: Date.now() }
+        setTicket(activeTicket)
+        setPassword(secret)
+        if (targetServer !== server) setServer(targetServer)
+        controller.connect()
+      }
       await sendTransferInvite({
         uid: user.uid,
         peerUid: friend.uid,
-        transferId: ticket.id,
-        password,
-        fileName: file?.name ?? 'File',
-        fileSize: file?.size ?? 0,
-        expiresAt: ticket.at + ABSOLUTE_TTL_MS,
+        transferId: activeTicket.id,
+        password: secret,
+        fileName: file.name,
+        fileSize: file.size,
+        expiresAt: activeTicket.at + ABSOLUTE_TTL_MS,
       })
       setQuickSent((current) => ({ ...current, [friend.uid]: true }))
     } catch (error) {
       setQuickError(error instanceof Error ? error.message : 'Could not send that invite.')
     } finally {
       setQuickSending('')
+      setBusy(false)
     }
   }
 
@@ -414,6 +460,52 @@ function SendBody(props: SendProps) {
         </div>
       </div>
 
+      {props.signedIn && (
+        <div className="ptransfer-page__field">
+          <span className="ptransfer-page__label">quick send to a friend</span>
+          {props.friendsState === 'loading' && <p className="ptransfer-page__hint">Loading friends…</p>}
+          {props.friendsState === 'error' && (
+            <p className="ptransfer-page__hint">{props.quickError || 'Could not load your friends.'}</p>
+          )}
+          {props.friendsState === 'ready' && props.friends.length === 0 && (
+            <p className="ptransfer-page__hint">No friends yet. Add someone on the Friends page first.</p>
+          )}
+          {props.friends.length > 0 && (
+            <div className="ptransfer-page__friends">
+              {props.friends.map((friend) => {
+                const sent = Boolean(props.quickSent[friend.uid])
+                const sending = props.quickSending === friend.uid
+                const waiting = !props.file
+                return (
+                  <button
+                    key={friend.uid}
+                    type="button"
+                    className={`ptransfer-page__friend${sent ? ' is-sent' : ''}`}
+                    disabled={sending || sent || props.busy || Boolean(props.quickSending) || waiting}
+                    onClick={() => props.onQuickSend(friend)}
+                  >
+                    <span className="ptransfer-page__friend-copy">
+                      <span className="ptransfer-page__friend-name">
+                        {friend.name || friend.handle || 'Friend'}
+                      </span>
+                      <span className="ptransfer-page__friend-handle">@{friend.handle}</span>
+                    </span>
+                    <span className="ptransfer-page__friend-state">
+                      {sent ? 'sent' : sending ? 'sending…' : waiting ? 'choose file first' : 'send'}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {props.quickError && props.friendsState !== 'error' && (
+            <p className="ptransfer-page__hint">{props.quickError}</p>
+          )}
+        </div>
+      )}
+
+      {props.signedIn && <div className="ptransfer-page__divider">or send with a code</div>}
+
       <div className="ptransfer-page__field">
         <label className="ptransfer-page__label" htmlFor="ptransfer-password">
           password for this transfer
@@ -545,7 +637,7 @@ function TicketView({
                   key={friend.uid}
                   type="button"
                   className={`ptransfer-page__friend${sent ? ' is-sent' : ''}`}
-                  disabled={sending || sent || quickBusy}
+                  disabled={sending || sent || quickBusy || Boolean(quickSending)}
                   onClick={() => onQuickSend(friend)}
                 >
                   <span className="ptransfer-page__friend-copy">
