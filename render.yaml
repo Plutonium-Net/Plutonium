@@ -31,6 +31,11 @@ services:
         value: "1556823271507234866"
       - key: FEEDBACK_PING_ROLE_ID
         sync: false
+      # Private Discord server and channel for encrypted pChat file uploads.
+      - key: PCHAT_FILES_GUILD_ID
+        sync: false
+      - key: PCHAT_FILES_CHANNEL_ID
+        sync: false
       - key: FIREBASE_PROJECT_ID
         sync: false
       - key: FIREBASE_CONFIG_URL

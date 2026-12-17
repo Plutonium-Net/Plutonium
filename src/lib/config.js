@@ -40,6 +40,9 @@ exports.config = {
     announcementsRoleId: process.env.ANNOUNCEMENTS_ROLE_ID ?? "1557541085788639332",
     feedbackChannelId: process.env.FEEDBACK_CHANNEL_ID ?? "1556823271507234866",
     feedbackPingRoleId: process.env.FEEDBACK_PING_ROLE_ID ?? "",
+    // Private Discord server and channel where encrypted pChat files are kept.
+    pchatFilesGuildId: process.env.PCHAT_FILES_GUILD_ID ?? "",
+    pchatFilesChannelId: process.env.PCHAT_FILES_CHANNEL_ID ?? "",
     firebaseProjectId: process.env.FIREBASE_PROJECT_ID ?? "",
     firebaseConfigUrl: process.env.FIREBASE_CONFIG_URL ?? "https://accounting.cdn.plutoniumnet.work/config",
     // Verification. The panel channel itself lives in Firestore, not here; these

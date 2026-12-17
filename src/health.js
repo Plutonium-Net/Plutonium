@@ -39,6 +39,7 @@ const rotation_1 = require("./lib/rotation");
 const presence_1 = require("./lib/presence");
 const feedback_1 = require("./lib/feedback");
 const feedback_types_1 = require("./lib/feedback-types");
+const pchat_files_1 = require("./lib/pchat-files");
 const status_1 = require("./lib/status");
 const verification_api_1 = require("./lib/verification-api");
 const ws_1 = require("ws");
@@ -186,6 +187,31 @@ function startHealthServer(client) {
                 if (!res.headersSent) {
                     res.writeHead(500, { "Content-Type": "application/json" });
                     res.end(JSON.stringify({ ok: false, error: "internal", message: "Internal error filing that report." }));
+                    return;
+                }
+                res.end();
+            });
+            return;
+        }
+        if (req.method === "POST" && (url.pathname === "/pchat/files" || url.pathname === "/pchat/files/")) {
+            (0, pchat_files_1.handlePchatFileUpload)(req, res, client).catch((err) => {
+                console.error("[pchat-files] Unhandled error storing a file:", err);
+                if (!res.headersSent) {
+                    res.writeHead(500, { "Content-Type": "application/json" });
+                    res.end(JSON.stringify({ ok: false, error: "internal", message: "Internal error storing that file." }));
+                    return;
+                }
+                res.end();
+            });
+            return;
+        }
+        if (req.method === "GET" && /^\/pchat\/files\/[^/]+\/?$/.test(url.pathname)) {
+            const fileId = url.pathname.replace(/^\/pchat\/files\//, "").replace(/\/$/, "");
+            (0, pchat_files_1.handlePchatFileDownload)(req, res, client, fileId).catch((err) => {
+                console.error("[pchat-files] Unhandled error loading a file:", err);
+                if (!res.headersSent) {
+                    res.writeHead(500, { "Content-Type": "application/json" });
+                    res.end(JSON.stringify({ ok: false, error: "internal", message: "Internal error loading that file." }));
                     return;
                 }
                 res.end();

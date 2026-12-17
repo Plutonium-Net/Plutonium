@@ -152,6 +152,7 @@ Two background tickers write one entry per tick, which is about 4.3k writes a da
 | `REGISTER_COMMANDS` | `true` | Register slash commands at startup |
 | `ANNOUNCEMENTS_CHANNEL_ID`, `ANNOUNCEMENTS_ROLE_ID` | built in | Announcements panel and the role its buttons hand out |
 | `FEEDBACK_CHANNEL_ID`, `FEEDBACK_PING_ROLE_ID` | built in, unset | Where reports land and who gets pinged |
+| `PCHAT_FILES_GUILD_ID`, `PCHAT_FILES_CHANNEL_ID` | unset | Private Discord server and channel for encrypted pChat files |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CONFIG_URL` | unset, built in | Feedback storage |
 | `STATUS_MONITOR` | `true` | Run the uptime monitor |
 | `STATUS_INTERVAL_MS` | `60000` | Time between check passes, minimum 15 seconds |
