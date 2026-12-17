@@ -16,6 +16,8 @@
 .home-greeting .home-greeting__name {
   max-width: 100%;
   overflow: hidden;
+  padding: 0.14em 0 0.24em;
+  margin: -0.14em 0 -0.24em;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
