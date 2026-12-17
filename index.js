@@ -1,5 +1,4 @@
 import http from 'node:http';
-import crypto from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { verifyFirebaseToken } from './lib/firebase.js';
 
@@ -12,7 +11,8 @@ const VERSION = '1.0.0';
 
 const MAX_CALL_MS = 4 * 60 * 60 * 1000;
 const MAX_PAYLOAD = 256 * 1024;
-const MAX_SDP_LENGTH = 200 * 1024;
+const MAX_AUDIO_FRAME = 8192;
+const MAX_AUDIO_BACKLOG = 128 * 1024;
 const AUTH_TIMEOUT_MS = 10_000;
 const CLEANUP_INTERVAL_MS = 30_000;
 const RATE_WINDOW_MS = 10_000;
@@ -20,48 +20,12 @@ const RATE_MAX_MESSAGES = 600;
 const CALL_ID_RE = /^[A-Za-z0-9_-]{8,80}$/;
 const UID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
-const csv = (value) =>
-  String(value || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-
-const STUN_URLS = csv(
-  process.env.STUN_URLS || 'stun:stun.cloudflare.com:3478,stun:stun.l.google.com:19302',
-);
-const TURN_URLS = csv(process.env.TURN_URLS || '');
-const TURN_SECRET = process.env.TURN_SECRET || '';
-const TURN_USERNAME = process.env.TURN_USERNAME || '';
-const TURN_CREDENTIAL = process.env.TURN_CREDENTIAL || '';
-
 /** @type {Map<string, {id: string, hostUid: string, guestUid: string, expiresAt: number, hostSocket: WebSocket, guestSocket: WebSocket | null}>} */
 const calls = new Map();
 /** @type {WeakMap<WebSocket, {uid: string, authed: boolean, authTimer: NodeJS.Timeout | null, windowStart: number, messages: number}>} */
 const socketMeta = new WeakMap();
 
 let authenticatedSockets = 0;
-
-function iceServersFor(uid) {
-  const list = [];
-  if (STUN_URLS.length) list.push({ urls: STUN_URLS });
-
-  if (TURN_URLS.length) {
-    if (TURN_SECRET) {
-      const expiry = Math.floor(Date.now() / 1000) + 12 * 60 * 60;
-      const username = `${expiry}:${uid}`;
-      const credential = crypto.createHmac('sha1', TURN_SECRET).update(username).digest('base64');
-      list.push({ urls: TURN_URLS, username, credential });
-    } else if (TURN_USERNAME && TURN_CREDENTIAL) {
-      list.push({
-        urls: TURN_URLS,
-        username: TURN_USERNAME,
-        credential: TURN_CREDENTIAL,
-      });
-    }
-  }
-
-  return list;
-}
 
 function wsOpen(ws) {
   return Boolean(ws && ws.readyState === WebSocket.OPEN);
@@ -122,7 +86,7 @@ const server = http.createServer((req, res) => {
 
   if (req.method === 'GET' && url.pathname === '/') {
     json(res, 200, {
-      name: 'Plutonium voice call signaling server',
+      name: 'Plutonium voice call relay server',
       version: VERSION,
       websocket: '/ws',
       health: '/health',
@@ -255,53 +219,22 @@ function handleJoin(ws, meta, msg) {
   send(ws, { type: 'peer-joined', callId });
 }
 
-function handleRelay(ws, meta, msg, type) {
-  const callId = typeof msg.callId === 'string' ? msg.callId : '';
-  const call = calls.get(callId);
-  if (!call) {
-    sendError(ws, 'call_not_found', 'This call is no longer available.', callId);
-    return;
-  }
-  if (call.expiresAt <= Date.now()) {
-    notifyPeerLeft(call, null, 'expired');
-    deleteCall(callId);
-    sendError(ws, 'call_expired', 'This call has expired.', callId);
-    return;
-  }
+function handleAudio(ws, meta, raw) {
+  if (!meta.authed) return;
+  const frame = Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+  if (!frame.length || frame.length > MAX_AUDIO_FRAME || frame.length % 2 !== 0) return;
 
-  const other = participantOther(call, meta.uid, ws);
-  if (!other) {
-    sendError(ws, 'not_in_call', 'You are not in this call.', callId);
+  for (const call of calls.values()) {
+    if (call.expiresAt <= Date.now() || !call.guestSocket) continue;
+    const other = participantOther(call, meta.uid, ws);
+    if (!other) continue;
+    if (!wsOpen(other) || other.bufferedAmount > MAX_AUDIO_BACKLOG) return;
+    try {
+      other.send(frame, { binary: true });
+    } catch {
+      // The peer socket closed before the frame could be sent.
+    }
     return;
-  }
-  if (!wsOpen(other)) {
-    sendError(ws, 'peer_offline', 'The other person is offline.', callId);
-    return;
-  }
-
-  if (type === 'offer' || type === 'answer') {
-    if (typeof msg.sdp !== 'string' || !msg.sdp || msg.sdp.length > MAX_SDP_LENGTH) {
-      sendError(ws, 'bad_sdp', 'Could not relay that call description.', callId);
-      return;
-    }
-    send(other, { type, callId, sdp: msg.sdp });
-    return;
-  }
-
-  if (type === 'ice') {
-    const candidate = msg.candidate;
-    if (!candidate || typeof candidate !== 'object' || typeof candidate.candidate !== 'string') {
-      return;
-    }
-    const clean = { candidate: candidate.candidate.slice(0, 2048) };
-    if (typeof candidate.sdpMid === 'string') clean.sdpMid = candidate.sdpMid;
-    if (typeof candidate.sdpMLineIndex === 'number' && Number.isFinite(candidate.sdpMLineIndex)) {
-      clean.sdpMLineIndex = candidate.sdpMLineIndex;
-    }
-    if (typeof candidate.usernameFragment === 'string') {
-      clean.usernameFragment = candidate.usernameFragment;
-    }
-    send(other, { type: 'ice', callId, candidate: clean });
   }
 }
 
@@ -347,11 +280,6 @@ function handleMessage(ws, meta, msg) {
     case 'join':
       handleJoin(ws, meta, msg);
       break;
-    case 'offer':
-    case 'answer':
-    case 'ice':
-      handleRelay(ws, meta, msg, msg.type);
-      break;
     case 'decline':
       handleDecline(ws, meta, msg);
       break;
@@ -392,7 +320,7 @@ wss.on('connection', (ws) => {
   ws.on('message', async (raw, isBinary) => {
     if (ws.readyState !== WebSocket.OPEN) return;
     if (isBinary) {
-      sendError(ws, 'bad_message', 'Signaling messages must be JSON.');
+      handleAudio(ws, meta, raw);
       return;
     }
     if (!rateAllowed(meta)) {
@@ -441,7 +369,6 @@ wss.on('connection', (ws) => {
         uid: meta.uid,
         serverTime: Date.now(),
         region: REGION,
-        iceServers: iceServersFor(meta.uid),
       });
       return;
     }

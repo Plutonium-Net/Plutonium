@@ -1,6 +1,8 @@
 # Plutonium VCAPI
 
-A small Node.js WebSocket server for 1-on-1 Plutonium voice calls. It handles call setup and WebRTC signaling only. Audio goes directly between the two browsers (or through a TURN relay when one is configured), so this server never stores or carries call audio.
+A small Node.js WebSocket server for 1-on-1 Plutonium voice calls. It handles call setup and relays call audio through the server. Both callers connect to this server over WSS; audio never goes directly between browsers.
+
+The server forwards 16 kHz mono 16-bit PCM frames. The client sends 20 ms frames (320 samples, 640 bytes) as binary WebSocket messages. The server relays each frame to the other person in the call. The server keeps calls in memory and does not store audio.
 
 ## Requirements
 
@@ -21,7 +23,7 @@ The server listens on `PORT` (default `8080`, host `0.0.0.0`).
 | Check | URL |
 | --- | --- |
 | Health (used by the client's best-server picker) | `GET https://<host>/health` |
-| Signaling socket | `wss://<host>/ws` |
+| Signaling and audio socket | `wss://<host>/ws` |
 
 Health returns JSON such as:
 
@@ -46,10 +48,6 @@ Health returns JSON such as:
 | `HOST` | Bind address, default `0.0.0.0` |
 | `FIREBASE_PROJECT_ID` | Firebase project ID, default `plutonium-network` |
 | `REGION` | Optional label shown by `/health` and in the client |
-| `STUN_URLS` | Comma separated STUN URLs |
-| `TURN_URLS` | Comma separated TURN URLs; optional |
-| `TURN_SECRET` | Shared secret for time-limited TURN credentials (coturn `use-auth-secret`) |
-| `TURN_USERNAME` / `TURN_CREDENTIAL` | Static TURN credentials; use only if you do not use `TURN_SECRET` |
 | `VC_DEV_AUTH` | Set to `1` only for local testing; accepts `dev:<uid>` tokens |
 
 ## Reverse proxy example
@@ -64,11 +62,18 @@ vc-us-east-1.plutoniumnet.work {
 
 Nginx needs the usual `proxy_http_version 1.1`, `proxy_set_header Upgrade $http_upgrade`, `proxy_set_header Connection "upgrade"` lines on `/ws`.
 
-## Signaling protocol
+## Signaling and audio protocol
 
-Every socket starts with `{"type":"auth","token":"<Firebase ID token>"}`. The server replies with `ready`, which includes `iceServers`. The caller then sends `open`, sends the encrypted pChat call invite from the client, and waits. The guest sends `join`. Both sides receive `peer-joined`; the caller sends an `offer`, the guest answers, and both exchange `ice` candidates. `hangup` or a socket close sends `peer-left` to the other side.
+Every socket starts with `{"type":"auth","token":"<Firebase ID token>"}`. The server replies with `ready`. The caller then sends `open`, sends the encrypted pChat call invite from the client, and waits. The guest sends `join`. Both sides receive `peer-joined`; audio frames can now flow through the server.
 
-Calls live in memory only. They expire after four hours, or sooner when either side hangs up. Only the two UIDs attached to a call can signal in it.
+Text messages are JSON signaling messages. Binary messages are audio frames. The server relays a binary frame only from a socket in an active call, and only to the other socket in that call.
+
+- Audio format: 16 kHz, mono, signed 16-bit little-endian PCM.
+- Frame size: 20 ms, 320 samples, 640 bytes.
+- Direction: each caller sends audio to the server, and the server forwards it to the other caller.
+- `hangup` or a socket close sends `peer-left` to the other side.
+
+Calls live in memory only. They expire after four hours, or sooner when either side hangs up. Only the two UIDs attached to a call can signal in it or send audio to it.
 
 ## Local test
 
