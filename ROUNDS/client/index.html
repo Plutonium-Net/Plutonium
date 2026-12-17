@@ -193,6 +193,99 @@
       margin-bottom: 6px;
       overflow-wrap: anywhere;
     }
+
+    #plu-exit {
+      position: fixed;
+      z-index: 80;
+      top: 12px;
+      left: 12px;
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      border: 1px solid rgba(255,255,255,.24);
+      border-radius: 8px;
+      background: rgba(0,0,0,.55);
+      color: #fff;
+      font: 12px Arial, sans-serif;
+      letter-spacing: .03em;
+      cursor: pointer;
+    }
+
+    #plu-exit[hidden] { display: none; }
+
+    #plu-exit:hover,
+    #plu-exit:focus-visible {
+      border-color: #fff;
+      background: #000;
+      outline: none;
+    }
+
+    #plu-exit-dialog {
+      position: fixed;
+      z-index: 90;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(0,0,0,.62);
+      font-family: Arial, sans-serif;
+    }
+
+    #plu-exit-dialog[hidden] { display: none; }
+
+    .plu-exit-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(360px, 100%);
+      padding: 18px;
+      border: 1px solid #333;
+      border-radius: 12px;
+      background: #151515;
+      color: #fff;
+    }
+
+    .plu-exit-card h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .plu-exit-card p {
+      margin: 0;
+      color: #aaa;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .plu-exit-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .plu-exit-actions button {
+      padding: 8px 14px;
+      border: 1px solid #444;
+      border-radius: 8px;
+      background: none;
+      color: #fff;
+      font: 13px Arial, sans-serif;
+      cursor: pointer;
+    }
+
+    .plu-exit-actions button:hover,
+    .plu-exit-actions button:focus-visible {
+      border-color: #fff;
+      outline: none;
+    }
+
+    .plu-exit-actions button.plu-exit-confirm {
+      border-color: #fff;
+      background: #fff;
+      color: #000;
+    }
   </style>
 </head>
 
@@ -217,6 +310,19 @@
     </div>
 
     <div id="unity-warning"></div>
+  </div>
+
+  <button id="plu-exit" type="button" hidden>Exit</button>
+
+  <div id="plu-exit-dialog" hidden>
+    <div class="plu-exit-card" role="dialog" aria-modal="true" aria-labelledby="plu-exit-title">
+      <h2 id="plu-exit-title">Leave ROUNDS?</h2>
+      <p>Your match will close and you will go back to Specialty Games.</p>
+      <div class="plu-exit-actions">
+        <button id="plu-exit-stay" type="button">Stay</button>
+        <button id="plu-exit-confirm" class="plu-exit-confirm" type="button">Exit game</button>
+      </div>
+    </div>
   </div>
 
     <!-- Photon sockets go to our own Node server. Add ?photon=cloud to use Photon. -->
@@ -1349,28 +1455,44 @@ async function fetchWithFallback(path, name, options = {}) {
       }
     }
 
-    // The QUIT button in the game only opens its own "you can not go anywhere"
-    // message, because a web page cannot close its own tab. This page watches
-    // that spot on the canvas, so it can do something else when it is iframed.
-    // The spot is a fraction of the canvas, so it holds at any window size.
-    const QUIT_SPOT = { x: 0.5, y: 0.658, width: 0.46, height: 0.08 };
+    // The game's own QUIT button only opens its "you can not go anywhere"
+    // message, because a web page cannot close its own tab. When Plutonium
+    // holds the game in a frame, this page shows its own Exit button instead.
+    // It asks first, so a click in the game can never leave the match.
+    const exitButton = document.getElementById("plu-exit");
+    const exitDialog = document.getElementById("plu-exit-dialog");
+    const exitStay = document.getElementById("plu-exit-stay");
+    const exitConfirm = document.getElementById("plu-exit-confirm");
+    let exitReturnFocus = null;
 
-    canvas.addEventListener("pointerdown", event => {
-      const rect = canvas.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width;
-      const y = (event.clientY - rect.top) / rect.height;
-      const onQuit =
-        Math.abs(x - QUIT_SPOT.x) <= QUIT_SPOT.width / 2 &&
-        Math.abs(y - QUIT_SPOT.y) <= QUIT_SPOT.height / 2;
-
-      if (!onQuit) return;
-
-      // In an iframe, Plutonium is the parent page. Ask it to go back.
-      // Opened on its own, the game keeps its own message.
-      if (window.parent !== window) {
-        window.parent.postMessage({ type: "pluto:back-to-plutonium" }, "*");
+    function closeExitDialog() {
+      exitDialog.hidden = true;
+      if (exitReturnFocus && typeof exitReturnFocus.focus === "function") {
+        exitReturnFocus.focus();
       }
-    }, true);
+    }
+
+    if (window.parent !== window) {
+      exitButton.hidden = false;
+      exitButton.addEventListener("click", () => {
+        exitReturnFocus = document.activeElement;
+        exitDialog.hidden = false;
+        exitStay.focus();
+      });
+      exitStay.addEventListener("click", closeExitDialog);
+      exitConfirm.addEventListener("click", () => {
+        exitDialog.hidden = true;
+        window.parent.postMessage({ type: "pluto:back-to-plutonium" }, "*");
+      });
+      exitDialog.addEventListener("pointerdown", event => {
+        if (event.target === exitDialog) closeExitDialog();
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key !== "Escape" || exitDialog.hidden) return;
+        event.preventDefault();
+        closeExitDialog();
+      }, true);
+    }
 
     retryButton.addEventListener("click", () => {
       startGame();
