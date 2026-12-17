@@ -62,6 +62,26 @@ export function useTabs() {
   useEffect(() => onAuthChange((user) => setSignedIn(!!user)), [])
 
   useEffect(() => {
+    if (signedIn) return
+    // Friends is members-only. If the active tab was there when the user
+    // signed out, put a fresh home page in that slot instead.
+    setState((prev) => {
+      let changed = false
+      const tabs = prev.tabs.map((tab) => {
+        if (resolveUrl(tab.url)?.id !== 'friends') return tab
+        changed = true
+        const sessionId = sessionsRef.current.get(tab.id)
+        if (sessionId) {
+          sessionsRef.current.delete(tab.id)
+          void endRemoteSession(sessionId)
+        }
+        return { ...tab, url: 'newtab', title: 'New Tab', frameUrl: undefined, entries: ['newtab'], index: 0 }
+      })
+      return changed ? { ...prev, tabs } : prev
+    })
+  }, [signedIn])
+
+  useEffect(() => {
     if (!signedIn) {
       setSyncReady(false)
       return
@@ -157,6 +177,10 @@ export function useTabs() {
 
       const page = resolveUrl(input)
       if (page) {
+        if (page.id === 'friends' && !isSignedIn()) {
+          window.dispatchEvent(new Event('plu:open-account'))
+          return false
+        }
         applyUrl(tab.id, page.url, page.title)
         return true
       }
@@ -192,6 +216,10 @@ export function useTabs() {
     const tab = stateRef.current.tabs.find((item) => item.id === tabId)
     if (!tab || index < 0 || index >= tab.entries.length) return
     const url = tab.entries[index]
+    if (resolveUrl(url)?.id === 'friends' && !isSignedIn()) {
+      window.dispatchEvent(new Event('plu:open-account'))
+      return
+    }
 
     let frameUrl: string | undefined
     if (url !== 'newtab' && getNet().engine === 'remote') {
@@ -232,6 +260,10 @@ export function useTabs() {
   const openPage = useCallback((input: string) => {
     const page = resolveUrl(input)
     if (!page) return false
+    if (page.id === 'friends' && !isSignedIn()) {
+      window.dispatchEvent(new Event('plu:open-account'))
+      return false
+    }
 
     const current = stateRef.current
     const existing = current.tabs.find((tab) => tab.url === page.url)

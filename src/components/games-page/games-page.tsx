@@ -6,6 +6,8 @@ import { imageUrl, loadGames, searchGames, type Game } from '@/lib/games'
 import { bootLumin, luminImage, luminPlayUrl, luminSearch, type LuminGame } from '@/lib/lumin'
 import { pinGame } from '@/lib/pins'
 import { usePins } from '@/hooks/use-pins'
+import { usePresenceActivity } from '@/hooks/use-presence-activity'
+import type { PresenceActivityInput } from '@/lib/presence/types'
 import './games-page.css'
 
 type Props = {
@@ -131,6 +133,15 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
   }
 
   const results = useMemo(() => searchGames(games, source === 'pgcdn' ? search : ''), [games, search, source])
+
+  const presenceActivity: PresenceActivityInput | null = luminPlay
+    ? luminPlay.error
+      ? null
+      : { kind: 'html-game', id: luminPlay.game.id, title: luminPlay.game.name, source: 'lumin' }
+    : playing
+      ? { kind: 'html-game', id: playing.id, title: playing.name, source: 'pgcdn' }
+      : null
+  usePresenceActivity(presenceActivity)
 
   if (gate) {
     return (

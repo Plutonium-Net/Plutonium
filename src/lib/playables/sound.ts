@@ -1,7 +1,7 @@
-// Sound for the playable games. Everything is synthesised with the Web Audio
-// API, so there are no audio files to ship or wait for. The context is created
-// lazily on the first call, which always comes from a click or key press, so
-// browsers do not block it.
+// Sound for the playable games and pChat. Everything is synthesised with the Web
+// Audio API, so there are no audio files to ship or wait for. The context is
+// created lazily on the first call, which usually comes from a click or key
+// press, so browsers do not block it.
 import { useEffect, useState } from 'react'
 
 export type SoundName =
@@ -23,6 +23,9 @@ export type SoundName =
   | 'key'
   | 'error'
   | 'chime'
+  | 'send'
+  | 'receive'
+  | 'notify'
 
 type Tone = {
   /** Start frequency in Hz. */
@@ -124,6 +127,25 @@ const RECIPES: Record<SoundName, Recipe> = {
     ],
   },
   error: { tones: [{ f: 230, to: 180, dur: 0.13, type: 'square', gain: 0.07 }] },
+  send: {
+    tones: [
+      { f: 560, to: 760, dur: 0.09, type: 'triangle', gain: 0.055 },
+      { f: 980, dur: 0.08, type: 'sine', gain: 0.035, at: 0.055 },
+    ],
+  },
+  receive: {
+    tones: [
+      { f: 740, dur: 0.1, type: 'sine', gain: 0.065 },
+      { f: 988, dur: 0.16, type: 'sine', gain: 0.065, at: 0.09 },
+    ],
+  },
+  notify: {
+    tones: [
+      { f: 660, dur: 0.1, type: 'triangle', gain: 0.06 },
+      { f: 880, dur: 0.12, type: 'triangle', gain: 0.06, at: 0.085 },
+      { f: 1175, dur: 0.2, type: 'sine', gain: 0.055, at: 0.185 },
+    ],
+  },
 }
 
 const STORAGE_KEY = 'plutonium.playables.sound'

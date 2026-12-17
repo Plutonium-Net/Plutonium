@@ -1,14 +1,19 @@
 rules_version = '2';
 
-// pChat security rules.
+// Plutonium security rules.
 //
-// The first four blocks are the live production rules; the pChat block below
-// them only adds permissions. If a path is not matched here, Firestore denies
-// it by default.
+// Owners can read and write their own user tree. The cross-user rules below
+// add exactly what the social graph needs: sending and answering friend
+// requests, the two halves of a friendship edge, and pChat messages between
+// friends.
 //
-// Consent model: a chatspace exists only when the requester has a record in
-// their own tree and the accepter has a record in theirs. Neither person can
-// write the other's tree, so neither can manufacture both halves.
+// A friendship needs an edge in both people's trees:
+//   users/A/friends/B  and  users/B/friends/A
+// One person cannot create the other person's half without that person's own
+// sent request, so a half edge never becomes a friendship on its own.
+//
+// Legacy consent (friend_requests_sent + pchat_accepts) stays in place while
+// old open chatspaces are migrated to friend edges.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -48,6 +53,83 @@ service cloud.firestore {
           || (sentRequest(b, a) && accepted(a, convId) && acceptedSince(a, convId, since));
     }
 
+    // Both halves of the friendship must exist.
+    function friends(a, b) {
+      return exists(/databases/$(database)/documents/users/$(a)/friends/$(b))
+          && exists(/databases/$(database)/documents/users/$(b)/friends/$(a));
+    }
+
+    // A private setting. No settings document means direct messages are on.
+    function dmsOff(uid) {
+      let settings = get(/databases/$(database)/documents/users/$(uid)/social_settings/_default);
+      return settings != null && settings.data.get('dmsOff', false) == true;
+    }
+
+    function validFriendEdge(data) {
+      return data.keys().hasOnly(['since', 'legacyConvId'])
+        && data.since is int
+        && (!('legacyConvId' in data) || (data.legacyConvId is string && data.legacyConvId.size() > 0 && data.legacyConvId.size() <= 64));
+    }
+
+    function conversationCreateAllowed(convId) {
+      let data = request.resource.data;
+      let members = data.members;
+      let a = members[0];
+      let b = members[1];
+      return signedIn()
+        && request.auth.uid in members
+        && members.size() == 2
+        && data.state == 'open'
+        && data.closedAt == 0
+        && data.createdAt is int
+        && data.lastAt is int
+        && data.lastFrom is string
+        && !hasBlock(a, b)
+        && !hasBlock(b, a)
+        && (friends(a, b) || consented(a, b, convId));
+    }
+
+    function conversationReopenAllowed(convId, closedAt) {
+      let conv = get(/databases/$(database)/documents/pchat_conversations/$(convId));
+      let a = conv.data.members[0];
+      let b = conv.data.members[1];
+      return !hasBlock(a, b)
+        && !hasBlock(b, a)
+        && (friends(a, b) || consentedSince(a, b, convId, closedAt));
+    }
+
+    // Read order matters: the friends branch runs before the legacy consent
+    // branch, and the shared documents are cached, so the worst case stays
+    // under the 10 document access calls allowed per request.
+    function messageCreateAllowed(convId) {
+      let conv = get(/databases/$(database)/documents/pchat_conversations/$(convId));
+      let data = request.resource.data;
+      let members = data.members;
+      let a = members[0];
+      let b = members[1];
+      return signedIn()
+        && conv != null
+        && request.auth.uid in conv.data.members
+        && conv.data.state == 'open'
+        && data.members == conv.data.members
+        && data.members.size() == 2
+        && data.from == request.auth.uid
+        && data.at is int
+        && data.sig is string
+        && data.sig.size() < 300
+        && data.peer is map
+        && data.self is map
+        && data.peer.ct is string
+        && data.self.ct is string
+        && data.peer.ct.size() < 12000
+        && data.self.ct.size() < 12000
+        && !hasBlock(a, b)
+        && !hasBlock(b, a)
+        && !dmsOff(a)
+        && !dmsOff(b)
+        && (friends(a, b) || consented(a, b, convId));
+    }
+
     // ------------------------------------------------- existing, unchanged
 
     match /users/{uid}/{document=**} {
@@ -71,13 +153,15 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // ------------------------------------------ pChat: request inbox
+    // ------------------------------------------ social: friend requests
 
-    // The only cross-user write. Reading and deleting stay owner-only via the
-    // /users wildcard above.
+    // The inbox document is written by the sender. The owner reads it through
+    // the /users wildcard above. Either side can delete it: the receiver when
+    // they answer it, the sender when they withdraw it.
     match /users/{toUid}/friend_requests/{fromUid} {
       allow create: if signedIn()
         && request.auth.uid == fromUid
+        && fromUid != toUid
         && request.resource.data.from == fromUid
         && request.resource.data.to == toUid
         && request.resource.data.status == 'pending'
@@ -85,6 +169,51 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/accounts/$(fromUid))
         && !hasBlock(toUid, fromUid)
         && !hasBlock(fromUid, toUid);
+      allow delete: if isMe(fromUid);
+    }
+
+    // The receiver can clear the sender's sent record when they answer.
+    match /users/{uid}/friend_requests_sent/{toUid} {
+      allow delete: if isMe(toUid);
+    }
+
+    // ------------------------------------------ social: friend edges
+
+    match /users/{uid}/friends/{friendUid} {
+      // The other person named on the edge may read it, so the client can
+      // check that a friendship is mutual before it shows up.
+      allow get: if isMe(friendUid);
+      allow create: if isMe(friendUid)
+        && uid != friendUid
+        && validFriendEdge(request.resource.data)
+        // The accepter already holds their own half of the edge and the
+        // requester has a real sent request in their own tree.
+        && exists(/databases/$(database)/documents/users/$(friendUid)/friends/$(uid))
+        && sentRequest(uid, friendUid);
+      // Either side may remove the other side's half when they unfriend.
+      allow delete: if isMe(friendUid);
+    }
+
+    // ------------------------------------------ public user directory
+
+    // Listed profiles can be read and listed by any signed-in person. Unlisted
+    // profiles are readable only by their owner. Queries must filter
+    // listed == true, so opted-out users stay out of the public list.
+    match /directory/{uid} {
+      allow get: if signedIn() && (resource.data.listed == true || isMe(uid));
+      allow list: if signedIn() && resource.data.listed == true;
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['handle', 'name', 'photoUrl', 'listed', 'updatedAt'])
+        && request.resource.data.handle is string
+        && request.resource.data.handle.size() >= 3
+        && request.resource.data.handle.size() <= 20
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 32
+        && request.resource.data.photoUrl is string
+        && request.resource.data.listed is bool
+        && request.resource.data.updatedAt is int
+        && get(/databases/$(database)/documents/accounts/$(uid)).data.handle == request.resource.data.handle;
+      allow delete: if false;
     }
 
     // ------------------------------------------ pChat: public identity
@@ -109,9 +238,11 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() <= 32
         && request.resource.data.updatedAt is int
+        && (!('shareActivity' in request.resource.data) || request.resource.data.shareActivity is bool)
         && get(/databases/$(database)/documents/handles/$(request.resource.data.handle)).data.uid == uid;
       allow update: if isMe(uid)
-        && request.resource.data.handle == resource.data.handle;
+        && request.resource.data.handle == resource.data.handle
+        && (!('shareActivity' in request.resource.data) || request.resource.data.shareActivity is bool);
       allow delete: if isMe(uid);
     }
 
@@ -120,17 +251,7 @@ service cloud.firestore {
     match /pchat_conversations/{convId} {
       allow get, list: if signedIn() && request.auth.uid in resource.data.members;
 
-      allow create: if signedIn()
-        && request.auth.uid in request.resource.data.members
-        && request.resource.data.members.size() == 2
-        && request.resource.data.state == 'open'
-        && request.resource.data.closedAt == 0
-        && request.resource.data.createdAt is int
-        && request.resource.data.lastAt is int
-        && request.resource.data.lastFrom is string
-        && consented(request.resource.data.members[0], request.resource.data.members[1], convId)
-        && !hasBlock(request.resource.data.members[0], request.resource.data.members[1])
-        && !hasBlock(request.resource.data.members[1], request.resource.data.members[0]);
+      allow create: if conversationCreateAllowed(convId);
 
       allow update: if signedIn()
         && request.auth.uid in resource.data.members
@@ -144,7 +265,7 @@ service cloud.firestore {
           (resource.data.state == 'closed'
             && request.resource.data.state == 'open'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
-            && consentedSince(resource.data.members[0], resource.data.members[1], convId, resource.data.closedAt))
+            && conversationReopenAllowed(convId, resource.data.closedAt))
         );
 
       allow delete: if false;
@@ -152,23 +273,7 @@ service cloud.firestore {
       match /messages/{messageId} {
         allow get, list: if signedIn() && request.auth.uid in resource.data.members;
 
-        allow create: if signedIn()
-          && request.auth.uid in get(/databases/$(database)/documents/pchat_conversations/$(convId)).data.members
-          && get(/databases/$(database)/documents/pchat_conversations/$(convId)).data.state == 'open'
-          && request.resource.data.members == get(/databases/$(database)/documents/pchat_conversations/$(convId)).data.members
-          && request.resource.data.members.size() == 2
-          && request.resource.data.from == request.auth.uid
-          && request.resource.data.at is int
-          && request.resource.data.sig is string
-          && request.resource.data.sig.size() < 300
-          && request.resource.data.peer is map
-          && request.resource.data.self is map
-          && request.resource.data.peer.ct is string
-          && request.resource.data.self.ct is string
-          && request.resource.data.peer.ct.size() < 12000
-          && request.resource.data.self.ct.size() < 12000
-          && !hasBlock(request.resource.data.members[0], request.resource.data.members[1])
-          && !hasBlock(request.resource.data.members[1], request.resource.data.members[0]);
+        allow create: if messageCreateAllowed(convId);
 
         // Senders may delete their own messages; also used by account deletion.
         allow delete: if signedIn() && request.auth.uid == resource.data.from;

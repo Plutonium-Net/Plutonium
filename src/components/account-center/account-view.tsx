@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { GitHubMark, GoogleMark } from '@/components/account-center/account-marks'
+import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import {
   changePassword,
   deleteAccount,
@@ -55,13 +56,6 @@ export default function AccountView({
   const [confirmDelete, setConfirmDelete] = useState(false)
 
   const displayName = user.displayName || user.email.split('@')[0] || 'User'
-  const initials =
-    displayName
-      .split(/\s+/)
-      .map((part) => part[0] ?? '')
-      .slice(0, 2)
-      .join('')
-      .toUpperCase() || 'U'
 
   useEffect(() => {
     let alive = true
@@ -208,7 +202,7 @@ export default function AccountView({
     <div className="acct-signed">
       <div className="acct-profile">
         <button type="button" className="acct-avatar" onClick={onPickPhoto} title="Change photo" aria-label="Change photo">
-          {photo ? <img src={photo} alt="" draggable={false} /> : <span>{initials}</span>}
+          <ProfileAvatar photoUrl={photo} name={displayName} fill />
           <span className="acct-avatar__edit" aria-hidden="true">
             <svg viewBox="0 0 24 24">
               <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />

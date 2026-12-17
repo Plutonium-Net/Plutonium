@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import ListenPartyButton from '@/components/listen-party/listen-party'
 import WakeSlider from '@/components/wake-slider/WakeSlider'
 import {
   DEFAULT_SERVER_ID,
@@ -301,6 +302,7 @@ export default function RadioPage() {
         </div>
 
         <div className="radio-page__bar-side">
+          <ListenPartyButton media="radio" />
           <button
             type="button"
             className="radio-page__control"

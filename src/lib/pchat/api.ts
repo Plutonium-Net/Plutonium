@@ -24,6 +24,10 @@ import {
   type PublicKey,
   type Sealed,
 } from '@/lib/pchat/crypto'
+import type { FileAttachment } from '@/lib/pchat/files'
+import { publishInboxEvent } from '@/lib/pchat/notify'
+import { normalizeVmSignal, type VmSignal } from '@/lib/social/vm-invite'
+import { normalizeChatInvite, type ChatInvite } from '@/lib/social/chat-invite'
 
 export type Account = {
   uid: string
@@ -33,6 +37,8 @@ export type Account = {
   photoUrl?: string
   encPub?: PublicKey
   sigPub?: PublicKey
+  /** Rich activity opt-in, shown to friends. Default off. */
+  shareActivity?: boolean
 }
 
 export type Pin = { encPub: PublicKey; sigPub: PublicKey; acceptedAt: number }
@@ -46,18 +52,6 @@ export type Conversation = {
   lastAt: number
   lastFrom: string
 }
-
-export type FriendRequest = {
-  id: string
-  from: string
-  handle?: string
-  name?: string
-  photoUrl?: string
-  convId?: string
-  createdAt?: number
-}
-
-export type SentRequest = { id: string; handle?: string; convId?: string; createdAt?: number }
 
 export type MessageRow = {
   id: string
@@ -97,6 +91,7 @@ export function toAccount(uid: string, doc: Record<string, unknown> | null): Acc
     photoUrl: text(doc.photoUrl),
     encPub: publicKey(doc.encPub),
     sigPub: publicKey(doc.sigPub),
+    shareActivity: doc.shareActivity === true,
   }
 }
 
@@ -154,6 +149,7 @@ export async function publishKeys(uid: string, account: Account, identity: Ident
     photoUrl: account.photoUrl ?? '',
     encPub: identity.encPub,
     sigPub: identity.sigPub,
+    shareActivity: account.shareActivity === true,
     updatedAt: Date.now(),
   })
 }
@@ -166,6 +162,7 @@ export async function saveAccountPhoto(uid: string, account: Account, photoUrl: 
     photoUrl,
     ...(account.encPub ? { encPub: account.encPub } : {}),
     ...(account.sigPub ? { sigPub: account.sigPub } : {}),
+    shareActivity: account.shareActivity === true,
     updatedAt: Date.now(),
   })
 }
@@ -261,7 +258,7 @@ export async function saveConversation(conversation: Conversation, changes: Part
 
 export async function createConversation(id: string, members: [string, string]) {
   const now = Date.now()
-  await createPathDoc(`pchat_conversations/${id}`, {
+  const created = await createPathDoc(`pchat_conversations/${id}`, {
     members,
     state: 'open',
     closedAt: 0,
@@ -269,89 +266,9 @@ export async function createConversation(id: string, members: [string, string]) 
     lastAt: now,
     lastFrom: '',
   })
-}
-
-export async function listRequests(uid: string): Promise<FriendRequest[]> {
-  const docs = await listPathDocs(`users/${uid}/friend_requests`).catch(() => [])
-  return docs.map((doc) => ({
-    id: text(doc.id),
-    from: text(doc.from) || text(doc.id),
-    handle: text(doc.handle),
-    name: text(doc.name),
-    convId: text(doc.convId),
-    createdAt: num(doc.createdAt),
-  }))
-}
-
-export async function listSent(uid: string): Promise<SentRequest[]> {
-  const docs = await listPathDocs(`users/${uid}/friend_requests_sent`).catch(() => [])
-  return docs.map((doc) => ({
-    id: text(doc.id),
-    handle: text(doc.handle),
-    convId: text(doc.convId),
-    createdAt: num(doc.createdAt),
-  }))
-}
-
-export async function sendRequest(input: {
-  from: Account
-  to: Account
-  convId: string
-}): Promise<void> {
-  const now = Date.now()
-  await setPathDoc(`users/${input.from.uid}/friend_requests_sent/${input.to.uid}`, {
-    handle: input.to.handle,
-    convId: input.convId,
-    createdAt: now,
-  })
-
-  const created = await createPathDoc(`users/${input.to.uid}/friend_requests/${input.from.uid}`, {
-    from: input.from.uid,
-    to: input.to.uid,
-    handle: input.from.handle,
-    name: input.from.name,
-    convId: input.convId,
-    status: 'pending',
-    createdAt: now,
-  })
-
   if (!created.ok) {
-    throw new Error(created.exists ? 'You already have a request waiting with them.' : 'Could not send the request.')
+    throw new Error(created.exists ? 'That chat already exists.' : 'Could not open the chat.')
   }
-}
-
-export async function acceptRequest(input: { uid: string; from: string; convId: string }) {
-  const now = Date.now()
-  // The accepter's half of consent has to exist before the chatspace does.
-  await setPathDoc(`users/${input.uid}/pchat_accepts/${input.convId}`, { peer: input.from, acceptedAt: now })
-
-  const existing = await loadConversation(input.convId)
-  if (existing) {
-    if (existing.state !== 'open') await saveConversation(existing, { state: 'open' })
-  } else {
-    await createConversation(input.convId, [input.from, input.uid])
-  }
-
-  await deletePathDoc(`users/${input.uid}/friend_requests/${input.from}`).catch(() => {})
-  await deletePathDoc(`users/${input.uid}/friend_requests_sent/${input.from}`).catch(() => {})
-}
-
-export async function declineRequest(uid: string, from: string) {
-  await deletePathDoc(`users/${uid}/friend_requests/${from}`).catch(() => {})
-  await deletePathDoc(`users/${uid}/friend_requests_sent/${from}`).catch(() => {})
-}
-
-export async function cancelRequest(uid: string, to: string) {
-  await deletePathDoc(`users/${uid}/friend_requests_sent/${to}`).catch(() => {})
-}
-
-export async function blockPeer(uid: string, conversation: Conversation | null, peerUid: string) {
-  await setPathDoc(`users/${uid}/blocks/${peerUid}`, { at: Date.now() })
-  if (conversation && conversation.state === 'open') {
-    await saveConversation(conversation, { state: 'closed', closedAt: Date.now() })
-  }
-  await deletePathDoc(`users/${uid}/friend_requests/${peerUid}`).catch(() => {})
-  await deletePathDoc(`users/${uid}/friend_requests_sent/${peerUid}`).catch(() => {})
 }
 
 export async function unblockPeer(uid: string, peerUid: string) {
@@ -411,7 +328,59 @@ export async function loadMessages(uid: string, convId: string, since: number): 
     .sort((a, b) => a.at - b.at)
 }
 
-export type Decrypted = { text: string; verified: boolean }
+export type Decrypted = { text: string; file?: FileAttachment; invite?: ChatInvite; vmSignal?: VmSignal; verified: boolean }
+
+function normalizeFile(value: unknown): FileAttachment | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const file = value as Record<string, unknown>
+  if (typeof file.id !== 'string' || !file.id) return undefined
+  if (typeof file.name !== 'string') return undefined
+  if (typeof file.size !== 'number' || !Number.isFinite(file.size) || file.size < 0) return undefined
+  if (typeof file.type !== 'string') return undefined
+  if (typeof file.key !== 'string' || !file.key) return undefined
+  if (typeof file.iv !== 'string' || !file.iv) return undefined
+  return {
+    id: file.id,
+    name: file.name,
+    size: file.size,
+    type: file.type,
+    key: file.key,
+    iv: file.iv,
+  }
+}
+
+/** Text-only messages stay plain strings; files, invites and VM signals use a small JSON envelope. */
+function encodeBody(text: string, file?: FileAttachment, invite?: ChatInvite, vmSignal?: VmSignal): string {
+  if (!file && !invite && !vmSignal) return text
+  return JSON.stringify({
+    __pchat: 2,
+    text,
+    ...(file ? { file } : {}),
+    ...(invite ? { invite } : {}),
+    ...(vmSignal ? { vmSignal } : {}),
+  })
+}
+
+function decodeBody(raw: string): { text: string; file?: FileAttachment; invite?: ChatInvite; vmSignal?: VmSignal } {
+  if (!raw.startsWith('{')) return { text: raw }
+  try {
+    const parsed = JSON.parse(raw) as { __pchat?: unknown; text?: unknown; file?: unknown; invite?: unknown; vmSignal?: unknown }
+    if (parsed && parsed.__pchat === 2) {
+      const file = normalizeFile(parsed.file)
+      const invite = normalizeChatInvite(parsed.invite)
+      const vmSignal = normalizeVmSignal(parsed.vmSignal)
+      return {
+        text: typeof parsed.text === 'string' ? parsed.text : '',
+        ...(file ? { file } : {}),
+        ...(invite ? { invite } : {}),
+        ...(vmSignal ? { vmSignal } : {}),
+      }
+    }
+  } catch {
+    // Not our envelope; keep the original text.
+  }
+  return { text: raw }
+}
 
 /**
  * The shared secret is always my private key against my counterpart's public
@@ -447,11 +416,11 @@ export async function decryptMessage(input: {
     writerIsMe ? peerUid : uid,
   )
 
-  let text = ''
+  let raw = ''
   for (const blob of [writerIsMe ? row.self : row.peer, row.peer, row.self]) {
     if (!blob) continue
     try {
-      text = await openBlob(key, convId, row.from, row.at, blob)
+      raw = await openBlob(key, convId, row.from, row.at, blob)
       break
     } catch {
       // try the other copy
@@ -469,7 +438,7 @@ export async function decryptMessage(input: {
     verified = verified && pinned
   }
 
-  return { text, verified }
+  return { ...decodeBody(raw), verified }
 }
 
 /**
@@ -484,18 +453,22 @@ export async function editMessage(input: {
   peer: Account
   message: MessageRow
   text: string
+  file?: FileAttachment
+  invite?: ChatInvite
+  vmSignal?: VmSignal
 }): Promise<number> {
   const { uid, identity, conversation, peer, message } = input
   const convId = conversation.id
   const editedAt = Date.now()
+  const body = encodeBody(input.text, input.file, input.invite, input.vmSignal)
 
   const key = await conversationKey(identity.encPrivate, peer.encPub!, convId, peer.uid)
   const mine = { uid, encPub: identity.encPub, sigPub: identity.sigPub }
   const peerIdentity = { uid: peer.uid, encPub: peer.encPub!, sigPub: peer.sigPub! }
 
   const [peerBlob, selfBlob] = await Promise.all([
-    sealBlob(key, convId, uid, message.at, input.text),
-    sealBlob(key, convId, uid, message.at, input.text),
+    sealBlob(key, convId, uid, message.at, body),
+    sealBlob(key, convId, uid, message.at, body),
   ])
 
   const sig = await signPayload(
@@ -527,19 +500,24 @@ export async function sendMessage(input: {
   conversation: Conversation
   peer: Account
   text: string
+  file?: FileAttachment
+  invite?: ChatInvite
+  vmSignal?: VmSignal
+  silent?: boolean
 }): Promise<{ id: string; at: number }> {
   const { uid, identity, conversation, peer } = input
   const at = Date.now()
   const id = `${String(at).padStart(13, '0')}_${Math.random().toString(36).slice(2, 8)}`
   const convId = conversation.id
+  const body = encodeBody(input.text, input.file, input.invite, input.vmSignal)
 
   const key = await conversationKey(identity.encPrivate, peer.encPub!, convId, peer.uid)
   const mine = { uid, encPub: identity.encPub, sigPub: identity.sigPub }
   const peerIdentity = { uid: peer.uid, encPub: peer.encPub!, sigPub: peer.sigPub! }
 
   const [peerBlob, selfBlob] = await Promise.all([
-    sealBlob(key, convId, uid, at, input.text),
-    sealBlob(key, convId, uid, at, input.text),
+    sealBlob(key, convId, uid, at, body),
+    sealBlob(key, convId, uid, at, body),
   ])
 
   const sig = await signPayload(
@@ -547,7 +525,7 @@ export async function sendMessage(input: {
     signaturePayload(convId, uid, id, at, peerIdentity, mine),
   )
 
-  await createPathDoc(`pchat_conversations/${convId}/messages/${id}`, {
+  const created = await createPathDoc(`pchat_conversations/${convId}/messages/${id}`, {
     members: conversation.members,
     from: uid,
     at,
@@ -555,7 +533,17 @@ export async function sendMessage(input: {
     peer: peerBlob,
     self: selfBlob,
   })
+  if (!created.ok) {
+    if (created.exists) throw new Error('That message already exists.')
+    if (created.status === 403) {
+      throw new Error('This chat cannot send right now. Check that direct messages are on for both of you.')
+    }
+    throw new Error('You cannot send in this chat.')
+  }
 
-  await saveConversation(conversation, { lastAt: at, lastFrom: uid })
+  if (!input.silent) {
+    await saveConversation(conversation, { lastAt: at, lastFrom: uid })
+    await publishInboxEvent(peer.uid, convId, uid, at).catch(() => {})
+  }
   return { id, at }
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import AdGate from '@/components/ad-gate/ad-gate'
 import { play, useMuted } from '@/lib/playables/sound'
+import { usePresenceActivity } from '@/hooks/use-presence-activity'
 import BattleshipGame from './games/battleship'
 import CheckersGame from './games/checkers'
 import ChessGame from './games/chess'
@@ -130,6 +131,8 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
   }, [trimmed])
 
   const active = PLAYABLES.find((playable) => playable.id === activeId) ?? null
+
+  usePresenceActivity(active ? { kind: 'playable', id: active.id, title: active.name } : null)
 
   if (gate) {
     const pending = PLAYABLES.find((playable) => playable.id === gate) ?? null

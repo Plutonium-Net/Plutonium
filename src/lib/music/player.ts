@@ -314,6 +314,67 @@ export function cycleRepeat() {
   publish({ repeat: order[(order.indexOf(player.repeat) + 1) % order.length] })
 }
 
+export type PartyMusicTarget = {
+  queue: MusicTrack[]
+  index: number
+  position: number
+  playing: boolean
+  shuffle: boolean
+  repeat: MusicRepeat
+}
+
+/* Follows a listen party host without touching this listener's own volume. */
+export function syncPartyMusic(target: PartyMusicTarget) {
+  if (!target.queue.length) return
+  const index = Math.min(Math.max(0, target.index), target.queue.length - 1)
+  const track = target.queue[index]
+  const current = trackOf(player)
+  const sameTrack = Boolean(
+    current && String(current.id) === String(track.id) && current.source === track.source,
+  )
+  const queueChanged =
+    player.queue.length !== target.queue.length ||
+    player.queue.some((item, i) => {
+      const next = target.queue[i]
+      return !next || String(item.id) !== String(next.id) || item.source !== next.source
+    })
+  const position = Math.max(0, target.position)
+  const media = element()
+
+  if (!sameTrack || queueChanged || !media.src) {
+    resume = { key: trackKey(track), position }
+    publish({
+      queue: target.queue,
+      index,
+      shuffle: target.shuffle,
+      repeat: target.repeat,
+      position,
+      duration: track.duration ?? 0,
+    })
+    load(index, target.playing)
+    return
+  }
+
+  publish({ shuffle: target.shuffle, repeat: target.repeat })
+  if (target.playing) {
+    if (media.paused) {
+      publish({ state: 'loading' })
+      claimPlayback('music')
+      void media.play().catch(() => publish({ state: 'error', error: 'Stream unavailable' }))
+    }
+  } else if (!media.paused) {
+    media.pause()
+    publish({ state: 'paused' })
+  }
+
+  const limit = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : 0
+  const desired = limit ? Math.min(position, Math.max(0, limit - 1)) : position
+  if (media.readyState >= 1 && Math.abs(media.currentTime - desired) > 2) {
+    media.currentTime = desired
+    publish({ position: desired })
+  }
+}
+
 /* Yields the output to whichever other source claimed it. */
 export function pauseMusic() {
   if (audio && !audio.paused) audio.pause()

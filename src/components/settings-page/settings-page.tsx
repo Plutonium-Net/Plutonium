@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import AccountSettings from '@/components/account-center/account-settings'
+import Ads from '@/components/settings-page/ads'
 import Cloaking from '@/components/settings-page/cloaking'
 import Credits from '@/components/settings-page/credits'
 import EcoMode from '@/components/settings-page/eco-mode'
@@ -48,6 +49,13 @@ const ICONS = {
       <path d="M4.8 19.2c2.4-5.2 5.8-8.6 10.6-11" />
     </>
   ),
+  ads: (
+    <>
+      <path d="M4 10.5v3A1.5 1.5 0 0 0 5.5 15H8l5 3V6l-5 3H5.5A1.5 1.5 0 0 0 4 10.5Z" />
+      <path d="M16 9a4 4 0 0 1 0 6" />
+      <path d="M18.5 6.5a7.5 7.5 0 0 1 0 11" />
+    </>
+  ),
   cloaking: (
     <>
       <path d="M3.5 3.5l17 17" />
@@ -83,6 +91,7 @@ const SECTIONS: Section[] = [
   { id: 'proxy', label: 'proxy engine', icon: ICONS.proxy },
   { id: 'extensions', label: 'extensions', icon: ICONS.extensions },
   { id: 'eco', label: 'eco mode', icon: ICONS.eco },
+  { id: 'ads', label: 'ads', icon: ICONS.ads },
   { id: 'cloaking', label: 'cloaking', icon: ICONS.cloaking },
 ]
 
@@ -193,6 +202,7 @@ export default function SettingsPage() {
             {active === 'server' && <GlobalServers />}
             {active === 'extensions' && <Extensions />}
             {active === 'eco' && <EcoMode />}
+            {active === 'ads' && <Ads />}
             {active === 'cloaking' && <Cloaking />}
             {active === 'credits' && <Credits />}
             {active === 'legal' && <Legal />}

@@ -1,9 +1,20 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { usePchat } from '@/hooks/use-pchat'
-import type { Account, Conversation, FriendRequest, SentRequest } from '@/lib/pchat/api'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { usePchat, type ChatMessage } from '@/hooks/use-pchat'
+import { usePresenceMap } from '@/hooks/use-presence'
+import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
+import PresenceLine from '@/components/presence-line/presence-line'
+import type { Account, Conversation } from '@/lib/pchat/api'
+import type { PresenceActivity } from '@/lib/presence/types'
+import { acceptChatInvite, isChatInviteExpired, type ChatInvite } from '@/lib/social/chat-invite'
+import {
+  decryptFile,
+  downloadEncryptedFile,
+  formatFileSize,
+  isImageFile,
+  MAX_FILE_BYTES,
+} from '@/lib/pchat/files'
 import './chat-page.css'
-
-type Tab = 'chats' | 'requests' | 'add'
 
 function timeLabel(at: number) {
   if (!at) return ''
@@ -14,30 +25,29 @@ function timeLabel(at: number) {
     : date.toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
-export default function ChatPage() {
+function openRoute(href: string) {
+  window.dispatchEvent(new CustomEvent('plu:navigate', { detail: href }))
+}
+
+export default function ChatPage({ conversationId = '' }: { conversationId?: string }) {
   const chat = usePchat()
 
-  const [tab, setTab] = useState<Tab>('chats')
-  const [handle, setHandle] = useState('')
-  const [name, setName] = useState('')
   const [passphrase, setPassphrase] = useState('')
-  const [confirmPass, setConfirmPass] = useState('')
-  const [addQuery, setAddQuery] = useState('')
-  const [found, setFound] = useState<Account | null>(null)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [safety, setSafety] = useState('')
   const [busy, setBusy] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [noticeBusy, setNoticeBusy] = useState(false)
+  const [noticeError, setNoticeError] = useState('')
   const scroller = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLInputElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const openedFor = useRef('')
 
   const uid = chat.account?.uid ?? ''
   const peerOf = (members: string[]) => members.find((member) => member !== uid) ?? ''
-
-  useEffect(() => {
-    setName((current) => current || chat.account?.name || '')
-  }, [chat.account?.name])
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
@@ -48,7 +58,18 @@ export default function ChatPage() {
     setError('')
     setSafety('')
     setEditingId(null)
+    setNoticeOpen(false)
+    setNoticeError('')
   }, [chat.activeId])
+
+  // A Friends card links straight to its DM with ?conv=<id>.
+  useEffect(() => {
+    if (!conversationId || chat.status !== 'ready') return
+    if (openedFor.current === conversationId) return
+    if (!chat.conversations.some((conversation) => conversation.id === conversationId)) return
+    openedFor.current = conversationId
+    if (chat.activeId !== conversationId) void chat.openConversation(conversationId).catch(() => {})
+  }, [conversationId, chat.status, chat.conversations, chat.activeId, chat.openConversation])
 
   async function run(action: () => Promise<void>) {
     if (busy) return
@@ -73,18 +94,64 @@ export default function ChatPage() {
     [chat.conversations, chat.hidden, chat.blocks, uid],
   )
 
-  // A peer can have several chatspaces (a closed one plus a newer request), so
-  // always prefer the open one when the UI asks "do we already have a chat?".
-  const conversationWith = (peerUid: string) =>
-    chat.conversations.find(
-      (conversation) => peerOf(conversation.members) === peerUid && conversation.state === 'open',
-    ) ??
-    chat.conversations.find((conversation) => peerOf(conversation.members) === peerUid) ??
-    null
+  const presenceUids = useMemo(
+    () =>
+      chat.status === 'ready'
+        ? chat.conversations
+            .map((conversation) => conversation.members.find((member) => member !== uid) ?? '')
+            .filter(Boolean)
+        : [],
+    [chat.status, chat.conversations, uid],
+  )
+  const presence = usePresenceMap(presenceUids)
 
   const activeOpen = chat.active?.state === 'open'
   const activeBlocked = chat.blocks.has(chat.activePeerUid)
   const activePeer = chat.accounts[chat.activePeerUid]
+  const activePresence = chat.activePeerUid ? (presence[chat.activePeerUid]?.activity ?? null) : null
+
+  function openFilePicker() {
+    if (!activeOpen || busy) return
+    if (!chat.filesNoticeAccepted) {
+      setNoticeError('')
+      setNoticeOpen(true)
+      return
+    }
+    fileInput.current?.click()
+  }
+
+  async function acceptNotice() {
+    if (noticeBusy) return
+    setNoticeBusy(true)
+    setNoticeError('')
+    try {
+      await chat.acceptFilesNotice()
+      setNoticeOpen(false)
+      fileInput.current?.click()
+    } catch (err) {
+      setNoticeError(err instanceof Error ? err.message : 'Could not save that choice.')
+    } finally {
+      setNoticeBusy(false)
+    }
+  }
+
+  function onFilePicked(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.size) {
+      setError('The file is empty.')
+      return
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setError('Files can be up to 10 MB.')
+      return
+    }
+    const caption = editingId ? '' : draft
+    setDraft('')
+    setEditingId(null)
+    void run(() => chat.sendFile(file, caption))
+  }
 
   /* ------------------------------------------------------------- screens */
 
@@ -103,7 +170,7 @@ export default function ChatPage() {
     return (
       <div className="chat-page chat-page--gate">
         <Gate>
-          <p>Opening chat…</p>
+          <ChatLoader label="Opening chat…" />
         </Gate>
       </div>
     )
@@ -114,87 +181,48 @@ export default function ChatPage() {
       <div className="chat-page chat-page--gate">
         <Gate>
           <h2>claim your handle</h2>
-          <p>A handle is how people add you. It cannot be changed later.</p>
-          <form
-            className="chat-page__gate-form"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void run(async () => {
-                await chat.claimHandle(handle, name)
-              })
-            }}
-          >
-            <label>
-              <span>handle</span>
-              <input
-                value={handle}
-                onChange={(event) => setHandle(event.target.value.replace(/^@+/, ''))}
-                placeholder="yourname"
-                maxLength={20}
-                autoComplete="off"
-                spellCheck={false}
-              />
-            </label>
-            <label>
-              <span>display name</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} maxLength={32} />
-            </label>
-            {error && <p className="chat-page__error">{error}</p>}
-            <button type="submit" disabled={busy}>
-              {busy ? 'Claiming…' : 'claim handle'}
-            </button>
-          </form>
+          <p>Claim your @handle from the prompt to start chatting and add friends.</p>
         </Gate>
       </div>
     )
   }
 
   if (chat.status === 'locked') {
-    const creating = !chat.vault
+    const hasVault = Boolean(chat.vault)
     return (
       <div className="chat-page chat-page--gate">
         <Gate>
-          <h2>{creating ? 'set up encryption' : 'unlock chat'}</h2>
+          <h2>{hasVault ? 'unlock chat' : 'chat is not ready'}</h2>
           <p>
-            {creating
-              ? 'Your messages are end-to-end encrypted. Choose a passphrase for your keys; it is saved with your account so chat reopens without asking.'
-              : 'Enter your passphrase to unlock your encryption keys.'}
+            {hasVault
+              ? 'Enter your passphrase to unlock your encryption keys. This is only needed for old vaults that were set up without a saved passphrase.'
+              : 'Chat keys could not be prepared for this account yet. Open Friends or reload to try again.'}
           </p>
-          <form
-            className="chat-page__gate-form"
-            onSubmit={(event) => {
-              event.preventDefault()
-              void run(async () => {
-                if (creating) await chat.createKeys(passphrase)
-                else await chat.unlock(passphrase)
-              })
-            }}
-          >
-            <label>
-              <span>passphrase</span>
-              <input
-                type="password"
-                value={passphrase}
-                onChange={(event) => setPassphrase(event.target.value)}
-                autoComplete={creating ? 'new-password' : 'current-password'}
-              />
-            </label>
-            {creating && (
+          {hasVault && (
+            <form
+              className="chat-page__gate-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                void run(async () => {
+                  await chat.unlock(passphrase)
+                })
+              }}
+            >
               <label>
-                <span>confirm passphrase</span>
+                <span>passphrase</span>
                 <input
                   type="password"
-                  value={confirmPass}
-                  onChange={(event) => setConfirmPass(event.target.value)}
-                  autoComplete="new-password"
+                  value={passphrase}
+                  onChange={(event) => setPassphrase(event.target.value)}
+                  autoComplete="current-password"
                 />
               </label>
-            )}
-            {error && <p className="chat-page__error">{error}</p>}
-            <button type="submit" disabled={busy}>
-              {busy ? 'Working…' : creating ? 'create keys' : 'unlock'}
-            </button>
-          </form>
+              {error && <p className="chat-page__error">{error}</p>}
+              <button type="submit" disabled={busy}>
+                {busy ? 'Working…' : 'unlock'}
+              </button>
+            </form>
+          )}
         </Gate>
       </div>
     )
@@ -206,122 +234,48 @@ export default function ChatPage() {
     <div className="chat-page">
       <aside className="chat-page__rail">
         <div className="chat-page__me">
-          {chat.account?.photoUrl && <img className="chat-page__pfp is-self" src={chat.account.photoUrl} alt="" />}
+          <ProfileAvatar
+            photoUrl={chat.account?.photoUrl}
+            name={chat.account?.name ?? ''}
+            handle={chat.account?.handle ?? ''}
+            className="chat-page__pfp is-self"
+          />
           <div className="chat-page__me-text">
             <span className="chat-page__name">{chat.account?.name}</span>
             <span className="chat-page__handle">@{chat.account?.handle}</span>
           </div>
+          <button type="button" className="chat-page__ghost" onClick={() => openRoute('pluto://friends')}>
+            friends
+          </button>
           <button type="button" className="chat-page__ghost" onClick={chat.lock}>
             lock
           </button>
         </div>
 
-        <div className="chat-page__tabs" role="tablist">
-          {(['chats', 'requests', 'add'] as Tab[]).map((entry) => (
-            <button
-              key={entry}
-              type="button"
-              role="tab"
-              aria-selected={tab === entry}
-              className={tab === entry ? 'is-active' : ''}
-              onClick={() => setTab(entry)}
-            >
-              {entry}
-              {entry === 'requests' && chat.requests.length > 0 && (
-                <span className="chat-page__pill">{chat.requests.length}</span>
-              )}
-            </button>
-          ))}
-        </div>
-
         <div className="chat-page__list">
-          {tab === 'chats' &&
-            (visibleConversations.length === 0 ? (
-              <p className="chat-page__hint">No chatspaces yet. Add someone by their @handle.</p>
-            ) : (
-              visibleConversations.map((conversation) => (
-                <ConversationRow
-                  key={conversation.id}
-                  conversation={conversation}
-                  peer={chat.accounts[peerOf(conversation.members)]}
-                  unread={
-                    conversation.state === 'open' &&
-                    conversation.lastAt > (chat.reads[conversation.id] ?? 0) &&
-                    conversation.lastFrom !== '' &&
-                    conversation.lastFrom !== uid
-                  }
-                  active={conversation.id === chat.activeId}
-                  onOpen={() => void chat.openConversation(conversation.id)}
-                />
-              ))
-            ))}
-
-          {tab === 'requests' && (
-            <>
-              {chat.requests.length === 0 && chat.sent.length === 0 && (
-                <p className="chat-page__hint">Nothing waiting on you.</p>
-              )}
-              {chat.requests.map((request) => (
-                <RequestRow
-                  key={request.id}
-                  request={request}
-                  peer={chat.accounts[request.from]}
-                  onAccept={() => void run(() => chat.acceptFriend(request))}
-                  onDecline={() => void run(() => chat.declineFriend(request))}
-                />
-              ))}
-              {chat.sent.map((request) => (
-                <SentRow key={request.id} request={request} onCancel={() => void run(() => chat.cancelFriend(request))} />
-              ))}
-            </>
-          )}
-
-          {tab === 'add' && (
-            <div className="chat-page__add">
-              <form
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  void run(async () => {
-                    const account = await chat.lookupHandle(addQuery)
-                    setFound(account)
-                  })
-                }}
-              >
-                <div className="chat-page__field">
-                  <input
-                    value={addQuery}
-                    onChange={(event) => {
-                      setAddQuery(event.target.value)
-                      setFound(null)
-                    }}
-                    placeholder="@handle"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                  />
-                </div>
-                <button type="submit" disabled={busy}>
-                  find
-                </button>
-              </form>
-
-              {found && (
-                <div className="chat-page__found">
-                  <strong>@{found.handle}</strong>
-                  <span>{found.name}</span>
-                  {conversationWith(found.uid)?.state === 'open' ? (
-                    <button type="button" onClick={() => void chat.openConversation(conversationWith(found.uid)!.id)}>
-                      open chatspace
-                    </button>
-                  ) : (
-                    <button type="button" disabled={busy} onClick={() => void run(() => chat.requestFriend(found))}>
-                      {conversationWith(found.uid) ? 'request again' : 'send friend request'}
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <p className="chat-page__hint">There is no public directory. Type the exact handle you were given.</p>
-            </div>
+          {chat.conversationsLoading ? (
+            <ChatLoader label="Loading chats…" />
+          ) : visibleConversations.length === 0 ? (
+            <p className="chat-page__hint">
+              No chats yet. Open a friend from the Friends page to start a DM.
+            </p>
+          ) : (
+            visibleConversations.map((conversation) => (
+              <ConversationRow
+                key={conversation.id}
+                conversation={conversation}
+                peer={chat.accounts[peerOf(conversation.members)]}
+                activity={presence[peerOf(conversation.members)]?.activity ?? null}
+                unread={
+                  conversation.state === 'open' &&
+                  conversation.lastAt > (chat.reads[conversation.id] ?? 0) &&
+                  conversation.lastFrom !== '' &&
+                  conversation.lastFrom !== uid
+                }
+                active={conversation.id === chat.activeId}
+                onOpen={() => void chat.openConversation(conversation.id)}
+              />
+            ))
           )}
         </div>
       </aside>
@@ -329,20 +283,26 @@ export default function ChatPage() {
       <section className="chat-page__thread">
         {!chat.active ? (
           <div className="chat-page__empty">
-            <p>Pick a chat, or add someone by their @handle.</p>
+            <p>Pick a chat, or open a friend from the Friends page.</p>
             <p className="chat-page__hint">Messages are end-to-end encrypted.</p>
           </div>
         ) : (
           <>
             <header className="chat-page__thread-head">
               <div className="chat-page__thread-who">
-                {activePeer?.photoUrl && <img className="chat-page__pfp" src={activePeer.photoUrl} alt="" />}
+                <ProfileAvatar
+                  photoUrl={activePeer?.photoUrl}
+                  name={activePeer?.name ?? ''}
+                  handle={activePeer?.handle ?? ''}
+                  className="chat-page__pfp"
+                />
                 <div className="chat-page__thread-who-text">
                   <span className="chat-page__thread-name">{activePeer?.name || 'Unknown'}</span>
                   <span className="chat-page__sub">
                     @{activePeer?.handle ?? 'unknown'} ·{' '}
                     {activeOpen ? 'End-to-end encrypted' : 'Closed — history is read-only'}
                   </span>
+                  <PresenceLine activity={activePresence} className="chat-page__thread-presence" />
                 </div>
               </div>
               <div className="chat-page__thread-actions">
@@ -357,17 +317,6 @@ export default function ChatPage() {
                 >
                   safety number
                 </button>
-                {activeOpen && (
-                  <button
-                    type="button"
-                    className="chat-page__ghost"
-                    onClick={() => {
-                      if (confirm('Close this chatspace for both of you?')) void run(chat.unfriend)
-                    }}
-                  >
-                    unfriend
-                  </button>
-                )}
                 {activeBlocked ? (
                   <button
                     type="button"
@@ -420,55 +369,102 @@ export default function ChatPage() {
 
             {error && <div className="chat-page__banner is-error">{error}</div>}
 
-            <div className="chat-page__messages" ref={scroller}>
-              {chat.messages.length === 0 && <p className="chat-page__hint">No messages yet.</p>}
-              {chat.messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`chat-page__msg${message.from === uid ? ' is-mine' : ''}${
-                    message.text ? '' : ' is-broken'
-                  }`}
-                >
-                  <div className="chat-page__bubble">
-                    {message.text || 'Cannot read this message (keys do not match).'}
-                  </div>
-                  <div className="chat-page__meta">
-                    {timeLabel(message.at)}
-                    {message.editedAt ? ' · edited' : ''}
-                    {message.from !== uid && message.text && !message.verified ? ' · unverified' : ''}
-                    {message.from === uid && activeOpen && message.text && (
-                      <button
-                        type="button"
-                        className="chat-page__msg-edit"
-                        onClick={() => {
-                          setEditingId(message.id)
-                          setDraft(message.text)
-                          composer.current?.focus()
-                        }}
+            <div className="chat-page__messages" ref={scroller} aria-busy={chat.threadLoading}>
+              {chat.threadLoading && chat.messages.length === 0 ? (
+                <ChatLoader label="Opening chat…" />
+              ) : (
+                <>
+                  {chat.messages.length === 0 && <p className="chat-page__hint">No messages yet.</p>}
+                  {chat.messages.map((message) => {
+                    const hasFile = Boolean(message.file || message.localFile)
+                    const hasBody = Boolean(message.text || hasFile || message.invite)
+                    return (
+                      <div
+                        key={message.id}
+                        className={`chat-page__msg${message.from === uid ? ' is-mine' : ''}${
+                          hasBody ? '' : ' is-broken'
+                        }${
+                          message.status === 'uploading' || message.status === 'sending' ? ' is-pending' : ''
+                        }${message.status === 'failed' ? ' is-failed' : ''}`}
                       >
-                        edit
-                      </button>
-                    )}
-                    {message.from === uid && (
-                      <button
-                        type="button"
-                        className="chat-page__msg-delete"
-                        onClick={() => {
-                          if (confirm('Delete this message for both of you?'))
-                            void run(() => chat.removeMessage(message.id))
-                        }}
-                      >
-                        delete
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                        {hasFile && <FileBubble message={message} convId={chat.activeId ?? ''} />}
+                        {message.invite ? (
+                          <InviteBubble
+                            invite={message.invite}
+                            mine={message.from === uid}
+                            hostPhotoUrl={message.from === uid ? chat.account?.photoUrl : activePeer?.photoUrl}
+                          />
+                        ) : message.text ? (
+                          <div className="chat-page__bubble">{message.text}</div>
+                        ) : !hasFile ? (
+                          <div className="chat-page__bubble">
+                            Cannot read this message (keys do not match).
+                          </div>
+                        ) : null}
+                        <div className="chat-page__meta">
+                          {timeLabel(message.at)}
+                          {message.editedAt ? ' · edited' : ''}
+                          {message.from !== uid && hasBody && !message.verified ? ' · unverified' : ''}
+                          {message.status === 'uploading' && (
+                            <span className="chat-page__msg-state">Uploading…</span>
+                          )}
+                          {message.status === 'sending' && (
+                            <span className="chat-page__msg-state">Sending…</span>
+                          )}
+                          {message.status === 'failed' && (
+                            <>
+                              <span className="chat-page__msg-state is-failed">Not sent</span>
+                              <button
+                                type="button"
+                                className="chat-page__msg-retry"
+                                onClick={() => void run(() => chat.retryMessage(message.id))}
+                              >
+                                <LineIcon d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
+                                retry
+                              </button>
+                            </>
+                          )}
+                          {message.from === uid && activeOpen && message.text && !message.status && !message.invite && (
+                            <button
+                              type="button"
+                              className="chat-page__msg-edit"
+                              onClick={() => {
+                                setEditingId(message.id)
+                                setDraft(message.text)
+                                composer.current?.focus()
+                              }}
+                            >
+                              <LineIcon d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3ZM13.5 6.5l4 4" />
+                              edit
+                            </button>
+                          )}
+                          {message.from === uid && (!message.status || message.status === 'failed') && (
+                            <button
+                              type="button"
+                              className="chat-page__msg-delete"
+                              onClick={() => {
+                                if (message.status === 'failed' || confirm('Delete this message for both of you?'))
+                                  void run(() => chat.removeMessage(message.id))
+                              }}
+                            >
+                              <LineIcon d="M4 7h16M9 7V5h6v2M6.5 7l.8 12h9.4l.8-12M10 11v5M14 11v5" />
+                              delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </>
+              )}
             </div>
 
             {editingId && (
               <div className="chat-page__editing">
-                <span>Editing message</span>
+                <span className="chat-page__editing-label">
+                  <LineIcon d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3ZM13.5 6.5l4 4" />
+                  Editing message
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -476,6 +472,7 @@ export default function ChatPage() {
                     setDraft('')
                   }}
                 >
+                  <LineIcon d="M6 6l12 12M18 6L6 18" />
                   cancel
                 </button>
               </div>
@@ -495,28 +492,117 @@ export default function ChatPage() {
                     if (target) await chat.editMessage(target, text)
                     else await chat.send(text)
                   } catch (err) {
-                    setDraft(text)
-                    setEditingId(target)
+                    if (target) {
+                      setDraft(text)
+                      setEditingId(target)
+                    }
                     throw err
                   }
                 })
               }}
             >
+              <button
+                type="button"
+                className="chat-page__attach"
+                onClick={openFilePicker}
+                disabled={!activeOpen || busy}
+                aria-label="Attach a file"
+                title="Attach a file (10 MB max)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                </svg>
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                className="chat-page__file-input"
+                onChange={onFilePicked}
+                tabIndex={-1}
+                aria-hidden="true"
+              />
               <input
                 ref={composer}
+                className="chat-page__input"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={editingId ? 'Edit your message' : activeOpen ? 'Message' : 'This chatspace is closed'}
                 maxLength={4000}
                 disabled={!activeOpen}
               />
-              <button type="submit" disabled={!activeOpen || busy}>
+              <button type="submit" className="chat-page__send" disabled={!activeOpen || busy}>
+                <LineIcon d={editingId ? 'M5 13l4 4L19 7' : 'M21 3L11.5 21l-2.2-7.3L2 11.5 21 3ZM9.3 13.7l4.2-4.2'} />
                 {editingId ? 'save' : 'send'}
               </button>
             </form>
           </>
         )}
       </section>
+
+      {noticeOpen && (
+        <div
+          className="chat-page__notice-backdrop"
+          role="presentation"
+          onClick={() => {
+            if (!noticeBusy) setNoticeOpen(false)
+          }}
+        >
+          <div
+            className="chat-page__notice"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pchat-files-notice-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h3 id="pchat-files-notice-title">Files are stored on Discord</h3>
+            <p>
+              When you send a file in pChat, your browser encrypts it before upload. Stelena stores the
+              encrypted file in a private Discord server and channel.
+            </p>
+            <ul>
+              <li>
+                Stelena and Discord can see the encrypted file and its size, but not the file contents or
+                the original file name. Stelena also sees which account uploaded it.
+              </li>
+              <li>
+                The file name, type, size, and decryption key are inside the encrypted pChat message.
+              </li>
+              <li>Only you and the person in this chat can decrypt the file.</li>
+              <li>Files stay in the private Discord channel even if you delete the message in pChat.</li>
+              <li>Each file can be up to 10 MB. You can send one file per message.</li>
+            </ul>
+            {noticeError && <p className="chat-page__notice-error">{noticeError}</p>}
+            <div className="chat-page__notice-actions">
+              <button
+                type="button"
+                className="chat-page__ghost"
+                onClick={() => setNoticeOpen(false)}
+                disabled={noticeBusy}
+              >
+                cancel
+              </button>
+              <button
+                type="button"
+                className="chat-page__notice-accept"
+                onClick={() => void acceptNotice()}
+                disabled={noticeBusy}
+              >
+                {noticeBusy ? 'Saving…' : 'I understand'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -527,22 +613,354 @@ function Gate({ children }: { children: ReactNode }) {
   return <div className="chat-page__gate">{children}</div>
 }
 
+function ChatLoader({ label }: { label: string }) {
+  return (
+    <div className="chat-page__loader" role="status" aria-label={label}>
+      <img className="chat-page__loader-mark" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+    </div>
+  )
+}
+
+function triggerDownload(url: string, name: string) {
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name || 'file'
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+}
+
+function LineIcon({ d }: { d: string }) {
+  return (
+    <svg
+      className="chat-page__icon"
+      viewBox="0 0 24 24"
+      width="12"
+      height="12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  )
+}
+
+function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
+  switch (invite.kind) {
+    case 'rounds':
+      return {
+        title: mine ? 'ROUNDS invite sent' : `${host} invited you`,
+        sub: mine
+          ? 'They can accept this invite in chat to join your ROUNDS room.'
+          : 'Accept to join their ROUNDS room.',
+        meta: mine ? 'ROUNDS' : `Hosted by @${invite.hostHandle || 'friend'}`,
+      }
+    case 'vm':
+      return {
+        title: mine ? 'VM invite sent' : `${host} invited you`,
+        sub: mine
+          ? 'They can accept this invite in chat to control your VM.'
+          : 'Accept to control a shared virtual machine with them.',
+        meta: mine ? 'Shared VM' : `Hosted by @${invite.hostHandle || 'friend'}`,
+      }
+    case 'ptransfer':
+      return {
+        title: mine ? 'File transfer sent' : `${host} sent you a file`,
+        sub: mine
+          ? 'They can accept this invite in chat to receive your file.'
+          : `Accept to receive ${invite.fileName || 'this file'} on pTransfer.`,
+        meta: mine
+          ? `pTransfer${invite.fileName ? ` · ${invite.fileName}` : ''}`
+          : `From @${invite.hostHandle || 'friend'}`,
+      }
+    case 'listen':
+      return {
+        title: mine ? 'Listen party invite sent' : `${host} started a listen party`,
+        sub: mine
+          ? 'They can accept this invite in chat to listen with you.'
+          : `Accept to listen to ${invite.title || (invite.media === 'radio' ? 'radio' : 'music')} together.`,
+        meta: mine ? 'Listen party' : `Hosted by @${invite.hostHandle || 'friend'}`,
+      }
+  }
+}
+
+function InviteBubble({
+  invite,
+  mine,
+  hostPhotoUrl,
+}: {
+  invite: ChatInvite
+  mine: boolean
+  hostPhotoUrl?: string
+}) {
+  const expired = isChatInviteExpired(invite)
+  const host = invite.hostName || invite.hostHandle || 'A friend'
+  const copy = inviteCopy(invite, mine, host)
+  return (
+    <div className={`chat-page__vm-invite${mine ? ' is-mine' : ''}`}>
+      <div className="chat-page__vm-invite-head">
+        {!mine && (
+          <ProfileAvatar
+            photoUrl={hostPhotoUrl || invite.hostPhotoUrl}
+            name={invite.hostName}
+            handle={invite.hostHandle}
+            size={38}
+          />
+        )}
+        <div className="chat-page__vm-invite-text">
+          <span className="chat-page__vm-invite-title">{copy.title}</span>
+          <span className="chat-page__vm-invite-sub">{copy.sub}</span>
+        </div>
+      </div>
+      <div className="chat-page__vm-invite-foot">
+        <span className="chat-page__vm-invite-meta">
+          {copy.meta}
+          {expired ? ' · Expired' : ''}
+        </span>
+        {!mine && (
+          <button
+            type="button"
+            className="chat-page__vm-invite-accept"
+            disabled={expired}
+            onClick={() => acceptChatInvite(invite)}
+          >
+            {expired ? 'Expired' : 'Accept'}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function FileBubble({ message, convId }: { message: ChatMessage; convId: string }) {
+  const file = message.file
+  const localFile = message.localFile
+  const image = file
+    ? isImageFile(file)
+    : localFile
+      ? isImageFile({ name: localFile.name, type: localFile.type })
+      : false
+  const name = file?.name ?? localFile?.name ?? 'File'
+  const size = file?.size ?? localFile?.size ?? 0
+  const type = file?.type ?? localFile?.type ?? ''
+  const [previewUrl, setPreviewUrl] = useState('')
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl = ''
+    setPreviewUrl('')
+    setError('')
+    setLoading(false)
+    if (!image) return
+    if (localFile) {
+      objectUrl = URL.createObjectURL(localFile)
+      setPreviewUrl(objectUrl)
+      return () => URL.revokeObjectURL(objectUrl)
+    }
+    if (!file) return
+    setLoading(true)
+    void (async () => {
+      try {
+        const ciphertext = await downloadEncryptedFile(file.id)
+        const plain = await decryptFile(file, ciphertext, convId)
+        if (cancelled) return
+        const blob = new Blob([plain as unknown as BlobPart], {
+          type: file.type || 'application/octet-stream',
+        })
+        objectUrl = URL.createObjectURL(blob)
+        setPreviewUrl(objectUrl)
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load this image.')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+    // The file object is rebuilt on every poll; its id and key are the stable parts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [convId, file?.id, file?.key, file?.iv, file?.type, image, localFile])
+
+  useEffect(() => {
+    if (!previewOpen) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setPreviewOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [previewOpen])
+
+  async function download() {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      if (localFile) {
+        const url = URL.createObjectURL(localFile)
+        triggerDownload(url, name)
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+        return
+      }
+      if (!file) return
+      let url = previewUrl
+      let temporary = false
+      if (!url) {
+        const ciphertext = await downloadEncryptedFile(file.id)
+        const plain = await decryptFile(file, ciphertext, convId)
+        const blob = new Blob([plain as unknown as BlobPart], {
+          type: file.type || 'application/octet-stream',
+        })
+        url = URL.createObjectURL(blob)
+        temporary = true
+      }
+      triggerDownload(url, name)
+      if (temporary) window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load that file.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={`chat-page__file${image ? ' is-image' : ''}`}>
+      {image ? (
+        <div className={`chat-page__file-preview${previewUrl ? '' : ' is-loading'}`}>
+          {previewUrl ? (
+            <button
+              type="button"
+              className="chat-page__file-open"
+              onClick={() => setPreviewOpen(true)}
+              aria-label={`Open larger preview of ${name}`}
+            >
+              <img src={previewUrl} alt={name} draggable={false} />
+            </button>
+          ) : loading ? (
+            <span className="chat-page__file-loading" role="status" aria-label="Loading preview">
+              <img className="chat-page__file-spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+            </span>
+          ) : (
+            <span className="chat-page__file-loading">{error || 'Preview unavailable'}</span>
+          )}
+          <div className="chat-page__file-overlay">
+            <div className="chat-page__file-info">
+              <span className="chat-page__file-name">{name}</span>
+              <span className="chat-page__file-meta">
+                {type ? `${type} · ` : ''}
+                {formatFileSize(size)}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="chat-page__file-download"
+              onClick={() => void download()}
+              disabled={busy || (!file && !localFile)}
+              aria-label={busy ? 'Loading file' : `Download ${name}`}
+            >
+              {busy ? (
+                <img className="chat-page__file-spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+              ) : (
+                'download'
+              )}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="chat-page__file-row">
+            <div className="chat-page__file-info">
+              <span className="chat-page__file-name">{name}</span>
+              <span className="chat-page__file-meta">
+                {formatFileSize(size)}
+                {type ? ` · ${type}` : ''}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="chat-page__file-download"
+              onClick={() => void download()}
+              disabled={busy || (!file && !localFile)}
+              aria-label={busy ? 'Loading file' : `Download ${name}`}
+            >
+              {busy ? (
+                <img className="chat-page__file-spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+              ) : (
+                'download'
+              )}
+            </button>
+          </div>
+          {error && <span className="chat-page__file-error">{error}</span>}
+        </>
+      )}
+      {previewOpen &&
+        previewUrl &&
+        createPortal(
+          <div
+            className="chat-preview-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Image preview: ${name}`}
+            onClick={() => setPreviewOpen(false)}
+          >
+            <button
+              type="button"
+              className="chat-preview-close"
+              aria-label="Close image preview"
+              onClick={(event) => {
+                event.stopPropagation()
+                setPreviewOpen(false)
+              }}
+            >
+              ×
+            </button>
+            <img
+              className="chat-preview-image"
+              src={previewUrl}
+              alt={name}
+              draggable={false}
+              onClick={(event) => event.stopPropagation()}
+            />
+          </div>,
+          document.body,
+        )}
+    </div>
+  )
+}
+
 function ConversationRow({
   conversation,
   peer,
+  activity,
   unread,
   active,
   onOpen,
 }: {
   conversation: Conversation
   peer?: Account
+  activity: PresenceActivity | null
   unread: boolean
   active: boolean
   onOpen: () => void
 }) {
   return (
     <button type="button" className={`chat-page__row${active ? ' is-active' : ''}`} onClick={onOpen}>
-      {peer?.photoUrl && <img className="chat-page__pfp" src={peer.photoUrl} alt="" />}
+      <ProfileAvatar
+        photoUrl={peer?.photoUrl}
+        name={peer?.name ?? ''}
+        handle={peer?.handle ?? ''}
+        className="chat-page__pfp"
+      />
       <span className="chat-page__row-body">
         <span className="chat-page__row-top">
           <span className="chat-page__row-name">{peer?.name || peer?.handle || 'Unknown'}</span>
@@ -552,55 +970,9 @@ function ConversationRow({
           @{peer?.handle ?? 'unknown'}
           {conversation.state === 'closed' ? ' · closed' : ''}
         </span>
+        <PresenceLine activity={activity} />
       </span>
       {unread && <span className="chat-page__dot" />}
     </button>
-  )
-}
-
-function RequestRow({
-  request,
-  peer,
-  onAccept,
-  onDecline,
-}: {
-  request: FriendRequest
-  peer?: Account
-  onAccept: () => void
-  onDecline: () => void
-}) {
-  return (
-    <div className="chat-page__request">
-      <div className="chat-page__row-top">
-        <span className="chat-page__handle">@{peer?.handle ?? request.handle ?? 'unknown'}</span>
-        <span className="chat-page__time">{timeLabel(request.createdAt ?? 0)}</span>
-      </div>
-      <span className="chat-page__sub">{peer?.name ?? request.name ?? ''}</span>
-      <div className="chat-page__request-actions">
-        <button type="button" onClick={onAccept}>
-          accept
-        </button>
-        <button type="button" onClick={onDecline}>
-          decline
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function SentRow({ request, onCancel }: { request: SentRequest; onCancel: () => void }) {
-  return (
-    <div className="chat-page__request">
-      <div className="chat-page__row-top">
-        <span className="chat-page__handle">@{request.handle || 'pending'}</span>
-        <span className="chat-page__time">waiting</span>
-      </div>
-      <span className="chat-page__sub">No answer yet.</span>
-      <div className="chat-page__request-actions">
-        <button type="button" onClick={onCancel}>
-          cancel
-        </button>
-      </div>
-    </div>
   )
 }

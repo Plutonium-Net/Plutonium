@@ -159,6 +159,41 @@ export function restoreRadio(next: RadioRestore) {
   void media.play().catch(() => publish({ state: 'paused' }))
 }
 
+export type PartyRadioTarget = {
+  channel: RadioChannel
+  base: string
+  playing: boolean
+}
+
+/* Follows a listen party host's station without changing this listener's volume. */
+export function syncPartyRadio(target: PartyRadioTarget) {
+  const current = player.channel
+  const same = Boolean(current && current.id === target.channel.id && player.base === target.base)
+  const media = element()
+
+  if (!same) {
+    restoreRadio({
+      channel: target.channel,
+      base: target.base,
+      playing: target.playing,
+      volume: player.volume,
+      muted: player.muted,
+    })
+    return
+  }
+
+  if (target.playing) {
+    if (media.paused) {
+      publish({ state: 'loading' })
+      claimPlayback('radio')
+      void media.play().catch(() => publish({ state: 'error' }))
+    }
+  } else if (!media.paused) {
+    media.pause()
+    publish({ state: 'paused' })
+  }
+}
+
 export function setVolume(volume: number) {
   const next = Math.min(1, Math.max(0, volume))
   publish({ volume: next })

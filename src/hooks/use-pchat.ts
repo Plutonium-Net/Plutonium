@@ -1,24 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  createPathDoc,
-  getPathDoc,
-  loadProfilePhoto,
-  onAuthChange,
-  type CloudUser,
-} from '@/lib/cloud-store'
+import { onAuthChange, type CloudUser } from '@/lib/cloud-store'
 import * as api from '@/lib/pchat/api'
+import * as filesApi from '@/lib/pchat/files'
+import type { FileAttachment } from '@/lib/pchat/files'
+import { ensureChatIdentity } from '@/lib/pchat/identity'
+import { syncInboxAllow } from '@/lib/pchat/notify'
+import type { ChatInvite } from '@/lib/social/chat-invite'
+import { play as playSound } from '@/lib/playables/sound'
 import {
-  createIdentity,
   importIdentity,
   sameKey,
   safetyNumber,
   unwrapVault,
-  wrapVault,
   type Identity,
   type VaultDoc,
 } from '@/lib/pchat/crypto'
-
-const HANDLE_RE = /^[a-z0-9_.]{3,20}$/
+import * as social from '@/lib/social/api'
 
 export type PchatStatus = 'signed-out' | 'loading' | 'needs-handle' | 'locked' | 'ready'
 
@@ -30,6 +27,14 @@ export type ChatMessage = {
   verified: boolean
   /** 0 unless the author rewrote it. */
   editedAt: number
+  /** Encrypted file reference, when this message carries a file. */
+  file?: FileAttachment
+  /** Shared VM invite, when this message carries one. */
+  invite?: ChatInvite
+  /** Local copy kept for preview and retry until the thread reloads. */
+  localFile?: File
+  /** Set only for a local message that is still uploading, sending or failed. */
+  status?: 'uploading' | 'sending' | 'failed'
 }
 
 type PchatState = {
@@ -38,9 +43,8 @@ type PchatState = {
   vault: VaultDoc | null
   keys: Identity | null
   conversations: api.Conversation[]
-  requests: api.FriendRequest[]
-  sent: api.SentRequest[]
   accounts: Record<string, api.Account>
+  friendUids: Set<string>
   pins: Record<string, api.Pin[]>
   blocks: Set<string>
   reads: Record<string, number>
@@ -48,6 +52,9 @@ type PchatState = {
   activeId: string | null
   messages: ChatMessage[]
   lastSeen: number
+  threadLoading: boolean
+  conversationsLoading: boolean
+  filesNoticeAccepted: boolean
 }
 
 const INITIAL: PchatState = {
@@ -56,9 +63,8 @@ const INITIAL: PchatState = {
   vault: null,
   keys: null,
   conversations: [],
-  requests: [],
-  sent: [],
   accounts: {},
+  friendUids: new Set(),
   pins: {},
   blocks: new Set(),
   reads: {},
@@ -66,6 +72,9 @@ const INITIAL: PchatState = {
   activeId: null,
   messages: [],
   lastSeen: 0,
+  threadLoading: false,
+  conversationsLoading: true,
+  filesNoticeAccepted: false,
 }
 
 export function usePchat() {
@@ -76,8 +85,10 @@ export function usePchat() {
 
   const userRef = useRef<CloudUser | null>(null)
   const threadBusy = useRef(false)
-  const sending = useRef(false)
+  const threadQueued = useRef(false)
+  const pollThreadRef = useRef<() => Promise<void>>(async () => {})
   const pollTicks = useRef(0)
+  const threadCache = useRef(new Map<string, { messages: ChatMessage[]; lastSeen: number }>())
 
   const patch = useCallback((changes: Partial<PchatState>) => {
     setState((current) => ({ ...current, ...changes }))
@@ -86,38 +97,40 @@ export function usePchat() {
   /* --------------------------------------------------------------- session */
 
   const enter = useCallback(async (identity: Identity, account: api.Account) => {
-    // The profile photo lives in your own profile document, which peers cannot
-    // read, so mirror it onto your account record whenever chat opens.
-    let self = account
-    const photo = await loadProfilePhoto().catch(() => '')
-    if (photo && photo !== account.photoUrl) {
-      self = { ...account, photoUrl: photo }
-      await api.saveAccountPhoto(account.uid, self, photo).catch(() => {})
-    }
-
+    // Mirror the private profile photo onto the public account so friends and
+    // chat peers can show it.
+    const self = await social.syncOwnAccount(account).catch(() => account)
+    const filesNoticeAccepted = await filesApi.loadFilesNotice(self.uid).catch(() => false)
     setState((current) => ({
       ...current,
       status: 'ready',
       keys: identity,
       account: self,
+      filesNoticeAccepted,
       activeId: null,
       messages: [],
       lastSeen: 0,
+      threadLoading: false,
+      conversationsLoading: true,
     }))
 
     const uid = self.uid
-    const [conversations, requests, sent, local] = await Promise.all([
+    const [conversations, local] = await Promise.all([
       api.listConversations(uid).catch(() => []),
-      api.listRequests(uid),
-      api.listSent(uid),
       api.loadLocal(uid),
     ])
 
+    // Old open chatspaces become friend edges on this side; the other person
+    // does the same when they open chat, which makes the edge mutual.
+    await social.migrateLegacyConversations(uid, conversations).catch((error) => {
+      console.warn('[pchat] could not migrate chatspaces:', error)
+    })
+    const friends = await social.listFriends(uid).catch(() => [])
+    void syncInboxAllow(uid, friends.map((friend) => friend.uid)).catch(() => {})
+
     const peers = await Promise.all(
-      [
-        ...conversations.map((conversation) => api.peerUidOf(uid, conversation.members)),
-        ...requests.map((request) => request.from),
-      ]
+      conversations
+        .map((conversation) => api.peerUidOf(uid, conversation.members))
         .filter(Boolean)
         .map((peer) => api.loadAccount(peer).catch(() => null)),
     )
@@ -127,13 +140,13 @@ export function usePchat() {
     setState((current) => ({
       ...current,
       conversations,
-      requests,
-      sent,
       accounts,
+      friendUids: new Set(friends.map((friend) => friend.uid)),
       pins: local.pins,
       blocks: local.blocks,
       reads: local.reads,
       hidden: local.hidden,
+      conversationsLoading: false,
     }))
   }, [])
 
@@ -162,22 +175,33 @@ export function usePchat() {
   const boot = useCallback(
     async (user: CloudUser | null) => {
       userRef.current = user
+      threadCache.current.clear()
       setKeyChange(null)
 
       if (!user) {
-        setState({ ...INITIAL, status: 'signed-out' })
+        setState({ ...INITIAL, status: 'signed-out', friendUids: new Set() })
         return
       }
 
       try {
-        const account = await api.loadAccount(user.uid)
+        let account = await api.loadAccount(user.uid)
         if (!account) {
-          setState({ ...INITIAL, status: 'needs-handle' })
+          setState({ ...INITIAL, status: 'needs-handle', friendUids: new Set() })
           return
         }
 
+        // Keys are created with the handle claim. This covers accounts that
+        // were created before that and old vaults that still need unlocking.
+        try {
+          account = (await ensureChatIdentity(user.uid)) ?? account
+        } catch (error) {
+          console.warn('[pchat] could not prepare keys:', error)
+        }
+
         const vault = ((await api.loadVault(user.uid)) as VaultDoc | null) ?? null
-        setState({ ...INITIAL, status: 'locked', account, vault })
+        const locked = { ...INITIAL, status: 'locked' as const, account, vault, friendUids: new Set<string>() }
+        stateRef.current = locked
+        setState(locked)
 
         // The passphrase is saved with the account, so this usually opens alone.
         if (vault?.pass) {
@@ -187,7 +211,7 @@ export function usePchat() {
         }
       } catch (error) {
         console.warn('[pchat] could not open the session:', error)
-        setState({ ...INITIAL, status: 'signed-out' })
+        setState({ ...INITIAL, status: 'signed-out', friendUids: new Set() })
       }
     },
     [unlockWith],
@@ -195,66 +219,12 @@ export function usePchat() {
 
   useEffect(() => onAuthChange((user) => void boot(user)), [boot])
 
-  /* ----------------------------------------------------------------- setup */
-
-  const claimHandle = useCallback(async (rawHandle: string, rawName: string) => {
-    const user = userRef.current
-    if (!user) throw new Error('Sign in first.')
-
-    const handle = rawHandle.trim().replace(/^@+/, '').toLowerCase()
-    const name = rawName.trim()
-    if (!HANDLE_RE.test(handle)) {
-      throw new Error('Handles are 3–20 characters: a–z, 0–9, underscore and dot.')
-    }
-    if (!name) throw new Error('Add a display name.')
-
-    const existing = await api.loadAccount(user.uid)
-    if (existing) {
-      setState((current) => ({ ...current, status: 'locked', account: existing }))
-      return
-    }
-
-    const reference = await getPathDoc(`handles/${handle}`)
-    if (reference && reference.uid !== user.uid) throw new Error(`@${handle} is already taken.`)
-    if (!reference) {
-      const created = await createPathDoc(`handles/${handle}`, { uid: user.uid, createdAt: Date.now() })
-      if (!created.ok) throw new Error(created.exists ? `@${handle} is already taken.` : 'Could not claim that handle.')
-    }
-
-    const record = await createPathDoc(`accounts/${user.uid}`, {
-      handle,
-      name,
-      updatedAt: Date.now(),
-    })
-    if (!record.ok) throw new Error('That handle was claimed, but your account record failed. Try again.')
-
-    const account = await api.loadAccount(user.uid)
-    if (!account) throw new Error('The new account record could not be read back.')
-    setState((current) => ({ ...current, status: 'locked', account }))
-  }, [])
-
-  const createKeys = useCallback(
-    async (passphrase: string) => {
-      const user = userRef.current
-      const account = stateRef.current.account
-      if (!user || !account) throw new Error('Claim a handle first.')
-      if (passphrase.length < 8) throw new Error('Use at least 8 characters.')
-
-      const { identity, json } = await createIdentity(user.uid)
-      const vault = await wrapVault(user.uid, passphrase, json)
-      await api.saveVault(user.uid, vault as unknown as Record<string, unknown>)
-      await api.publishKeys(user.uid, account, identity)
-      const fresh = (await api.loadAccount(user.uid)) ?? account
-      await enter(identity, fresh)
-    },
-    [enter],
-  )
-
   const unlock = useCallback((passphrase: string) => unlockWith(passphrase), [unlockWith])
 
   const lock = useCallback(() => {
+    threadCache.current.clear()
     setKeyChange(null)
-    patch({ status: 'locked', keys: null, activeId: null, messages: [], lastSeen: 0 })
+    patch({ status: 'locked', keys: null, activeId: null, messages: [], lastSeen: 0, threadLoading: false })
   }, [patch])
 
   /* ------------------------------------------------------------- listening */
@@ -264,19 +234,19 @@ export function usePchat() {
     const user = userRef.current
     if (!user || current.status !== 'ready') return
 
-    const [conversations, requests, sent, local] = await Promise.all([
+    const [conversations, local] = await Promise.all([
       api.listConversations(user.uid).catch(() => current.conversations),
-      api.listRequests(user.uid).catch(() => current.requests),
-      api.listSent(user.uid).catch(() => current.sent),
       api.loadLocal(user.uid).catch(() => null),
     ])
 
+    await social.migrateLegacyConversations(user.uid, conversations).catch(() => 0)
+    const friends = await social.listFriends(user.uid).catch(() => [])
+    void syncInboxAllow(user.uid, friends.map((friend) => friend.uid)).catch(() => {})
+
     const accounts = { ...current.accounts }
     const peers = await Promise.all(
-      [
-        ...conversations.map((conversation) => api.peerUidOf(user.uid, conversation.members)),
-        ...requests.map((request) => request.from),
-      ]
+      conversations
+        .map((conversation) => api.peerUidOf(user.uid, conversation.members))
         .filter((peer) => peer && !accounts[peer])
         .map((peer) => api.loadAccount(peer).catch(() => null)),
     )
@@ -285,9 +255,8 @@ export function usePchat() {
     setState((latest) => ({
       ...latest,
       conversations,
-      requests,
-      sent,
       accounts,
+      friendUids: new Set(friends.map((friend) => friend.uid)),
       ...(local
         ? { pins: local.pins, blocks: local.blocks, reads: local.reads, hidden: local.hidden }
         : {}),
@@ -300,32 +269,34 @@ export function usePchat() {
     if (!user || !current.keys) return { messages: [] as ChatMessage[], lastSeen: since }
 
     const rows = await api.loadMessages(user.uid, conversationId, since)
-    const messages: ChatMessage[] = []
-    let lastSeen = since
-
-    for (const row of rows) {
-      const result = await api
-        .decryptMessage({
-          uid: user.uid,
-          identity: current.keys,
-          convId: conversationId,
-          row,
-          accounts: stateRef.current.accounts,
-          pins: stateRef.current.pins,
-          loadAccount: api.loadAccount,
-        })
-        .catch(() => null)
-
-      messages.push({
-        id: row.id,
-        from: row.from,
-        at: row.at,
-        text: result?.text ?? '',
-        verified: result?.verified ?? false,
-        editedAt: row.editedAt,
-      })
-      lastSeen = Math.max(lastSeen, row.at)
-    }
+    const decrypted = await Promise.all(
+      rows.map(async (row): Promise<ChatMessage | null> => {
+        const result = await api
+          .decryptMessage({
+            uid: user.uid,
+            identity: current.keys!,
+            convId: conversationId,
+            row,
+            accounts: stateRef.current.accounts,
+            pins: stateRef.current.pins,
+            loadAccount: api.loadAccount,
+          })
+          .catch(() => null)
+        if (result?.vmSignal) return null
+        return {
+          id: row.id,
+          from: row.from,
+          at: row.at,
+          text: result?.text ?? '',
+          file: result?.file,
+          invite: result?.invite,
+          verified: result?.verified ?? false,
+          editedAt: row.editedAt,
+        }
+      }),
+    )
+    const lastSeen = rows.reduce((max, row) => Math.max(max, row.at), since)
+    const messages = decrypted.filter((message): message is ChatMessage => message !== null)
 
     return { messages, lastSeen }
   }, [])
@@ -333,7 +304,11 @@ export function usePchat() {
   const pollThread = useCallback(async () => {
     const current = stateRef.current
     const user = userRef.current
-    if (!user || !current.keys || !current.activeId || threadBusy.current) return
+    if (!user || !current.keys || !current.activeId) return
+    if (threadBusy.current) {
+      threadQueued.current = true
+      return
+    }
 
     threadBusy.current = true
     try {
@@ -344,18 +319,31 @@ export function usePchat() {
       const since = full ? 0 : Math.max(0, current.lastSeen - 1)
       const { messages, lastSeen } = await loadThread(current.activeId, since)
 
+      const known = new Set(stateRef.current.messages.map((message) => message.id))
+      const fresh = messages.filter((message) => !known.has(message.id))
+      const incoming = !stateRef.current.threadLoading && fresh.some((message) => message.from !== user.uid)
+
       if (full) {
         setState((latest) =>
           latest.activeId === current.activeId
             ? { ...latest, messages, lastSeen: Math.max(latest.lastSeen, lastSeen) }
             : latest,
         )
+        if (incoming) playSound('receive')
         return
       }
 
-      const known = new Set(stateRef.current.messages.map((message) => message.id))
-      const fresh = messages.filter((message) => !known.has(message.id))
-      if (!fresh.length) return
+      if (!fresh.length) {
+        if (lastSeen > current.lastSeen) {
+          setState((latest) =>
+            latest.activeId === current.activeId
+              ? { ...latest, lastSeen: Math.max(latest.lastSeen, lastSeen) }
+              : latest,
+          )
+        }
+        return
+      }
+      if (incoming) playSound('receive')
 
       setState((latest) => ({
         ...latest,
@@ -363,19 +351,61 @@ export function usePchat() {
         lastSeen,
       }))
       void api.markRead(user.uid, current.activeId, lastSeen)
+    } catch (error) {
+      console.warn('[pchat] could not refresh the open thread:', error)
     } finally {
       threadBusy.current = false
+      if (threadQueued.current) {
+        threadQueued.current = false
+        window.setTimeout(() => void pollThreadRef.current(), 0)
+      }
     }
   }, [loadThread])
+  pollThreadRef.current = pollThread
 
   useEffect(() => {
     if (state.status !== 'ready') return
-    const lists = window.setInterval(() => void refresh(), 12000)
-    const thread = window.setInterval(() => void pollThread(), 4000)
+    // Pushes from RTDB drive updates. These timers are only a slow fallback.
+    const lists = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh()
+    }, 60_000)
+    const thread = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void pollThread()
+    }, 60_000)
     return () => {
       window.clearInterval(lists)
       window.clearInterval(thread)
     }
+  }, [state.status, pollThread, refresh])
+
+  useEffect(() => {
+    if (state.status !== 'ready') return
+    function onInbox(event: Event) {
+      const detail = (event as CustomEvent<{ convId?: unknown; from?: unknown; at?: unknown }>).detail
+      if (!detail || typeof detail.convId !== 'string' || !detail.convId) return
+      const convId = detail.convId
+      const current = stateRef.current
+      const conversation = current.conversations.find((entry) => entry.id === convId)
+      if (!conversation) {
+        void refresh()
+        return
+      }
+
+      const at = typeof detail.at === 'number' && Number.isFinite(detail.at) ? detail.at : 0
+      const from = typeof detail.from === 'string' ? detail.from : ''
+      if (at > conversation.lastAt && from) {
+        setState((latest) => ({
+          ...latest,
+          conversations: latest.conversations.map((entry) =>
+            entry.id === convId ? { ...entry, lastAt: at, lastFrom: from } : entry,
+          ),
+        }))
+      }
+
+      if (current.activeId === convId) void pollThread()
+    }
+    window.addEventListener('plu:pchat-inbox', onInbox)
+    return () => window.removeEventListener('plu:pchat-inbox', onInbox)
   }, [state.status, pollThread, refresh])
 
   /* ------------------------------------------------------------- chatspace */
@@ -386,46 +416,75 @@ export function usePchat() {
       const user = userRef.current
       if (!user || !current.keys) return
 
-      setState((latest) => ({ ...latest, activeId: conversationId, messages: [], lastSeen: 0 }))
+      const cached = threadCache.current.get(conversationId)
+      setState((latest) => ({
+        ...latest,
+        activeId: conversationId,
+        messages: cached?.messages ?? [],
+        lastSeen: cached?.lastSeen ?? 0,
+        threadLoading: !cached,
+      }))
 
-      const conversation = current.conversations.find((entry) => entry.id === conversationId)
-      const peerUid = conversation ? api.peerUidOf(user.uid, conversation.members) : ''
-      if (peerUid) {
-        try {
-          await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
-        } catch (error) {
-          if ((error as { code?: string }).code === 'KEY_CHANGED') setKeyChange(peerUid)
+      try {
+        const conversation = current.conversations.find((entry) => entry.id === conversationId)
+        const peerUid = conversation ? api.peerUidOf(user.uid, conversation.members) : ''
+        if (peerUid) {
+          try {
+            await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
+          } catch (error) {
+            if ((error as { code?: string }).code === 'KEY_CHANGED') setKeyChange(peerUid)
+          }
         }
-      }
 
-      const { messages, lastSeen } = await loadThread(conversationId, 0)
-      setState((latest) => ({ ...latest, messages, lastSeen }))
-      if (lastSeen) void api.markRead(user.uid, conversationId, lastSeen)
+        const { messages, lastSeen } = await loadThread(conversationId, 0)
+        setState((latest) =>
+          latest.activeId === conversationId ? { ...latest, messages, lastSeen, threadLoading: false } : latest,
+        )
+        if (lastSeen) void api.markRead(user.uid, conversationId, lastSeen)
+      } catch (error) {
+        setState((latest) => ({ ...latest, threadLoading: false }))
+        throw error
+      }
     },
     [loadThread],
   )
 
   const closeConversation = useCallback(() => {
     setKeyChange(null)
-    patch({ activeId: null, messages: [], lastSeen: 0 })
+    patch({ activeId: null, messages: [], lastSeen: 0, threadLoading: false })
   }, [patch])
 
   const send = useCallback(async (rawText: string) => {
     const text = rawText.trim()
     const current = stateRef.current
     const user = userRef.current
-    if (!text || !user || !current.keys || !current.activeId || sending.current) return
+    if (!text || !user || !current.keys || !current.activeId) return
 
     const conversation = current.conversations.find((entry) => entry.id === current.activeId)
     if (!conversation) throw new Error('That chatspace is gone.')
     if (conversation.state !== 'open') throw new Error('This chatspace is closed.')
 
     const peerUid = api.peerUidOf(user.uid, conversation.members)
-    const peer = await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
+    const tempId = `pending_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+    const at = Date.now()
 
-    sending.current = true
+    // Show the message at once; the encrypted write finishes in the background.
+    setState((latest) => ({
+      ...latest,
+      conversations: latest.conversations.map((entry) =>
+        entry.id === conversation.id ? { ...entry, lastAt: at, lastFrom: user.uid } : entry,
+      ),
+      messages: [
+        ...latest.messages,
+        { id: tempId, from: user.uid, at, text, verified: true, editedAt: 0, status: 'sending' as const },
+      ],
+      lastSeen: Math.max(latest.lastSeen, at),
+    }))
+    playSound('send')
+
     try {
-      const { id, at } = await api.sendMessage({
+      const peer = await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
+      const { id, at: sentAt } = await api.sendMessage({
         uid: user.uid,
         identity: current.keys,
         conversation,
@@ -436,16 +495,219 @@ export function usePchat() {
       setState((latest) => ({
         ...latest,
         conversations: latest.conversations.map((entry) =>
+          entry.id === conversation.id ? { ...entry, lastAt: sentAt, lastFrom: user.uid } : entry,
+        ),
+        messages: latest.messages
+          .map((message) =>
+            message.id === tempId
+              ? { id, from: user.uid, at: sentAt, text, verified: true, editedAt: 0 }
+              : message,
+          )
+          .sort((a, b) => a.at - b.at),
+        lastSeen: Math.max(latest.lastSeen, sentAt),
+      }))
+      void api.markRead(user.uid, conversation.id, sentAt)
+    } catch (error) {
+      playSound('error')
+      setState((latest) => ({
+        ...latest,
+        messages: latest.messages.map((message) =>
+          message.id === tempId ? { ...message, status: 'failed' as const } : message,
+        ),
+      }))
+      throw error
+    }
+  }, [])
+
+  const sendFile = useCallback(async (file: File, rawCaption = '') => {
+    const caption = rawCaption.trim()
+    const current = stateRef.current
+    const user = userRef.current
+    if (!user || !current.keys || !current.activeId) return
+    if (file.size > filesApi.MAX_FILE_BYTES) throw new Error('Files can be up to 10 MB.')
+
+    const conversation = current.conversations.find((entry) => entry.id === current.activeId)
+    if (!conversation) throw new Error('That chatspace is gone.')
+    if (conversation.state !== 'open') throw new Error('This chatspace is closed.')
+
+    const peerUid = api.peerUidOf(user.uid, conversation.members)
+    const tempId = `pending_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+    const at = Date.now()
+
+    setState((latest) => ({
+      ...latest,
+      conversations: latest.conversations.map((entry) =>
+        entry.id === conversation.id ? { ...entry, lastAt: at, lastFrom: user.uid } : entry,
+      ),
+      messages: [
+        ...latest.messages,
+        {
+          id: tempId,
+          from: user.uid,
+          at,
+          text: caption,
+          verified: true,
+          editedAt: 0,
+          localFile: file,
+          status: 'uploading' as const,
+        },
+      ],
+      lastSeen: Math.max(latest.lastSeen, at),
+    }))
+    playSound('send')
+
+    try {
+      const peer = await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
+      const encrypted = await filesApi.encryptFile(file, conversation.id)
+      const uploaded = await filesApi.uploadEncryptedFile(encrypted.bytes)
+      const attachment: FileAttachment = {
+        id: uploaded.id,
+        name: file.name,
+        size: file.size,
+        type: file.type || 'application/octet-stream',
+        key: encrypted.key,
+        iv: encrypted.iv,
+      }
+
+      setState((latest) => ({
+        ...latest,
+        messages: latest.messages.map((message) =>
+          message.id === tempId ? { ...message, file: attachment, status: 'sending' as const } : message,
+        ),
+      }))
+
+      const { id, at: sentAt } = await api.sendMessage({
+        uid: user.uid,
+        identity: current.keys,
+        conversation,
+        peer,
+        text: caption,
+        file: attachment,
+      })
+
+      setState((latest) => ({
+        ...latest,
+        conversations: latest.conversations.map((entry) =>
+          entry.id === conversation.id ? { ...entry, lastAt: sentAt, lastFrom: user.uid } : entry,
+        ),
+        messages: latest.messages
+          .map((message) =>
+            message.id === tempId
+              ? {
+                  id,
+                  from: user.uid,
+                  at: sentAt,
+                  text: caption,
+                  file: attachment,
+                  localFile: file,
+                  verified: true,
+                  editedAt: 0,
+                }
+              : message,
+          )
+          .sort((a, b) => a.at - b.at),
+        lastSeen: Math.max(latest.lastSeen, sentAt),
+      }))
+      void api.markRead(user.uid, conversation.id, sentAt)
+    } catch (error) {
+      playSound('error')
+      setState((latest) => ({
+        ...latest,
+        messages: latest.messages.map((message) =>
+          message.id === tempId ? { ...message, status: 'failed' as const } : message,
+        ),
+      }))
+      throw error
+    }
+  }, [])
+
+  const retryMessage = useCallback(async (id: string) => {
+    const current = stateRef.current
+    const user = userRef.current
+    if (!user || !current.keys || !current.activeId) return
+
+    const failed = current.messages.find((message) => message.id === id && message.status === 'failed')
+    if (!failed) return
+    const conversation = current.conversations.find((entry) => entry.id === current.activeId)
+    if (!conversation) throw new Error('That chatspace is gone.')
+    if (conversation.state !== 'open') throw new Error('This chatspace is closed.')
+
+    const peerUid = api.peerUidOf(user.uid, conversation.members)
+    const needsUpload = Boolean(failed.localFile && !failed.file)
+    setState((latest) => ({
+      ...latest,
+      messages: latest.messages.map((message) =>
+        message.id === id
+          ? { ...message, status: (needsUpload ? 'uploading' : 'sending') as 'uploading' | 'sending' }
+          : message,
+      ),
+    }))
+
+    try {
+      const peer = await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
+      let attachment = failed.file
+      if (!attachment && failed.localFile) {
+        const encrypted = await filesApi.encryptFile(failed.localFile, conversation.id)
+        const uploaded = await filesApi.uploadEncryptedFile(encrypted.bytes)
+        attachment = {
+          id: uploaded.id,
+          name: failed.localFile.name,
+          size: failed.localFile.size,
+          type: failed.localFile.type || 'application/octet-stream',
+          key: encrypted.key,
+          iv: encrypted.iv,
+        }
+        setState((latest) => ({
+          ...latest,
+          messages: latest.messages.map((message) =>
+            message.id === id ? { ...message, file: attachment, status: 'sending' as const } : message,
+          ),
+        }))
+      }
+
+      const { id: sentId, at } = await api.sendMessage({
+        uid: user.uid,
+        identity: current.keys,
+        conversation,
+        peer,
+        text: failed.text,
+        file: attachment,
+      })
+
+      setState((latest) => ({
+        ...latest,
+        conversations: latest.conversations.map((entry) =>
           entry.id === conversation.id ? { ...entry, lastAt: at, lastFrom: user.uid } : entry,
         ),
-        messages: latest.messages.some((message) => message.id === id)
-          ? latest.messages
-          : [...latest.messages, { id, from: user.uid, at, text, verified: true, editedAt: 0 }],
+        messages: latest.messages
+          .map((message) =>
+            message.id === id
+              ? {
+                  id: sentId,
+                  from: user.uid,
+                  at,
+                  text: failed.text,
+                  file: attachment,
+                  localFile: failed.localFile,
+                  verified: true,
+                  editedAt: 0,
+                }
+              : message,
+          )
+          .sort((a, b) => a.at - b.at),
         lastSeen: Math.max(latest.lastSeen, at),
       }))
+      playSound('send')
       void api.markRead(user.uid, conversation.id, at)
-    } finally {
-      sending.current = false
+    } catch (error) {
+      playSound('error')
+      setState((latest) => ({
+        ...latest,
+        messages: latest.messages.map((message) =>
+          message.id === id ? { ...message, status: 'failed' as const } : message,
+        ),
+      }))
+      throw error
     }
   }, [])
 
@@ -453,10 +715,11 @@ export function usePchat() {
     const text = rawText.trim()
     const current = stateRef.current
     const user = userRef.current
-    if (!text || !user || !current.keys || !current.activeId || sending.current) return
+    if (!text || !user || !current.keys || !current.activeId) return
 
     const message = current.messages.find((entry) => entry.id === id)
     if (!message || message.from !== user.uid) throw new Error('You can only edit your own messages.')
+    if (message.status) throw new Error('Wait for this message to send before editing it.')
     if (!message.text) throw new Error('That message cannot be read, so it cannot be edited.')
     if (message.text === text) return
 
@@ -467,33 +730,30 @@ export function usePchat() {
     const peerUid = api.peerUidOf(user.uid, conversation.members)
     const peer = await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
 
-    sending.current = true
-    try {
-      const editedAt = await api.editMessage({
-        uid: user.uid,
-        identity: current.keys,
-        conversation,
-        peer,
-        message: {
-          id: message.id,
-          members: conversation.members,
-          from: message.from,
-          at: message.at,
-          sig: '',
-          editedAt: message.editedAt,
-        },
-        text,
-      })
+    const editedAt = await api.editMessage({
+      uid: user.uid,
+      identity: current.keys,
+      conversation,
+      peer,
+      message: {
+        id: message.id,
+        members: conversation.members,
+        from: message.from,
+        at: message.at,
+        sig: '',
+        editedAt: message.editedAt,
+      },
+      text,
+      file: message.file,
+      invite: message.invite,
+    })
 
-      setState((latest) => ({
-        ...latest,
-        messages: latest.messages.map((entry) =>
-          entry.id === id ? { ...entry, text, editedAt } : entry,
-        ),
-      }))
-    } finally {
-      sending.current = false
-    }
+    setState((latest) => ({
+      ...latest,
+      messages: latest.messages.map((entry) =>
+        entry.id === id ? { ...entry, text, editedAt } : entry,
+      ),
+    }))
   }, [])
 
   const removeMessage = useCallback(async (id: string) => {
@@ -504,99 +764,26 @@ export function usePchat() {
     const message = current.messages.find((entry) => entry.id === id)
     if (!message || message.from !== user.uid) throw new Error('You can only delete your own messages.')
 
-    await api.deleteMessage(current.activeId, id)
+    if (!message.status) await api.deleteMessage(current.activeId, id)
     setState((latest) => ({
       ...latest,
       messages: latest.messages.filter((entry) => entry.id !== id),
     }))
   }, [])
 
-  const lookupHandle = useCallback(async (raw: string): Promise<api.Account> => {
-    const handle = raw.trim().replace(/^@+/, '').toLowerCase()
-    if (!HANDLE_RE.test(handle)) {
-      throw new Error('Handles are 3–20 characters: a–z, 0–9, underscore and dot.')
-    }
-
-    const reference = await getPathDoc(`handles/${handle}`)
-    if (!reference || typeof reference.uid !== 'string') throw new Error(`Nobody is using @${handle}.`)
-    if (reference.uid === userRef.current?.uid) throw new Error('That is your own handle.')
-
-    const account = await api.loadAccount(reference.uid)
-    if (!account) throw new Error('That handle has no account.')
-
-    setState((latest) => ({ ...latest, accounts: { ...latest.accounts, [account.uid]: account } }))
-    return account
-  }, [])
-
-  const requestFriend = useCallback(
-    async (peer: api.Account) => {
-      const user = userRef.current
-      const account = stateRef.current.account
-      if (!user || !account) throw new Error('Claim a handle first.')
-      if (stateRef.current.blocks.has(peer.uid)) throw new Error('You blocked this account.')
-
-      // Every request gets its own chatspace. Reusing a previous conversation id
-      // meant a request after a close had to reopen that same (closed) document,
-      // which the consent rules only allow under a narrow newer-accept window.
-      await api.sendRequest({ from: account, to: peer, convId: crypto.randomUUID() })
-      await refresh()
-    },
-    [refresh],
-  )
-
-  const acceptFriend = useCallback(
-    async (request: api.FriendRequest) => {
-      const user = userRef.current
-      if (!user) return
-      const convId = request.convId || crypto.randomUUID()
-      await api.acceptRequest({ uid: user.uid, from: request.from, convId })
-      await refresh()
-      await openConversation(convId)
-    },
-    [openConversation, refresh],
-  )
-
-  const declineFriend = useCallback(
-    async (request: api.FriendRequest) => {
-      const user = userRef.current
-      if (!user) return
-      await api.declineRequest(user.uid, request.from)
-      await refresh()
-    },
-    [refresh],
-  )
-
-  const cancelFriend = useCallback(
-    async (request: api.SentRequest) => {
-      const user = userRef.current
-      if (!user) return
-      await api.cancelRequest(user.uid, request.id)
-      await refresh()
-    },
-    [refresh],
-  )
-
-  const activeConversation = useCallback(() => {
-    const current = stateRef.current
-    return current.conversations.find((conversation) => conversation.id === current.activeId) ?? null
-  }, [])
-
-  const unfriend = useCallback(async () => {
-    const user = userRef.current
-    const conversation = activeConversation()
-    if (!user || !conversation) return
-    await api.saveConversation(conversation, { state: 'closed', closedAt: Date.now() })
-    await refresh()
-  }, [activeConversation, refresh])
-
   const blockActive = useCallback(async () => {
+    const current = stateRef.current
     const user = userRef.current
-    const conversation = activeConversation()
-    if (!user || !conversation) return
-    await api.blockPeer(user.uid, conversation, api.peerUidOf(user.uid, conversation.members))
+    if (!user || !current.activeId) return
+    const conversation = current.conversations.find((entry) => entry.id === current.activeId)
+    if (!conversation) return
+    const peerUid = api.peerUidOf(user.uid, conversation.members)
+    if (!peerUid) return
+
+    await social.blockFriend(user.uid, peerUid)
     await refresh()
-    patch({ activeId: null, messages: [], lastSeen: 0 })
-  }, [activeConversation, patch, refresh])
+    patch({ activeId: null, messages: [], lastSeen: 0, threadLoading: false })
+  }, [patch, refresh])
 
   const unblock = useCallback(
     async (peerUid: string) => {
@@ -614,8 +801,15 @@ export function usePchat() {
     if (!user || !id) return
     await api.hideThread(user.uid, id)
     await refresh()
-    patch({ activeId: null, messages: [], lastSeen: 0 })
+    patch({ activeId: null, messages: [], lastSeen: 0, threadLoading: false })
   }, [patch, refresh])
+
+  const acceptFilesNotice = useCallback(async () => {
+    const user = userRef.current
+    if (!user) throw new Error('Sign in first.')
+    await filesApi.acceptFilesNotice(user.uid)
+    patch({ filesNoticeAccepted: true })
+  }, [patch])
 
   const acceptKeyChange = useCallback(async () => {
     const user = userRef.current
@@ -640,6 +834,11 @@ export function usePchat() {
     return safetyNumber(user.uid, current.keys, peerUid, { encPub: peer.encPub, sigPub: peer.sigPub })
   }, [])
 
+  useEffect(() => {
+    if (!state.activeId) return
+    threadCache.current.set(state.activeId, { messages: state.messages, lastSeen: state.lastSeen })
+  }, [state.activeId, state.messages, state.lastSeen])
+
   const active = state.conversations.find((conversation) => conversation.id === state.activeId) ?? null
   const activePeerUid = active && state.account ? api.peerUidOf(state.account.uid, active.members) : ''
 
@@ -648,27 +847,22 @@ export function usePchat() {
     active,
     activePeerUid,
     keyChange,
-    claimHandle,
-    createKeys,
     unlock,
     lock,
     refresh,
     openConversation,
     closeConversation,
     send,
+    sendFile,
+    retryMessage,
     editMessage,
     removeMessage,
-    lookupHandle,
-    requestFriend,
-    acceptFriend,
-    declineFriend,
-    cancelFriend,
-    unfriend,
     blockActive,
     unblock,
     removeActive,
     safetyFor,
     acceptKeyChange,
+    acceptFilesNotice,
   }
 }
 

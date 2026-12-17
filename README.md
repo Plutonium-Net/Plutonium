@@ -8,6 +8,7 @@ The client lives on this branch. The Worker it calls lives on the `API` branch a
 
 - Bun 1.2 or newer, or Node.js 20 or newer
 - A modern browser with service worker support, needed by the proxy engines
+- Java 11 or newer for the Firestore rules tests (`bun run test:rules`)
 
 ## Run it
 
@@ -42,6 +43,7 @@ bun run dev -- --host 127.0.0.1
 | `build` | Production build into `dist/` |
 | `preview` | Serve the built output locally |
 | `typecheck` | `tsc --noEmit` |
+| `test:rules` | Firestore rules tests in the local emulator; needs Java 11 or newer |
 | `build:single` | One self-contained HTML file, around 13 MB, in `dist-single/` |
 | `build:cdn` | `app.js`, `app.css` and `payload.json` for the CDN build |
 | `build:pages` | Site build by default. `build:pages download` writes the wrappers to `dist-download/` |

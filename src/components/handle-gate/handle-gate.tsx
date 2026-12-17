@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createPathDoc, getPathDoc } from '@/lib/cloud-store'
+import { ensureChatIdentity } from '@/lib/pchat/identity'
+import { ensureDirectoryEntry } from '@/lib/social/api'
 import { useAccount } from '@/hooks/use-account'
 import './handle-gate.css'
 
@@ -70,7 +72,17 @@ export default function HandleGate() {
             : `[handle-gate] accounts/${user.uid} has no record — a handle is needed`,
         )
         setNeeded(!account)
-        if (!account) setName((current) => current || user.displayName || '')
+        if (!account) {
+          setName((current) => current || user.displayName || '')
+        } else if (typeof account.handle === 'string' && account.handle) {
+          // Existing accounts get a public list entry (listed by default).
+          void ensureDirectoryEntry({
+            uid: user.uid,
+            handle: account.handle,
+            name: typeof account.name === 'string' ? account.name : '',
+            photoUrl: typeof account.photoUrl === 'string' ? account.photoUrl : '',
+          }).catch((err) => console.warn('[handle-gate] could not update public user list:', err))
+        }
       })
       .catch((err: unknown) => {
         // If the record cannot be read at all (rules not deployed, offline),
@@ -134,6 +146,20 @@ export default function HandleGate() {
       if (!account.ok) {
         setError('That handle was claimed, but your account record failed. Try again.')
         return
+      }
+
+      // pChat keys come with the handle. A failure here must not hold up the
+      // claim; chat and friends will finish setting up the keys on load.
+      try {
+        await ensureChatIdentity(user.uid)
+      } catch (err) {
+        console.warn('[handle-gate] could not create chat keys:', err)
+      }
+
+      try {
+        await ensureDirectoryEntry({ uid: user.uid, handle: clean, name: display })
+      } catch (err) {
+        console.warn('[handle-gate] could not create public user list entry:', err)
       }
 
       claimed = user.uid

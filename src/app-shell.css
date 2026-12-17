@@ -134,15 +134,14 @@
 }
 
 /* The avatar is a circle as tall as the bars beside it. */
-.app-shell .app-shell__bar > .account-corner .account-trigger:has(.account-trigger__photo),
-.app-shell .app-shell__bar > .account-corner .account-trigger:has(.account-trigger__initials) {
+.app-shell .app-shell__bar > .account-corner .account-trigger:has(.profile-avatar) {
   width: 46px;
   height: 46px;
   padding: 0;
   border-radius: 999px;
 }
 
-.app-shell .app-shell__bar > .account-corner .account-trigger__initials {
+.app-shell .app-shell__bar > .account-corner .account-trigger .profile-avatar__initials {
   font-size: 16px;
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import ListenPartyButton from '@/components/listen-party/listen-party'
 import WakeSlider from '@/components/wake-slider/WakeSlider'
 import { useMusicPlayer } from '@/hooks/use-music-player'
 import { useMusicPlaylists } from '@/hooks/use-music-playlists'
@@ -998,6 +999,7 @@ export default function MusicPage() {
         </div>
 
         <div className="music-page__bar-side">
+          <ListenPartyButton media="music" />
           {track?.source && <span className="music-page__source">{track.source}</span>}
           <button
             type="button"

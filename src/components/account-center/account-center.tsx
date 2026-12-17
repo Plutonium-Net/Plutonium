@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import Modal from '@/components/modal/modal'
 import SignInView from '@/components/account-center/sign-in-view'
 import AccountView from '@/components/account-center/account-view'
+import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import { useAccount } from '@/hooks/use-account'
 import { useProfilePhoto } from '@/hooks/use-profile-photo'
 import './account-center.css'
@@ -14,17 +15,6 @@ function pickGreeting(list: unknown) {
   const options = list.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
   if (options.length === 0) return null
   return options[Math.floor(Math.random() * options.length)]
-}
-
-function initials(name: string) {
-  return (
-    name
-      .split(/\s+/)
-      .map((part) => part[0] ?? '')
-      .slice(0, 2)
-      .join('')
-      .toUpperCase() || 'U'
-  )
 }
 
 export default function AccountCenter({ showTrigger = true }: { showTrigger?: boolean }) {
@@ -80,15 +70,11 @@ export default function AccountCenter({ showTrigger = true }: { showTrigger?: bo
               {/* The avatar no longer opens the dialog. The dialog itself is
                   kept, and still opens from the plu:open-account event. */}
               <button type="button" className="account-trigger" aria-label={`Account: ${name}`} title={name}>
-                {photo ? (
-                  <img className="account-trigger__photo" src={photo} alt="" draggable={false} />
-                ) : (
-                  <span className="account-trigger__initials">{initials(name)}</span>
-                )}
+                <ProfileAvatar photoUrl={photo} name={name} fill />
               </button>
             </>
           ) : (
-            <button type="button" className="account-trigger account-trigger--signin">
+            <button type="button" className="account-trigger account-trigger--signin" onClick={() => setOpen(true)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="8.5" r="3.5" />
                 <path d="M5 20a7 7 0 0 1 14 0" />

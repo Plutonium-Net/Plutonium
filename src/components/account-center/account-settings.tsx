@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import { useAccount } from '@/hooks/use-account'
 import { useProfilePhoto } from '@/hooks/use-profile-photo'
 import {
@@ -32,17 +33,6 @@ function Row({
       <p className="settings-page__row-desc">{desc}</p>
       {children}
     </section>
-  )
-}
-
-function initials(name: string) {
-  return (
-    name
-      .split(/\s+/)
-      .map((part) => part[0] ?? '')
-      .slice(0, 2)
-      .join('')
-      .toUpperCase() || 'U'
   )
 }
 
@@ -180,7 +170,7 @@ export default function AccountSettings() {
               aria-label="Change photo"
               title="Change photo"
             >
-              {photo ? <img src={photo} alt="" draggable={false} /> : <span>{initials(displayName)}</span>}
+              <ProfileAvatar photoUrl={photo} name={displayName} fill />
             </button>
             <button type="button" className="settings-page__action" onClick={() => fileRef.current?.click()}>
               Change

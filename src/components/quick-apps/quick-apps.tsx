@@ -129,6 +129,20 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
+    id: 'friends',
+    label: 'Friends',
+    words: ['FRIENDS'],
+    href: 'pluto://friends',
+    icon: (
+      <>
+        <circle cx="9" cy="8" r="3.2" />
+        <path d="M2.8 19a6.2 6.2 0 0 1 12.4 0" />
+        <path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6" />
+        <path d="M17.4 13.4A5.6 5.6 0 0 1 21.2 19" />
+      </>
+    ),
+  },
+  {
     id: 'media',
     label: 'Movies, TV and anime',
     words: ['MOVIES, TELEVISION, ANIME'],
@@ -199,7 +213,7 @@ const ITEMS: AppItem[] = [
 const PILL_IDS: string[][] = [
   ['games', 'specialty', 'playables', 'cloud-gaming', 'ai', 'vms'],
   ['music', 'radio', 'media'],
-  ['chat', 'clips', 'sounds', 'ptransfer'],
+  ['chat', 'friends', 'clips', 'sounds', 'ptransfer'],
   ['partners'],
 ]
 

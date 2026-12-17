@@ -1,4 +1,4 @@
-import { currentSession, isSignedIn, onAuthChange } from './cloud-store'
+import { currentSession, getAuthHeader, getPathDoc, isSignedIn, onAuthChange, setPathDoc } from './cloud-store'
 import { getPref, loadPrefs, setPref } from './prefs'
 
 // Every ad script is proxied by the API, and the API says which slots exist and
@@ -8,6 +8,10 @@ const API = 'https://api.plutoniumnet.work'
 
 const PREF_KEY = 'adsDisabled'
 const STORE_KEY = 'plu_ads_disabled'
+
+function prefsPath(uid: string) {
+  return `users/${uid}/preferences`
+}
 
 // A slow account read must not leave the switch in limbo: the cached value is
 // the last copy this browser saw and takes over after this long.
@@ -221,11 +225,8 @@ export function turnAdsOn() {
   if (!isSignedIn()) return
   if (!disabled) return
   applyDisabled(false)
-}
-
-function authHeaders(): Record<string, string> {
   const user = currentSession()
-  return user ? { Authorization: `Bearer ${user.idToken}` } : {}
+  if (user) void setPathDoc(prefsPath(user.uid), { adsDisabled: false }).catch(() => {})
 }
 
 /** Turn ads off with the admin password. The API checks it and saves the flag. */
@@ -234,12 +235,16 @@ export async function turnAdsOff(password: string) {
 
   const res = await fetch(`${API}/ads/unlock`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    headers: { 'Content-Type': 'application/json', ...(await getAuthHeader()) },
     body: JSON.stringify({ password }),
   })
-  const data = (await res.json().catch(() => ({}))) as { error?: string; unlocked?: boolean }
+  const data = (await res.json().catch(() => ({}))) as { error?: string; unlocked?: boolean; saved?: boolean }
   if (!res.ok || !data.unlocked) throw new Error(data.error || 'That admin password is not correct')
 
+  if (data.saved === false) {
+    const user = currentSession()
+    if (user) await setPathDoc(prefsPath(user.uid), { adsDisabled: true }).catch(() => {})
+  }
   applyDisabled(true)
 }
 
@@ -247,7 +252,7 @@ export async function turnAdsOff(password: string) {
 export async function startAdsCheckout() {
   if (!isSignedIn()) throw new Error('Sign in first')
 
-  const res = await fetch(`${API}/ads/checkout`, { method: 'POST', headers: authHeaders() })
+  const res = await fetch(`${API}/ads/checkout`, { method: 'POST', headers: await getAuthHeader() })
   const data = (await res.json().catch(() => ({}))) as { error?: string }
   throw new Error(data.error || 'Stripe checkout is not available yet')
 }
@@ -259,8 +264,8 @@ function waitForPrefs() {
   ])
 }
 
-async function sync(signedIn: boolean) {
-  if (!signedIn) {
+async function sync(uid: string | null) {
+  if (!uid) {
     disabled = false
     ready = true
     cache()
@@ -271,10 +276,17 @@ async function sync(signedIn: boolean) {
   ready = false
   emit()
 
-  await waitForPrefs()
-  const saved = getPref<unknown>(PREF_KEY)
-  if (typeof saved === 'boolean') {
-    disabled = saved
+  const remote = await getPathDoc(prefsPath(uid)).catch(() => null)
+  if (currentSession()?.uid !== uid) return
+
+  let value: unknown = remote?.adsDisabled
+  if (typeof value !== 'boolean') {
+    await waitForPrefs()
+    if (currentSession()?.uid !== uid) return
+    value = getPref<unknown>(PREF_KEY)
+  }
+  if (typeof value === 'boolean') {
+    disabled = value
     cache()
   }
 
@@ -283,5 +295,5 @@ async function sync(signedIn: boolean) {
 }
 
 onAuthChange((user) => {
-  void sync(user !== null)
+  void sync(user?.uid ?? null)
 })

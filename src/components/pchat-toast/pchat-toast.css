@@ -1,0 +1,142 @@
+/* Incoming pChat message toast: top centre, slides down over every page. */
+.pchat-toast {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, calc(100vw - 28px));
+  padding: 10px 10px 10px 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 14px;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
+  text-align: left;
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: pchat-toast-in 0.34s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  outline: none;
+}
+
+.pchat-toast:hover,
+.pchat-toast:focus-visible {
+  border-color: var(--plu-muted);
+}
+
+.pchat-toast__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.pchat-toast__head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pchat-toast__from {
+  overflow: hidden;
+  color: var(--plu-highlight);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pchat-toast__handle {
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pchat-toast__text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pchat-toast.is-invite {
+  border-color: var(--plu-muted);
+}
+
+.pchat-toast__accept {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+}
+
+.pchat-toast__accept:hover:not(:disabled),
+.pchat-toast__accept:focus-visible {
+  opacity: 0.86;
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.pchat-toast__accept:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pchat-toast__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--plu-muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pchat-toast__close:hover,
+.pchat-toast__close:focus-visible {
+  border-color: var(--plu-height-2);
+  color: var(--plu-highlight);
+  outline: none;
+}
+
+@keyframes pchat-toast-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 28px));
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, 3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

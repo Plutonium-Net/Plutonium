@@ -13,7 +13,8 @@
     "pack:extension": "node scripts/make-extension-icons.mjs && node scripts/pack-extension.mjs",
     "publish:single": "node scripts/publish-single.mjs",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-plutonium \"node scripts/test-rules.mjs\""
   },
   "dependencies": {
     "@mercuryworkshop/scramjet-controller": "0.0.14",
@@ -29,10 +30,12 @@
     "voice-ring": "^0.2.0"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "firebase-tools": "^15.40.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"

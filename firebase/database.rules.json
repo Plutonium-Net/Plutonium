@@ -1,0 +1,139 @@
+{
+  "rules": {
+    "presence": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || data.child('visibleTo').child(auth.uid).val() == true)",
+        ".write": "auth != null && auth.uid == $uid",
+        ".validate": "newData.exists() ? (newData.hasChildren(['uid', 'updatedAt']) && newData.child('uid').val() == auth.uid) : true",
+        "uid": {
+          ".validate": "newData.isString() && newData.val() == $uid"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
+        "visibleTo": {
+          "$friendUid": {
+            ".validate": "newData.isBoolean() && newData.val() == true"
+          }
+        },
+        "activity": {
+          ".validate": "newData.hasChildren(['kind', 'id', 'title', 'startedAt'])",
+          "kind": {
+            ".validate": "newData.isString() && (newData.val() == 'html-game' || newData.val() == 'specialty-game' || newData.val() == 'playable' || newData.val() == 'cloud-game' || newData.val() == 'vm' || newData.val() == 'radio' || newData.val() == 'music' || newData.val() == 'media')"
+          },
+          "id": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 160"
+          },
+          "startedAt": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "source": {
+            ".validate": "newData.isString() && newData.val().length <= 32"
+          },
+          "region": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "role": {
+            ".validate": "newData.isString() && (newData.val() == 'host' || newData.val() == 'guest')"
+          },
+          "hostHandle": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "artist": {
+            ".validate": "newData.isString() && newData.val().length <= 160"
+          },
+          "song": {
+            ".validate": "newData.isString() && newData.val().length <= 160"
+          },
+          "album": {
+            ".validate": "newData.isString() && newData.val().length <= 160"
+          },
+          "mediaKind": {
+            ".validate": "newData.isString() && (newData.val() == 'movie' || newData.val() == 'tv' || newData.val() == 'anime')"
+          },
+          "season": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "episode": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "pchat_inbox": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$convId": {
+          ".write": "auth != null && (auth.uid == $uid || (newData.exists() && root.child('pchat_inbox_allow').child($uid).child(auth.uid).val() == true))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['convId', 'from', 'at']) && newData.child('convId').val() == $convId && newData.child('from').val() == auth.uid && newData.child('at').isNumber())"
+        }
+      }
+    },
+    "pchat_inbox_allow": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "$friendUid": {
+          ".validate": "newData.isBoolean() && newData.val() == true"
+        }
+      }
+    },
+    "listen_party": {
+      "$partyId": {
+        ".read": "auth != null",
+        ".write": "auth != null && data.exists() && data.child('meta').child('hostUid').val() == auth.uid",
+        ".validate": "newData.exists() ? (!data.exists() || newData.child('meta').child('hostUid').val() == data.child('meta').child('hostUid').val()) : true",
+        "meta": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('hostUid').val() == auth.uid) || (data.exists() && data.child('hostUid').val() == auth.uid && newData.exists() && newData.child('hostUid').val() == auth.uid))",
+          ".validate": "newData.hasChildren(['id', 'hostUid', 'hostName', 'hostHandle', 'kind', 'title', 'createdAt', 'expiresAt']) && newData.child('id').val() == $partyId && newData.child('hostUid').val() == auth.uid && (newData.child('kind').val() == 'music' || newData.child('kind').val() == 'radio') && newData.child('expiresAt').isNumber()",
+          "id": {
+            ".validate": "newData.isString() && newData.val() == $partyId"
+          },
+          "hostUid": {
+            ".validate": "newData.isString() && newData.val() == auth.uid"
+          },
+          "hostName": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "hostHandle": {
+            ".validate": "newData.isString() && newData.val().length <= 64"
+          },
+          "kind": {
+            ".validate": "newData.isString() && (newData.val() == 'music' || newData.val() == 'radio')"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 160"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "expiresAt": {
+            ".validate": "newData.isNumber() && newData.val() > 0"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "state": {
+          ".write": "auth != null && root.child('listen_party').child($partyId).child('meta').child('hostUid').val() == auth.uid",
+          ".validate": "newData.exists() ? (newData.hasChildren(['kind', 'at', 'playing']) && (newData.child('kind').val() == 'music' || newData.child('kind').val() == 'radio') && newData.child('at').isNumber() && newData.child('playing').isBoolean()) : true"
+        },
+        "members": {
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && (newData.exists() ? root.child('listen_party').child($partyId).child('meta').child('hostUid').val() != null : true)",
+            ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'name', 'handle', 'joinedAt']) && newData.child('uid').val() == $uid && newData.child('name').isString() && newData.child('name').val().length <= 64 && newData.child('handle').isString() && newData.child('handle').val().length <= 64 && newData.child('joinedAt').isNumber())"
+          }
+        }
+      }
+    }
+  }
+}

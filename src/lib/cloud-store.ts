@@ -208,6 +208,11 @@ async function authHeader() {
   return { Authorization: `Bearer ${currentUser.idToken}` }
 }
 
+/** Auth header for non-Firestore requests, such as Stelena file uploads. */
+export async function getAuthHeader() {
+  return authHeader()
+}
+
 function docPath(collection: string, uid: string) {
   const path = collection.includes('/') ? collection : `${collection}/_default`
   return `/users/${uid}/${path}`
@@ -327,7 +332,7 @@ export async function getPathDoc(path: string): Promise<Record<string, unknown> 
   return doc.fields ? fromFirestoreFields(doc.fields) : null
 }
 
-export type CreatePathResult = { ok: true } | { ok: false; exists: boolean }
+export type CreatePathResult = { ok: true } | { ok: false; exists: boolean; status?: number }
 
 export async function createPathDoc(
   path: string,
@@ -345,7 +350,7 @@ export async function createPathDoc(
     body,
   )
   if (res.ok) return { ok: true }
-  return { ok: false, exists: res.status === 409 || res.status === 400 }
+  return { ok: false, exists: res.status === 409 || res.status === 400, status: res.status }
 }
 
 export type PathError = Error & { status?: number }

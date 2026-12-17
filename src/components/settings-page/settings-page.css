@@ -503,10 +503,8 @@
   cursor: pointer;
 }
 
-.settings-page .settings-page__avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.settings-page .settings-page__avatar .profile-avatar__initials {
+  font-size: 12px;
 }
 
 .settings-page .settings-page__meter {

@@ -12,6 +12,13 @@ import {
   policyError,
 } from '@/lib/ptransfer/password'
 import { probeServers, type DropServerStatus } from '@/lib/ptransfer/servers'
+import { sendTransferInvite } from '@/lib/pchat/invites'
+import { listFriends, type Friend } from '@/lib/social/api'
+import {
+  normalizeTransferInvite,
+  takePendingTransferInvite,
+  type TransferInvite,
+} from '@/lib/social/transfer-invite'
 import {
   UploadController,
   createSession,
@@ -49,6 +56,16 @@ export default function PTransferPage() {
   const [claimedSize, setClaimedSize] = useState(0)
   const downloadRef = useRef<DownloadController | null>(null)
 
+  const [friends, setFriends] = useState<Friend[]>([])
+  const [friendsState, setFriendsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
+  const [quickSent, setQuickSent] = useState<Record<string, boolean>>({})
+  const [quickSending, setQuickSending] = useState('')
+  const [quickError, setQuickError] = useState('')
+  const [pendingInvite, setPendingInvite] = useState<TransferInvite | null>(() =>
+    takePendingTransferInvite(),
+  )
+  const handledInvite = useRef<TransferInvite | null>(null)
+
   useEffect(() => {
     let alive = true
     void probeServers().then((list) => {
@@ -68,6 +85,41 @@ export default function PTransferPage() {
     },
     [],
   )
+
+  useEffect(() => {
+    function onJoin(event: Event) {
+      const invite = normalizeTransferInvite((event as CustomEvent).detail)
+      if (!invite) return
+      event.preventDefault()
+      setPendingInvite(invite)
+    }
+    window.addEventListener('plu:ptransfer-join', onJoin)
+    return () => window.removeEventListener('plu:ptransfer-join', onJoin)
+  }, [])
+
+  const userUid = user?.uid ?? ''
+  useEffect(() => {
+    if (!ticket || !userUid) return undefined
+    let alive = true
+    setFriendsState('loading')
+    setQuickError('')
+    setQuickSent({})
+    listFriends(userUid)
+      .then((list) => {
+        if (!alive) return
+        setFriends(list)
+        setFriendsState('ready')
+      })
+      .catch((error: unknown) => {
+        if (!alive) return
+        setFriends([])
+        setFriendsState('error')
+        setQuickError(error instanceof Error ? error.message : 'Could not load your friends.')
+      })
+    return () => {
+      alive = false
+    }
+  }, [ticket, userUid])
 
   const rule = useMemo(
     () => (password ? policyError(password, ticket?.id ?? '') : null),
@@ -102,25 +154,70 @@ export default function PTransferPage() {
     }
   }
 
-  const join = useCallback(async () => {
-    if (!server || code.length !== 6) return
-    setTrouble('')
-    setBusy(true)
-    try {
-      const key = await deriveKey(receivePassword, code)
-      const claimed = await claimSession(server, code, key)
-      setClaimedName(claimed.meta.name)
-      setClaimedSize(claimed.meta.size)
-      const controller = new DownloadController(server, code, claimed.token, claimed.meta, setDownload)
-      downloadRef.current = controller
-      setDownload(controller.state)
-      controller.connect()
-    } catch (error) {
-      setTrouble(error instanceof Error ? error.message : "No such transfer, or the password didn't work.")
-    } finally {
-      setBusy(false)
+  const joinWith = useCallback(
+    async (rawCode: string, rawPassword: string) => {
+      const nextCode = formatIdInput(rawCode)
+      if (!server || nextCode.length !== 6 || !rawPassword) return
+      setMode('receive')
+      setCode(nextCode)
+      setReceivePassword(rawPassword)
+      setTrouble('')
+      setBusy(true)
+      try {
+        const key = await deriveKey(rawPassword, nextCode)
+        const claimed = await claimSession(server, nextCode, key)
+        setClaimedName(claimed.meta.name)
+        setClaimedSize(claimed.meta.size)
+        const controller = new DownloadController(server, nextCode, claimed.token, claimed.meta, setDownload)
+        downloadRef.current = controller
+        setDownload(controller.state)
+        controller.connect()
+      } catch (error) {
+        setTrouble(error instanceof Error ? error.message : "No such transfer, or the password didn't work.")
+      } finally {
+        setBusy(false)
+      }
+    },
+    [server],
+  )
+
+  const join = useCallback(() => joinWith(code, receivePassword), [joinWith, code, receivePassword])
+
+  useEffect(() => {
+    if (!pendingInvite || !server) return
+    if (handledInvite.current === pendingInvite) return
+    const invite = pendingInvite
+    handledInvite.current = invite
+    setPendingInvite(null)
+    if (Date.now() >= invite.expiresAt) {
+      setMode('receive')
+      setTrouble('That transfer invite has expired.')
+      return
     }
-  }, [server, code, receivePassword])
+    void joinWith(invite.transferId, invite.password)
+  }, [pendingInvite, server, joinWith])
+
+  async function quickSend(friend: Friend) {
+    if (!ticket || !user || quickSending) return
+    setQuickError('')
+    setQuickSending(friend.uid)
+    try {
+      await sendTransferInvite({
+        uid: user.uid,
+        peerUid: friend.uid,
+        transferId: ticket.id,
+        password,
+        fileName: file?.name ?? 'File',
+        fileSize: file?.size ?? 0,
+        expiresAt: ticket.at + ABSOLUTE_TTL_MS,
+      })
+      setQuickSent((current) => ({ ...current, [friend.uid]: true }))
+    } catch (error) {
+      setQuickError(error instanceof Error ? error.message : 'Could not send that invite.')
+    } finally {
+      setQuickSending('')
+    }
+  }
 
   function resetSend() {
     uploadRef.current?.cancel()
@@ -131,6 +228,8 @@ export default function PTransferPage() {
     setPassword('')
     setAgain('')
     setTrouble('')
+    setQuickError('')
+    setQuickSent({})
   }
 
   function resetReceive() {
@@ -211,6 +310,12 @@ export default function PTransferPage() {
                 busy={busy}
                 ticket={ticket}
                 upload={upload}
+                friends={friends}
+                friendsState={friendsState}
+                quickSent={quickSent}
+                quickSending={quickSending}
+                quickError={quickError}
+                onQuickSend={(friend) => void quickSend(friend)}
                 onOpen={() => void openTicket()}
                 onReset={resetSend}
                 controller={() => uploadRef.current}
@@ -254,6 +359,12 @@ type SendProps = {
   busy: boolean
   ticket: Ticket | null
   upload: UploadState | null
+  friends: Friend[]
+  friendsState: 'idle' | 'loading' | 'ready' | 'error'
+  quickSent: Record<string, boolean>
+  quickSending: string
+  quickError: string
+  onQuickSend: (friend: Friend) => void
   onOpen: () => void
   onReset: () => void
   controller: () => UploadController | null
@@ -267,6 +378,13 @@ function SendBody(props: SendProps) {
       <TicketView
         ticket={props.ticket}
         upload={props.upload}
+        friends={props.friends}
+        friendsState={props.friendsState}
+        quickSent={props.quickSent}
+        quickSending={props.quickSending}
+        quickError={props.quickError}
+        quickBusy={props.busy}
+        onQuickSend={props.onQuickSend}
         onReset={props.onReset}
         controller={props.controller}
       />
@@ -346,11 +464,25 @@ function SendBody(props: SendProps) {
 function TicketView({
   ticket,
   upload,
+  friends,
+  friendsState,
+  quickSent,
+  quickSending,
+  quickError,
+  quickBusy,
+  onQuickSend,
   onReset,
   controller,
 }: {
   ticket: Ticket
   upload: UploadState | null
+  friends: Friend[]
+  friendsState: 'idle' | 'loading' | 'ready' | 'error'
+  quickSent: Record<string, boolean>
+  quickSending: string
+  quickError: string
+  quickBusy: boolean
+  onQuickSend: (friend: Friend) => void
   onReset: () => void
   controller: () => UploadController | null
 }) {
@@ -393,6 +525,47 @@ function TicketView({
       )}
 
       <p className="ptransfer-page__status">{sendLine(phase, upload)}</p>
+
+      <div className="ptransfer-page__field">
+        <span className="ptransfer-page__label">quick send to a friend</span>
+        {friendsState === 'loading' && <p className="ptransfer-page__hint">Loading friends…</p>}
+        {friendsState === 'error' && (
+          <p className="ptransfer-page__hint">{quickError || 'Could not load your friends.'}</p>
+        )}
+        {friendsState === 'ready' && friends.length === 0 && (
+          <p className="ptransfer-page__hint">No friends yet. Add someone on the Friends page first.</p>
+        )}
+        {friends.length > 0 && (
+          <div className="ptransfer-page__friends">
+            {friends.map((friend) => {
+              const sent = Boolean(quickSent[friend.uid])
+              const sending = quickSending === friend.uid
+              return (
+                <button
+                  key={friend.uid}
+                  type="button"
+                  className={`ptransfer-page__friend${sent ? ' is-sent' : ''}`}
+                  disabled={sending || sent || quickBusy}
+                  onClick={() => onQuickSend(friend)}
+                >
+                  <span className="ptransfer-page__friend-copy">
+                    <span className="ptransfer-page__friend-name">
+                      {friend.name || friend.handle || 'Friend'}
+                    </span>
+                    <span className="ptransfer-page__friend-handle">@{friend.handle}</span>
+                  </span>
+                  <span className="ptransfer-page__friend-state">
+                    {sent ? 'sent' : sending ? 'sending…' : 'send'}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {quickError && friendsState !== 'error' && (
+          <p className="ptransfer-page__hint">{quickError}</p>
+        )}
+      </div>
 
       <div className="ptransfer-page__actions">
         <button type="button" className="ptransfer-page__ghost" onClick={onReset}>

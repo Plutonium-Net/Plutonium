@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useAds } from '@/hooks/use-ads'
 import { adSeconds, mountAds, type AdKind } from '@/lib/ads'
 import './ad-gate.css'
 
@@ -16,6 +17,9 @@ export default function AdGate({
   label: string
   onDone: () => void
 }) {
+  const { disabled, ready } = useAds()
+  const skip = ready && disabled
+  const skipped = useRef(false)
   const total = adSeconds(kind)
   const [left, setLeft] = useState(total)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -23,6 +27,13 @@ export default function AdGate({
   doneRef.current = onDone
 
   useEffect(() => {
+    if (!skip || skipped.current) return
+    skipped.current = true
+    doneRef.current()
+  }, [skip])
+
+  useEffect(() => {
+    if (!ready || skip) return
     const host = hostRef.current
     if (!host) return
 
@@ -37,16 +48,19 @@ export default function AdGate({
       alive = false
       cleanup?.()
     }
-  }, [])
+  }, [ready, skip])
 
   useEffect(() => {
+    if (!ready || skip) return
     if (left <= 0) {
       doneRef.current()
       return
     }
     const id = window.setTimeout(() => setLeft((value) => value - 1), 1000)
     return () => window.clearTimeout(id)
-  }, [left])
+  }, [left, ready, skip])
+
+  if (skip) return null
 
   return createPortal(
     <div className="ad-gate" role="dialog" aria-modal="true" aria-label={`Advertisement before ${label}`}>
@@ -61,7 +75,7 @@ export default function AdGate({
             : `Opening ${label}…`}
         </p>
         <div className="ad-gate__host" ref={hostRef} />
-        <p className="ad-gate__foot">Ads keep Plutonium free. You can turn them off in Customize.</p>
+        <p className="ad-gate__foot">Ads keep Plutonium free. You can turn them off in Settings.</p>
       </div>
     </div>,
     document.body,

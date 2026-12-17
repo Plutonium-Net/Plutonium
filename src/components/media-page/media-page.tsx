@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { usePresenceActivity } from '@/hooks/use-presence-activity'
 import {
   KIND_LABEL,
   SEARCH_HINT,
@@ -94,6 +95,18 @@ export default function MediaPage() {
   const [playing, setPlaying] = useState<{ item: MediaDetails; season: number; episode: number } | null>(null)
 
   const sentinelRef = useRef<HTMLDivElement>(null)
+
+  usePresenceActivity(
+    playing
+      ? {
+          kind: 'media',
+          id: playing.item.id,
+          title: playing.item.name,
+          mediaKind: playing.item.kind,
+          ...(playing.item.kind === 'movie' ? {} : { season: playing.season, episode: playing.episode }),
+        }
+      : null,
+  )
 
   useEffect(() => {
     let alive = true

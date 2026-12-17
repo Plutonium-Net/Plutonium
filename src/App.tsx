@@ -16,6 +16,7 @@ import LegalPanel from '@/components/legal-panel/legal-panel'
 import type { LegalSection } from '@/lib/legal'
 import PageFrame from '@/components/page-frame/page-frame'
 import PageView from '@/components/page-view/page-view'
+import PchatToast from '@/components/pchat-toast/pchat-toast'
 import { isSpecialtyGame } from '@/components/specialty-page/specialty-page'
 import HomeFooter from '@/components/home-footer/home-footer'
 import HomeLyrics from '@/components/home-lyrics/home-lyrics'
@@ -34,6 +35,7 @@ import { familyFor } from '@/lib/net/engines'
 import { ensureConnected } from '@/lib/net/net-store'
 import { isWebUrl } from '@/lib/net/url'
 import { resolveUrl } from '@/lib/pluto-routes'
+import { startPresenceTracker } from '@/lib/presence/tracker'
 import '@/lib/radio/sync'
 import '@/lib/music/sync'
 import { initExtensions, setExtensionHost } from '@/lib/extensions/sapphire'
@@ -105,6 +107,8 @@ export default function App() {
   useEffect(() => {
     initExtensions()
   }, [])
+
+  useEffect(() => startPresenceTracker(), [])
   const page = activeTab ? resolveUrl(activeTab.url) : null
   const onWeb = !!activeTab && isWebUrl(activeTab.url)
   const clipReady = useClipAvailability() === 'ready'
@@ -258,6 +262,7 @@ export default function App() {
       <DesktopGate />
       <TransferOverlay />
       <ClipToaster />
+      <PchatToast hidden={page?.id === 'chat'} />
       {wave && (
         <DistortionWave
           origin={wave.origin}

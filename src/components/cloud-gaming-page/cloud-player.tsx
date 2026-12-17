@@ -55,10 +55,12 @@ function PlayerIcon({
 export default function CloudPlayer({
   game,
   region,
+  onPlayingChange,
   onClose,
 }: {
   game: CgGame
   region: CgRegion
+  onPlayingChange?: (playing: boolean) => void
   onClose: () => void
 }) {
   const [stage, setStage] = useState<Stage>('account')
@@ -71,6 +73,14 @@ export default function CloudPlayer({
   const shellRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
   closeRef.current = onClose
+  const onPlayingChangeRef = useRef(onPlayingChange)
+  onPlayingChangeRef.current = onPlayingChange
+
+  useEffect(() => {
+    onPlayingChangeRef.current?.(stage === 'playing')
+  }, [stage])
+
+  useEffect(() => () => onPlayingChangeRef.current?.(false), [])
 
   useEffect(() => {
     const video = videoRef.current

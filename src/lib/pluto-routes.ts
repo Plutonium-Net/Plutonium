@@ -11,6 +11,7 @@ const PLUTO_PAGES: Record<string, string> = {
   music: 'Music',
   sounds: 'Sounds',
   chat: 'Chat',
+  friends: 'Friends',
   specialty: 'Specialty Games',
   mc: 'Plutonium Client',
   partners: 'Partners',

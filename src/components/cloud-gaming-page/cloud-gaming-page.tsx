@@ -12,6 +12,7 @@ import {
   type CgHealth,
   type CgRegion,
 } from '@/lib/cgapi'
+import { usePresenceActivity } from '@/hooks/use-presence-activity'
 import { getPref, setPref } from '@/lib/prefs'
 import CloudPlayer from './cloud-player'
 import './cloud-gaming-page.css'
@@ -46,11 +47,22 @@ export default function CloudGamingPage() {
   const [openGame, setOpenGame] = useState<CgGame | null>(null)
   const [playingGame, setPlayingGame] = useState<CgGame | null>(null)
   const [gate, setGate] = useState<CgGame | null>(null)
+  const [cloudPlaying, setCloudPlaying] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const autoRegion = useRef(!CG_REGIONS.some((entry) => entry.id === getPref<string>(REGION_KEY)))
   const scrollRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
+
+  usePresenceActivity(
+    playingGame && cloudPlaying
+      ? { kind: 'cloud-game', id: playingGame.game_id, title: playingGame.title, region: region.name }
+      : null,
+  )
+
+  useEffect(() => {
+    setCloudPlaying(false)
+  }, [playingGame?.game_id])
 
   useEffect(() => {
     let alive = true
@@ -325,7 +337,17 @@ export default function CloudGamingPage() {
         />
       )}
 
-      {playingGame && <CloudPlayer game={playingGame} region={region} onClose={() => setPlayingGame(null)} />}
+      {playingGame && (
+        <CloudPlayer
+          game={playingGame}
+          region={region}
+          onPlayingChange={setCloudPlaying}
+          onClose={() => {
+            setCloudPlaying(false)
+            setPlayingGame(null)
+          }}
+        />
+      )}
     </div>
   )
 }
