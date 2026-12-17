@@ -686,6 +686,14 @@ function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
           : `Accept to listen to ${invite.title || (invite.media === 'radio' ? 'radio' : 'music')} together.`,
         meta: mine ? 'Listen party' : `Hosted by @${invite.hostHandle || 'friend'}`,
       }
+    case 'playables':
+      return {
+        title: mine ? 'Playables invite sent' : `${host} invited you`,
+        sub: mine
+          ? 'They can accept this invite in chat to play in your room.'
+          : `Accept to play ${invite.gameName} in their room.`,
+        meta: mine ? `Playables · ${invite.gameName}` : `Hosted by @${invite.hostHandle || 'friend'}`,
+      }
   }
 }
 

@@ -112,6 +112,8 @@ function inviteKindLabel(invite: ChatInvite) {
       return 'pTransfer file'
     case 'listen':
       return 'Listen party invite'
+    case 'playables':
+      return 'Playables invite'
   }
 }
 
@@ -125,5 +127,7 @@ function invitePreview(invite: ChatInvite) {
       return `Receive ${invite.fileName || 'a file'} on pTransfer.`
     case 'listen':
       return `Join their listen party${invite.title ? `: ${invite.title}` : ''}.`
+    case 'playables':
+      return `Play ${invite.gameName} with them.`
   }
 }

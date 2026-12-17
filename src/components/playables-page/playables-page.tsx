@@ -1,7 +1,12 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import AdGate from '@/components/ad-gate/ad-gate'
 import { play, useMuted } from '@/lib/playables/sound'
 import { usePresenceActivity } from '@/hooks/use-presence-activity'
+import {
+  normalizePlayablesInvite,
+  takePendingPlayablesInvite,
+  type PlayablesInvite,
+} from '@/lib/social/playables-invite'
 import BattleshipGame from './games/battleship'
 import CheckersGame from './games/checkers'
 import ChessGame from './games/chess'
@@ -106,11 +111,19 @@ const PLAYABLES: Playable[] = [
   },
 ]
 
-const GAMES: Record<string, () => ReactNode> = {
-  chess: () => <ChessGame />,
-  connect4: () => <Connect4Game />,
-  battleship: () => <BattleshipGame />,
-  checkers: () => <CheckersGame />,
+type GameRender = (initialCode: string, initialKey: number) => ReactNode
+
+const GAMES: Record<string, GameRender> = {
+  chess: (initialCode, initialKey) => <ChessGame initialCode={initialCode} initialKey={initialKey} />,
+  connect4: (initialCode, initialKey) => (
+    <Connect4Game initialCode={initialCode} initialKey={initialKey} />
+  ),
+  battleship: (initialCode, initialKey) => (
+    <BattleshipGame initialCode={initialCode} initialKey={initialKey} />
+  ),
+  checkers: (initialCode, initialKey) => (
+    <CheckersGame initialCode={initialCode} initialKey={initialKey} />
+  ),
   minesweeper: () => <MinesweeperGame />,
   wordle: () => <WordleGame />,
 }
@@ -119,6 +132,7 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
   const [search, setSearch] = useState(query)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [gate, setGate] = useState<string | null>(null)
+  const [invite, setInvite] = useState<{ game: string; code: string; key: number } | null>(null)
   const [muted, toggleMuted] = useMuted()
 
   const trimmed = search.trim()
@@ -134,6 +148,31 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
 
   usePresenceActivity(active ? { kind: 'playable', id: active.id, title: active.name } : null)
 
+  const openInvite = useCallback((incoming: PlayablesInvite) => {
+    if (Date.now() >= incoming.expiresAt) return
+    setGate(null)
+    setActiveId(incoming.game)
+    setInvite((current) => ({
+      game: incoming.game,
+      code: incoming.roomCode,
+      key: (current?.key ?? 0) + 1,
+    }))
+  }, [])
+
+  useEffect(() => {
+    const pending = takePendingPlayablesInvite()
+    if (pending) openInvite(pending)
+    function onJoin(event: Event) {
+      const detail = normalizePlayablesInvite((event as CustomEvent).detail)
+      if (!detail) return
+      event.preventDefault()
+      const stored = takePendingPlayablesInvite()
+      openInvite(stored ?? detail)
+    }
+    window.addEventListener('plu:playables-join', onJoin)
+    return () => window.removeEventListener('plu:playables-join', onJoin)
+  }, [openInvite])
+
   if (gate) {
     const pending = PLAYABLES.find((playable) => playable.id === gate) ?? null
     return (
@@ -144,6 +183,7 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
           onDone={() => {
             setActiveId(gate)
             setGate(null)
+            setInvite(null)
           }}
         />
       </div>
@@ -154,7 +194,14 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
     return (
       <div className="playables-page">
         <div className="playables-page__bar">
-          <button type="button" className="playables-page__back" onClick={() => setActiveId(null)}>
+          <button
+            type="button"
+            className="playables-page__back"
+            onClick={() => {
+              setActiveId(null)
+              setInvite(null)
+            }}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 5l-7 7 7 7" />
             </svg>
@@ -179,7 +226,12 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
           </button>
           <span className="playables-page__players">{active.players}</span>
         </div>
-        <div className="playables-page__stage">{GAMES[active.id]()}</div>
+        <div className="playables-page__stage">
+          {GAMES[active.id](
+            invite && invite.game === active.id ? invite.code : '',
+            invite && invite.game === active.id ? invite.key : 0,
+          )}
+        </div>
       </div>
     )
   }

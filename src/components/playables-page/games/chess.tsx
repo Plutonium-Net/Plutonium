@@ -16,6 +16,7 @@ import {
 import { createRoom, joinRoom, type RoomLink, type RoomSnapshot } from '@/lib/playables/rooms'
 import { play } from '@/lib/playables/sound'
 import { useAccount } from '@/hooks/use-account'
+import RoomInvite from '../room-invite'
 
 // Drawn as SVG rather than font glyphs: symbol fonts render chess pieces with
 // wildly different weights and fall back inconsistently across machines.
@@ -101,7 +102,13 @@ function squareName(sq: number) {
   return `${FILES[fileOf(sq)]}${8 - rankOf(sq)}`
 }
 
-export default function ChessGame() {
+export default function ChessGame({
+  initialCode = '',
+  initialKey = 0,
+}: {
+  initialCode?: string
+  initialKey?: number
+}) {
   const { user } = useAccount()
 
   const [mode, setMode] = useState<'local' | 'online'>('local')
@@ -123,6 +130,19 @@ export default function ChessGame() {
     if (mode === 'local' && link.current) leave()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
+
+  const pendingJoin = useRef('')
+  useEffect(() => {
+    if (initialCode) pendingJoin.current = initialCode
+  }, [initialCode, initialKey])
+  useEffect(() => {
+    if (!user || !pendingJoin.current) return
+    const code = pendingJoin.current
+    pendingJoin.current = ''
+    setMode('online')
+    connect(code)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, initialCode, initialKey])
 
   const online = mode === 'online'
   const board = online && room ? room.state : game
@@ -412,6 +432,7 @@ export default function ChessGame() {
           <span>
             {opponent?.name ? `${opponent.name} · ${opponent.online ? 'online' : 'away'}` : 'Waiting for an opponent'}
           </span>
+          <RoomInvite game="chess" gameName="Chess" roomCode={room.code} />
           <button type="button" className="ply-btn" onClick={leave}>
             Leave
           </button>

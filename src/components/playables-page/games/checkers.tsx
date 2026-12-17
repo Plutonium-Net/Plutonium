@@ -15,6 +15,7 @@ import {
 import { createRoom, joinRoom, type RoomLink, type RoomSnapshot } from '@/lib/playables/rooms'
 import { useAccount } from '@/hooks/use-account'
 import { play as playSound } from '@/lib/playables/sound'
+import RoomInvite from '../room-invite'
 
 // The disc fills 76% of its square, so one square of travel is 1/0.76 of the
 // piece's own box; that is what a percentage translate needs.
@@ -109,7 +110,13 @@ function Crown({ square, flipped }: { square: number; flipped: boolean }) {
   )
 }
 
-export default function CheckersGame() {
+export default function CheckersGame({
+  initialCode = '',
+  initialKey = 0,
+}: {
+  initialCode?: string
+  initialKey?: number
+}) {
   const { user } = useAccount()
 
   const [mode, setMode] = useState<'local' | 'online'>('local')
@@ -129,6 +136,19 @@ export default function CheckersGame() {
     if (mode === 'local' && link.current) leave()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
+
+  const pendingJoin = useRef('')
+  useEffect(() => {
+    if (initialCode) pendingJoin.current = initialCode
+  }, [initialCode, initialKey])
+  useEffect(() => {
+    if (!user || !pendingJoin.current) return
+    const code = pendingJoin.current
+    pendingJoin.current = ''
+    setMode('online')
+    connect(code)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, initialCode, initialKey])
 
   const online = mode === 'online'
   const board = online && room ? room.state : game
@@ -372,6 +392,7 @@ export default function CheckersGame() {
           <span>
             {opponent?.name ? `${opponent.name} · ${opponent.online ? 'online' : 'away'}` : 'Waiting for an opponent'}
           </span>
+          <RoomInvite game="checkers" gameName="Checkers" roomCode={room.code} />
           <button type="button" className="ply-btn" onClick={leave}>
             Leave
           </button>

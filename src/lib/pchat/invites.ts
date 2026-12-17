@@ -21,6 +21,12 @@ import {
   type ListenMediaKind,
   type ListenPartyInvite,
 } from '@/lib/social/listen-invite'
+import {
+  normalizePlayablesInvite,
+  PLAYABLES_GAME_NAMES,
+  type PlayablesInvite,
+} from '@/lib/social/playables-invite'
+import type { RoomGame } from '@/lib/playables/rooms'
 
 async function loadIdentity(uid: string): Promise<{ account: api.Account; identity: Identity }> {
   const account = (await ensureChatIdentity(uid)) ?? (await api.loadAccount(uid).catch(() => null))
@@ -233,6 +239,50 @@ export async function sendListenInvite(input: {
     conversation,
     peer,
     text: `Started a listen party: ${invite.title || (invite.media === 'radio' ? 'Radio' : 'Music')}.`,
+    invite,
+  })
+  return { convId, messageId: id, invite }
+}
+
+export async function sendPlayablesInvite(input: {
+  uid: string
+  peerUid: string
+  game: RoomGame
+  roomCode: string
+  expiresAt: number
+}): Promise<{ convId: string; messageId: string; invite: PlayablesInvite }> {
+  const { account, identity } = await loadIdentity(input.uid)
+  const peer = await api.loadAccount(input.peerUid)
+  if (!peer?.encPub || !peer.sigPub) throw new Error('That friend has not set up pChat yet.')
+
+  const local = await api.loadLocal(input.uid)
+  await ensurePeerPinned(input.uid, input.peerUid, peer, local.pins)
+
+  const convId = await ensureDirectConversation(input.uid, input.peerUid)
+  const conversation = await api.loadConversation(convId)
+  if (!conversation) throw new Error('Could not open the chat with that friend.')
+  if (conversation.state !== 'open') throw new Error('This chat is closed.')
+
+  const gameName = PLAYABLES_GAME_NAMES[input.game]
+  const invite = normalizePlayablesInvite({
+    kind: 'playables',
+    game: input.game,
+    gameName,
+    roomCode: input.roomCode,
+    hostUid: input.uid,
+    hostName: account.name || account.handle || 'A friend',
+    hostHandle: account.handle || '',
+    hostPhotoUrl: '',
+    expiresAt: input.expiresAt,
+  })
+  if (!invite) throw new Error('Could not prepare that game invite.')
+
+  const { id } = await api.sendMessage({
+    uid: input.uid,
+    identity,
+    conversation,
+    peer,
+    text: `Invited you to play ${invite.gameName}.`,
     invite,
   })
   return { convId, messageId: id, invite }

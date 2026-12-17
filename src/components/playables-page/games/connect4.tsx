@@ -13,8 +13,15 @@ import {
 import { createRoom, joinRoom, type RoomLink, type RoomSnapshot } from '@/lib/playables/rooms'
 import { useAccount } from '@/hooks/use-account'
 import { play } from '@/lib/playables/sound'
+import RoomInvite from '../room-invite'
 
-export default function Connect4Game() {
+export default function Connect4Game({
+  initialCode = '',
+  initialKey = 0,
+}: {
+  initialCode?: string
+  initialKey?: number
+}) {
   const { user } = useAccount()
 
   const [mode, setMode] = useState<'local' | 'online'>('local')
@@ -33,6 +40,19 @@ export default function Connect4Game() {
     if (mode === 'local' && link.current) leave()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
+
+  const pendingJoin = useRef('')
+  useEffect(() => {
+    if (initialCode) pendingJoin.current = initialCode
+  }, [initialCode, initialKey])
+  useEffect(() => {
+    if (!user || !pendingJoin.current) return
+    const code = pendingJoin.current
+    pendingJoin.current = ''
+    setMode('online')
+    connect(code)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, initialCode, initialKey])
 
   const online = mode === 'online'
   const board = online && room ? room.state : game
@@ -217,6 +237,7 @@ export default function Connect4Game() {
           <span>
             {opponent?.name ? `${opponent.name} · ${opponent.online ? 'online' : 'away'}` : 'Waiting for an opponent'}
           </span>
+          <RoomInvite game="connect4" gameName="Connect 4" roomCode={room.code} />
           <button type="button" className="ply-btn" onClick={leave}>
             Leave
           </button>
