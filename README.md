@@ -88,7 +88,7 @@ The client never loads an ad script from the ad network. Each slot is mirrored h
 
 ### Soundboard
 
-`/soundboard/instants` serves the myinstants catalogue with `page`, `take` and `name` parameters. Because the upstream hands out ten sounds at a time, a `take` of 100 fans out over ten upstream pages and comes back as one list. `/soundboard/audio` and `/soundboard/asset` relay the sound files and sprites, and `/soundboard/buttons` returns the pad markup and its stylesheet for a batch of slugs. Answers are cached at the edge.
+`/soundboard/instants` serves the myinstants catalogue from its public HTML pages with `page`, `take` and `name` parameters. Each HTML page holds 36 sounds, so a `take` of 100 reads the pages that cover that range and returns one list. Search uses the same HTML pages, so it works past page 3. `/soundboard/audio` and `/soundboard/asset` relay the sound files and sprites, and `/soundboard/buttons` returns the pad markup and its stylesheet for a batch of slugs, read in groups of eight. Answers are cached at the edge.
 
 ### Lyrics
 
