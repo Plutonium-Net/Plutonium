@@ -1,0 +1,261 @@
+/* Seasonal ornaments on the smart search bar. Sits above the pill but takes no
+   clicks. Everything stays visible when motion is off; only the small motion
+   stops. */
+
+.search-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ---- Christmas lights ---- */
+
+.search-decor__lights {
+  position: absolute;
+  top: -13px;
+  left: 18px;
+  width: calc(100% - 36px);
+  height: 28px;
+  overflow: visible;
+}
+
+.search-decor__bulb {
+  filter: drop-shadow(0 0 2.5px currentColor) drop-shadow(0 0 7px currentColor);
+  transform-box: fill-box;
+  transform-origin: 50% 20%;
+  animation: search-decor-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes search-decor-twinkle {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.9);
+    opacity: 0.62;
+  }
+}
+
+/* ---- Winter icicles and snowflakes ---- */
+
+.search-decor__icicles {
+  position: absolute;
+  left: 22px;
+  bottom: -10px;
+  width: calc(100% - 44px);
+  height: 13px;
+  overflow: visible;
+  filter: drop-shadow(0 1px 3px rgba(150, 205, 255, 0.5));
+  animation: search-decor-shine 5s ease-in-out infinite alternate;
+}
+
+@keyframes search-decor-shine {
+  from {
+    opacity: 0.84;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.search-decor__flake {
+  position: absolute;
+  color: #e4f3ff;
+  filter: drop-shadow(0 0 4px rgba(150, 210, 255, 0.85));
+  animation: search-decor-flake 5.6s ease-in-out infinite alternate;
+}
+
+.search-decor__flake--1 {
+  left: -20px;
+  top: -15px;
+  width: 20px;
+  height: 20px;
+}
+
+.search-decor__flake--2 {
+  right: -17px;
+  top: -13px;
+  width: 15px;
+  height: 15px;
+  animation-delay: -1.6s;
+}
+
+.search-decor__flake--3 {
+  left: -27px;
+  top: 25px;
+  width: 14px;
+  height: 14px;
+  animation-delay: -2.8s;
+}
+
+.search-decor__flake--4 {
+  right: -25px;
+  top: 33px;
+  width: 17px;
+  height: 17px;
+  animation-delay: -0.9s;
+}
+
+.search-decor__flake--5 {
+  left: 44px;
+  bottom: -21px;
+  width: 12px;
+  height: 12px;
+  animation-delay: -3.7s;
+}
+
+.search-decor__flake--6 {
+  right: 58px;
+  bottom: -19px;
+  width: 13px;
+  height: 13px;
+  animation-delay: -2.1s;
+}
+
+@keyframes search-decor-flake {
+  from {
+    translate: 0 0;
+    rotate: 0deg;
+    opacity: 0.62;
+  }
+  to {
+    translate: 0 -4px;
+    rotate: 24deg;
+    opacity: 1;
+  }
+}
+
+.search-decor__glint {
+  position: absolute;
+  color: #f2faff;
+  filter: drop-shadow(0 0 4px rgba(170, 220, 255, 0.9));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: search-decor-glint 3.4s ease-in-out infinite;
+}
+
+.search-decor__glint--1 {
+  left: 108px;
+  bottom: -17px;
+  width: 9px;
+  height: 9px;
+}
+
+.search-decor__glint--2 {
+  right: 128px;
+  bottom: -15px;
+  width: 7px;
+  height: 7px;
+  animation-delay: -1.7s;
+}
+
+@keyframes search-decor-glint {
+  0%,
+  100% {
+    transform: scale(0.4) rotate(0deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+/* ---- Halloween pumpkins ---- */
+
+.search-decor__pumpkin {
+  position: absolute;
+  height: auto;
+  filter: drop-shadow(0 0 7px rgba(255, 128, 28, 0.6));
+  animation: search-decor-bob 4.6s ease-in-out infinite alternate;
+}
+
+.search-decor__pumpkin--1 {
+  left: 30px;
+  top: -22px;
+  width: 34px;
+  rotate: -4deg;
+}
+
+.search-decor__pumpkin--2 {
+  right: 34px;
+  top: -20px;
+  width: 29px;
+  rotate: 5deg;
+  animation-delay: -1.7s;
+}
+
+.search-decor__pumpkin--3 {
+  left: 74px;
+  top: -12px;
+  width: 18px;
+  rotate: -8deg;
+  animation-delay: -2.9s;
+}
+
+@keyframes search-decor-bob {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -2px;
+  }
+}
+
+/* ---- Thanksgiving maple leaves ---- */
+
+.search-decor__leaf {
+  position: absolute;
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+  animation: search-decor-leaf 5.4s ease-in-out infinite alternate;
+}
+
+.search-decor__leaf--1 {
+  left: -19px;
+  top: -16px;
+  width: 26px;
+  rotate: -22deg;
+}
+
+.search-decor__leaf--2 {
+  right: -17px;
+  top: -14px;
+  width: 24px;
+  rotate: 24deg;
+  animation-delay: -1.9s;
+}
+
+.search-decor__leaf--3 {
+  left: 26px;
+  bottom: -20px;
+  width: 17px;
+  rotate: 68deg;
+  animation-delay: -3.2s;
+}
+
+.search-decor__leaf--4 {
+  right: 36px;
+  bottom: -19px;
+  width: 16px;
+  rotate: -62deg;
+  animation-delay: -2.3s;
+}
+
+@keyframes search-decor-leaf {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 -3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-decor * {
+    animation: none !important;
+  }
+}

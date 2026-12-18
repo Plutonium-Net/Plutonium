@@ -4,6 +4,8 @@ import HomeGreeting from '@/components/home-greeting/home-greeting'
 import HomeSocials from '@/components/home-socials/home-socials'
 import SearchSuggest from '@/components/search-suggest/search-suggest'
 import { useHistory } from '@/hooks/use-history'
+import { useSeasonalThemeId } from '@/hooks/use-seasonal-theme'
+import SearchDecor from './search-decor'
 import { buildGroups, detectUrl, fetchSuggestions, suggestionRows } from '@/lib/search/smart-search'
 import type { CommandResults, SmartGroup, SmartRow } from '@/lib/search/smart-search'
 import { commandNeedsFetch, fetchCommandGroups } from '@/lib/search/smart-commands'
@@ -23,6 +25,7 @@ export default function SearchBar({
   onFocusRequest?: () => void
 }) {
   const history = useHistory()
+  const seasonTheme = useSeasonalThemeId()
   const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [value, setValue] = useState('')
@@ -236,6 +239,8 @@ export default function SearchBar({
           />
         </form>
       </div>
+
+      <SearchDecor theme={seasonTheme} />
 
       {open && rows.length > 0 && (
         <SearchSuggest

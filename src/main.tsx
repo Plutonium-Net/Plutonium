@@ -6,6 +6,7 @@ import { getCloak } from './lib/cloak'
 // Decides whether the ad loader runs, so it has to start before the UI mounts.
 import './lib/ads'
 import './index.css'
+import './seasonal-theme.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

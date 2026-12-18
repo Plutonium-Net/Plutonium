@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Plutonium themes</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: #050505;
+        color: #fafafa;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+      }
+
+      body {
+        padding: 14px 20px 20px;
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+
+      header span {
+        font-size: 12px;
+        color: #8a8a8a;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, max-content);
+        gap: 12px 16px;
+      }
+
+      .tile {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .label i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--dot);
+        box-shadow: 0 0 10px var(--dot);
+      }
+
+      .label small {
+        font-size: 11px;
+        font-weight: 400;
+        color: #8a8a8a;
+      }
+
+      .screen {
+        width: 550px;
+        height: 330px;
+        overflow: hidden;
+        border: 1px solid #1d1d1d;
+        border-radius: 12px;
+        background: #0a0a0a;
+      }
+
+      .screen iframe {
+        display: block;
+        width: 1000px;
+        height: 600px;
+        border: 0;
+        transform: scale(0.55);
+        transform-origin: 0 0;
+        background: #050505;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Plutonium seasonal themes</h1>
+      <span>4 frames, one theme each</span>
+    </header>
+
+    <div class="grid">
+      <div class="tile" style="--dot: #ff7a1a">
+        <div class="label"><i></i>Halloween <small>orange &amp; purple</small></div>
+        <div class="screen">
+          <iframe src="http://127.0.0.1:5173/?theme=halloween" title="Plutonium with the Halloween theme"></iframe>
+        </div>
+      </div>
+
+      <div class="tile" style="--dot: #e8923a">
+        <div class="label"><i></i>Thanksgiving <small>amber &amp; rust</small></div>
+        <div class="screen">
+          <iframe src="http://127.0.0.1:5173/?theme=thanksgiving" title="Plutonium with the Thanksgiving theme"></iframe>
+        </div>
+      </div>
+
+      <div class="tile" style="--dot: #e63946">
+        <div class="label"><i></i>Christmas <small>red &amp; green</small></div>
+        <div class="screen">
+          <iframe src="http://127.0.0.1:5173/?theme=christmas" title="Plutonium with the Christmas theme"></iframe>
+        </div>
+      </div>
+
+      <div class="tile" style="--dot: #7cc4ff">
+        <div class="label"><i></i>Winter <small>icy blue</small></div>
+        <div class="screen">
+          <iframe src="http://127.0.0.1:5173/?theme=winter" title="Plutonium with the Winter theme"></iframe>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

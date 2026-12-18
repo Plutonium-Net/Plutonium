@@ -30,6 +30,7 @@ import VoiceCall from '@/components/voice-call/voice-call'
 import { useCloak } from '@/hooks/use-cloak'
 import { useNet } from '@/hooks/use-net'
 import { usePerformance } from '@/hooks/use-performance'
+import { useSeasonalTheme } from '@/hooks/use-seasonal-theme'
 import { useTabs } from '@/hooks/use-tabs'
 import { applyCloak } from '@/lib/cloak-disguise'
 import { familyFor } from '@/lib/net/engines'
@@ -47,6 +48,7 @@ export default function App() {
   const net = useNet()
   const performance = usePerformance()
   const cloak = useCloak()
+  useSeasonalTheme()
   const [dialog, setDialog] = useState<'feedback' | 'legal' | null>(null)
   const [legalSection, setLegalSection] = useState<LegalSection>('terms')
   const [reloadToken, setReloadToken] = useState(0)
