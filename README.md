@@ -114,7 +114,6 @@ After that, media flows between the client and the game server, directly or thro
 | `PORT` | `3000` | Listen port |
 | `HOST` | `0.0.0.0` | Bind address |
 | `LOG_LEVEL` | `info` | Log level; JSON to stdout |
-| `CORS_ORIGIN` | `*` | Comma separated allowed origins, or `*` |
 | `POOL_SIZE` | `5` | Accounts kept warm; `0` turns the pool off |
 | `POOL_MAX_AGE_HOURS` | `12` | Age at which a pooled account is discarded |
 | `REGION_CODE` | `US` | Region sent when starting a session |
@@ -123,7 +122,6 @@ After that, media flows between the client and the game server, directly or thro
 | `MAIL_TIMEOUT_MS` | `90000` | Longest wait for a verification email |
 | `ALLOWED_SIGNAL_HOSTS` | `.ludiumlab.com` | Comma separated allowlist; a leading dot matches a suffix |
 
-`CORS_ORIGIN=*` is fine behind a private network but should be narrowed to your player origin in production.
 
 ## Deployment
 

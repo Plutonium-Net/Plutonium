@@ -8,7 +8,7 @@ import axios from "axios";
 import type { AxiosInstance } from "axios";
 import { wrapper } from "axios-cookiejar-support";
 import { CookieJar } from "tough-cookie";
-import { config, resolveCorsOrigin } from "./config.js";
+import { config } from "./config.js";
 
 const SORASTREAM_ORIGIN = "https://www.sorastream.com";
 
@@ -213,14 +213,12 @@ export const streamRoutes: FastifyPluginAsync = async (fastify: FastifyInstance)
         }
       }
 
-      const origin = resolveCorsOrigin(request.headers.origin);
       reply.raw.writeHead(200, {
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache, no-transform",
         Connection: "keep-alive",
         "X-Accel-Buffering": "no",
-        ...(origin ? { "Access-Control-Allow-Origin": origin } : {}),
-        Vary: "Origin",
+        "Access-Control-Allow-Origin": "*",
       });
 
       const controller = new AbortController();

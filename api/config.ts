@@ -14,15 +14,12 @@ function list(value: string | undefined, fallback: string[]): string[] {
   return items.length > 0 ? items : fallback;
 }
 
-const corsOrigins = list(process.env.CORS_ORIGIN, ["*"]);
-
 export const config = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   isProduction: process.env.NODE_ENV === "production",
   port: int(process.env.PORT, 3000),
   host: process.env.HOST ?? "0.0.0.0",
   logLevel: process.env.LOG_LEVEL ?? "info",
-  corsOrigins,
   // Always use a writable location: the deploy filesystem (and process.cwd())
   // may be read-only, and DATA_DIR in the environment is ignored on purpose.
   dataDir: join(tmpdir(), "plutonium-cgapi"),
@@ -34,9 +31,3 @@ export const config = {
   mailTimeoutMs: Math.max(5000, int(process.env.MAIL_TIMEOUT_MS, 90000)),
   allowedSignalHosts: list(process.env.ALLOWED_SIGNAL_HOSTS, [".ludiumlab.com"]),
 } as const;
-
-export function resolveCorsOrigin(origin: string | undefined): string | null {
-  if (config.corsOrigins.includes("*")) return "*";
-  if (origin && config.corsOrigins.includes(origin)) return origin;
-  return null;
-}

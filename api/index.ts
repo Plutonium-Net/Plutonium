@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import fastifyWebsocket from "@fastify/websocket";
-import { config, resolveCorsOrigin } from "./config.js";
+import { config } from "./config.js";
 import { PAGE } from "./page.js";
 import accountsRoutes from "./accounts.js";
 import catalogRoutes from "./catalog.js";
@@ -14,13 +14,11 @@ export async function buildServer(): Promise<FastifyInstance> {
     bodyLimit: 256 * 1024,
   });
 
-  app.addHook("onRequest", async (request, reply) => {
-    const origin = resolveCorsOrigin(request.headers.origin);
-    if (origin) reply.header("Access-Control-Allow-Origin", origin);
+  app.addHook("onRequest", async (_request, reply) => {
+    reply.header("Access-Control-Allow-Origin", "*");
     reply.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
     reply.header("Access-Control-Allow-Headers", "Content-Type, Accept");
     reply.header("Access-Control-Max-Age", "86400");
-    reply.header("Vary", "Origin");
   });
 
   app.options("/*", async (_request, reply) => reply.code(204).send());
