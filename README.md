@@ -2,7 +2,7 @@
 
 The Plutonium Discord bot. One Node process connects to the Discord gateway and serves a small HTTP API on the same port. That API feeds the public status page, the verification site and the in-app online counter.
 
-Stelena handles verification, welcome cards, announcements, a feedback form, an uptime monitor and an audit log.
+Stelena handles verification, welcome cards, announcements, a feedback form, encrypted pChat file storage, an uptime monitor and an audit log.
 
 ## Requirements
 
@@ -53,9 +53,12 @@ Commands are gated to one staff role id, checked centrally in the interaction di
 | --- | --- | --- |
 | `GET` | `/status` | Uptime monitor snapshot; `?format=text` for a plain table |
 | `WS` | `/status/ws` | Live snapshots and a one-second countdown tick |
+| `GET` | `/api/status` | Read-only status snapshot for the status page; needs `STATUS_API_KEY` |
 | `GET` | `/online` | Online member counts, cached up to 30 seconds |
 | `GET` | `/feedback/types` | Categories the feedback form offers |
 | `POST` | `/feedback` | Submit a report |
+| `POST` | `/pchat/files` | Store an encrypted pChat file; needs a Firebase bearer token |
+| `GET` | `/pchat/files/:id` | Download an encrypted pChat file; needs a Firebase bearer token |
 | `POST` | `/verify/complete` | Called by the verification page after a captcha pass |
 | `GET` | `/` | The holder page |
 | `GET` | `/favicon.png` | The white Plutonium icon |
@@ -105,6 +108,12 @@ Connect to `/status/ws` and read JSON frames:
 | `tick` | Once a second between passes | Full snapshot with a recomputed countdown |
 
 Every frame carries `sentAt`, so a client can correct for clock drift. Upgrades on other paths are rejected, and with no subscribers no frames are produced.
+
+### pChat files
+
+`POST /pchat/files` stores an encrypted file in the private Discord channel named by `PCHAT_FILES_GUILD_ID` and `PCHAT_FILES_CHANNEL_ID`. The browser encrypts the bytes before upload, and the file name is random so Discord does not learn the original name. Files can be up to 10 MB. The reply is `{ "ok": true, "id": "...", "size": 123 }`.
+
+`GET /pchat/files/:id` returns the stored bytes as `application/octet-stream` with `Content-Disposition: attachment; filename="pchat-file.bin"`. Both routes need a Firebase bearer token. They answer `503` when the file channel is not configured.
 
 ### Verification callback
 
