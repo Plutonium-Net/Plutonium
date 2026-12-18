@@ -7,7 +7,7 @@ The root path serves a small page: the CGAPI name, one line about the service, a
 ## Requirements
 
 - Bun 1.2 or newer
-- Network access to the upstream game provider and its mail service
+- Network access to the upstream game provider, its backend API and DummyInbox
 
 ## Run it
 
@@ -56,6 +56,8 @@ By default it listens on `0.0.0.0:3000`. `GET /health` answers when it is ready.
   "source": "pool"
 }
 ```
+
+Accounts are created through Sorastream's backend `/users` endpoint with a DummyInbox address (`dummyinbox.com`), then verified by email and given the free trial. The web signup route is not used because it requires a Turnstile token.
 
 Accounts are prepared in the background and handed out from a pool. If the pool is empty, the request creates one live, which takes longer. `source` reports `pool` or `live`.
 
@@ -138,7 +140,7 @@ Render can run Bun from a repository that contains `bun.lock` or sets `BUN_VERSI
 
 Pin Bun with a `BUN_VERSION` environment variable so builds stay reproducible. Leave `PORT` unset; Render injects it and the app binds `0.0.0.0`.
 
-Render's disk is ephemeral. The pool survives a restart only on a paid instance with a disk mounted at the pool directory. Losing it is not fatal: accounts are created again on demand.
+Render's disk is ephemeral, so the pool is rebuilt after a restart. Losing it is not fatal: accounts are created again on demand.
 
 HTTP requests may run for up to 100 minutes on Render, so the ten minute queue fits. WebSockets and server-sent events need no extra configuration.
 
