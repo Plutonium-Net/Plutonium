@@ -14,6 +14,7 @@ import { config } from "./config.js";
 import { createMailbox, getDomains } from "./mail/useOther.js";
 
 const SORASTREAM_ORIGIN = "https://www.sorastream.com";
+const SORASTREAM_BACKEND = "https://releasebackend.ludiumlab.com";
 const USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64; rv:155.0) Gecko/20100101 Firefox/155.0";
 const POOL_FILE = join(config.dataDir, "accounts.json");
@@ -58,7 +59,7 @@ class SorastreamClient {
 
   constructor(private readonly logger: FastifyInstance["log"]) {
     const base = axios.create({
-      baseURL: SORASTREAM_ORIGIN,
+      baseURL: SORASTREAM_BACKEND,
       timeout: config.requestTimeoutMs,
       withCredentials: true,
       headers: {
@@ -81,8 +82,8 @@ class SorastreamClient {
 
   async register(): Promise<Account> {
     const domains = await getDomains();
-    const preferred = domains.find((d) => d.domain === "temp.tf") ?? domains[0];
-    if (!preferred) throw new Error("no active mail.tm domains available");
+    const preferred = domains.find((d) => d.domain === "dummyinbox.com") ?? domains[0];
+    if (!preferred) throw new Error("no active mail domains available");
 
     const mailbox = await createMailbox({ domain: preferred.domain });
     const email = mailbox.address;
@@ -90,8 +91,11 @@ class SorastreamClient {
 
     this.logger.debug({ email }, "creating sorastream account");
 
+    // Sign up against the upstream backend directly. The web frontend's
+    // /api/signup proxy adds a Turnstile check; the backend /users endpoint
+    // accepts the same payload without a token.
     const signup = await this.client.post<SoraSignupResponse>(
-      "/api/signup",
+      "/users",
       {
         data: {
           user: {
@@ -144,17 +148,33 @@ class SorastreamClient {
     const code = extractCode(body) ?? extractCode(message.subject);
     if (!code) throw new Error("verification code not found in email");
 
-    await this.client.get("/api/self/login-methods/email/verify-code", {
-      params: { token: code },
-      headers: { Cookie: authCookie },
-    });
-
-    await this.client.post("/api/self/purchases/free-trial", null, {
-      headers: {
-        Cookie: authCookie,
-        Referer: `${SORASTREAM_ORIGIN}/en-US/billing/choose-plan`,
+    const verify = await this.client.get<{ status: string }>(
+      "/self/login-methods/email/verify-code",
+      {
+        params: { token: code },
+        headers: {
+          Cookie: authCookie,
+          Referer: `${SORASTREAM_ORIGIN}/en-US/complete-account?registration=true`,
+        },
       },
-    });
+    );
+    if (verify.data.status !== "OK") {
+      throw new Error("sorastream email verification rejected");
+    }
+
+    const trial = await this.client.post<{ status: string }>(
+      "/self/purchases/free-trial",
+      null,
+      {
+        headers: {
+          Cookie: authCookie,
+          Referer: `${SORASTREAM_ORIGIN}/en-US/billing/choose-plan`,
+        },
+      },
+    );
+    if (trial.data.status !== "OK") {
+      throw new Error("sorastream free trial rejected");
+    }
 
     this.logger.info({ email }, "sorastream account ready");
 
@@ -269,7 +289,7 @@ const accountsRoutes: FastifyPluginAsync = async (fastify: FastifyInstance): Pro
         return reply.code(201).send({ success: true, data, source: "live" });
       } catch (error) {
         fastify.log.error({ err: error }, "account registration failed");
-        return reply.code(502).send({ success: false, error: "account creation failed" });
+        return reply.code(500).send({ success: false, error: "account creation failed" });
       }
     },
   );

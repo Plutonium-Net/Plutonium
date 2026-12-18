@@ -1,26 +1,15 @@
-// mail.tm client — https://docs.mail.tm
+// DummyInbox client — https://dummyinbox.com/api
 // usage:
 //   const box = await createMailbox();
 //   const msg = await box.waitForMessage({ from: "noreply@example.com" });
 
-const BASE_URL = "https://api.mail.tm";
+const BASE_URL = "https://dummyinbox.com/api/v1";
 
 export interface Domain {
   id: string;
   domain: string;
   isActive: boolean;
   isPrivate: boolean;
-}
-
-export interface Account {
-  id: string;
-  address: string;
-  quota: number;
-  used: number;
-  isDisabled: boolean;
-  isDeleted: boolean;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface Address {
@@ -30,27 +19,16 @@ export interface Address {
 
 export interface MessageSummary {
   id: string;
-  accountId: string;
-  msgid: string;
   from: Address;
   to: Address[];
   subject: string;
   intro: string;
-  seen: boolean;
-  isDeleted: boolean;
-  hasAttachments: boolean;
-  size: number;
-  downloadUrl: string;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface Message extends MessageSummary {
-  cc: Address[];
-  bcc: Address[];
   text: string;
   html: string[];
-  attachments: unknown[];
 }
 
 export interface WaitOptions {
@@ -61,35 +39,41 @@ export interface WaitOptions {
   interval?: number;
 }
 
-export class MailTmError extends Error {
+export class MailError extends Error {
   constructor(
     message: string,
     public readonly status: number,
     public readonly body?: unknown,
   ) {
     super(message);
-    this.name = "MailTmError";
+    this.name = "MailError";
   }
+}
+
+interface DummyInboxSummary {
+  id: string;
+  from: string;
+  fromName: string | null;
+  to: string[];
+  subject: string;
+  snippet: string;
+  receivedAt: string;
+}
+
+interface DummyInboxMessage extends DummyInboxSummary {
+  text?: string;
+  html?: string;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function unwrapList<T>(data: unknown): T[] {
-  if (Array.isArray(data)) return data as T[];
-  if (data && typeof data === "object" && "hydra:member" in data) {
-    return (data as { "hydra:member": T[] })["hydra:member"];
-  }
-  return [];
-}
-
 async function request<T>(
   path: string,
-  init: { method?: string; body?: unknown; token?: string; contentType?: string } = {},
+  init: { method?: string; body?: unknown } = {},
   retries = 3,
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (init.token) headers.Authorization = `Bearer ${init.token}`;
-  if (init.body !== undefined) headers["Content-Type"] = init.contentType ?? "application/json";
+  if (init.body !== undefined) headers["Content-Type"] = "application/json";
 
   const res = await fetch(BASE_URL + path, {
     method: init.method ?? "GET",
@@ -97,7 +81,7 @@ async function request<T>(
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
 
-  if (res.status === 429 && retries > 0) {
+  if ((res.status === 429 || res.status >= 500) && retries > 0) {
     await sleep(1000);
     return request<T>(path, init, retries - 1);
   }
@@ -105,94 +89,65 @@ async function request<T>(
   if (!res.ok) {
     const body = await res.json().catch(() => undefined);
     const detail =
-      (body as { detail?: string; "hydra:description"?: string } | undefined)?.detail ??
-      (body as { "hydra:description"?: string } | undefined)?.["hydra:description"] ??
+      (body as { error?: string; message?: string } | undefined)?.error ??
+      (body as { message?: string } | undefined)?.message ??
       res.statusText;
-    throw new MailTmError(`mail.tm ${init.method ?? "GET"} ${path} failed (${res.status}): ${detail}`, res.status, body);
+    throw new MailError(
+      `dummyinbox ${init.method ?? "GET"} ${path} failed (${res.status}): ${detail}`,
+      res.status,
+      body,
+    );
   }
 
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
 }
 
+function mapSummary(msg: DummyInboxSummary): MessageSummary {
+  return {
+    id: msg.id,
+    from: { address: msg.from, name: msg.fromName ?? "" },
+    to: msg.to.map((address) => ({ address, name: "" })),
+    subject: msg.subject,
+    intro: msg.snippet,
+    createdAt: msg.receivedAt,
+  };
+}
+
+function mapMessage(msg: DummyInboxMessage): Message {
+  return {
+    ...mapSummary(msg),
+    text: msg.text ?? "",
+    html: msg.html ? [msg.html] : [],
+  };
+}
 
 export async function getDomains(): Promise<Domain[]> {
-  const data = await request<unknown>("/domains");
-  return unwrapList<Domain>(data).filter((d) => d.isActive && !d.isPrivate);
+  const data = await request<{ domains?: string[] }>("/domains");
+  return (data.domains ?? []).map((domain) => ({
+    id: domain,
+    domain,
+    isActive: true,
+    isPrivate: false,
+  }));
 }
-
-export function createAccount(address: string, password: string): Promise<Account> {
-  return request<Account>("/accounts", { method: "POST", body: { address, password } });
-}
-
-export async function getToken(address: string, password: string): Promise<string> {
-  const data = await request<{ id: string; token: string }>("/token", {
-    method: "POST",
-    body: { address, password },
-  });
-  return data.token;
-}
-
-export function getMe(token: string): Promise<Account> {
-  return request<Account>("/me", { token });
-}
-
-export async function listMessages(token: string, page = 1): Promise<MessageSummary[]> {
-  const data = await request<unknown>(`/messages?page=${page}`, { token });
-  return unwrapList<MessageSummary>(data);
-}
-
-export function getMessage(token: string, id: string): Promise<Message> {
-  return request<Message>(`/messages/${id}`, { token });
-}
-
-export function markSeen(token: string, id: string): Promise<void> {
-  return request<void>(`/messages/${id}`, {
-    method: "PATCH",
-    body: { seen: true },
-    token,
-    contentType: "application/merge-patch+json",
-  });
-}
-
-export function deleteMessage(token: string, id: string): Promise<void> {
-  return request<void>(`/messages/${id}`, { method: "DELETE", token });
-}
-
-export function deleteAccount(token: string, accountId: string): Promise<void> {
-  return request<void>(`/accounts/${accountId}`, { method: "DELETE", token });
-}
-
 
 export class Mailbox {
-  constructor(
-    public readonly account: Account,
-    public readonly password: string,
-    public readonly token: string,
-  ) {}
+  constructor(public readonly address: string) {}
 
-  get address() {
-    return this.account.address;
+  async messages(waitSeconds?: number): Promise<MessageSummary[]> {
+    const query = waitSeconds ? `?wait=${waitSeconds}` : "";
+    const data = await request<{ messages?: DummyInboxSummary[] }>(
+      `/inboxes/${encodeURIComponent(this.address)}/messages${query}`,
+    );
+    return (data.messages ?? []).map(mapSummary);
   }
 
-  messages(page = 1) {
-    return listMessages(this.token, page);
-  }
-
-  read(id: string) {
-    return getMessage(this.token, id);
-  }
-
-  markSeen(id: string) {
-    return markSeen(this.token, id);
-  }
-
-  deleteMessage(id: string) {
-    return deleteMessage(this.token, id);
-  }
-
-  destroy() {
-    return deleteAccount(this.token, this.account.id);
+  async read(id: string): Promise<Message> {
+    const data = await request<{ message: DummyInboxMessage }>(
+      `/inboxes/${encodeURIComponent(this.address)}/messages/${encodeURIComponent(id)}`,
+    );
+    return mapMessage(data.message);
   }
 
   async waitForMessage(opts: WaitOptions = {}): Promise<Message> {
@@ -200,12 +155,18 @@ export class Mailbox {
     const deadline = Date.now() + timeout;
 
     while (Date.now() < deadline) {
-      const match = (await this.messages()).find((m) => matches(m, opts));
+      const remaining = deadline - Date.now();
+      const waitSeconds = Math.min(30, Math.max(1, Math.ceil(remaining / 1000)));
+      const started = Date.now();
+      const match = (await this.messages(waitSeconds)).find((m) => matches(m, opts));
       if (match) return this.read(match.id);
-      await sleep(interval);
+      // If the server answered immediately, avoid a tight polling loop.
+      if (Date.now() - started < 500) {
+        await sleep(Math.min(interval, Math.max(0, deadline - Date.now())));
+      }
     }
 
-    throw new MailTmError(`no matching message for ${this.address} within ${timeout}ms`, 408);
+    throw new MailError(`no matching message for ${this.address} within ${timeout}ms`, 408);
   }
 }
 
@@ -219,12 +180,6 @@ function matches(msg: MessageSummary, opts: WaitOptions): boolean {
   return opts.filter ? opts.filter(msg) : true;
 }
 
-function randomString(length: number): string {
-  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(length));
-  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
-}
-
 export interface CreateMailboxOptions {
   username?: string;
   domain?: string;
@@ -232,23 +187,10 @@ export interface CreateMailboxOptions {
 }
 
 export async function createMailbox(opts: CreateMailboxOptions = {}): Promise<Mailbox> {
-  let domain = opts.domain;
-  if (!domain) {
-    const domains = await getDomains();
-    if (!domains[0]) throw new MailTmError("mail.tm returned no active domains", 503);
-    domain = domains[0].domain;
-  }
-
-  const address = `${opts.username ?? randomString(12)}@${domain}`.toLowerCase();
-  const password = opts.password ?? randomString(16);
-
-  const account = await createAccount(address, password);
-  const token = await getToken(address, password);
-  return new Mailbox(account, password, token);
-}
-
-export async function loginMailbox(address: string, password: string): Promise<Mailbox> {
-  const token = await getToken(address, password);
-  const account = await getMe(token);
-  return new Mailbox(account, password, token);
+  const data = await request<{ address: string }>("/inboxes", {
+    method: "POST",
+    body: opts.domain ? { domain: opts.domain } : {},
+  });
+  if (!data.address) throw new MailError("dummyinbox returned no address", 503);
+  return new Mailbox(data.address);
 }

@@ -176,7 +176,7 @@ Set `HOST=127.0.0.1` when the API is only reachable through the proxy. Keep WebS
 ## Operating notes
 
 - `/health` is unauthenticated and safe for load balancer probes.
-- Upstream failures return `502` with a generic message. Details stay in the logs.
+- Upstream failures return `500` or `502` with a generic message. Details stay in the logs.
 - The pooled account file holds live upstream session tokens. Treat it as a secret, restrict access to it, and rotate accounts rather than copying the file around.
 - `SIGTERM` and `SIGINT` drain in-flight requests, with a forced exit after 15 seconds.
 
