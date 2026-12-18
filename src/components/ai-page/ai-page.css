@@ -545,6 +545,17 @@
   white-space: pre-wrap;
 }
 
+.ai-page .ai-msg__image {
+  display: block;
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.ai-page .ai-msg__status {
+  margin: 0;
+  color: var(--plu-muted);
+}
+
 .ai-page .ai-msg__caret {
   display: inline-block;
   width: 2px;

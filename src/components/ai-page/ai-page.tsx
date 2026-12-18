@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import VoiceMode from '@/components/ai-page/voice-mode'
 import LiteMarkdown from '@/components/ai-page/lite-markdown'
 import CharacterMark from '@/components/ai-page/character-mark'
-import { CHAT_MODELS, VOICES, streamChat, type ChatMessage, type ChatModel, type VoiceId } from '@/lib/ai'
+import { CHAT_MODELS, VOICES, generateImage, streamChat, type ChatMessage, type ChatModel, type VoiceId } from '@/lib/ai'
+import { loadImage, saveImage, type ImageAttachment } from '@/lib/ai-images'
 import {
   DEFAULT_CHARACTERS,
   loadCharacters,
@@ -41,6 +42,7 @@ export default function AiPage({ initialQuery = '' }: { initialQuery?: string })
   const [openId, setOpenId] = useState(() => newConversationId())
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
+  const [imageBusy, setImageBusy] = useState(false)
   const [model, setModel] = useState<ChatModel>('openai/gpt-oss-120b')
   const [modelOpen, setModelOpen] = useState(false)
   const [voiceOpen, setVoiceOpen] = useState(false)
@@ -178,9 +180,55 @@ export default function AiPage({ initialQuery = '' }: { initialQuery?: string })
     return `${character.prompt}\n\nKeep replies tight and readable in a chat window. Today is ${new Date().toDateString()}.`
   }
 
+  async function askImage(command: string, prompt: string) {
+    const character = active
+    if (!token) {
+      setNote('Sign in to generate images.')
+      window.dispatchEvent(new Event('plu:open-account'))
+      return
+    }
+    if (!prompt) {
+      setNote('Add a prompt after /image. For example: /image a red fox in snow')
+      return
+    }
+
+    const conversationId = openId
+    const history = chats[conversationId] || []
+    const next: ChatMessage[] = [...history, { role: 'user', content: command }]
+    setMessages(conversationId, next)
+    persistConversation(conversationId, character.id, next)
+    setInput('')
+    setStreaming(true)
+    setImageBusy(true)
+    setNote('')
+
+    const controller = new AbortController()
+    abortRef.current = controller
+    setMessages(conversationId, [...next, { role: 'assistant', content: '' }])
+    try {
+      const dataUri = await generateImage(prompt, token, controller.signal)
+      const image = await saveImage(dataUri)
+      const finished: ChatMessage[] = [...next, { role: 'assistant', content: '', image }]
+      setMessages(conversationId, finished)
+      persistConversation(conversationId, character.id, finished)
+    } catch (error) {
+      setMessages(conversationId, next)
+      if (!controller.signal.aborted) setNote(error instanceof Error ? error.message : 'The image failed')
+    } finally {
+      abortRef.current = null
+      setStreaming(false)
+      setImageBusy(false)
+    }
+  }
+
   async function ask(text: string, onToken?: (token: string) => void): Promise<string> {
     const trimmed = text.trim()
     if (!trimmed) return ''
+    const command = /^\/image(?:\s+([\s\S]*))?$/i.exec(trimmed)
+    if (command) {
+      await askImage(trimmed, (command[1] || '').trim())
+      return ''
+    }
     const character = active
     if (!token) {
       setNote('Sign in to chat with a character.')
@@ -205,7 +253,7 @@ export default function AiPage({ initialQuery = '' }: { initialQuery?: string })
         token,
         model,
         system: systemFor(character),
-        messages: next,
+        messages: next.filter((message) => message.content.trim()),
         signal: controller.signal,
         onToken: (chunk) => {
           growing += chunk
@@ -469,8 +517,14 @@ export default function AiPage({ initialQuery = '' }: { initialQuery?: string })
                 <div className="ai-msg__bubble">
                   {message.role === 'assistant' ? (
                     <>
-                      <LiteMarkdown text={message.content || '…'} />
-                      {streaming && index === messages.length - 1 && <span className="ai-msg__caret" />}
+                      {message.image ? (
+                        <GeneratedImage image={message.image} />
+                      ) : message.content ? (
+                        <LiteMarkdown text={message.content} />
+                      ) : (
+                        <p className="ai-msg__status">{imageBusy ? 'Generating image…' : '…'}</p>
+                      )}
+                      {streaming && !message.image && index === messages.length - 1 && <span className="ai-msg__caret" />}
                     </>
                   ) : (
                     <p>{message.content}</p>
@@ -572,6 +626,45 @@ async function adoptLegacyChats(characters: Character[]): Promise<ConversationSu
     if (summary) adopted.push(summary)
   }
   return adopted
+}
+
+const imageCache = new Map<string, Promise<string>>()
+
+function cachedImage(image: ImageAttachment): Promise<string> {
+  let pending = imageCache.get(image.id)
+  if (!pending) {
+    pending = loadImage(image).catch((error) => {
+      imageCache.delete(image.id)
+      throw error
+    })
+    imageCache.set(image.id, pending)
+  }
+  return pending
+}
+
+function GeneratedImage({ image }: { image: ImageAttachment }) {
+  const [src, setSrc] = useState('')
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    setSrc('')
+    setFailed(false)
+    void cachedImage(image)
+      .then((url) => {
+        if (alive) setSrc(url)
+      })
+      .catch(() => {
+        if (alive) setFailed(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [image.id])
+
+  if (failed) return <p className="ai-msg__status">Could not load this image.</p>
+  if (!src) return <p className="ai-msg__status">Loading image…</p>
+  return <img className="ai-msg__image" src={src} alt="Generated image" />
 }
 
 function when(timestamp: number) {

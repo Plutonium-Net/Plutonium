@@ -1,3 +1,5 @@
+import type { ImageAttachment } from '@/lib/ai-images'
+
 const AI_API = 'https://api.plutoniumnet.work'
 
 export const CHAT_MODELS = [
@@ -22,7 +24,7 @@ export type VoiceId = (typeof VOICES)[number]['id']
 const TTS_MODEL = 'canopylabs/orpheus-v1-english'
 const STT_MODEL = 'whisper-large-v3-turbo'
 
-export type ChatMessage = { role: 'user' | 'assistant'; content: string }
+export type ChatMessage = { role: 'user' | 'assistant'; content: string; image?: ImageAttachment }
 
 type ChatOptions = {
   token: string
@@ -89,6 +91,22 @@ export async function streamChat({ token, model, system, messages, signal, onTok
   }
   if (buffer) consume(buffer)
   return reply
+}
+
+export async function generateImage(prompt: string, token: string, signal?: AbortSignal): Promise<string> {
+  const response = await fetch(`${AI_API}/ai/image`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ prompt }),
+    signal,
+  })
+  const data = (await response.json().catch(() => ({}))) as { image?: string; error?: string }
+  if (!response.ok) throw new Error(data.error || `The image worker answered ${response.status}`)
+  if (!data.image) throw new Error('The image worker returned no image')
+  return data.image
 }
 
 export async function transcribe(blob: Blob, token: string): Promise<string> {
