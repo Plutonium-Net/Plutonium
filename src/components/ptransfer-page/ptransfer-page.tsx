@@ -129,7 +129,7 @@ export default function PTransferPage() {
         if (!alive) return
         setFriends([])
         setFriendsState('error')
-        setQuickError(error instanceof Error ? error.message : 'Could not load your friends.')
+        setQuickError(error instanceof Error ? error.message : 'Could not load your members.')
       })
     return () => {
       alive = false
@@ -462,13 +462,13 @@ function SendBody(props: SendProps) {
 
       {props.signedIn && (
         <div className="ptransfer-page__field">
-          <span className="ptransfer-page__label">quick send to a friend</span>
-          {props.friendsState === 'loading' && <p className="ptransfer-page__hint">Loading friends…</p>}
+          <span className="ptransfer-page__label">quick send to a member</span>
+          {props.friendsState === 'loading' && <p className="ptransfer-page__hint">Loading members…</p>}
           {props.friendsState === 'error' && (
-            <p className="ptransfer-page__hint">{props.quickError || 'Could not load your friends.'}</p>
+            <p className="ptransfer-page__hint">{props.quickError || 'Could not load your members.'}</p>
           )}
           {props.friendsState === 'ready' && props.friends.length === 0 && (
-            <p className="ptransfer-page__hint">No friends yet. Add someone on the Friends page first.</p>
+            <p className="ptransfer-page__hint">No members yet. Add someone on the Members page first.</p>
           )}
           {props.friends.length > 0 && (
             <div className="ptransfer-page__friends">
@@ -486,7 +486,7 @@ function SendBody(props: SendProps) {
                   >
                     <span className="ptransfer-page__friend-copy">
                       <span className="ptransfer-page__friend-name">
-                        {friend.name || friend.handle || 'Friend'}
+                        {friend.name || friend.handle || 'Member'}
                       </span>
                       <span className="ptransfer-page__friend-handle">@{friend.handle}</span>
                     </span>
@@ -619,13 +619,13 @@ function TicketView({
       <p className="ptransfer-page__status">{sendLine(phase, upload)}</p>
 
       <div className="ptransfer-page__field">
-        <span className="ptransfer-page__label">quick send to a friend</span>
-        {friendsState === 'loading' && <p className="ptransfer-page__hint">Loading friends…</p>}
+        <span className="ptransfer-page__label">quick send to a member</span>
+        {friendsState === 'loading' && <p className="ptransfer-page__hint">Loading members…</p>}
         {friendsState === 'error' && (
-          <p className="ptransfer-page__hint">{quickError || 'Could not load your friends.'}</p>
+          <p className="ptransfer-page__hint">{quickError || 'Could not load your members.'}</p>
         )}
         {friendsState === 'ready' && friends.length === 0 && (
-          <p className="ptransfer-page__hint">No friends yet. Add someone on the Friends page first.</p>
+          <p className="ptransfer-page__hint">No members yet. Add someone on the Members page first.</p>
         )}
         {friends.length > 0 && (
           <div className="ptransfer-page__friends">
@@ -642,7 +642,7 @@ function TicketView({
                 >
                   <span className="ptransfer-page__friend-copy">
                     <span className="ptransfer-page__friend-name">
-                      {friend.name || friend.handle || 'Friend'}
+                      {friend.name || friend.handle || 'Member'}
                     </span>
                     <span className="ptransfer-page__friend-handle">@{friend.handle}</span>
                   </span>

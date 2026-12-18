@@ -28,8 +28,8 @@ export const DROP_SERVERS: string[] = String(env?.VITE_DROP_SERVERS || DEFAULT_S
 const NAMES: Record<string, string> = {
   'pt-asia.plutoniumnet.work': 'Asia',
   'pt-europe.plutoniumnet.work': 'Europe',
-  'pt-us-east-1.plutoniumnet.work': 'US East 1',
-  'pt-us-east-2.plutoniumnet.work': 'US East 2',
+  'pt-us-east-1.plutoniumnet.work': 'US East',
+  'pt-us-east-2.plutoniumnet.work': 'US Central',
   'pt-us-west.plutoniumnet.work': 'US West',
 };
 

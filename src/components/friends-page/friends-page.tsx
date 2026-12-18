@@ -4,6 +4,7 @@ import { usePresenceMap } from '@/hooks/use-presence'
 import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import PresenceLine from '@/components/presence-line/presence-line'
 import ProfilePanel, { type ProfileSeed } from '@/components/profile-panel/profile-panel'
+import PluIcon from '@/components/plu-icon/plu-icon'
 import type { Account } from '@/lib/pchat/api'
 import type { FriendRequest, SentRequest } from '@/lib/social/api'
 import './friends-page.css'
@@ -83,6 +84,8 @@ export default function FriendsPage() {
   const viewedIncoming = viewed ? (social.requests.find((request) => request.from === viewed.uid) ?? null) : null
   const viewedSent = viewed ? (social.sent.find((request) => request.id === viewed.uid) ?? null) : null
   const viewedIsSelf = Boolean(viewed && social.account && viewed.uid === social.account.uid)
+  const tabIcons = { friends: 'friends', people: 'search', requests: 'inbox' } as const
+  const tabLabels: Record<Tab, string> = { friends: 'members', people: 'people', requests: 'requests' }
 
   function profileActions(): ReactNode {
     if (!viewed) return null
@@ -96,6 +99,7 @@ export default function FriendsPage() {
             openRoute('pluto://settings')
           }}
         >
+          <PluIcon name="edit" size={14} />
           Edit profile
         </button>
       )
@@ -111,6 +115,7 @@ export default function FriendsPage() {
             messageFriend(viewedFriend.uid)
           }}
         >
+          <PluIcon name="chat" size={14} />
           Message
         </button>
       )
@@ -130,6 +135,7 @@ export default function FriendsPage() {
             })
           }
         >
+          <PluIcon name="check" size={14} />
           Accept request
         </button>
       )
@@ -151,7 +157,8 @@ export default function FriendsPage() {
           })
         }
       >
-        Add friend
+        <PluIcon name="user-plus" size={14} />
+        Add member
       </button>
     )
   }
@@ -168,7 +175,7 @@ export default function FriendsPage() {
     return (
       <div className="friends-page friends-page--gate">
         <Gate>
-          <div className="friends-page__loader" role="status" aria-label="Opening friends">
+          <div className="friends-page__loader" role="status" aria-label="Opening members">
             <img className="friends-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
           </div>
         </Gate>
@@ -181,7 +188,7 @@ export default function FriendsPage() {
       <div className="friends-page friends-page--gate">
         <Gate>
           <h2>claim your handle</h2>
-          <p>Your @handle is how people find you. Claim it first, then come back to add friends.</p>
+          <p>Your @handle is how people find you. Claim it first, then come back to add members.</p>
         </Gate>
       </div>
     )
@@ -205,6 +212,14 @@ export default function FriendsPage() {
   return (
     <div className="friends-page">
       <aside className="friends-page__rail">
+        <div className="friends-page__rail-title">
+          <span className="friends-page__rail-title-text">
+            <PluIcon name="friends" size={15} />
+            members
+          </span>
+          <span className="friends-page__rail-count">{social.friends.length}</span>
+        </div>
+
         <button
           type="button"
           className="friends-page__me"
@@ -237,20 +252,21 @@ export default function FriendsPage() {
           }}
         >
           <div className="friends-page__field">
+            <PluIcon name="search" size={15} />
             <input
               value={addQuery}
               onChange={(event) => {
                 setAddQuery(event.target.value)
                 setFound(null)
               }}
-              placeholder="@handle"
+              placeholder="find by @handle"
               aria-label="Find by handle"
               autoCapitalize="off"
               spellCheck={false}
             />
           </div>
-          <button type="submit" disabled={busy || !addQuery.trim()}>
-            find
+          <button type="submit" disabled={busy || !addQuery.trim()} title="Find account" aria-label="Find account">
+            <PluIcon name="search" size={15} />
           </button>
         </form>
 
@@ -278,6 +294,7 @@ export default function FriendsPage() {
             </button>
             {isFriend ? (
               <button type="button" disabled={busy} onClick={() => messageFriend(found.uid)}>
+                <PluIcon name="chat" size={14} />
                 open chat
               </button>
             ) : incomingFromFound ? (
@@ -292,17 +309,22 @@ export default function FriendsPage() {
                   })
                 }
               >
+                <PluIcon name="check" size={14} />
                 accept request
               </button>
             ) : sentToFound ? (
-              <span className="friends-page__note">Request sent. Waiting for an answer.</span>
+              <span className="friends-page__note">
+                <PluIcon name="clock" size={13} />
+                Request sent. Waiting for an answer.
+              </span>
             ) : (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void run(() => social.sendRequest(found))}
               >
-                send friend request
+                <PluIcon name="user-plus" size={14} />
+                send request
               </button>
             )}
           </div>
@@ -318,11 +340,10 @@ export default function FriendsPage() {
               className={tab === entry ? 'is-active' : ''}
               onClick={() => setTab(entry)}
             >
-              {entry === 'friends'
-                ? `friends (${social.friends.length})`
-                : entry === 'people'
-                  ? `people (${social.directory.length})`
-                  : 'requests'}
+              <PluIcon name={tabIcons[entry]} size={15} />
+              <span className="friends-page__tab-label">{tabLabels[entry]}</span>
+              {entry === 'friends' && <span className="friends-page__tab-count">{social.friends.length}</span>}
+              {entry === 'people' && <span className="friends-page__tab-count">{social.directory.length}</span>}
               {entry === 'requests' && social.requests.length > 0 && (
                 <span className="friends-page__pill">{social.requests.length}</span>
               )}
@@ -334,7 +355,7 @@ export default function FriendsPage() {
           {tab === 'friends' &&
             (social.friends.length === 0 ? (
               <p className="friends-page__hint">
-                No friends yet. Check the People tab, find someone by exact @handle, or accept a request.
+                No members yet. Check the People tab, find someone by exact @handle, or accept a request.
               </p>
             ) : (
               social.friends.map((friend) => (
@@ -403,15 +424,19 @@ export default function FriendsPage() {
                       <button
                         type="button"
                         className="friends-page__row-action"
+                        title="Message"
+                        aria-label={`Message @${person.handle}`}
                         disabled={busy}
                         onClick={() => messageFriend(person.uid)}
                       >
-                        message
+                        <PluIcon name="chat" size={14} />
                       </button>
                     ) : incoming ? (
                       <button
                         type="button"
                         className="friends-page__row-action"
+                        title="Accept request"
+                        aria-label={`Accept request from @${person.handle}`}
                         disabled={busy}
                         onClick={() =>
                           void run(async () => {
@@ -421,18 +446,22 @@ export default function FriendsPage() {
                           })
                         }
                       >
-                        accept
+                        <PluIcon name="check" size={14} />
                       </button>
                     ) : sent ? (
-                      <span className="friends-page__note">sent</span>
+                      <span className="friends-page__note" title="Request sent">
+                        <PluIcon name="clock" size={13} />
+                      </span>
                     ) : (
                       <button
                         type="button"
-                        className="friends-page__row-action"
+                        className="friends-page__row-action is-primary"
+                        title="Add member"
+                        aria-label={`Add @${person.handle} as a member`}
                         disabled={busy}
                         onClick={() => void run(() => social.sendRequest(person))}
                       >
-                        add
+                        <PluIcon name="user-plus" size={14} />
                       </button>
                     )}
                   </div>
@@ -511,11 +540,15 @@ export default function FriendsPage() {
             >
               <ProfileAvatar photoUrl={selected.photoUrl} name={selected.name} handle={selected.handle} size={64} />
               <div className="friends-page__profile-text">
+                <span className="friends-page__profile-kicker">
+                  <PluIcon name="friends" size={13} />
+                  member
+                </span>
                 <h2>{selected.name || selected.handle}</h2>
                 <p className="friends-page__profile-handle">@{selected.handle}</p>
                 <PresenceLine activity={selectedActivity} className="friends-page__profile-presence" />
                 {selected.since > 0 && (
-                  <p className="friends-page__sub">Friends since {sinceLabel(selected.since)}</p>
+                  <p className="friends-page__sub">Members since {sinceLabel(selected.since)}</p>
                 )}
               </div>
             </button>
@@ -526,7 +559,8 @@ export default function FriendsPage() {
                 disabled={busy}
                 onClick={() => messageFriend(selected.uid)}
               >
-                Message
+                <PluIcon name="chat" size={15} />
+                message
               </button>
               {confirmUnfriend ? (
                 <>
@@ -536,7 +570,8 @@ export default function FriendsPage() {
                     disabled={busy}
                     onClick={() => setConfirmUnfriend(false)}
                   >
-                    Cancel
+                    <PluIcon name="close" size={14} />
+                    cancel
                   </button>
                   <button
                     type="button"
@@ -549,7 +584,8 @@ export default function FriendsPage() {
                       })
                     }
                   >
-                    Remove friend
+                    <PluIcon name="user-x" size={14} />
+                    remove member
                   </button>
                 </>
               ) : (
@@ -559,27 +595,38 @@ export default function FriendsPage() {
                   disabled={busy}
                   onClick={() => setConfirmUnfriend(true)}
                 >
-                  Unfriend
+                  <PluIcon name="user-x" size={14} />
+                  remove member
                 </button>
               )}
             </div>
             <p className="friends-page__hint friends-page__profile-hint">
-              Chat messages are end-to-end encrypted. DMs are tied to the friendship, and the history stays readable
-              after you unfriend.
+              <PluIcon name="shield" size={14} />
+              Chat messages are end-to-end encrypted. DMs are tied to membership, and the history stays readable
+              after you remove them.
             </p>
           </div>
         ) : (
           <div className="friends-page__empty">
-            <p>Pick a friend to see their card, or add someone from the People tab.</p>
-            <p className="friends-page__hint">You can also open a chat with any friend from their card.</p>
+            <span className="friends-page__empty-icon">
+              <PluIcon name="friends" size={26} />
+            </span>
+            <p>Pick a member to see their card, or add someone from the People tab.</p>
+            <p className="friends-page__hint">You can also open a chat with any member from their card.</p>
           </div>
         )}
 
         <div className="friends-page__settings">
-          <h3>Privacy</h3>
+          <h3 className="friends-page__settings-title">
+            <PluIcon name="lock" size={15} />
+            privacy
+          </h3>
 
           <div className="friends-page__setting">
-            <div>
+            <span className="friends-page__setting-icon">
+              <PluIcon name="eye" size={16} />
+            </span>
+            <div className="friends-page__setting-copy">
               <span className="friends-page__setting-title">Public user list</span>
               <span className="friends-page__sub">
                 Show your handle, name and photo in the list of people. Turn off to hide yourself from the list. On
@@ -600,7 +647,10 @@ export default function FriendsPage() {
           </div>
 
           <div className="friends-page__setting">
-            <div>
+            <span className="friends-page__setting-icon">
+              <PluIcon name="chat" size={16} />
+            </span>
+            <div className="friends-page__setting-copy">
               <span className="friends-page__setting-title">Direct messages</span>
               <span className="friends-page__sub">
                 When off, nobody can send messages in a DM that includes you.
@@ -620,10 +670,13 @@ export default function FriendsPage() {
           </div>
 
           <div className="friends-page__setting">
-            <div>
+            <span className="friends-page__setting-icon">
+              <PluIcon name="activity" size={16} />
+            </span>
+            <div className="friends-page__setting-copy">
               <span className="friends-page__setting-title">Share my activity</span>
               <span className="friends-page__sub">
-                Let friends see what you are doing and join you. Off by default.
+                Let members see what you are doing and join you. Off by default.
               </span>
             </div>
             <button
@@ -687,11 +740,25 @@ function RequestRow({
         </div>
       </button>
       <div className="friends-page__request-actions">
-        <button type="button" disabled={busy} onClick={onAccept}>
-          accept
+        <button
+          type="button"
+          className="friends-page__request-action is-primary"
+          title="Accept request"
+          aria-label="Accept member request"
+          disabled={busy}
+          onClick={onAccept}
+        >
+          <PluIcon name="check" size={14} />
         </button>
-        <button type="button" disabled={busy} onClick={onDecline}>
-          decline
+        <button
+          type="button"
+          className="friends-page__request-action"
+          title="Decline request"
+          aria-label="Decline member request"
+          disabled={busy}
+          onClick={onDecline}
+        >
+          <PluIcon name="close" size={14} />
         </button>
       </div>
     </div>
@@ -718,8 +785,15 @@ function SentRow({
         </div>
       </button>
       <div className="friends-page__request-actions">
-        <button type="button" disabled={busy} onClick={onCancel}>
-          cancel
+        <button
+          type="button"
+          className="friends-page__request-action"
+          title="Cancel request"
+          aria-label="Cancel member request"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          <PluIcon name="close" size={14} />
         </button>
       </div>
     </div>

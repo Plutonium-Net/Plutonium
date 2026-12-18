@@ -185,8 +185,8 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                   <h3 id="listen-party-title">listen party</h3>
                   <p>
                     {media === 'radio'
-                      ? 'Tune friends into the same station.'
-                      : 'Play the same music with your friends.'}
+                      ? 'Tune members into the same station.'
+                      : 'Play the same music with members.'}
                   </p>
                 </div>
                 <button
@@ -279,16 +279,16 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
 
                   {party.role === 'host' && (
                     <div className="listen-party__invite">
-                      <p className="listen-party__label">invite a friend</p>
+                      <p className="listen-party__label">invite a member</p>
                       {friendsState === 'loading' && (
-                        <p className="listen-party__note">Loading friends…</p>
+                        <p className="listen-party__note">Loading members…</p>
                       )}
                       {friendsState === 'error' && (
-                        <p className="listen-party__error">Could not load your friends.</p>
+                        <p className="listen-party__error">Could not load your members.</p>
                       )}
                       {friendsState === 'ready' && friends.length === 0 && (
                         <p className="listen-party__note">
-                          No friends yet. Add someone on the Friends page first.
+                          No members yet. Add someone on the Members page first.
                         </p>
                       )}
                       {friends.length > 0 && (
@@ -312,7 +312,7 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                                 />
                                 <span className="listen-party__friend-copy">
                                   <span className="listen-party__friend-name">
-                                    {friend.name || friend.handle || 'Friend'}
+                                    {friend.name || friend.handle || 'Member'}
                                   </span>
                                   <span className="listen-party__friend-handle">@{friend.handle}</span>
                                 </span>

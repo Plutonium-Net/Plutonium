@@ -10,8 +10,8 @@ export type CgRegion = {
 export const CG_REGIONS: CgRegion[] = [
   { id: 'europe', name: 'CGAPI Europe', short: 'Europe', host: 'cgapi-europe.plutoniumnet.work' },
   { id: 'asia', name: 'CGAPI Asia', short: 'Asia', host: 'cgapi-asia.plutoniumnet.work' },
-  { id: 'us-east-2', name: 'CGAPI US East 2', short: 'US East 2', host: 'cgapi-us-east-2.plutoniumnet.work' },
-  { id: 'us-east-1', name: 'CGAPI US East 1', short: 'US East 1', host: 'cgapi-us-east-1.plutoniumnet.work' },
+  { id: 'us-east-2', name: 'CGAPI US Central', short: 'US Central', host: 'cgapi-us-east-2.plutoniumnet.work' },
+  { id: 'us-east-1', name: 'CGAPI US East', short: 'US East', host: 'cgapi-us-east-1.plutoniumnet.work' },
   { id: 'us-west', name: 'CGAPI US West', short: 'US West', host: 'cgapi-us-west.plutoniumnet.work' },
 ]
 

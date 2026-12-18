@@ -45,7 +45,7 @@ export default function RoomInvite({
     if (!uid) {
       setFriends([])
       setLoading(false)
-      setError('Sign in to invite a friend.')
+      setError('Sign in to invite a member.')
       return undefined
     }
     let alive = true
@@ -59,7 +59,7 @@ export default function RoomInvite({
       .catch((err: unknown) => {
         if (!alive) return
         setFriends([])
-        setError(err instanceof Error ? err.message : 'Could not load your friends.')
+        setError(err instanceof Error ? err.message : 'Could not load your members.')
       })
       .finally(() => {
         if (alive) setLoading(false)
@@ -92,7 +92,7 @@ export default function RoomInvite({
   return (
     <>
       <button type="button" className="ply-btn" onClick={() => setOpen(true)}>
-        Invite friend
+        Invite member
       </button>
 
       {open &&
@@ -113,9 +113,9 @@ export default function RoomInvite({
             >
               <div className="playables-invite__head">
                 <div>
-                  <h3 id="playables-invite-title">Invite a friend</h3>
+                  <h3 id="playables-invite-title">Invite a member</h3>
                   <p>
-                    Choose a friend to join your {gameName} room <strong>{roomCode}</strong>.
+                    Choose a member to join your {gameName} room <strong>{roomCode}</strong>.
                   </p>
                 </div>
                 <button
@@ -133,7 +133,7 @@ export default function RoomInvite({
 
               <div className="playables-invite__list">
                 {loading ? (
-                  <div className="playables-invite__loading" role="status" aria-label="Loading friends">
+                  <div className="playables-invite__loading" role="status" aria-label="Loading members">
                     <img
                       className="playables-invite__spinner"
                       src="/spinner.svg"
@@ -144,7 +144,7 @@ export default function RoomInvite({
                   </div>
                 ) : friends.length === 0 ? (
                   <p className="playables-invite__note">
-                    No friends yet. Add someone from the Friends page first.
+                    No members yet. Add someone from the Members page first.
                   </p>
                 ) : (
                   friends.map((friend) => {
@@ -166,7 +166,7 @@ export default function RoomInvite({
                         />
                         <span className="playables-invite__friend-copy">
                           <span className="playables-invite__friend-name">
-                            {friend.name || friend.handle || 'Friend'}
+                            {friend.name || friend.handle || 'Member'}
                           </span>
                           <span className="playables-invite__friend-handle">@{friend.handle}</span>
                         </span>

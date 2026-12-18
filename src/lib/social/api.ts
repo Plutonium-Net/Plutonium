@@ -380,7 +380,7 @@ export async function acceptFriendRequest(uid: string, request: FriendRequest): 
     const cross = await createPathDoc(`users/${from}/friends/${uid}`, { since: now })
     if (!cross.ok) {
       const again = await getPathDoc(`users/${from}/friends/${uid}`).catch(() => null)
-      if (!again) throw new Error('Could not add this friend.')
+      if (!again) throw new Error('Could not add this member.')
     }
   }
 

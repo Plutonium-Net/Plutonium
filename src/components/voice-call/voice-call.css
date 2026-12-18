@@ -1,0 +1,148 @@
+/* Voice call: a small flat Call card in the bottom-right corner. */
+
+.voice-call {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 1450;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(320px, calc(100vw - 24px));
+  padding: 14px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 14px;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+}
+
+.voice-call button {
+  font: inherit;
+}
+
+.voice-call__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.voice-call__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.voice-call__name {
+  overflow: hidden;
+  color: var(--plu-highlight);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.voice-call__handle {
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.voice-call__chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 999px;
+  color: var(--plu-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.voice-call__status-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 18px;
+}
+
+.voice-call__status {
+  min-width: 0;
+  color: var(--plu-highlight);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.voice-call__server {
+  flex: 0 0 auto;
+  color: var(--plu-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.voice-call__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.voice-call__actions button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.voice-call__primary,
+.voice-call__end {
+  flex: 1 1 auto;
+  border: 0;
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+}
+
+.voice-call__primary:hover,
+.voice-call__end:hover {
+  opacity: 0.85;
+}
+
+.voice-call__ghost {
+  border: 1px solid var(--plu-height-2);
+  background: none;
+  color: var(--plu-muted);
+}
+
+.voice-call__ghost:hover:not(:disabled) {
+  border-color: var(--plu-muted);
+  color: var(--plu-highlight);
+}
+
+.voice-call__ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 560px) {
+  .voice-call {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+  }
+}

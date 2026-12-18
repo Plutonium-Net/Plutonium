@@ -26,6 +26,7 @@ import RadioWidget from '@/components/radio-widget/radio-widget'
 import SearchBar from '@/components/search-bar/search-bar'
 import SocialLinks from '@/components/social-links/social-links'
 import TransferOverlay from '@/components/transfer-overlay/transfer-overlay'
+import VoiceCall from '@/components/voice-call/voice-call'
 import { useCloak } from '@/hooks/use-cloak'
 import { useNet } from '@/hooks/use-net'
 import { usePerformance } from '@/hooks/use-performance'
@@ -263,6 +264,7 @@ export default function App() {
       <TransferOverlay />
       <ClipToaster />
       <PchatToast hidden={page?.id === 'chat'} />
+      <VoiceCall />
       {wave && (
         <DistortionWave
           origin={wave.origin}

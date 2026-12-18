@@ -99,7 +99,7 @@ export function useSocial() {
         const lists = await loadLists(user.uid)
         setState({ status: 'ready', account, ...lists, listed })
       } catch (error) {
-        console.warn('[social] could not open friends:', error)
+        console.warn('[social] could not open members:', error)
         setState((current) => ({ ...current, status: 'ready' }))
       }
     },
@@ -147,7 +147,7 @@ export function useSocial() {
     async (peer: Account) => {
       const current = stateRef.current
       if (!current.account) throw new Error('Claim a handle first.')
-      if (current.friends.some((friend) => friend.uid === peer.uid)) throw new Error('You are already friends.')
+      if (current.friends.some((friend) => friend.uid === peer.uid)) throw new Error('You are already members.')
       if (current.requests.some((request) => request.from === peer.uid)) {
         throw new Error('They already sent you a request. Accept it instead.')
       }

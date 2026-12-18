@@ -121,6 +121,7 @@ Every service address has a build-time override. The defaults point at the deplo
 | `VITE_SOUNDBOARD_API` | `https://api.plutoniumnet.work/soundboard` | Sound catalogue, audio and the one pad button every pad wears |
 | `VITE_ROOMS_API` | `https://api.plutoniumnet.work` | Online playable rooms |
 | `VITE_DROP_SERVERS` | the built-in list | Comma separated file transfer relays |
+| `VITE_VC_SERVERS` | the built-in list | Comma separated voice call signaling servers |
 
 ## Project layout
 

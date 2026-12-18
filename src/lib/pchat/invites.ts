@@ -26,6 +26,7 @@ import {
   PLAYABLES_GAME_NAMES,
   type PlayablesInvite,
 } from '@/lib/social/playables-invite'
+import { normalizeCallInvite, type CallInvite } from '@/lib/social/call-invite'
 import type { RoomGame } from '@/lib/playables/rooms'
 
 async function loadIdentity(uid: string): Promise<{ account: api.Account; identity: Identity }> {
@@ -79,14 +80,14 @@ export async function sendVmInvite(input: {
 }): Promise<{ convId: string; messageId: string; invite: VmInvite }> {
   const { account, identity } = await loadIdentity(input.uid)
   const peer = await api.loadAccount(input.peerUid)
-  if (!peer?.encPub || !peer.sigPub) throw new Error('That friend has not set up pChat yet.')
+  if (!peer?.encPub || !peer.sigPub) throw new Error('That member has not set up pChat yet.')
 
   const local = await api.loadLocal(input.uid)
   await ensurePeerPinned(input.uid, input.peerUid, peer, local.pins)
 
   const convId = await ensureDirectConversation(input.uid, input.peerUid)
   const conversation = await api.loadConversation(convId)
-  if (!conversation) throw new Error('Could not open the chat with that friend.')
+  if (!conversation) throw new Error('Could not open the chat with that member.')
   if (conversation.state !== 'open') throw new Error('This chat is closed.')
 
   const invite = normalizeVmInvite({
@@ -94,7 +95,7 @@ export async function sendVmInvite(input: {
     sessionId: input.sessionId || '',
     embedUrl: input.embedUrl,
     hostUid: input.uid,
-    hostName: account.name || account.handle || 'A friend',
+    hostName: account.name || account.handle || 'A member',
     hostHandle: account.handle || '',
     // The avatar can be large; Firestore rules cap encrypted message bodies at
     // 12000 characters, so chat reads it from the account instead.
@@ -122,21 +123,21 @@ export async function sendRoundsInvite(input: {
 }): Promise<{ convId: string; messageId: string; invite: RoundsInvite }> {
   const { account, identity } = await loadIdentity(input.uid)
   const peer = await api.loadAccount(input.peerUid)
-  if (!peer?.encPub || !peer.sigPub) throw new Error('That friend has not set up pChat yet.')
+  if (!peer?.encPub || !peer.sigPub) throw new Error('That member has not set up pChat yet.')
 
   const local = await api.loadLocal(input.uid)
   await ensurePeerPinned(input.uid, input.peerUid, peer, local.pins)
 
   const convId = await ensureDirectConversation(input.uid, input.peerUid)
   const conversation = await api.loadConversation(convId)
-  if (!conversation) throw new Error('Could not open the chat with that friend.')
+  if (!conversation) throw new Error('Could not open the chat with that member.')
   if (conversation.state !== 'open') throw new Error('This chat is closed.')
 
   const invite = normalizeRoundsInvite({
     kind: 'rounds',
     roomCode: input.roomCode,
     hostUid: input.uid,
-    hostName: account.name || account.handle || 'A friend',
+    hostName: account.name || account.handle || 'A member',
     hostHandle: account.handle || '',
     hostPhotoUrl: '',
     expiresAt: input.expiresAt,
@@ -165,14 +166,14 @@ export async function sendTransferInvite(input: {
 }): Promise<{ convId: string; messageId: string; invite: TransferInvite }> {
   const { account, identity } = await loadIdentity(input.uid)
   const peer = await api.loadAccount(input.peerUid)
-  if (!peer?.encPub || !peer.sigPub) throw new Error('That friend has not set up pChat yet.')
+  if (!peer?.encPub || !peer.sigPub) throw new Error('That member has not set up pChat yet.')
 
   const local = await api.loadLocal(input.uid)
   await ensurePeerPinned(input.uid, input.peerUid, peer, local.pins)
 
   const convId = await ensureDirectConversation(input.uid, input.peerUid)
   const conversation = await api.loadConversation(convId)
-  if (!conversation) throw new Error('Could not open the chat with that friend.')
+  if (!conversation) throw new Error('Could not open the chat with that member.')
   if (conversation.state !== 'open') throw new Error('This chat is closed.')
 
   const invite = normalizeTransferInvite({
@@ -180,7 +181,7 @@ export async function sendTransferInvite(input: {
     transferId: input.transferId,
     password: input.password,
     hostUid: input.uid,
-    hostName: account.name || account.handle || 'A friend',
+    hostName: account.name || account.handle || 'A member',
     hostHandle: account.handle || '',
     hostPhotoUrl: '',
     fileName: input.fileName,
@@ -210,14 +211,14 @@ export async function sendListenInvite(input: {
 }): Promise<{ convId: string; messageId: string; invite: ListenPartyInvite }> {
   const { account, identity } = await loadIdentity(input.uid)
   const peer = await api.loadAccount(input.peerUid)
-  if (!peer?.encPub || !peer.sigPub) throw new Error('That friend has not set up pChat yet.')
+  if (!peer?.encPub || !peer.sigPub) throw new Error('That member has not set up pChat yet.')
 
   const local = await api.loadLocal(input.uid)
   await ensurePeerPinned(input.uid, input.peerUid, peer, local.pins)
 
   const convId = await ensureDirectConversation(input.uid, input.peerUid)
   const conversation = await api.loadConversation(convId)
-  if (!conversation) throw new Error('Could not open the chat with that friend.')
+  if (!conversation) throw new Error('Could not open the chat with that member.')
   if (conversation.state !== 'open') throw new Error('This chat is closed.')
 
   const invite = normalizeListenInvite({
@@ -225,7 +226,7 @@ export async function sendListenInvite(input: {
     partyId: input.partyId,
     media: input.media,
     hostUid: input.uid,
-    hostName: account.name || account.handle || 'A friend',
+    hostName: account.name || account.handle || 'A member',
     hostHandle: account.handle || '',
     hostPhotoUrl: '',
     title: input.title,
@@ -253,14 +254,14 @@ export async function sendPlayablesInvite(input: {
 }): Promise<{ convId: string; messageId: string; invite: PlayablesInvite }> {
   const { account, identity } = await loadIdentity(input.uid)
   const peer = await api.loadAccount(input.peerUid)
-  if (!peer?.encPub || !peer.sigPub) throw new Error('That friend has not set up pChat yet.')
+  if (!peer?.encPub || !peer.sigPub) throw new Error('That member has not set up pChat yet.')
 
   const local = await api.loadLocal(input.uid)
   await ensurePeerPinned(input.uid, input.peerUid, peer, local.pins)
 
   const convId = await ensureDirectConversation(input.uid, input.peerUid)
   const conversation = await api.loadConversation(convId)
-  if (!conversation) throw new Error('Could not open the chat with that friend.')
+  if (!conversation) throw new Error('Could not open the chat with that member.')
   if (conversation.state !== 'open') throw new Error('This chat is closed.')
 
   const gameName = PLAYABLES_GAME_NAMES[input.game]
@@ -270,7 +271,7 @@ export async function sendPlayablesInvite(input: {
     gameName,
     roomCode: input.roomCode,
     hostUid: input.uid,
-    hostName: account.name || account.handle || 'A friend',
+    hostName: account.name || account.handle || 'A member',
     hostHandle: account.handle || '',
     hostPhotoUrl: '',
     expiresAt: input.expiresAt,
@@ -283,6 +284,48 @@ export async function sendPlayablesInvite(input: {
     conversation,
     peer,
     text: `Invited you to play ${invite.gameName}.`,
+    invite,
+  })
+  return { convId, messageId: id, invite }
+}
+
+export async function sendCallInvite(input: {
+  uid: string
+  peerUid: string
+  callId: string
+  server: string
+  expiresAt: number
+}): Promise<{ convId: string; messageId: string; invite: CallInvite }> {
+  const { account, identity } = await loadIdentity(input.uid)
+  const peer = await api.loadAccount(input.peerUid)
+  if (!peer?.encPub || !peer.sigPub) throw new Error('That member has not set up pChat yet.')
+
+  const local = await api.loadLocal(input.uid)
+  await ensurePeerPinned(input.uid, input.peerUid, peer, local.pins)
+
+  const convId = await ensureDirectConversation(input.uid, input.peerUid)
+  const conversation = await api.loadConversation(convId)
+  if (!conversation) throw new Error('Could not open the chat with that member.')
+  if (conversation.state !== 'open') throw new Error('This chat is closed.')
+
+  const invite = normalizeCallInvite({
+    kind: 'call',
+    callId: input.callId,
+    server: input.server,
+    hostUid: input.uid,
+    hostName: account.name || account.handle || 'A member',
+    hostHandle: account.handle || '',
+    hostPhotoUrl: '',
+    expiresAt: input.expiresAt,
+  })
+  if (!invite) throw new Error('Could not prepare that call invite.')
+
+  const { id } = await api.sendMessage({
+    uid: input.uid,
+    identity,
+    conversation,
+    peer,
+    text: 'Invited you to a voice call.',
     invite,
   })
   return { convId, messageId: id, invite }
@@ -305,7 +348,7 @@ export type VmChannel = {
 export async function openVmChannel(uid: string, peerUid: string): Promise<VmChannel> {
   const { identity } = await loadIdentity(uid)
   const peer = await api.loadAccount(peerUid)
-  if (!peer?.encPub || !peer.sigPub) throw new Error('That friend has not set up pChat yet.')
+  if (!peer?.encPub || !peer.sigPub) throw new Error('That member has not set up pChat yet.')
 
   const local = await api.loadLocal(uid)
   await ensurePeerPinned(uid, peerUid, peer, local.pins)
@@ -317,7 +360,7 @@ export async function openVmChannel(uid: string, peerUid: string): Promise<VmCha
 
   const convId = await ensureDirectConversation(uid, peerUid)
   const conversation = await api.loadConversation(convId)
-  if (!conversation) throw new Error('Could not open the chat with that friend.')
+  if (!conversation) throw new Error('Could not open the chat with that member.')
   if (conversation.state !== 'open') throw new Error('This chat is closed.')
   const accounts = { [peerUid]: peer }
 

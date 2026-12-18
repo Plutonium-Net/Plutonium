@@ -115,7 +115,7 @@ export default function SpecialtyPage({ launchId = '' }: { launchId?: string }) 
     if (!account) {
       setFriends([])
       setFriendsLoading(false)
-      setInviteError('Sign in to invite a friend.')
+      setInviteError('Sign in to invite a member.')
       return
     }
 
@@ -124,7 +124,7 @@ export default function SpecialtyPage({ launchId = '' }: { launchId?: string }) 
       .then((list) => setFriends(list))
       .catch((error: unknown) => {
         setFriends([])
-        setInviteError(error instanceof Error ? error.message : 'Could not load your friends.')
+        setInviteError(error instanceof Error ? error.message : 'Could not load your members.')
       })
       .finally(() => setFriendsLoading(false))
   }, [])
@@ -259,8 +259,8 @@ export default function SpecialtyPage({ launchId = '' }: { launchId?: string }) 
                   >
                     <div className="specialty-invite-head">
                       <div>
-                        <h3 id="specialty-invite-title">Invite a friend</h3>
-                        <p>Choose a friend to join your ROUNDS room.</p>
+                        <h3 id="specialty-invite-title">Invite a member</h3>
+                        <p>Choose a member to join your ROUNDS room.</p>
                       </div>
                       <button
                         type="button"
@@ -278,7 +278,7 @@ export default function SpecialtyPage({ launchId = '' }: { launchId?: string }) 
                         <div
                           className="specialty-invite-loading"
                           role="status"
-                          aria-label="Loading friends"
+                          aria-label="Loading members"
                         >
                           <img
                             className="specialty-invite-spinner"
@@ -290,7 +290,7 @@ export default function SpecialtyPage({ launchId = '' }: { launchId?: string }) 
                         </div>
                       ) : friends.length === 0 ? (
                         <p className="specialty-invite-note">
-                          No friends yet. Add someone from the Friends page first.
+                          No members yet. Add someone from the Members page first.
                         </p>
                       ) : (
                         friends.map((friend) => {

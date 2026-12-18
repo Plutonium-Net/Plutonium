@@ -1,6 +1,7 @@
 import AiPage from '@/components/ai-page/ai-page'
 import ChatPage from '@/components/chat-page/chat-page'
 import FriendsPage from '@/components/friends-page/friends-page'
+import PhonePage from '@/components/phone-page/phone-page'
 import ClipsPage from '@/components/clips-page/clips-page'
 import CloudGamingPage from '@/components/cloud-gaming-page/cloud-gaming-page'
 import PTransferPage from '@/components/ptransfer-page/ptransfer-page'
@@ -75,8 +76,12 @@ export default function PageView({ page }: { page: PlutoRoute }) {
     return <ChatPage conversationId={page.params.get('conv') ?? ''} />
   }
 
-  if (page.id === 'friends') {
+  if (page.id === 'friends' || page.id === 'members') {
     return <FriendsPage />
+  }
+
+  if (page.id === 'phone') {
+    return <PhonePage />
   }
 
   if (page.id === 'partners') {

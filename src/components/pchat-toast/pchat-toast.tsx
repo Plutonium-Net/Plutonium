@@ -3,10 +3,12 @@ import { createPortal } from 'react-dom'
 import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import { usePchatNotifications } from '@/hooks/use-pchat-notifications'
 import { acceptChatInvite, isChatInviteExpired, type ChatInvite } from '@/lib/social/chat-invite'
+import { declineVoiceCall } from '@/lib/vc/call-manager'
 import './pchat-toast.css'
 
 const AUTO_HIDE_MS = 6500
 const INVITE_AUTO_HIDE_MS = 12000
+const CALL_AUTO_HIDE_MS = 30000
 
 export default function PchatToast({ hidden = false }: { hidden?: boolean }) {
   const { toast, dismiss } = usePchatNotifications(hidden)
@@ -15,7 +17,12 @@ export default function PchatToast({ hidden = false }: { hidden?: boolean }) {
 
   useEffect(() => {
     if (!toast) return
-    const timer = window.setTimeout(dismiss, toast.invite ? INVITE_AUTO_HIDE_MS : AUTO_HIDE_MS)
+    const wait = toast.invite
+      ? toast.invite.kind === 'call'
+        ? CALL_AUTO_HIDE_MS
+        : INVITE_AUTO_HIDE_MS
+      : AUTO_HIDE_MS
+    const timer = window.setTimeout(dismiss, wait)
     return () => window.clearTimeout(timer)
   }, [toast, dismiss])
 
@@ -39,6 +46,13 @@ export default function PchatToast({ hidden = false }: { hidden?: boolean }) {
     if (!toast?.invite || isChatInviteExpired(toast.invite)) return
     dismiss()
     acceptChatInvite(toast.invite)
+  }
+
+  function closeNotice() {
+    if (!toast) return
+    const notice = toast.invite
+    dismiss()
+    if (notice?.kind === 'call') void declineVoiceCall(notice)
   }
 
   return createPortal(
@@ -66,7 +80,9 @@ export default function PchatToast({ hidden = false }: { hidden?: boolean }) {
             {invite
               ? invite.kind === 'ptransfer'
                 ? `${toast.name} sent you a file`
-                : `${toast.name} invited you`
+                : invite.kind === 'call'
+                  ? `${toast.name} is calling you`
+                  : `${toast.name} invited you`
               : toast.name}
           </span>
           {!invite && toast.handle && <span className="pchat-toast__handle">@{toast.handle}</span>}
@@ -89,10 +105,11 @@ export default function PchatToast({ hidden = false }: { hidden?: boolean }) {
       <button
         type="button"
         className="pchat-toast__close"
-        aria-label="Dismiss notification"
+        aria-label={invite?.kind === 'call' ? 'Decline call' : 'Dismiss notification'}
+        title={invite?.kind === 'call' ? 'Decline call' : 'Dismiss notification'}
         onClick={(event) => {
           event.stopPropagation()
-          dismiss()
+          closeNotice()
         }}
       >
         ×
@@ -114,6 +131,8 @@ function inviteKindLabel(invite: ChatInvite) {
       return 'Listen party invite'
     case 'playables':
       return 'Playables invite'
+    case 'call':
+      return 'Voice call invite'
   }
 }
 
@@ -129,5 +148,7 @@ function invitePreview(invite: ChatInvite) {
       return `Join their listen party${invite.title ? `: ${invite.title}` : ''}.`
     case 'playables':
       return `Play ${invite.gameName} with them.`
+    case 'call':
+      return 'Accept to join their voice call.'
   }
 }

@@ -27,6 +27,12 @@ import {
   normalizePlayablesInvite,
   type PlayablesInvite,
 } from './playables-invite'
+import {
+  acceptCallInvite,
+  isCallInviteExpired,
+  normalizeCallInvite,
+  type CallInvite,
+} from './call-invite'
 
 export type ChatInvite =
   | VmInvite
@@ -34,6 +40,7 @@ export type ChatInvite =
   | TransferInvite
   | ListenPartyInvite
   | PlayablesInvite
+  | CallInvite
 
 export function normalizeChatInvite(value: unknown): ChatInvite | null {
   return (
@@ -41,7 +48,8 @@ export function normalizeChatInvite(value: unknown): ChatInvite | null {
     normalizeRoundsInvite(value) ??
     normalizeTransferInvite(value) ??
     normalizeListenInvite(value) ??
-    normalizePlayablesInvite(value)
+    normalizePlayablesInvite(value) ??
+    normalizeCallInvite(value)
   )
 }
 
@@ -57,6 +65,8 @@ export function isChatInviteExpired(invite: ChatInvite) {
       return isListenInviteExpired(invite)
     case 'playables':
       return isPlayablesInviteExpired(invite)
+    case 'call':
+      return isCallInviteExpired(invite)
   }
 }
 
@@ -72,5 +82,7 @@ export function acceptChatInvite(invite: ChatInvite): boolean {
       return acceptListenInvite(invite)
     case 'playables':
       return acceptPlayablesInvite(invite)
+    case 'call':
+      return acceptCallInvite(invite)
   }
 }

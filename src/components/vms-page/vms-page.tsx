@@ -195,7 +195,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
   const joinGuest = useCallback(
     (invite: VmInvite) => {
       if (phase === 'active' || phase === 'starting' || session) {
-        setNote('End your current VM session before joining a friend’s VM.')
+        setNote('End your current VM session before joining a member’s VM.')
         return
       }
       if (Date.now() >= invite.expiresAt) {
@@ -371,7 +371,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
   async function openInvite() {
     const account = currentSession()
     if (!account) {
-      setNote('Sign in to invite a friend.')
+      setNote('Sign in to invite a member.')
       return
     }
     if (!hosting || !session || activeGuest) return
@@ -382,7 +382,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
       setFriends(await listFriends(account.uid))
     } catch (err) {
       setFriends([])
-      setInviteError(err instanceof Error ? err.message : 'Could not load your friends.')
+      setInviteError(err instanceof Error ? err.message : 'Could not load your members.')
     } finally {
       setFriendsLoading(false)
     }
@@ -490,8 +490,8 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
             >
               <div className="vms-invite-head">
                 <div>
-                  <h3 id="vms-invite-title">Invite a friend</h3>
-                  <p>Choose a friend to control this VM with you.</p>
+                  <h3 id="vms-invite-title">Invite a member</h3>
+                  <p>Choose a member to control this VM with you.</p>
                 </div>
                 <button
                   type="button"
@@ -506,11 +506,11 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
               {inviteError && <p className="vms-invite-error">{inviteError}</p>}
               <div className="vms-invite-list">
                 {friendsLoading ? (
-                  <div className="vms-invite-loading" role="status" aria-label="Loading friends">
+                  <div className="vms-invite-loading" role="status" aria-label="Loading members">
                     <img className="vms-invite-spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
                   </div>
                 ) : friends.length === 0 ? (
-                  <p className="vms-invite-note">No friends yet. Add someone from the Friends page first.</p>
+                  <p className="vms-invite-note">No members yet. Add someone from the Members page first.</p>
                 ) : (
                   friends.map((friend) => {
                     const isInvited = Boolean(invitedFriends[friend.uid])
@@ -610,7 +610,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
                     {starting
                       ? 'Creating session…'
                       : sharing
-                        ? `${guest?.hostName || 'Friend'}'s virtual machine`
+                        ? `${guest?.hostName || 'Member'}'s virtual machine`
                         : hosting
                           ? activeGuest
                             ? `Session active · ${activeGuest.name || activeGuest.handle || 'Guest'}`
@@ -633,10 +633,10 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
                     className="vms-btn"
                     onClick={() => void openInvite()}
                     disabled={secondsLeft <= 0 || Boolean(activeGuest)}
-                    title={activeGuest ? 'Kick or wait for your guest to leave before inviting another friend.' : undefined}
+                    title={activeGuest ? 'Kick or wait for your guest to leave before inviting another member.' : undefined}
                   >
                     <InviteIcon />
-                    Invite Friend
+                    Invite Member
                   </button>
                 )}
                 {hosting && activeGuest && (
@@ -681,7 +681,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
           <CloudIcon />
           <span>
             Each session runs in the cloud, expires after fifteen minutes, and ending it destroys the temporary browser.
-            Invite one friend to share control while it is running. You can remove your guest from the control bar.
+            Invite one member to share control while it is running. You can remove your guest from the control bar.
           </span>
         </p>
 

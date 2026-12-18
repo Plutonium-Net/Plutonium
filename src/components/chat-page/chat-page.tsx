@@ -5,9 +5,12 @@ import { usePresenceMap } from '@/hooks/use-presence'
 import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import PresenceLine from '@/components/presence-line/presence-line'
 import ProfilePanel, { type ProfileSeed } from '@/components/profile-panel/profile-panel'
+import PluIcon from '@/components/plu-icon/plu-icon'
 import type { Account, Conversation } from '@/lib/pchat/api'
 import type { PresenceActivity } from '@/lib/presence/types'
 import { acceptChatInvite, isChatInviteExpired, type ChatInvite } from '@/lib/social/chat-invite'
+import { startVoiceCall } from '@/lib/vc/call-manager'
+import { useVoiceCall } from '@/hooks/use-voice-call'
 import {
   decryptFile,
   downloadEncryptedFile,
@@ -32,6 +35,7 @@ function openRoute(href: string) {
 
 export default function ChatPage({ conversationId = '' }: { conversationId?: string }) {
   const chat = usePchat()
+  const voiceCall = useVoiceCall()
 
   const [passphrase, setPassphrase] = useState('')
   const [draft, setDraft] = useState('')
@@ -112,6 +116,8 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
   const activeBlocked = chat.blocks.has(chat.activePeerUid)
   const activePeer = chat.accounts[chat.activePeerUid]
   const activePresence = chat.activePeerUid ? (presence[chat.activePeerUid]?.activity ?? null) : null
+  const callInProgress =
+    voiceCall.phase !== 'idle' && voiceCall.phase !== 'ended' && voiceCall.phase !== 'error'
 
   function openFilePicker() {
     if (!activeOpen || busy) return
@@ -184,7 +190,7 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
       <div className="chat-page chat-page--gate">
         <Gate>
           <h2>claim your handle</h2>
-          <p>Claim your @handle from the prompt to start chatting and add friends.</p>
+          <p>Claim your @handle from the prompt to start chatting and add members.</p>
         </Gate>
       </div>
     )
@@ -199,7 +205,7 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
           <p>
             {hasVault
               ? 'Enter your passphrase to unlock your encryption keys. This is only needed for old vaults that were set up without a saved passphrase.'
-              : 'Chat keys could not be prepared for this account yet. Open Friends or reload to try again.'}
+              : 'Chat keys could not be prepared for this account yet. Open Members or reload to try again.'}
           </p>
           {hasVault && (
             <form
@@ -236,6 +242,14 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
   return (
     <div className="chat-page">
       <aside className="chat-page__rail">
+        <div className="chat-page__rail-title">
+          <span className="chat-page__rail-title-text">
+            <PluIcon name="chat" size={15} />
+            chats
+          </span>
+          <span className="chat-page__rail-count">{visibleConversations.length}</span>
+        </div>
+
         <div className="chat-page__me">
           <button
             type="button"
@@ -263,12 +277,26 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
               <span className="chat-page__handle">@{chat.account?.handle}</span>
             </span>
           </button>
-          <button type="button" className="chat-page__ghost" onClick={() => openRoute('pluto://friends')}>
-            friends
-          </button>
-          <button type="button" className="chat-page__ghost" onClick={chat.lock}>
-            lock
-          </button>
+          <div className="chat-page__me-actions">
+            <button
+              type="button"
+              className="chat-page__icon-btn"
+              title="Members"
+              aria-label="Open members"
+              onClick={() => openRoute('pluto://members')}
+            >
+              <PluIcon name="friends" size={16} />
+            </button>
+            <button
+              type="button"
+              className="chat-page__icon-btn"
+              title="Lock chat"
+              aria-label="Lock chat"
+              onClick={chat.lock}
+            >
+              <PluIcon name="lock" size={16} />
+            </button>
+          </div>
         </div>
 
         <div className="chat-page__list">
@@ -276,7 +304,7 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
             <ChatLoader label="Loading chats…" />
           ) : visibleConversations.length === 0 ? (
             <p className="chat-page__hint">
-              No chats yet. Open a friend from the Friends page to start a DM.
+              No chats yet. Open a member from the Members page to start a DM.
             </p>
           ) : (
             visibleConversations.map((conversation) => (
@@ -302,7 +330,10 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
       <section className="chat-page__thread">
         {!chat.active ? (
           <div className="chat-page__empty">
-            <p>Pick a chat, or open a friend from the Friends page.</p>
+            <span className="chat-page__empty-icon">
+              <PluIcon name="chat" size={26} />
+            </span>
+            <p>Pick a chat, or open a member from the Members page.</p>
             <p className="chat-page__hint">Messages are end-to-end encrypted.</p>
           </div>
         ) : (
@@ -340,66 +371,113 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
               <div className="chat-page__thread-actions">
                 <button
                   type="button"
-                  className="chat-page__ghost"
+                  className="chat-page__action"
+                  title="start voice call"
+                  aria-label="Start voice call"
+                  disabled={!activeOpen || busy || !activePeer || callInProgress}
+                  onClick={() =>
+                    void startVoiceCall({
+                      peer: {
+                        uid: chat.activePeerUid,
+                        name: activePeer?.name || activePeer?.handle || 'Member',
+                        handle: activePeer?.handle ?? '',
+                        photoUrl: activePeer?.photoUrl ?? '',
+                      },
+                    })
+                  }
+                >
+                  <PluIcon name="phone" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="chat-page__action"
+                  title="safety number"
+                  aria-label="Show safety number"
                   onClick={() =>
                     void run(async () => {
                       setSafety(await chat.safetyFor(chat.activePeerUid))
                     })
                   }
                 >
-                  safety number
+                  <PluIcon name="shield" size={16} />
                 </button>
                 {activeBlocked ? (
                   <button
                     type="button"
-                    className="chat-page__ghost"
+                    className="chat-page__action"
+                    title="unblock"
+                    aria-label="Unblock account"
                     onClick={() => void run(() => chat.unblock(chat.activePeerUid))}
                   >
-                    unblock
+                    <PluIcon name="unlock" size={16} />
                   </button>
                 ) : (
                   <button
                     type="button"
-                    className="chat-page__ghost is-danger"
+                    className="chat-page__action is-danger"
+                    title="block"
+                    aria-label="Block account"
                     onClick={() => {
                       if (confirm('Block this account? Neither of you can message the other.')) void run(chat.blockActive)
                     }}
                   >
-                    block
+                    <PluIcon name="block" size={16} />
                   </button>
                 )}
                 <button
                   type="button"
-                  className="chat-page__ghost"
+                  className="chat-page__action"
+                  title="remove chat"
+                  aria-label="Remove chat"
                   onClick={() => {
                     if (confirm('Remove this chatspace from your list?')) void run(chat.removeActive)
                   }}
                 >
-                  remove
+                  <PluIcon name="trash" size={16} />
                 </button>
-                <button type="button" className="chat-page__ghost" onClick={chat.closeConversation}>
-                  back
+                <button
+                  type="button"
+                  className="chat-page__action"
+                  title="back to chats"
+                  aria-label="Back to chats"
+                  onClick={chat.closeConversation}
+                >
+                  <PluIcon name="back" size={16} />
                 </button>
               </div>
             </header>
 
             {safety && (
               <div className="chat-page__safety">
-                <span className="chat-page__sub">safety number</span>
+                <span className="chat-page__safety-label">
+                  <PluIcon name="shield" size={14} />
+                  safety number
+                </span>
                 <code>{safety}</code>
               </div>
             )}
 
             {chat.keyChange && (
               <div className="chat-page__banner">
-                <span>Their encryption keys changed since you verified them.</span>
+                <span className="chat-page__banner-text">
+                  <PluIcon name="alert" size={15} />
+                  Their encryption keys changed since you verified them.
+                </span>
                 <button type="button" onClick={() => void run(chat.acceptKeyChange)}>
+                  <PluIcon name="check" size={13} />
                   accept new keys
                 </button>
               </div>
             )}
 
-            {error && <div className="chat-page__banner is-error">{error}</div>}
+            {error && (
+              <div className="chat-page__banner is-error">
+                <span className="chat-page__banner-text">
+                  <PluIcon name="alert" size={15} />
+                  {error}
+                </span>
+              </div>
+            )}
 
             <div className="chat-page__messages" ref={scroller} aria-busy={chat.threadLoading}>
               {chat.threadLoading && chat.messages.length === 0 ? (
@@ -449,10 +527,11 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
                               <button
                                 type="button"
                                 className="chat-page__msg-retry"
+                                title="Retry"
+                                aria-label="Retry message"
                                 onClick={() => void run(() => chat.retryMessage(message.id))}
                               >
-                                <LineIcon d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
-                                retry
+                                <PluIcon name="retry" size={13} />
                               </button>
                             </>
                           )}
@@ -460,27 +539,29 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
                             <button
                               type="button"
                               className="chat-page__msg-edit"
+                              title="Edit"
+                              aria-label="Edit message"
                               onClick={() => {
                                 setEditingId(message.id)
                                 setDraft(message.text)
                                 composer.current?.focus()
                               }}
                             >
-                              <LineIcon d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3ZM13.5 6.5l4 4" />
-                              edit
+                              <PluIcon name="edit" size={13} />
                             </button>
                           )}
                           {message.from === uid && (!message.status || message.status === 'failed') && (
                             <button
                               type="button"
                               className="chat-page__msg-delete"
+                              title="Delete"
+                              aria-label="Delete message"
                               onClick={() => {
                                 if (message.status === 'failed' || confirm('Delete this message for both of you?'))
                                   void run(() => chat.removeMessage(message.id))
                               }}
                             >
-                              <LineIcon d="M4 7h16M9 7V5h6v2M6.5 7l.8 12h9.4l.8-12M10 11v5M14 11v5" />
-                              delete
+                              <PluIcon name="trash" size={13} />
                             </button>
                           )}
                         </div>
@@ -494,18 +575,20 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
             {editingId && (
               <div className="chat-page__editing">
                 <span className="chat-page__editing-label">
-                  <LineIcon d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3ZM13.5 6.5l4 4" />
+                  <PluIcon name="edit" size={13} />
                   Editing message
                 </span>
                 <button
                   type="button"
+                  className="chat-page__editing-cancel"
+                  title="Cancel editing"
+                  aria-label="Cancel editing"
                   onClick={() => {
                     setEditingId(null)
                     setDraft('')
                   }}
                 >
-                  <LineIcon d="M6 6l12 12M18 6L6 18" />
-                  cancel
+                  <PluIcon name="close" size={13} />
                 </button>
               </div>
             )}
@@ -541,19 +624,7 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
                 aria-label="Attach a file"
                 title="Attach a file (10 MB max)"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                </svg>
+                <PluIcon name="attach" size={18} />
               </button>
               <input
                 ref={fileInput}
@@ -572,9 +643,14 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
                 maxLength={4000}
                 disabled={!activeOpen}
               />
-              <button type="submit" className="chat-page__send" disabled={!activeOpen || busy}>
-                <LineIcon d={editingId ? 'M5 13l4 4L19 7' : 'M21 3L11.5 21l-2.2-7.3L2 11.5 21 3ZM9.3 13.7l4.2-4.2'} />
-                {editingId ? 'save' : 'send'}
+              <button
+                type="submit"
+                className="chat-page__send"
+                disabled={!activeOpen || busy}
+                title={editingId ? 'Save changes' : 'Send message'}
+                aria-label={editingId ? 'Save changes' : 'Send message'}
+              >
+                <PluIcon name={editingId ? 'check' : 'send'} size={17} />
               </button>
             </form>
           </>
@@ -595,6 +671,7 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
                   openRoute('pluto://settings')
                 }}
               >
+                <PluIcon name="edit" size={14} />
                 Edit profile
               </button>
             ) : (
@@ -606,6 +683,7 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
                   composer.current?.focus()
                 }}
               >
+                <PluIcon name="chat" size={14} />
                 Message
               </button>
             )
@@ -695,25 +773,6 @@ function triggerDownload(url: string, name: string) {
   link.remove()
 }
 
-function LineIcon({ d }: { d: string }) {
-  return (
-    <svg
-      className="chat-page__icon"
-      viewBox="0 0 24 24"
-      width="12"
-      height="12"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={d} />
-    </svg>
-  )
-}
-
 function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
   switch (invite.kind) {
     case 'rounds':
@@ -722,7 +781,7 @@ function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
         sub: mine
           ? 'They can accept this invite in chat to join your ROUNDS room.'
           : 'Accept to join their ROUNDS room.',
-        meta: mine ? 'ROUNDS' : `Hosted by @${invite.hostHandle || 'friend'}`,
+        meta: mine ? 'ROUNDS' : `Hosted by @${invite.hostHandle || 'member'}`,
       }
     case 'vm':
       return {
@@ -730,7 +789,7 @@ function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
         sub: mine
           ? 'They can accept this invite in chat to control your VM.'
           : 'Accept to control a shared virtual machine with them.',
-        meta: mine ? 'Shared VM' : `Hosted by @${invite.hostHandle || 'friend'}`,
+        meta: mine ? 'Shared VM' : `Hosted by @${invite.hostHandle || 'member'}`,
       }
     case 'ptransfer':
       return {
@@ -740,7 +799,7 @@ function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
           : `Accept to receive ${invite.fileName || 'this file'} on pTransfer.`,
         meta: mine
           ? `pTransfer${invite.fileName ? ` · ${invite.fileName}` : ''}`
-          : `From @${invite.hostHandle || 'friend'}`,
+          : `From @${invite.hostHandle || 'member'}`,
       }
     case 'listen':
       return {
@@ -748,7 +807,7 @@ function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
         sub: mine
           ? 'They can accept this invite in chat to listen with you.'
           : `Accept to listen to ${invite.title || (invite.media === 'radio' ? 'radio' : 'music')} together.`,
-        meta: mine ? 'Listen party' : `Hosted by @${invite.hostHandle || 'friend'}`,
+        meta: mine ? 'Listen party' : `Hosted by @${invite.hostHandle || 'member'}`,
       }
     case 'playables':
       return {
@@ -756,7 +815,15 @@ function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
         sub: mine
           ? 'They can accept this invite in chat to play in your room.'
           : `Accept to play ${invite.gameName} in their room.`,
-        meta: mine ? `Playables · ${invite.gameName}` : `Hosted by @${invite.hostHandle || 'friend'}`,
+        meta: mine ? `Playables · ${invite.gameName}` : `Hosted by @${invite.hostHandle || 'member'}`,
+      }
+    case 'call':
+      return {
+        title: mine ? 'Voice call invite sent' : `${host} is calling you`,
+        sub: mine
+          ? 'They can accept this invite in chat to start the call.'
+          : 'Accept to join the voice call.',
+        meta: mine ? 'Voice call' : `Call from @${invite.hostHandle || 'member'}`,
       }
   }
 }
@@ -771,7 +838,7 @@ function InviteBubble({
   hostPhotoUrl?: string
 }) {
   const expired = isChatInviteExpired(invite)
-  const host = invite.hostName || invite.hostHandle || 'A friend'
+  const host = invite.hostName || invite.hostHandle || 'A member'
   const copy = inviteCopy(invite, mine, host)
   return (
     <div className={`chat-page__vm-invite${mine ? ' is-mine' : ''}`}>
@@ -801,7 +868,7 @@ function InviteBubble({
             disabled={expired}
             onClick={() => acceptChatInvite(invite)}
           >
-            {expired ? 'Expired' : 'Accept'}
+            {expired ? 'Expired' : <><PluIcon name="check" size={13} /> Accept</>}
           </button>
         )}
       </div>
@@ -939,11 +1006,12 @@ function FileBubble({ message, convId }: { message: ChatMessage; convId: string 
               onClick={() => void download()}
               disabled={busy || (!file && !localFile)}
               aria-label={busy ? 'Loading file' : `Download ${name}`}
+              title={`Download ${name}`}
             >
               {busy ? (
                 <img className="chat-page__file-spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
               ) : (
-                'download'
+                <PluIcon name="download" size={15} />
               )}
             </button>
           </div>
@@ -964,11 +1032,12 @@ function FileBubble({ message, convId }: { message: ChatMessage; convId: string 
               onClick={() => void download()}
               disabled={busy || (!file && !localFile)}
               aria-label={busy ? 'Loading file' : `Download ${name}`}
+              title={`Download ${name}`}
             >
               {busy ? (
                 <img className="chat-page__file-spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
               ) : (
-                'download'
+                <PluIcon name="download" size={15} />
               )}
             </button>
           </div>

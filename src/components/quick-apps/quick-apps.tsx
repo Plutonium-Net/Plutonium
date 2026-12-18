@@ -129,10 +129,10 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
-    id: 'friends',
-    label: 'Friends',
-    words: ['FRIENDS'],
-    href: 'pluto://friends',
+    id: 'members',
+    label: 'Members',
+    words: ['MEMBERS'],
+    href: 'pluto://members',
     icon: (
       <>
         <circle cx="9" cy="8" r="3.2" />
@@ -140,6 +140,17 @@ const ITEMS: AppItem[] = [
         <path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6" />
         <path d="M17.4 13.4A5.6 5.6 0 0 1 21.2 19" />
       </>
+    ),
+  },
+  {
+    id: 'phone',
+    label: 'Phone',
+    words: ['PHONE'],
+    href: 'pluto://phone',
+    icon: (
+      <g transform="translate(12 12) scale(0.8) translate(-12 -12)">
+        <path d="M21.5 16.6v2.6a2 2 0 0 1-2.2 2 19.2 19.2 0 0 1-8.4-3 18.9 18.9 0 0 1-5.8-5.8 19.2 19.2 0 0 1-3-8.5 2 2 0 0 1 2-2.2h2.6a2 2 0 0 1 2 1.7c.1.8.3 1.6.6 2.4a2 2 0 0 1-.5 2.1L8.7 9.8a15.2 15.2 0 0 0 5.8 5.8l1.3-1.2a2 2 0 0 1 2.1-.5c.8.3 1.6.5 2.4.6a2 2 0 0 1 1.2 2.1z" />
+      </g>
     ),
   },
   {
@@ -213,7 +224,7 @@ const ITEMS: AppItem[] = [
 const PILL_IDS: string[][] = [
   ['games', 'specialty', 'playables', 'cloud-gaming', 'ai', 'vms'],
   ['music', 'radio', 'media'],
-  ['chat', 'friends', 'clips', 'sounds', 'ptransfer'],
+  ['chat', 'members', 'phone', 'clips', 'sounds', 'ptransfer'],
   ['partners'],
 ]
 

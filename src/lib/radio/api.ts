@@ -7,8 +7,8 @@ export type RadioServer = {
 export const RAPI_SERVERS: RadioServer[] = [
   { id: 'asia', label: 'Asia', base: 'https://rapi-asia.plutoniumnet.work' },
   { id: 'us-west', label: 'US West', base: 'https://rapi-us-west.plutoniumnet.work' },
-  { id: 'us-east-2', label: 'US East 2', base: 'https://rapi-us-east-2.plutoniumnet.work' },
-  { id: 'us-east-1', label: 'US East 1', base: 'https://rapi-us-east-1.plutoniumnet.work' },
+  { id: 'us-east-2', label: 'US Central', base: 'https://rapi-us-east-2.plutoniumnet.work' },
+  { id: 'us-east-1', label: 'US East', base: 'https://rapi-us-east-1.plutoniumnet.work' },
   { id: 'europe', label: 'Europe', base: 'https://rapi-europe.plutoniumnet.work' },
 ]
 

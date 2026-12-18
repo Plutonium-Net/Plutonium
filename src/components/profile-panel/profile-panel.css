@@ -151,6 +151,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
   height: 34px;
   padding: 0 16px;
   border: 0;

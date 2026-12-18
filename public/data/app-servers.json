@@ -4,14 +4,14 @@
   "servers": [
     {
       "id": "us-east-1",
-      "name": "US East 1",
+      "name": "US East",
       "location": "Virginia, USA",
       "flagSrc": "img/flags/us.png",
       "urlTemplate": "https://compaxy-us-east-1.plutoniumnet.work/?url={url_enc}"
     },
     {
       "id": "us-east-2",
-      "name": "US East 2",
+      "name": "US Central",
       "location": "Ohio, USA",
       "flagSrc": "img/flags/us.png",
       "urlTemplate": "https://compaxy-us-east-2.plutoniumnet.work/?url={url_enc}"

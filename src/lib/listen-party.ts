@@ -184,7 +184,7 @@ function normalizeMeta(raw: unknown): ListenPartyMeta | null {
   return {
     id,
     hostUid,
-    hostName: text(record.hostName) || 'A friend',
+    hostName: text(record.hostName) || 'A member',
     hostHandle: text(record.hostHandle),
     kind,
     title: text(record.title),
@@ -361,7 +361,7 @@ export async function startListenParty(kind: ListenMediaKind): Promise<void> {
   const meta: ListenPartyMeta = {
     id,
     hostUid: user.uid,
-    hostName: account?.name || user.displayName || account?.handle || 'A friend',
+    hostName: account?.name || user.displayName || account?.handle || 'A member',
     hostHandle: account?.handle || '',
     kind,
     title: title.slice(0, 120),
@@ -418,7 +418,7 @@ export async function joinListenParty(invite: ListenPartyInvite): Promise<void> 
   const placeholder: ListenPartyMeta = {
     id: invite.partyId,
     hostUid: invite.hostUid,
-    hostName: invite.hostName || 'A friend',
+    hostName: invite.hostName || 'A member',
     hostHandle: invite.hostHandle,
     kind: invite.media,
     title: invite.title,

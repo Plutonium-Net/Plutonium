@@ -24,6 +24,8 @@ type TabsState = {
 
 let nextTabId = 1
 
+const ACCOUNT_PAGES = new Set(['friends', 'members', 'phone'])
+
 function createTab(record?: TabRecord): Tab {
   const url = record?.url || 'newtab'
   return {
@@ -63,12 +65,13 @@ export function useTabs() {
 
   useEffect(() => {
     if (signedIn) return
-    // Friends is members-only. If the active tab was there when the user
-    // signed out, put a fresh home page in that slot instead.
+    // Members and Phone need an account. If the active tab was there when the
+    // user signed out, put a fresh home page in that slot instead.
     setState((prev) => {
       let changed = false
       const tabs = prev.tabs.map((tab) => {
-        if (resolveUrl(tab.url)?.id !== 'friends') return tab
+        const pageId = resolveUrl(tab.url)?.id
+        if (!pageId || !ACCOUNT_PAGES.has(pageId)) return tab
         changed = true
         const sessionId = sessionsRef.current.get(tab.id)
         if (sessionId) {
@@ -177,7 +180,7 @@ export function useTabs() {
 
       const page = resolveUrl(input)
       if (page) {
-        if (page.id === 'friends' && !isSignedIn()) {
+        if (ACCOUNT_PAGES.has(page.id) && !isSignedIn()) {
           window.dispatchEvent(new Event('plu:open-account'))
           return false
         }
@@ -216,7 +219,8 @@ export function useTabs() {
     const tab = stateRef.current.tabs.find((item) => item.id === tabId)
     if (!tab || index < 0 || index >= tab.entries.length) return
     const url = tab.entries[index]
-    if (resolveUrl(url)?.id === 'friends' && !isSignedIn()) {
+    const pageId = resolveUrl(url)?.id
+    if (pageId && ACCOUNT_PAGES.has(pageId) && !isSignedIn()) {
       window.dispatchEvent(new Event('plu:open-account'))
       return
     }
@@ -260,7 +264,7 @@ export function useTabs() {
   const openPage = useCallback((input: string) => {
     const page = resolveUrl(input)
     if (!page) return false
-    if (page.id === 'friends' && !isSignedIn()) {
+    if (ACCOUNT_PAGES.has(page.id) && !isSignedIn()) {
       window.dispatchEvent(new Event('plu:open-account'))
       return false
     }
