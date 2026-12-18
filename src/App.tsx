@@ -51,6 +51,7 @@ export default function App() {
   const [legalSection, setLegalSection] = useState<LegalSection>('terms')
   const [reloadToken, setReloadToken] = useState(0)
   const [searchActive, setSearchActive] = useState(false)
+  const [focusSearch, setFocusSearch] = useState(false)
   const [wave, setWave] = useState<{ origin: WaveOrigin; phase: WavePhase } | null>(null)
   const waveJob = useRef<{ input: string; resolve: (accepted: boolean) => void; accepted: boolean } | null>(null)
 
@@ -84,6 +85,8 @@ export default function App() {
     setWave(null)
     job?.resolve(job.accepted)
   }, [])
+
+  const clearSearchFocus = useCallback(() => setFocusSearch(false), [])
 
   useEffect(() => {
     function onNavigate(event: Event) {
@@ -119,6 +122,18 @@ export default function App() {
   // stale link to a game that has left the list shows the list, so it keeps the
   // top bar.
   const clientPage = page?.id === 'mc' || (page?.id === 'specialty' && isSpecialtyGame(page.hash))
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.repeat || event.shiftKey || event.altKey) return
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return
+      event.preventDefault()
+      if (!home) addTab()
+      setFocusSearch(true)
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [home, addTab])
 
   useEffect(() => {
     void ensureConnected()
@@ -238,6 +253,8 @@ export default function App() {
             onNavigate={searchWithWave}
             onActiveChange={setSearchActive}
             onOpenSettings={() => void navigate('pluto://settings')}
+            focusRequest={focusSearch}
+            onFocusRequest={clearSearchFocus}
           />
           <Pins minimized={searchActive} onOpen={(href) => void navigate(href)} />
           <HomeLyrics hidden={searchActive} />

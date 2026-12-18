@@ -4,42 +4,65 @@ import HomeGreeting from '@/components/home-greeting/home-greeting'
 import HomeSocials from '@/components/home-socials/home-socials'
 import SearchSuggest from '@/components/search-suggest/search-suggest'
 import { useHistory } from '@/hooks/use-history'
-import { buildGroups, fetchSuggestions, suggestionRows } from '@/lib/search/smart-search'
-import type { SmartGroup, SmartRow } from '@/lib/search/smart-search'
+import { buildGroups, detectUrl, fetchSuggestions, suggestionRows } from '@/lib/search/smart-search'
+import type { CommandResults, SmartGroup, SmartRow } from '@/lib/search/smart-search'
+import { commandNeedsFetch, fetchCommandGroups } from '@/lib/search/smart-commands'
 import './search-bar.css'
 
 export default function SearchBar({
   onNavigate,
   onActiveChange,
   onOpenSettings,
+  focusRequest = false,
+  onFocusRequest,
 }: {
   onNavigate: (input: string, origin?: DOMRect) => boolean | Promise<boolean>
   onActiveChange?: (active: boolean) => void
   onOpenSettings?: () => void
+  focusRequest?: boolean
+  onFocusRequest?: () => void
 }) {
   const history = useHistory()
   const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [value, setValue] = useState('')
   const [open, setOpen] = useState(false)
-  const [active, setActive] = useState(0)
+  const [activeId, setActiveId] = useState<string | null>(null)
   const [suggestions, setSuggestions] = useState<string[]>([])
+  const [commandResults, setCommandResults] = useState<CommandResults | null>(null)
+
+  const trimmed = value.trim()
+  const slashQuery = trimmed.startsWith('/') ? trimmed : ''
+  const needsCommandFetch = slashQuery ? commandNeedsFetch(slashQuery) : false
 
   const groups = useMemo<SmartGroup[]>(() => {
-    const base = buildGroups(value, history)
+    const base = buildGroups(value, history, commandResults)
+    if (slashQuery) return base
     const rows = suggestionRows(value, suggestions)
     if (!rows.length) return base
     const next = [...base]
-    const after = next.findIndex((group) => group.title === 'Apps')
-    next.splice(after === -1 ? 0 : after + 1, 0, { title: 'Suggestions', rows })
+    const webAt = next.findIndex(
+      (group) => group.title === '' && group.rows.some((row) => row.id === 'web-search'),
+    )
+    const at = webAt === -1 ? next.length : webAt
+    next.splice(at, 0, { title: 'Suggestions', rows })
     return next
-  }, [value, history, suggestions])
+  }, [value, history, suggestions, commandResults, slashQuery])
 
   const rows = useMemo(() => groups.flatMap((group) => group.rows), [groups])
+  const activeIndex = useMemo(() => {
+    if (!activeId) return 0
+    const index = rows.findIndex((row) => row.id === activeId)
+    return index === -1 ? 0 : index
+  }, [rows, activeId])
+
+  useEffect(() => {
+    setActiveId(null)
+  }, [value])
 
   useEffect(() => {
     const query = value.trim()
-    if (!open || !query || query.startsWith('/')) {
+    if (!open || !query || query.startsWith('/') || detectUrl(query)) {
       setSuggestions([])
       return
     }
@@ -56,8 +79,37 @@ export default function SearchBar({
   }, [value, open])
 
   useEffect(() => {
-    setActive(value.trim() && rows.length ? rows.length - 1 : 0)
-  }, [rows, value])
+    if (!open || !slashQuery || !needsCommandFetch) {
+      setCommandResults(null)
+      return
+    }
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
+      void fetchCommandGroups(slashQuery, controller.signal)
+        .then((next) => {
+          if (!controller.signal.aborted) setCommandResults({ query: slashQuery, groups: next })
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setCommandResults({ query: slashQuery, groups: [] })
+        })
+    }, 180)
+    return () => {
+      controller.abort()
+      window.clearTimeout(timer)
+    }
+  }, [slashQuery, needsCommandFetch, open])
+
+  useEffect(() => {
+    if (!focusRequest) return
+    const frame = window.requestAnimationFrame(() => {
+      inputRef.current?.focus()
+      inputRef.current?.select()
+      setOpen(true)
+      onActiveChange?.(true)
+      onFocusRequest?.()
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [focusRequest, onFocusRequest, onActiveChange])
 
   function openList() {
     setOpen(true)
@@ -76,7 +128,21 @@ export default function SearchBar({
   async function pick(row: SmartRow, source?: HTMLElement) {
     if (row.complete !== undefined) {
       setValue(row.complete)
+      setActiveId(null)
       inputRef.current?.focus()
+      return
+    }
+    if (row.run) {
+      try {
+        const accepted = await row.run()
+        if (accepted === false) return
+        closeList()
+        setValue('')
+        inputRef.current?.blur()
+        onActiveChange?.(false)
+      } catch (error) {
+        console.warn('[smart-search] action failed:', error)
+      }
       return
     }
     if (!row.navigate) return
@@ -87,7 +153,8 @@ export default function SearchBar({
 
   function move(step: number) {
     if (!rows.length) return
-    setActive((index) => (index + step + rows.length) % rows.length)
+    const next = (activeIndex + step + rows.length) % rows.length
+    setActiveId(rows[next].id)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -110,8 +177,9 @@ export default function SearchBar({
       return
     }
     if (event.key === 'Enter') {
+      if (!value.trim() && !activeId) return
       event.preventDefault()
-      const row = rows[active]
+      const row = rows[activeIndex]
       if (row) void pick(row)
     }
   }
@@ -172,8 +240,8 @@ export default function SearchBar({
       {open && rows.length > 0 && (
         <SearchSuggest
           groups={groups}
-          activeIndex={active}
-          onHover={setActive}
+          activeIndex={activeIndex}
+          onHover={setActiveId}
           onPick={(row, source) => void pick(row, source)}
         />
       )}

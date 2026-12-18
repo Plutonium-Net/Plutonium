@@ -33,7 +33,7 @@ function playersLabel(game: CgGame) {
   return `${min}–${max} players`
 }
 
-export default function CloudGamingPage() {
+export default function CloudGamingPage({ initialQuery = '' }: { initialQuery?: string }) {
   const [region, setRegion] = useState<CgRegion>(savedRegion)
   const [health, setHealth] = useState<Record<string, CgHealth>>({})
   const [games, setGames] = useState<CgGame[]>([])
@@ -42,7 +42,7 @@ export default function CloudGamingPage() {
   const [reload, setReload] = useState(0)
   const [genre, setGenre] = useState('All')
   const [catsOpen, setCatsOpen] = useState(false)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [limit, setLimit] = useState(BATCH)
   const [openGame, setOpenGame] = useState<CgGame | null>(null)
   const [playingGame, setPlayingGame] = useState<CgGame | null>(null)
@@ -53,6 +53,10 @@ export default function CloudGamingPage() {
   const scrollRef = useRef<HTMLDivElement>(null)
   const sentinelRef = useRef<HTMLDivElement>(null)
   const pickerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setQuery(initialQuery)
+  }, [initialQuery])
 
   usePresenceActivity(
     playingGame && cloudPlaying

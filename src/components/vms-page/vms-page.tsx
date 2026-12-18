@@ -364,7 +364,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
   }, [inviteOpen, invitingUid])
 
   useEffect(() => {
-    if (!autostart || guest || !currentSession()) return
+    if (!autostart || guest) return
     void start()
   }, [autostart, guest])
 

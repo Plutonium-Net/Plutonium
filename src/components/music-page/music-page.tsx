@@ -344,15 +344,15 @@ function TrackGrid({
   )
 }
 
-export default function MusicPage() {
+export default function MusicPage({ initialQuery = '' }: { initialQuery?: string }) {
   const player = useMusicPlayer()
   const library = useMusicPlaylists()
   const track = trackOf(player)
   const playing = player.state === 'playing'
   const currentKey = track ? trackKey(track) : null
 
-  const [view, setView] = useState<View>('browse')
-  const [query, setQuery] = useState('')
+  const [view, setView] = useState<View>(initialQuery.trim() ? 'search' : 'browse')
+  const [query, setQuery] = useState(initialQuery)
   const [results, setResults] = useState<MusicTrack[]>([])
   const [searchState, setSearchState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
 
@@ -373,6 +373,11 @@ export default function MusicPage() {
 
   const searchRef = useRef<HTMLInputElement>(null)
   const selected = activePlaylist(library)
+
+  useEffect(() => {
+    setQuery(initialQuery)
+    setView(initialQuery.trim() ? 'search' : 'browse')
+  }, [initialQuery])
 
   const popular = useMemo(() => catalog.slice(0, 12), [catalog])
   const fresh = useMemo(() => catalog.slice(12, 24), [catalog])

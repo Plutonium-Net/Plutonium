@@ -93,16 +93,20 @@ const RadioIcon = () => (
   </svg>
 )
 
-export default function RadioPage() {
+export default function RadioPage({ initialQuery = '' }: { initialQuery?: string }) {
   const [channels, setChannels] = useState<RadioChannel[]>([])
   const [genres, setGenres] = useState<RadioGenre[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [attempt, setAttempt] = useState(0)
   const [serverId, setServerId] = useState(storedServer)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [genre, setGenre] = useState<string | null>(null)
   const { channel: selected, state: playerState, track, volume, muted } = useRadioPlayer()
   const base = serverById(serverId).base
+
+  useEffect(() => {
+    setQuery(initialQuery)
+  }, [initialQuery])
 
   useEffect(() => {
     const controller = new AbortController()

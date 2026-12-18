@@ -51,13 +51,17 @@ const FilmIcon = () => (
   </svg>
 )
 
-export default function ClipsPage() {
+export default function ClipsPage({ initialQuery = '' }: { initialQuery?: string }) {
   const [clips, setClips] = useState<ClipMeta[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [sort, setSort] = useState<Sort>('newest')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    setQuery(initialQuery)
+  }, [initialQuery])
 
   const reload = useCallback(() => {
     listClips()

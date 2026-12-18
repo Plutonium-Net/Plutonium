@@ -195,8 +195,8 @@ function SoundPad({
   )
 }
 
-export default function SoundsPage() {
-  const [query, setQuery] = useState('')
+export default function SoundsPage({ initialQuery = '' }: { initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery)
   const [needle, setNeedle] = useState('')
   const [sounds, setSounds] = useState<InstantSound[]>([])
   const [pad, setPad] = useState<PadTemplate | null>(null)
@@ -209,6 +209,10 @@ export default function SoundsPage() {
   const sentinelRef = useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = useState<InstantSound[]>([])
   const players = useRef(new Map<string, HTMLAudioElement>())
+
+  useEffect(() => {
+    setQuery(initialQuery)
+  }, [initialQuery])
 
   /*
    * Every pad gets its own clip, so tapping a few in a row layers them, the way

@@ -77,10 +77,16 @@ const SECTION_ICON: Record<MediaKind, () => React.JSX.Element> = {
   anime: SparkIcon,
 }
 
-export default function MediaPage() {
-  const [kind, setKind] = useState<MediaKind>('movie')
+export default function MediaPage({
+  initialKind = 'movie',
+  initialQuery = '',
+}: {
+  initialKind?: MediaKind
+  initialQuery?: string
+}) {
+  const [kind, setKind] = useState<MediaKind>(initialKind)
   const [cert, setCert] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [items, setItems] = useState<MediaItem[]>([])
   const [status, setStatus] = useState<'loading' | 'ready' | 'empty' | 'error'>('loading')
   const [page, setPage] = useState(1)
@@ -95,6 +101,15 @@ export default function MediaPage() {
   const [playing, setPlaying] = useState<{ item: MediaDetails; season: number; episode: number } | null>(null)
 
   const sentinelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setKind(initialKind)
+    setCert(null)
+  }, [initialKind])
+
+  useEffect(() => {
+    setQuery(initialQuery)
+  }, [initialQuery])
 
   usePresenceActivity(
     playing

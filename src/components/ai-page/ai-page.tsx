@@ -32,7 +32,7 @@ const SUGGESTIONS: Record<string, string[]> = {
 
 const FALLBACK_SUGGESTIONS = ['Start with what you need', 'Give me three options', 'Ask me a question']
 
-export default function AiPage() {
+export default function AiPage({ initialQuery = '' }: { initialQuery?: string }) {
   const [user, setUser] = useState<CloudUser | null>(() => currentSession())
   const [characters, setCharacters] = useState<Character[]>(DEFAULT_CHARACTERS)
   const [activeId, setActiveId] = useState(DEFAULT_CHARACTERS[0].id)
@@ -47,8 +47,11 @@ export default function AiPage() {
   const [muted, setMuted] = useState(false)
   const [note, setNote] = useState('')
   const [editing, setEditing] = useState<Character | null>(null)
+  const [prefsLoaded, setPrefsLoaded] = useState(false)
+  const [charactersReady, setCharactersReady] = useState(false)
 
   const prefsReady = useRef(false)
+  const sentPrompt = useRef('')
   const abortRef = useRef<AbortController | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const textRef = useRef<HTMLTextAreaElement>(null)
@@ -68,6 +71,7 @@ export default function AiPage() {
       const savedCharacter = getPref<string>('aiCharacter')
       if (savedCharacter) setActiveId(savedCharacter)
       prefsReady.current = true
+      setPrefsLoaded(true)
     })
     return () => {
       alive = false
@@ -84,18 +88,22 @@ export default function AiPage() {
 
   useEffect(() => {
     let alive = true
-    void loadCharacters().then(async (list) => {
-      if (!alive) return
-      setCharacters(list)
-      const saved = await loadConversations()
-      if (!alive) return
-      if (saved.length) {
-        setConversations(saved)
-        return
-      }
-      const adopted = await adoptLegacyChats(list)
-      if (alive && adopted.length) setConversations(adopted)
-    })
+    void loadCharacters()
+      .then(async (list) => {
+        if (!alive) return
+        setCharacters(list)
+        const saved = await loadConversations()
+        if (!alive) return
+        if (saved.length) {
+          setConversations(saved)
+          return
+        }
+        const adopted = await adoptLegacyChats(list)
+        if (alive && adopted.length) setConversations(adopted)
+      })
+      .finally(() => {
+        if (alive) setCharactersReady(true)
+      })
     return () => {
       alive = false
     }
@@ -218,6 +226,18 @@ export default function AiPage() {
       setStreaming(false)
     }
   }
+
+  useEffect(() => {
+    if (!prefsLoaded || !charactersReady || streaming) return
+    const prompt = initialQuery.trim()
+    if (!prompt || sentPrompt.current === prompt) return
+    if (!token) {
+      void ask(prompt)
+      return
+    }
+    sentPrompt.current = prompt
+    void ask(prompt)
+  }, [initialQuery, prefsLoaded, charactersReady, streaming, token])
 
   function stop() {
     abortRef.current?.abort()

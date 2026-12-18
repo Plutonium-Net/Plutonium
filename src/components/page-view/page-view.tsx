@@ -19,17 +19,23 @@ import SettingsPage from '@/components/settings-page/settings-page'
 import type { PlutoRoute } from '@/lib/pluto-routes'
 import './page-view.css'
 
+function queryOf(page: PlutoRoute) {
+  return page.params.get('q') ?? page.params.get('search') ?? ''
+}
+
 export default function PageView({ page }: { page: PlutoRoute }) {
   if (page.id === 'games') {
-    return <GamesPage query={page.params.get('q') ?? ''} launchId={page.hash} />
+    return <GamesPage query={queryOf(page)} launchId={page.hash} />
   }
 
   if (page.id === 'media') {
-    return <MediaPage />
+    const category = (page.params.get('category') ?? '').toLowerCase()
+    const initialKind = category === 'a' || category === 'anime' ? 'anime' : category === 't' || category === 'tv' ? 'tv' : 'movie'
+    return <MediaPage initialKind={initialKind} initialQuery={queryOf(page)} />
   }
 
   if (page.id === 'cloud-gaming') {
-    return <CloudGamingPage />
+    return <CloudGamingPage initialQuery={queryOf(page)} />
   }
 
   if (page.id === 'vms') {
@@ -37,11 +43,11 @@ export default function PageView({ page }: { page: PlutoRoute }) {
   }
 
   if (page.id === 'playables') {
-    return <PlayablesPage query={page.params.get('q') ?? ''} />
+    return <PlayablesPage query={queryOf(page)} launchId={page.hash} />
   }
 
   if (page.id === 'ai') {
-    return <AiPage />
+    return <AiPage initialQuery={queryOf(page)} />
   }
 
   if (page.id === 'ptransfer') {
@@ -49,7 +55,7 @@ export default function PageView({ page }: { page: PlutoRoute }) {
   }
 
   if (page.id === 'clips') {
-    return <ClipsPage />
+    return <ClipsPage initialQuery={queryOf(page)} />
   }
 
   if (page.id === 'specialty') {
@@ -61,15 +67,15 @@ export default function PageView({ page }: { page: PlutoRoute }) {
   }
 
   if (page.id === 'radio') {
-    return <RadioPage />
+    return <RadioPage initialQuery={queryOf(page)} />
   }
 
   if (page.id === 'music') {
-    return <MusicPage />
+    return <MusicPage initialQuery={queryOf(page)} />
   }
 
   if (page.id === 'sounds') {
-    return <SoundsPage />
+    return <SoundsPage initialQuery={queryOf(page)} />
   }
 
   if (page.id === 'chat') {
@@ -89,7 +95,7 @@ export default function PageView({ page }: { page: PlutoRoute }) {
   }
 
   if (page.id === 'settings') {
-    return <SettingsPage />
+    return <SettingsPage initialSection={page.params.get('section') ?? page.params.get('q') ?? ''} />
   }
 
   return (

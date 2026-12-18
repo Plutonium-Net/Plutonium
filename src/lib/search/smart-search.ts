@@ -1,41 +1,152 @@
 import type { HistoryEntry } from '@/lib/history'
+import { resolveUrl } from '@/lib/pluto-routes'
+import { buildCommandGroups, commandListRows } from './smart-commands'
+import { matchScore, normalize } from './smart-score'
 
-export type RowIcon = 'app' | 'clock' | 'command' | 'search' | 'trend'
+export type RowIcon =
+  | 'app'
+  | 'clock'
+  | 'command'
+  | 'game'
+  | 'link'
+  | 'music'
+  | 'play'
+  | 'radio'
+  | 'search'
+  | 'sound'
+  | 'trend'
 
 export type SmartRow = {
   id: string
   label: string
   sub?: string
   icon: RowIcon
+  image?: string
+  imageFit?: 'cover' | 'contain'
   navigate?: string
   complete?: string
+  run?: () => boolean | void | Promise<boolean | void>
 }
 
 export type SmartGroup = { title: string; rows: SmartRow[] }
 
-const PLUTO_APPS = [
-  { id: 'games', title: 'Games', sub: 'Play hundreds of browser games instantly' },
-  { id: 'playables', title: 'Playables', sub: 'Small, instant things to play' },
-  { id: 'ai', title: 'AI', sub: 'Chat with Stelena AI' },
-  { id: 'media', title: 'Media', sub: 'Movies, TV and anime' },
-  { id: 'vms', title: 'VMs', sub: 'Remote virtual machines' },
-  { id: 'cloud-gaming', title: 'Cloud Gaming', sub: 'Stream games from the CGAPI regions' },
-  { id: 'radio', title: 'Radio', sub: 'Always-on music stations' },
-  { id: 'music', title: 'Music', sub: 'The shelf for everything that plays' },
-  { id: 'sounds', title: 'Sounds', sub: 'A soundboard of instant one-shots' },
-]
+type PlutoApp = {
+  id: string
+  title: string
+  sub: string
+  aliases: string[]
+}
 
-const COMMANDS = [
-  { cmd: '/g', usage: '/g <query>', sub: 'search games' },
-  { cmd: '/ai', usage: '/ai <query>', sub: 'start an AI chat' },
-  { cmd: '/watch', usage: '/watch movies|anime|tv <query>', sub: 'find something to watch' },
-  { cmd: '/vm', usage: '/vm', sub: 'launch a virtual machine' },
+const PLUTO_APPS: PlutoApp[] = [
+  {
+    id: 'games',
+    title: 'Games',
+    sub: 'Play hundreds of browser games instantly',
+    aliases: ['game', 'browser games', 'arcade', 'games'],
+  },
+  {
+    id: 'specialty',
+    title: 'Specialty Games',
+    sub: 'Games that do not belong in the main catalog',
+    aliases: ['specialty', 'special games', 'extra games', 'specialty games'],
+  },
+  {
+    id: 'playables',
+    title: 'Playables',
+    sub: 'Small, instant things to play',
+    aliases: ['playable', 'mini games', 'instant games', 'party games'],
+  },
+  {
+    id: 'ai',
+    title: 'AI',
+    sub: 'Chat with Stelena AI',
+    aliases: ['artificial intelligence', 'stelena', 'chatbot', 'assistant', 'ask ai'],
+  },
+  {
+    id: 'media',
+    title: 'Media',
+    sub: 'Movies, TV and anime',
+    aliases: ['movies', 'movie', 'tv', 'tv shows', 'television', 'anime', 'films', 'film', 'watch'],
+  },
+  {
+    id: 'vms',
+    title: 'VMs',
+    sub: 'Remote virtual machines',
+    aliases: ['vm', 'virtual machine', 'virtual machines', 'remote desktop'],
+  },
+  {
+    id: 'cloud-gaming',
+    title: 'Cloud Gaming',
+    sub: 'Stream games from the CGAPI regions',
+    aliases: ['cloud', 'cloud games', 'stream games', 'cg', 'cgapi'],
+  },
+  {
+    id: 'radio',
+    title: 'Radio',
+    sub: 'Always-on music stations',
+    aliases: ['stations', 'radio stations', 'live radio', 'fm'],
+  },
+  {
+    id: 'music',
+    title: 'Music',
+    sub: 'The shelf for everything that plays',
+    aliases: ['songs', 'song', 'tracks', 'playlists', 'playlist', 'albums', 'artists', 'listen'],
+  },
+  {
+    id: 'sounds',
+    title: 'Sounds',
+    sub: 'A soundboard of instant one-shots',
+    aliases: ['soundboard', 'sound', 'sound effects', 'sfx', 'instant sounds'],
+  },
+  {
+    id: 'chat',
+    title: 'Chat',
+    sub: 'Encrypted one-to-one messages',
+    aliases: ['messages', 'message', 'dm', 'dms', 'pchat', 'encrypted chat', 'direct messages', 'inbox'],
+  },
+  {
+    id: 'members',
+    title: 'Members',
+    sub: 'Friends, requests and profiles',
+    aliases: ['friends', 'friend', 'people', 'profiles', 'contacts'],
+  },
+  {
+    id: 'phone',
+    title: 'Phone',
+    sub: 'Make and manage voice calls',
+    aliases: ['call', 'calls', 'voice', 'voice call', 'voice calls', 'dial'],
+  },
+  {
+    id: 'clips',
+    title: 'Clips',
+    sub: 'View and manage your saved clips',
+    aliases: ['clip', 'saved clips', 'recordings'],
+  },
+  {
+    id: 'ptransfer',
+    title: 'pTransfer',
+    sub: 'Send files to devices and members',
+    aliases: ['transfer', 'file transfer', 'send file', 'share file', 'pt'],
+  },
+  {
+    id: 'partners',
+    title: 'Partners',
+    sub: 'People and projects that back Plutonium',
+    aliases: ['partner', 'sponsors', 'affiliates'],
+  },
+  {
+    id: 'settings',
+    title: 'Settings',
+    sub: 'Account, servers, privacy and more',
+    aliases: ['preferences', 'options', 'config', 'account', 'proxy', 'extensions', 'eco', 'cloaking'],
+  },
 ]
 
 const SUGGEST_FETCH = 8
 const SUGGEST_SHOW = 5
 const HISTORY_LIMIT = 5
-const APP_LIMIT = 3
+const EMPTY_RECENT_LIMIT = 5
+const APP_LIMIT = 5
 
 function hostOf(url: string) {
   try {
@@ -45,186 +156,265 @@ function hostOf(url: string) {
   }
 }
 
-export function buildGroups(query: string, history: HistoryEntry[]): SmartGroup[] {
+/* -------------------------------------------------------------- history */
+
+type HistoryBucket = {
+  href: string
+  host: string
+  title: string
+  searchText: string
+  count: number
+  lastAt: number
+}
+
+function decodeHref(href: string) {
+  try {
+    return decodeURIComponent(href.replace(/\+/g, ' '))
+  } catch {
+    return href
+  }
+}
+
+function collectHistory(history: HistoryEntry[]): HistoryBucket[] {
+  const buckets = new Map<string, HistoryBucket>()
+  for (const entry of history) {
+    if (!entry?.href) continue
+    const existing = buckets.get(entry.href)
+    if (existing) {
+      existing.count += 1
+      if (entry.ts > existing.lastAt) {
+        existing.lastAt = entry.ts
+        if (entry.title) existing.title = entry.title
+      }
+      continue
+    }
+    const host = hostOf(entry.href)
+    buckets.set(entry.href, {
+      href: entry.href,
+      host,
+      title: entry.title || host,
+      searchText: decodeHref(entry.href),
+      count: 1,
+      lastAt: entry.ts || 0,
+    })
+  }
+  return [...buckets.values()]
+}
+
+function recencyBoost(ts: number) {
+  const ageDays = Math.max(0, (Date.now() - ts) / 86_400_000)
+  return 12 * Math.exp(-ageDays / 7)
+}
+
+function recentScore(bucket: HistoryBucket) {
+  return recencyBoost(bucket.lastAt) + Math.log2(1 + bucket.count) * 3
+}
+
+function historyMatchScore(bucket: HistoryBucket, query: string) {
+  const score = Math.max(
+    matchScore(bucket.title, query, false),
+    matchScore(bucket.searchText, query, false) * 0.8,
+  )
+  if (!score) return 0
+  return score + recencyBoost(bucket.lastAt) + Math.log2(1 + bucket.count) * 3
+}
+
+function rankHistory(history: HistoryEntry[], query: string) {
+  return collectHistory(history)
+    .map((bucket) => ({ bucket, score: historyMatchScore(bucket, query) }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || b.bucket.lastAt - a.bucket.lastAt)
+}
+
+function historyRow(bucket: HistoryBucket): SmartRow {
+  return {
+    id: `history-${bucket.href}`,
+    label: bucket.title,
+    sub: bucket.count > 1 ? `${bucket.host} · ${bucket.count} visits` : bucket.host,
+    icon: 'clock',
+    navigate: bucket.href,
+  }
+}
+
+function recentHistory(history: HistoryEntry[]) {
+  return collectHistory(history)
+    .sort((a, b) => recentScore(b) - recentScore(a) || b.lastAt - a.lastAt)
+    .slice(0, EMPTY_RECENT_LIMIT)
+}
+
+/* ----------------------------------------------------------------- apps */
+
+function appMatchScore(app: PlutoApp, query: string) {
+  let best = matchScore(app.title, query, true)
+  for (const alias of app.aliases) {
+    best = Math.max(best, matchScore(alias, query, true) * 0.93)
+  }
+  return best
+}
+
+function rankApps(query: string) {
+  return PLUTO_APPS.map((app) => ({ app, score: appMatchScore(app, query) }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.app.title.localeCompare(b.app.title))
+}
+
+function appRow(app: PlutoApp): SmartRow {
+  return {
+    id: `app-${app.id}`,
+    label: app.title,
+    sub: app.sub,
+    icon: 'app',
+    navigate: `pluto://${app.id}`,
+  }
+}
+
+/* ------------------------------------------------------------------ URL */
+
+export function detectUrl(input: string): { url: string; host: string } | null {
+  const raw = input.trim()
+  if (!raw || /\s/.test(raw)) return null
+
+  if (/^pluto:\/\//i.test(raw)) {
+    const route = resolveUrl(raw)
+    return route ? { url: route.url, host: 'Plutonium' } : null
+  }
+
+  if (/^about:/i.test(raw)) return { url: raw, host: 'about' }
+
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const parsed = new URL(raw)
+      if (!parsed.hostname) return null
+      return { url: raw, host: parsed.hostname.replace(/^www\./, '') }
+    } catch {
+      return null
+    }
+  }
+
+  const local = /^(localhost|\[::1\]|(?:\d{1,3}\.){3}\d{1,3})(?::\d{1,5})?(?:[/?#].*)?$/i.exec(raw)
+  if (local) {
+    if (/^\d/.test(local[1])) {
+      const octets = local[1].split('.').map(Number)
+      if (octets.some((part) => part > 255)) return null
+    }
+    try {
+      const parsed = new URL(`http://${raw}`)
+      return { url: `http://${raw}`, host: parsed.host.replace(/^www\./, '') }
+    } catch {
+      return null
+    }
+  }
+
+  if (!/^[a-z0-9]/i.test(raw)) return null
+  const domain =
+    /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+(?::\d{1,5})?(?:[/?#]\S*)?$/i
+  if (!domain.test(raw)) return null
+
+  const hostPart = raw.split(/[/?#]/, 1)[0]
+  const hostname = hostPart.split(':')[0]
+  const tld = hostname.slice(hostname.lastIndexOf('.') + 1)
+  if (!/^[a-z]{2,}$/i.test(tld)) return null
+
+  try {
+    const parsed = new URL(`https://${raw}`)
+    if (!parsed.hostname.includes('.')) return null
+    return { url: `https://${raw}`, host: parsed.hostname.replace(/^www\./, '') }
+  } catch {
+    return null
+  }
+}
+
+function urlRow(raw: string, url: { url: string; host: string }): SmartRow {
+  const lower = raw.toLowerCase()
+  const sameAsHost = lower === url.host.toLowerCase() || lower === `www.${url.host.toLowerCase()}`
+  return {
+    id: 'open-url',
+    label: `Open ${raw}`,
+    sub: /^pluto:\/\//i.test(raw) ? 'Plutonium link' : sameAsHost ? 'Web address' : url.host,
+    icon: 'link',
+    navigate: url.url,
+  }
+}
+
+/* -------------------------------------------------------------- results */
+
+function buildEmptyGroups(history: HistoryEntry[]): SmartGroup[] {
+  const groups: SmartGroup[] = []
+  const recent = recentHistory(history)
+  if (recent.length) groups.push({ title: 'Recent', rows: recent.map(historyRow) })
+  groups.push({ title: 'Commands', rows: commandListRows() })
+  return groups
+}
+
+export type CommandResults = { query: string; groups: SmartGroup[] }
+
+export function buildGroups(
+  query: string,
+  history: HistoryEntry[],
+  commandResults?: CommandResults | null,
+): SmartGroup[] {
   const trimmed = query.trim()
 
-  if (!trimmed) {
-    return [
-      {
-        title: 'Commands',
-        rows: COMMANDS.map((command) => ({
-          id: command.cmd,
-          label: command.usage,
-          sub: command.sub,
-          icon: 'command' as const,
-          complete: `${command.cmd} `,
-        })),
-      },
-    ]
+  if (!trimmed) return buildEmptyGroups(history)
+  if (trimmed.startsWith('/')) {
+    return buildCommandGroups(trimmed, commandResults?.query === trimmed ? commandResults.groups : undefined)
   }
 
-  if (trimmed.startsWith('/')) return buildCommands(trimmed)
+  const url = detectUrl(trimmed)
+  const appMatches = url ? [] : rankApps(trimmed)
+  const historyMatches = rankHistory(history, trimmed)
 
-  const lower = trimmed.toLowerCase()
+  let topRow: SmartRow | null = null
+  let topAppId = ''
+  let topHistoryHref = ''
+
+  if (url) {
+    topRow = urlRow(trimmed, url)
+  } else {
+    const topApp = appMatches[0]
+    const topHistory = historyMatches[0]
+    if (topApp && (!topHistory || topApp.score >= topHistory.score)) {
+      topRow = appRow(topApp.app)
+      topAppId = topApp.app.id
+    } else if (topHistory) {
+      topRow = historyRow(topHistory.bucket)
+      topHistoryHref = topHistory.bucket.href
+    }
+  }
+
   const groups: SmartGroup[] = []
+  if (topRow) groups.push({ title: 'Top result', rows: [topRow] })
 
-  const apps = PLUTO_APPS.filter((app) => app.title.toLowerCase().includes(lower)).slice(0, APP_LIMIT)
-  if (apps.length) {
+  const appRows = appMatches
+    .filter((entry) => entry.app.id !== topAppId)
+    .slice(0, APP_LIMIT)
+    .map((entry) => appRow(entry.app))
+  if (appRows.length) groups.push({ title: 'Apps', rows: appRows })
+
+  const historyRows = historyMatches
+    .filter((entry) => entry.bucket.href !== topHistoryHref)
+    .slice(0, HISTORY_LIMIT)
+    .map((entry) => historyRow(entry.bucket))
+  if (historyRows.length) groups.push({ title: 'History', rows: historyRows })
+
+  if (!url) {
     groups.push({
-      title: 'Apps',
-      rows: apps.map((app) => ({
-        id: app.id,
-        label: app.title,
-        sub: app.sub,
-        icon: 'app' as const,
-        navigate: `pluto://${app.id}`,
-      })),
+      title: '',
+      rows: [
+        {
+          id: 'web-search',
+          label: `Search the web for “${trimmed}”`,
+          icon: 'search',
+          navigate: trimmed,
+        },
+      ],
     })
   }
-
-  const seen = new Set<string>()
-  const matches: SmartRow[] = []
-  for (const entry of history) {
-    if (matches.length >= HISTORY_LIMIT) break
-    const haystack = `${entry.title} ${entry.href}`.toLowerCase()
-    if (!haystack.includes(lower) || seen.has(entry.href)) continue
-    seen.add(entry.href)
-    matches.push({
-      id: `history-${entry.id}`,
-      label: entry.title,
-      sub: hostOf(entry.href),
-      icon: 'clock',
-      navigate: entry.href,
-    })
-  }
-  if (matches.length) groups.push({ title: 'History', rows: matches })
-
-  groups.push({
-    title: '',
-    rows: [
-      {
-        id: 'search',
-        label: `Search the web for “${trimmed}”`,
-        icon: 'search',
-        navigate: trimmed,
-      },
-    ],
-  })
 
   return groups
 }
 
-function buildCommands(query: string): SmartGroup[] {
-  const parts = query.split(/\s+/)
-  const cmd = (parts[0] || '').toLowerCase()
-  const rest = parts.slice(1).join(' ')
-
-  if (cmd === '/g') {
-    return [
-      {
-        title: 'Games',
-        rows: rest
-          ? [
-              {
-                id: 'games-search',
-                label: `Games: “${rest}”`,
-                sub: 'Press Enter to open Games',
-                icon: 'command',
-                navigate: `pluto://games?q=${encodeURIComponent(rest)}`,
-              },
-            ]
-          : [{ id: 'g-usage', label: '/g <query>', sub: 'e.g. /g mario', icon: 'command', complete: '/g ' }],
-      },
-    ]
-  }
-
-  if (cmd === '/ai') {
-    return [
-      {
-        title: 'AI',
-        rows: rest
-          ? [
-              {
-                id: 'ai-search',
-                label: `Start AI chat: “${rest}”`,
-                sub: 'Chat with Stelena AI',
-                icon: 'command',
-                navigate: `pluto://ai?q=${encodeURIComponent(rest)}`,
-              },
-            ]
-          : [{ id: 'ai-usage', label: '/ai <query>', sub: 'e.g. /ai explain quantum computing', icon: 'command', complete: '/ai ' }],
-      },
-    ]
-  }
-
-  if (cmd === '/watch') {
-    const words = rest.split(/\s+/)
-    const type = (words[0] || '').toLowerCase()
-    const known = ['movies', 'anime', 'tv']
-    if (!rest) {
-      return [
-        {
-          title: 'Watch',
-          rows: known.map((kind) => ({
-            id: `watch-${kind}`,
-            label: `/watch ${kind}`,
-            sub: kind === 'movies' ? 'Find movies' : kind === 'anime' ? 'Find anime' : 'Find TV shows',
-            icon: 'command' as const,
-            complete: `/watch ${kind} `,
-          })),
-        },
-      ]
-    }
-    const category = known.includes(type) ? (type === 'movies' ? 'm' : type === 'anime' ? 'a' : 't') : 'm'
-    const term = known.includes(type) ? words.slice(1).join(' ') : rest
-    const noun = category === 'm' ? 'movies' : category === 't' ? 'TV' : 'anime'
-    return [
-      {
-        title: 'Watch',
-        rows: [
-          {
-            id: 'watch-search',
-            label: `Watch ${noun}: “${term}”`,
-            sub: category === 'm' ? 'Movies' : category === 't' ? 'TV' : 'Anime',
-            icon: 'command',
-            navigate: `pluto://media?category=${category}&search=${encodeURIComponent(term)}`,
-          },
-        ],
-      },
-    ]
-  }
-
-  if (cmd === '/vm') {
-    return [
-      {
-        title: 'VMs',
-        rows: [
-          {
-            id: 'vm-launch',
-            label: 'Launch Virtual Machine',
-            sub: 'Remote Chromium session',
-            icon: 'command',
-            navigate: 'pluto://vms?autostart=1',
-          },
-        ],
-      },
-    ]
-  }
-
-  const partial = COMMANDS.filter((command) => command.cmd.startsWith(cmd))
-  return [
-    {
-      title: 'Commands',
-      rows: (partial.length ? partial : COMMANDS).map((command) => ({
-        id: command.cmd,
-        label: command.usage,
-        sub: command.sub,
-        icon: 'command' as const,
-        complete: `${command.cmd} `,
-      })),
-    },
-  ]
-}
+/* ---------------------------------------------------------------- web */
 
 export async function fetchSuggestions(query: string, signal: AbortSignal): Promise<string[]> {
   const url =
@@ -244,15 +434,24 @@ export async function fetchSuggestions(query: string, signal: AbortSignal): Prom
 }
 
 export function suggestionRows(query: string, suggestions: string[]): SmartRow[] {
-  const lower = query.trim().toLowerCase()
-  return suggestions
-    .filter((suggestion) => suggestion && suggestion.toLowerCase() !== lower)
-    .slice(0, SUGGEST_SHOW)
-    .map((suggestion, index) => ({
-      id: `suggestion-${index}`,
+  const lower = normalize(query)
+  const seen = new Set<string>()
+  const rows: SmartRow[] = []
+
+  for (const suggestion of suggestions) {
+    if (!suggestion) continue
+    const key = normalize(suggestion)
+    if (!key || key === lower || seen.has(key)) continue
+    seen.add(key)
+    rows.push({
+      id: `suggestion-${key}`,
       label: suggestion,
       sub: 'Web search',
-      icon: 'trend' as const,
+      icon: 'trend',
       navigate: suggestion,
-    }))
+    })
+    if (rows.length >= SUGGEST_SHOW) break
+  }
+
+  return rows
 }

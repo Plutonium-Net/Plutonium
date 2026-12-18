@@ -8,63 +8,10 @@ import { usePresenceActivity } from '@/hooks/use-presence-activity'
 import { sendRoundsInvite } from '@/lib/pchat/invites'
 import { listFriends, type Friend } from '@/lib/social/api'
 import { takePendingRoundsInvite, type RoundsInvite } from '@/lib/social/rounds-invite'
+import { SPECIALTY_GAMES } from '@/lib/specialty-games'
 import './specialty-page.css'
 
-type SpecialtyGame = {
-  id: string
-  name: string
-  cover: string
-  /* The client runs through McPage, which also syncs the account name and skin. */
-  client?: boolean
-  /* The game build. Empty until its link is added. */
-  url?: string
-}
-
-const GAMES: SpecialtyGame[] = [
-  {
-    id: 'mc',
-    name: 'Plutonium Client',
-    cover: '/specialty/mc.png',
-    client: true,
-  },
-  {
-    id: 'rounds',
-    name: 'ROUNDS',
-    cover: '/specialty/rounds.jpg',
-    url: 'https://rounds.plutoniumnet.work',
-  },
-  {
-    id: 'subnautica',
-    name: 'Subnautica',
-    cover: '/specialty/subnautica.jpg',
-    url: 'https://subnautica.plutoniumnet.work',
-  },
-  {
-    id: 'gd',
-    name: 'Geometry Dash',
-    cover: '/specialty/gd.webp',
-    url: 'https://gd.plutoniumnet.work',
-  },
-  {
-    id: 'msc2',
-    name: 'Madalin Stunt Cars 2',
-    cover: '/specialty/msc2.webp',
-    url: 'https://msc2.plutoniumnet.work',
-  },
-  {
-    id: 'sm3',
-    name: 'Scrap Metal 3',
-    cover: '/specialty/sm3.webp',
-    url: 'https://sm3.plutoniumnet.work',
-  },
-]
-
-// A link can still name a game that has left the list. That link shows the
-// list, so the shell keeps its top bar. Only a game that is really here takes
-// the whole viewport.
-export function isSpecialtyGame(id: string) {
-  return GAMES.some((game) => game.id === id)
-}
+export { isSpecialtyGame } from '@/lib/specialty-games'
 
 // Posted by a game's own quit button, the way the client posts it.
 const BACK_MESSAGE = 'pluto:back-to-plutonium'
@@ -80,7 +27,7 @@ function openRoute(href: string) {
    A game opens on pluto://specialty#<id> and owns the whole screen, as the
    client does. Escape only closes the invite dialog, never the game. */
 export default function SpecialtyPage({ launchId = '' }: { launchId?: string }) {
-  const active = GAMES.find((game) => game.id === launchId) ?? null
+  const active = SPECIALTY_GAMES.find((game) => game.id === launchId) ?? null
   usePresenceActivity(active ? { kind: 'specialty-game', id: active.id, title: active.name } : null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const frameReadyRef = useRef(false)
@@ -354,11 +301,11 @@ export default function SpecialtyPage({ launchId = '' }: { launchId?: string }) 
         <div className="specialty-page__inner">
           <header className="specialty-page__head">
             <h1 className="specialty-page__title">specialty games</h1>
-            <p className="specialty-page__meta">{GAMES.length} games</p>
+            <p className="specialty-page__meta">{SPECIALTY_GAMES.length} games</p>
           </header>
 
           <div className="specialty-page__grid">
-            {GAMES.map((game, index) => {
+            {SPECIALTY_GAMES.map((game, index) => {
               const ready = Boolean(game.client || game.url)
               return (
                 <div className="specialty-page__card" key={game.id}>

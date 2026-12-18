@@ -21,6 +21,10 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
   const [games, setGames] = useState<Game[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'empty'>('loading')
   const [search, setSearch] = useState(query)
+
+  useEffect(() => {
+    setSearch(query)
+  }, [query])
   const [playing, setPlaying] = useState<Game | null>(null)
   const [gate, setGate] = useState<{ label: string; start: () => void } | null>(null)
   const [toast, setToast] = useState('')

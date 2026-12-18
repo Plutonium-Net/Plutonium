@@ -1,8 +1,8 @@
 # Plutonium v3
 
-A browser-style web platform that runs in one tab. It has its own tab strip, address bar and history, and it brings games, web proxy engines, Chrome extensions, an AI assistant, media, cloud gaming, virtual machines and a Minecraft client into one window. Accounts sync settings and supported data through Firebase.
+A browser-style web platform that runs in one tab. It has its own tab strip, address bar and history, and it brings games, web proxy engines, Chrome extensions, an AI assistant, media, cloud gaming, virtual machines and a Minecraft client into one window. It also has members, encrypted chat, voice calls, listen parties and file transfer. Accounts sync settings and supported data through Firebase.
 
-The client lives on this branch. The Worker it calls lives on the `API` branch and deploys on its own to `api.plutoniumnet.work`.
+The client lives on this branch. The Worker it calls lives on the `API` branch and deploys on its own to `api.plutoniumnet.work`. Cloud gaming calls the CGAPI service on the `CGAPI` branch.
 
 ## Requirements
 
@@ -57,14 +57,16 @@ bun run dev -- --host 127.0.0.1
 
 Every page uses one flat look. The base is near black, cards and bars sit one or two steps above it, and white is used only for actions and for the current item. There is no glass and no blur. A page is a centred block of at most 1180px with a 58px search pill on top, a rail on the left and the options on the right.
 
-Settings is the only place to change how the app behaves. It has these sections:
+Settings holds the app-wide options. The Members page holds the social privacy switches. Settings has these sections:
 
 | Section | What it does |
 | --- | --- |
-| account | Photo, display name, data export, AI usage and account removal. Shows when you are signed in |
+| account | Photo, display name, bio, data export, AI usage and account removal. Shows when you are signed in |
 | global server config | The relay regions |
 | proxy engine | Which engine loads pages, and its status |
 | extensions | Install, list, switch off and remove Chrome extensions |
+| eco mode | Switches for effects that cost power |
+| ads | Ad screens and the admin unlock |
 | cloaking | The tab disguise |
 | credits, legal, feedback | About, the licence text and the report form |
 
@@ -73,24 +75,30 @@ Settings is the only place to change how the app behaves. It has these sections:
 | Surface | What it does |
 | --- | --- |
 | Browser shell | Tabs, address bar, back and forward, history, pins, a new-tab page |
+| Smart Search | The search pill finds apps, games, music, radio, sounds and history. Slash commands run actions such as `/music`, `/radio`, `/specialty`, `/playables`, `/vm start` and `/settings` |
 | Games | The GCDN catalogue plus Plutonium's own playables |
-| Playables | Chess, checkers, connect four and battleship, with online rooms through the API |
+| Specialty Games | ROUNDS, Subnautica, Geometry Dash, Madalin Stunt Cars 2, Scrap Metal 3 and the Plutonium Client |
+| Playables | Chess, checkers, connect four and battleship, with online rooms through the API and room invites to members |
 | Internet | Proxied browsing through the engines in Settings, proxy engine, plus Hyperbeam remote sessions |
 | Extensions | Chrome extensions in proxied pages, through Sapphire |
 | AI | Stelena chat and voice mode, streamed from the API |
 | Media | Film, series and anime catalogue |
-| Music | Search, queue and playback through the API, with word-synced karaoke lyrics |
-| Radio | Live stations, now-playing metadata and a mini player |
+| Music | Search, queue and playback through the API, with word-synced karaoke lyrics and listen parties |
+| Radio | Live stations, now-playing metadata, a mini player and listen parties |
 | Sounds | A soundboard on the myinstants catalogue, with layering playback and an endless grid |
 | Cloud gaming | Session based game streaming over WebRTC |
 | Virtual machines | Streamed browser desktops |
 | Minecraft | The Pluto Minecraft client in a frame |
 | Clips | Recording and editing captured gameplay, using the Plutonium Clip extension |
-| Chat | Direct messages with client-side encryption |
-| File transfer | Live handoff of one file between two people. Nothing is stored |
-| Account | Sign in, profile, and sync of supported settings and data |
+| Members | Friends, requests, a public people list, profiles with bios and rich presence |
+| Chat | Direct messages with client-side encryption, encrypted files up to 10 MB, invites and push notifications |
+| Phone | One-to-one voice calls through the best online voice relay, with call invites |
+| Listen parties | Host a music or radio session and invite members to listen in sync |
+| File transfer | Live handoff of one file between two people. Nothing is stored. Quick send sends a file to a member |
+| Partners | Partner cards from markdown files, with Discord invite counts |
+| Account | Sign in, profile, handle, bio, and sync of supported settings and data |
 
-Components are in `src/components/`, shared logic in `src/lib/` and React hooks in `src/hooks/`. Settings and cached state are stored locally and, when signed in, synced to Firestore.
+Components are in `src/components/`, shared logic in `src/lib/` and React hooks in `src/hooks/`. Settings and cached state are stored locally and, when signed in, synced to Firestore. Presence, pChat push and listen parties use Realtime Database.
 
 ## Extensions
 
@@ -109,6 +117,8 @@ Sapphire is loaded from `@x8r/sapphire` only after the Scramjet V2 controller sc
 Audio streams come through the API (`/music/api/music/stream`), which keeps the upstream instance address out of the browser. Lyrics come through the API too. `GET /lyrics` asks SyncLRC for word-timed karaoke LRC and LRCLIB for line-synced and plain text, returns both, and caches the result at the edge for a day.
 
 The karaoke view is shared by the music page and the strip on the home screen. It reads per-word timestamps, spreads each word's letters across the gap to the next word, leads the clock by 0.2 seconds, and can be scrolled by hand. A click on a line seeks the track to that line and recentres the view. Tracks without word timings fall back to line timings, then to plain text.
+
+The music and radio pages also have a listen party button. A host controls playback and members listen in sync.
 
 ## Configuration
 
@@ -153,7 +163,7 @@ The app expects to be served from the root of its origin. It registers service w
 
 ## Branches
 
-The client is on `Plutonium`, the Cloudflare Worker on `API`, published single-file builds on `Singlefile` and the licence text on `License`. The supporting services (proxy, Wisp, radio API, cloud gaming API, Discord bot, status page and verification site) live on their own branches. Pick the branch that matches your work. They are not designed to merge into one tree.
+The client is on `Plutonium`, the Cloudflare Worker on `API`, the cloud gaming API on `CGAPI`, the Discord bot on `Stelena`, specialty games on `Specialty`, published single-file builds on `Singlefile` and the licence text on `License`. The supporting services (proxy, Wisp, radio API, status page and verification site) live on their own branches. Pick the branch that matches your work. They are not designed to merge into one tree.
 
 ## Licence
 

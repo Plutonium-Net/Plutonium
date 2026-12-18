@@ -127,17 +127,24 @@ function NavItem({
   )
 }
 
-export default function SettingsPage() {
+export default function SettingsPage({ initialSection = '' }: { initialSection?: string }) {
   const { user } = useAccount()
-  const [active, setActive] = useState('server')
-  const picked = useRef(false)
+  const validSection = (id: string) => SECTIONS.some((section) => section.id === id) || OTHER.some((section) => section.id === id) || id === 'account'
+  const [active, setActive] = useState(() => (validSection(initialSection) ? initialSection : 'server'))
+  const picked = useRef(validSection(initialSection))
 
-  // Open on the account section when someone is signed in, unless the visitor
-  // has already picked a section.
+  // A settings command can open a specific section. Otherwise open on the
+  // account section when someone is signed in, unless the visitor already
+  // picked a section.
   useEffect(() => {
+    if (validSection(initialSection)) {
+      picked.current = true
+      setActive(initialSection)
+      return
+    }
     if (user && !picked.current) setActive('account')
     if (!user && !picked.current) setActive('server')
-  }, [user])
+  }, [user, initialSection])
 
   function select(id: string) {
     picked.current = true

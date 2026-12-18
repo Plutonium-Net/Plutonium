@@ -128,8 +128,12 @@ const GAMES: Record<string, GameRender> = {
   wordle: () => <WordleGame />,
 }
 
-export default function PlayablesPage({ query = '' }: { query?: string }) {
+export default function PlayablesPage({ query = '', launchId = '' }: { query?: string; launchId?: string }) {
   const [search, setSearch] = useState(query)
+
+  useEffect(() => {
+    setSearch(query)
+  }, [query])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [gate, setGate] = useState<string | null>(null)
   const [invite, setInvite] = useState<{ game: string; code: string; key: number } | null>(null)
@@ -145,6 +149,12 @@ export default function PlayablesPage({ query = '' }: { query?: string }) {
   }, [trimmed])
 
   const active = PLAYABLES.find((playable) => playable.id === activeId) ?? null
+
+  useEffect(() => {
+    if (!launchId || activeId) return
+    if (!PLAYABLES.some((playable) => playable.id === launchId)) return
+    setGate((current) => current ?? launchId)
+  }, [launchId, activeId])
 
   usePresenceActivity(active ? { kind: 'playable', id: active.id, title: active.name } : null)
 
