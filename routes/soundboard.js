@@ -11,14 +11,17 @@ import { corsHeaders, fail, json } from '../lib/responses.js';
  *   GET /soundboard/asset?u=/media/...          -> any other site asset (js, png)
  *   GET /soundboard/buttons?slugs=a,b           -> their button markup + styles
  *
- * The catalogue is capped at 25 pages by the upstream API; anything outside
- * 1..25 is clamped.
+ * The public catalogue is HTML, 36 sounds per page. The old JSON API now
+ * requires auth past page 3 and for search, so the Worker reads the same
+ * pages the site serves instead.
  */
 const ORIGIN = 'https://www.myinstants.com';
-const CATALOGUE_PATH = '/api/v1/instants/';
+const CATALOGUE_PATH = '/en/index/us/';
+const SEARCH_PATH = '/en/search/';
 const MEDIA_HOST = 'www.myinstants.com';
-const MAX_PAGE = 25;
+const MAX_PAGE = 100;
 const UPSTREAM_PAGE_SIZE = 10;
+const HTML_PAGE_SIZE = 36;
 const MAX_TAKE = 100;
 const CACHE_SECS = 300;
 
@@ -85,17 +88,14 @@ export async function handle(request, env, url, path) {
 }
 
 /*
- * take is how many sounds one page holds. The upstream API hands out ten at a
- * time, so a take of 100 fans out over ten upstream pages and returns them as
- * one list; the board then asks for a chunk instead of ten round trips.
+ * take is how many sounds one page holds. The site hands out 36 sounds per
+ * HTML page, so a take of 100 reads the pages that cover that range and
+ * returns one list; the board then asks for a chunk instead of many requests.
  */
 async function catalogue(request, url) {
   const take = clampTake(url.searchParams.get('take'));
   const page = clampPage(url.searchParams.get('page'), take);
   const name = String(url.searchParams.get('name') || '').trim().slice(0, 80);
-
-  const first = Math.floor(((page - 1) * take) / UPSTREAM_PAGE_SIZE) + 1;
-  const last = Math.min(MAX_PAGE, Math.ceil((page * take) / UPSTREAM_PAGE_SIZE));
 
   const cache = safeCache();
   const cacheKey = cache && new Request(
@@ -106,32 +106,39 @@ async function catalogue(request, url) {
     if (hit) return hit;
   }
 
-  const numbers = [];
-  for (let number = first; number <= last; number += 1) numbers.push(number);
+  const start = (page - 1) * take;
+  const end = start + take;
+  const firstHtml = Math.floor(start / HTML_PAGE_SIZE) + 1;
+  const lastHtml = Math.floor((end - 1) / HTML_PAGE_SIZE) + 1;
 
-  let bodies;
+  const numbers = [];
+  for (let number = firstHtml; number <= lastHtml; number += 1) numbers.push(number);
+
+  let pages;
   try {
-    bodies = await Promise.all(numbers.map(number => cataloguePage(number, name)));
+    pages = await Promise.all(numbers.map(number => cataloguePage(number, name)));
   } catch (err) {
     console.error('[soundboard] catalogue failed', err);
     return fail('Sound catalogue unreachable', 502);
   }
 
   const base = new URL(request.url).origin;
+  const entries = pages.flatMap(pageEntries => pageEntries.entries);
+  const offset = start - (firstHtml - 1) * HTML_PAGE_SIZE;
   const results = [];
-  for (const body of bodies) {
-    for (const entry of body.results) {
-      const sound = normalise(entry, base);
-      if (sound.sound) results.push(sound);
-    }
+  for (const entry of entries.slice(offset, offset + take)) {
+    const sound = normalise(entry, base);
+    if (sound.sound) results.push(sound);
   }
+
+  const hasMore = entries.length > offset + take && lastHtml < MAX_PAGE;
 
   const response = json(
     {
       page,
       take,
-      count: Number(bodies[0]?.count) || 0,
-      next: last < MAX_PAGE ? page + 1 : null,
+      count: results.length,
+      next: hasMore ? page + 1 : null,
       results,
     },
     200,
@@ -146,20 +153,46 @@ async function catalogue(request, url) {
 }
 
 async function cataloguePage(number, name) {
-  const target = new URL(CATALOGUE_PATH, ORIGIN);
-  target.searchParams.set('page', String(number));
+  const target = new URL(name ? SEARCH_PATH : CATALOGUE_PATH, ORIGIN);
   if (name) target.searchParams.set('name', name);
+  target.searchParams.set('page', String(number));
 
   const upstream = await fetchUpstream(
     target.toString(),
-    { headers: { ...UPSTREAM_HEADERS, Accept: 'application/json' } },
+    { headers: { ...UPSTREAM_HEADERS, Accept: 'text/html' } },
     2,
   );
-  const body = await upstream.json().catch(() => null);
-  if (!upstream.ok || !body || !Array.isArray(body.results)) {
-    throw new Error(`catalogue page ${number} answered ${upstream.status}`);
+  if (upstream.status === 404) return { entries: [] };
+  if (!upstream.ok) throw new Error(`catalogue page ${number} answered ${upstream.status}`);
+  return { entries: parseCatalogue(await upstream.text()) };
+}
+
+function parseCatalogue(html) {
+  const entries = [];
+  const starts = [...html.matchAll(/<div[^>]*class="(?:[^"]*\s)?instant(?:\s[^"]*)?"[^>]*>/gi)];
+
+  for (let index = 0; index < starts.length; index += 1) {
+    const start = starts[index].index ?? 0;
+    const end = index + 1 < starts.length ? (starts[index + 1].index ?? html.length) : html.length;
+    const block = html.slice(start, end);
+    const play = block.match(/onclick="play\('([^']+)',\s*'[^']*',\s*'([^']+)'\)"/i);
+    if (!play) continue;
+
+    const label = block.match(/<a[^>]*class="[^"]*instant-link[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+    const name = label ? decodeEntities(label[1].replace(/<[^>]*>/g, '')).trim() : '';
+    const color = block.match(/background-color:\s*(#[0-9a-f]{3,6})/i);
+    const image = block.match(/<img[^>]*class="[^"]*instant-image[^"]*"[^>]*src="([^"]+)"/i);
+
+    entries.push({
+      name: name || play[2],
+      slug: play[2],
+      sound: play[1],
+      color: color ? color[1] : null,
+      image: image ? image[1] : null,
+    });
   }
-  return body;
+
+  return entries;
 }
 
 /*
@@ -306,7 +339,9 @@ function decodeEntities(text) {
     .replace(/&quot;/g, '"')
     .replace(/&#0?39;/g, "'")
     .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>');
+    .replace(/&gt;/g, '>')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, number) => String.fromCodePoint(Number.parseInt(number, 10)));
 }
 
 async function media(request, url) {
