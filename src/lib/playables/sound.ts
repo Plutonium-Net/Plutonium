@@ -1,7 +1,6 @@
-// Sound for the playable games and pChat. Everything is synthesised with the Web
-// Audio API, so there are no audio files to ship or wait for. The context is
-// created lazily on the first call, which usually comes from a click or key
-// press, so browsers do not block it.
+// Sound for the playable games, pChat and shared UI cues. Each effect is a WAV
+// file under public/audio/ in an organised folder. This module owns the mute
+// state and plays the matching file.
 import { useEffect, useState } from 'react'
 
 export type SoundName =
@@ -27,131 +26,31 @@ export type SoundName =
   | 'receive'
   | 'notify'
 
-type Tone = {
-  /** Start frequency in Hz. */
-  f: number
-  /** Optional glide target in Hz. */
-  to?: number
-  /** Seconds. */
-  dur: number
-  type?: OscillatorType
-  gain?: number
-  /** Delay after the sound starts, in seconds. */
-  at?: number
-}
-
-type Noise = { dur: number; gain?: number; at?: number; freq?: number }
-
-type Recipe = { tones?: Tone[]; noise?: Noise[] }
-
-const RECIPES: Record<SoundName, Recipe> = {
-  select: { tones: [{ f: 520, to: 620, dur: 0.05, type: 'triangle', gain: 0.05 }] },
-  move: {
-    tones: [{ f: 190, to: 140, dur: 0.09, type: 'sine', gain: 0.1 }],
-    noise: [{ dur: 0.045, gain: 0.05, freq: 1800 }],
-  },
-  capture: {
-    tones: [{ f: 130, to: 55, dur: 0.18, type: 'square', gain: 0.09 }],
-    noise: [{ dur: 0.16, gain: 0.14, freq: 900 }],
-  },
-  castle: {
-    tones: [
-      { f: 200, dur: 0.07, type: 'sine', gain: 0.09 },
-      { f: 260, dur: 0.08, type: 'sine', gain: 0.09, at: 0.07 },
-    ],
-    noise: [{ dur: 0.03, gain: 0.04, freq: 2000 }],
-  },
-  check: {
-    tones: [
-      { f: 880, dur: 0.09, type: 'triangle', gain: 0.08 },
-      { f: 1175, dur: 0.12, type: 'triangle', gain: 0.08, at: 0.09 },
-    ],
-  },
-  promote: {
-    tones: [
-      { f: 523, dur: 0.12, type: 'triangle', gain: 0.09 },
-      { f: 659, dur: 0.12, type: 'triangle', gain: 0.09, at: 0.07 },
-      { f: 784, dur: 0.12, type: 'triangle', gain: 0.09, at: 0.14 },
-      { f: 1047, dur: 0.26, type: 'triangle', gain: 0.1, at: 0.21 },
-    ],
-  },
-  win: {
-    tones: [
-      { f: 523, dur: 0.16, type: 'sine', gain: 0.1 },
-      { f: 659, dur: 0.16, type: 'sine', gain: 0.1, at: 0.11 },
-      { f: 784, dur: 0.16, type: 'sine', gain: 0.1, at: 0.22 },
-      { f: 1047, dur: 0.34, type: 'sine', gain: 0.11, at: 0.33 },
-    ],
-  },
-  draw: {
-    tones: [
-      { f: 440, to: 392, dur: 0.18, type: 'sine', gain: 0.08 },
-      { f: 330, dur: 0.28, type: 'sine', gain: 0.08, at: 0.16 },
-    ],
-  },
-  drop: {
-    tones: [{ f: 300, to: 120, dur: 0.16, type: 'sine', gain: 0.11 }],
-    noise: [{ dur: 0.06, gain: 0.06, freq: 1200 }],
-  },
-  hit: {
-    tones: [{ f: 95, to: 40, dur: 0.24, type: 'square', gain: 0.11 }],
-    noise: [{ dur: 0.22, gain: 0.18, freq: 700 }],
-  },
-  miss: {
-    tones: [{ f: 240, to: 170, dur: 0.12, type: 'sine', gain: 0.07 }],
-    noise: [{ dur: 0.09, gain: 0.05, freq: 2400 }],
-  },
-  sink: {
-    tones: [
-      { f: 170, to: 60, dur: 0.4, type: 'sawtooth', gain: 0.08 },
-      { f: 90, to: 38, dur: 0.44, type: 'sine', gain: 0.1, at: 0.04 },
-    ],
-    noise: [{ dur: 0.3, gain: 0.12, freq: 500 }],
-  },
-  reveal: { tones: [{ f: 740, to: 520, dur: 0.07, type: 'triangle', gain: 0.06 }] },
-  flag: {
-    tones: [
-      { f: 900, dur: 0.045, type: 'triangle', gain: 0.06 },
-      { f: 1250, dur: 0.05, type: 'triangle', gain: 0.055, at: 0.045 },
-    ],
-  },
-  boom: {
-    tones: [{ f: 80, to: 28, dur: 0.55, type: 'sine', gain: 0.14 }],
-    noise: [{ dur: 0.5, gain: 0.2, freq: 400 }],
-  },
-  key: { tones: [{ f: 640, dur: 0.028, type: 'square', gain: 0.035 }] },
-  chime: {
-    tones: [
-      { f: 784, dur: 0.08, type: 'triangle', gain: 0.07 },
-      { f: 1047, dur: 0.12, type: 'triangle', gain: 0.07, at: 0.07 },
-    ],
-  },
-  error: { tones: [{ f: 230, to: 180, dur: 0.13, type: 'square', gain: 0.07 }] },
-  send: {
-    tones: [
-      { f: 560, to: 760, dur: 0.09, type: 'triangle', gain: 0.055 },
-      { f: 980, dur: 0.08, type: 'sine', gain: 0.035, at: 0.055 },
-    ],
-  },
-  receive: {
-    tones: [
-      { f: 740, dur: 0.1, type: 'sine', gain: 0.065 },
-      { f: 988, dur: 0.16, type: 'sine', gain: 0.065, at: 0.09 },
-    ],
-  },
-  notify: {
-    tones: [
-      { f: 660, dur: 0.1, type: 'triangle', gain: 0.06 },
-      { f: 880, dur: 0.12, type: 'triangle', gain: 0.06, at: 0.085 },
-      { f: 1175, dur: 0.2, type: 'sine', gain: 0.055, at: 0.185 },
-    ],
-  },
+const FILES: Record<SoundName, string> = {
+  select: '/audio/games/select.wav',
+  move: '/audio/games/move.wav',
+  capture: '/audio/games/capture.wav',
+  castle: '/audio/games/castle.wav',
+  check: '/audio/games/check.wav',
+  promote: '/audio/games/promote.wav',
+  win: '/audio/games/win.wav',
+  draw: '/audio/games/draw.wav',
+  drop: '/audio/games/drop.wav',
+  hit: '/audio/games/hit.wav',
+  miss: '/audio/games/miss.wav',
+  sink: '/audio/games/sink.wav',
+  reveal: '/audio/games/reveal.wav',
+  flag: '/audio/games/flag.wav',
+  boom: '/audio/games/boom.wav',
+  key: '/audio/games/key.wav',
+  error: '/audio/ui/error.wav',
+  chime: '/audio/ui/chime.wav',
+  send: '/audio/chat/send.wav',
+  receive: '/audio/chat/receive.wav',
+  notify: '/audio/chat/notify.wav',
 }
 
 const STORAGE_KEY = 'plutonium.playables.sound'
-
-let context: AudioContext | null = null
-let noiseBuffer: AudioBuffer | null = null
 
 function readMuted() {
   if (typeof window === 'undefined') return false
@@ -193,77 +92,32 @@ export function useMuted() {
   return [value, () => setMuted(!value)] as const
 }
 
-function audio(): AudioContext | null {
-  if (typeof window === 'undefined') return null
-  if (!context) {
-    const Ctor =
-      window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-    if (!Ctor) return null
-    try {
-      context = new Ctor()
-    } catch {
-      return null
-    }
-  }
-  if (context.state === 'suspended') void context.resume().catch(() => undefined)
-  return context
+const players = new Map<SoundName, HTMLAudioElement>()
+
+function preloadAll() {
+  if (typeof Audio === 'undefined') return
+  for (const name of Object.keys(FILES) as SoundName[]) player(name)
 }
 
-function noise(ctx: AudioContext) {
-  if (!noiseBuffer) {
-    const length = Math.floor(ctx.sampleRate * 0.6)
-    noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate)
-    const data = noiseBuffer.getChannelData(0)
-    for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1
+function player(name: SoundName) {
+  let sound = players.get(name)
+  if (!sound) {
+    sound = new Audio(FILES[name])
+    sound.preload = 'auto'
+    players.set(name, sound)
   }
-  const source = ctx.createBufferSource()
-  source.buffer = noiseBuffer
-  return source
+  return sound
 }
 
 /** Play one of the named effects. Safe to call from any handler; never throws. */
 export function play(name: SoundName) {
-  if (muted) return
-  const ctx = audio()
-  if (!ctx) return
-
-  const recipe = RECIPES[name]
-  const start = ctx.currentTime + 0.001
-  const master = ctx.createGain()
-  master.gain.value = 0.9
-  master.connect(ctx.destination)
-
-  for (const tone of recipe.tones ?? []) {
-    const at = start + (tone.at ?? 0)
-    const end = at + tone.dur
-    const osc = ctx.createOscillator()
-    const gain = ctx.createGain()
-    osc.type = tone.type ?? 'sine'
-    osc.frequency.setValueAtTime(tone.f, at)
-    if (tone.to && tone.to !== tone.f) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, tone.to), end)
-    }
-    const peak = tone.gain ?? 0.1
-    gain.gain.setValueAtTime(0.0001, at)
-    gain.gain.exponentialRampToValueAtTime(peak, at + Math.min(0.02, tone.dur * 0.3))
-    gain.gain.exponentialRampToValueAtTime(0.0001, end)
-    osc.connect(gain).connect(master)
-    osc.start(at)
-    osc.stop(end + 0.03)
-  }
-
-  for (const burst of recipe.noise ?? []) {
-    const at = start + (burst.at ?? 0)
-    const source = noise(ctx)
-    const filter = ctx.createBiquadFilter()
-    const gain = ctx.createGain()
-    filter.type = 'bandpass'
-    filter.frequency.value = burst.freq ?? 1200
-    filter.Q.value = 0.9
-    gain.gain.setValueAtTime(burst.gain ?? 0.1, at)
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + burst.dur)
-    source.connect(filter).connect(gain).connect(master)
-    source.start(at)
-    source.stop(at + burst.dur + 0.02)
+  if (muted || typeof window === 'undefined') return
+  try {
+    if (players.size === 0) preloadAll()
+    const sound = player(name)
+    sound.currentTime = 0
+    void sound.play().catch(() => undefined)
+  } catch {
+    // Audio is optional.
   }
 }

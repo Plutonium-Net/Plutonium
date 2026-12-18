@@ -217,7 +217,7 @@ function finish(track, outPath) {
     pad(track, 0.0, 1.05, freq, gain, pan, phase)
   }
   subPulse(track, 0.0, 82.41, 0.14, 0.75)
-  finish(track, resolve(process.cwd(), 'public/sounds/vc-joined.wav'))
+  finish(track, resolve(process.cwd(), 'public/audio/voice-call/joined.wav'))
 }
 
 // Ended/hangup: calm descending E minor bells over a soft minor pad.
@@ -236,5 +236,5 @@ function finish(track, outPath) {
     pad(track, 0.0, 0.95, freq, gain, pan, phase)
   }
   subPulse(track, 0.0, 82.41, 0.12, 0.65)
-  finish(track, resolve(process.cwd(), 'public/sounds/vc-ended.wav'))
+  finish(track, resolve(process.cwd(), 'public/audio/voice-call/ended.wav'))
 }

@@ -76,7 +76,7 @@ export default function VoiceCall() {
     const calleeConnecting =
       call.role === 'callee' && (call.phase === 'joining' || call.phase === 'connecting')
     if (!callerRinging && !calleeConnecting) return undefined
-    const ringtone = new Audio(callerRinging ? '/sounds/vc-ringback.wav' : '/sounds/vc-ringtone.wav')
+    const ringtone = new Audio(callerRinging ? '/audio/voice-call/ringback.wav' : '/audio/voice-call/ringtone.wav')
     ringtone.loop = true
     ringtone.volume = callerRinging ? 0.8 : 0.7
     ringtone.preload = 'auto'
@@ -95,9 +95,9 @@ export default function VoiceCall() {
     const hungUp =
       call.phase === 'idle' && previous !== 'ended' && previous !== 'error' && previous !== 'idle'
     if (call.phase === 'active' && previous !== 'active') {
-      playCallSound('/sounds/vc-joined.wav', 0.72)
+      playCallSound('/audio/voice-call/joined.wav', 0.72)
     } else if (ended || hungUp) {
-      playCallSound('/sounds/vc-ended.wav', 0.72)
+      playCallSound('/audio/voice-call/ended.wav', 0.72)
     }
   }, [call.phase])
 

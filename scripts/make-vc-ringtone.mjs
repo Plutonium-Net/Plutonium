@@ -248,7 +248,7 @@ for (let i = 0; i < FRAMES; i += 1) {
   data.writeInt16LE(Math.round(r * 32767), i * 4 + 2)
 }
 
-const outPath = resolve(process.cwd(), 'public/sounds/vc-ringtone.wav')
+const outPath = resolve(process.cwd(), 'public/audio/voice-call/ringtone.wav')
 mkdirSync(dirname(outPath), { recursive: true })
 const header = Buffer.alloc(44)
 header.write('RIFF', 0)
