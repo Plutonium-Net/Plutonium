@@ -152,6 +152,8 @@ The loading screen is a black page with one thin white bar, the percent, and one
 
 The status page at the root has the same one-column look as the RAPI, MAPI and Compaxy pages: a header, a centred title, a `Play ROUNDS` button, and four health rows (status, response time, uptime, last check). The rows ask `/health` again every 15 seconds.
 
+When the game page runs inside a frame, it shows an Exit button in the lower left. The button asks for confirmation before it returns to Plutonium.
+
 ## Project layout
 
 ```
