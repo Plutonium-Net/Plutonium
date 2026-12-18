@@ -11,6 +11,10 @@ zone_name = "plutoniumnet.work"
 [assets]
 directory = "./public"
 
+# Workers AI text-to-image for /ai/image.
+[ai]
+binding = "AI"
+
 [[kv_namespaces]]
 binding = "PLU_RATE_LIMIT"
 id      = "3f3c1c815b5b4c069bb13afb1d4bbb5a"

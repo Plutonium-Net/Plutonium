@@ -92,6 +92,7 @@ function healthz(env) {
     { name: 'Firebase',   ok: has('FIREBASE_API_KEY') && has('FIREBASE_PROJECT_ID') && has('FIREBASE_DATABASE_URL') },
     { name: 'OAuth',      ok: has('GITHUB_CLIENT_ID') && has('GITHUB_CLIENT_SECRET') && has('GOOGLE_CLIENT_ID') && has('GOOGLE_CLIENT_SECRET') && has('SITE_URL') },
     { name: 'AI',         ok: has('GROQ_API_KEY') },
+    { name: 'AI images',  ok: has('AI') },
     { name: 'Sessions',   ok: has('HYPERBEAM_API_KEY') },
     { name: 'Rooms',      ok: has('GAME_ROOM') },
         { name: 'Music',       ok: has('MUSIC_ORIGIN') },

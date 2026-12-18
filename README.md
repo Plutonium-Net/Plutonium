@@ -14,7 +14,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/auth/*` | POST, GET | Email auth, provider linking and OAuth |
 | `/firestore/*` | GET, POST, PATCH, DELETE | Firestore gateway |
 | `/rtdb/*` | GET, POST, PUT, PATCH, DELETE | Realtime Database gateway |
-| `/ai/*` | GET, POST | Models, chat, speech and transcription |
+| `/ai/*` | GET, POST | Models, chat, speech, transcription and image generation |
 | `/vm/*` | GET, POST | Virtual machine sessions |
 | `/net/*` | POST, DELETE | Proxy sessions |
 | `/rooms/*` | GET, POST, WebSocket | Playable rooms |
@@ -34,6 +34,8 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 ### AI
 
 `GET /ai/models` lists the chat models on offer. `POST /ai/chat` streams completions, `POST /ai/tts` speaks text (Orpheus voices, 3000 characters), `POST /ai/transcribe` runs Whisper, and `GET /ai/ratelimit` reports what a user has left in the window. Limits are per user in KV with a 12 hour window, and a client may send its own Groq key (`gsk_` prefix) to work against its own quota.
+
+`POST /ai/image` takes `{ "prompt": "..." }` (up to 2048 characters) and returns `{ "image": "data:image/jpeg;base64,...", "remaining": n }`. It runs `@cf/black-forest-labs/flux-1-schnell` through the Workers AI binding `AI` declared in `wrangler.toml`, so no extra key is needed. Images have their own limit of 20 per user every 12 hours. Without the binding the route answers `500` and `/healthz` reports `AI images` as not ok.
 
 ### Sessions
 

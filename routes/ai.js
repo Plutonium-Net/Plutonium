@@ -17,6 +17,10 @@ const TTS_MAX_CHARS = 3000;
 
 const STT_MODELS = ['whisper-large-v3', 'whisper-large-v3-turbo'];
 
+const IMAGE_MODEL      = '@cf/black-forest-labs/flux-1-schnell';
+const IMAGE_MAX_PROMPT = 2048;
+const IMAGE_MAX        = 20;
+
 const MAX_MESSAGES = 100;
 
 export async function handle(request, env, url, path) {
@@ -34,6 +38,10 @@ export async function handle(request, env, url, path) {
 
   if (path === '/transcribe' && request.method === 'POST') {
     return handleTranscribe(request, env);
+  }
+
+  if (path === '/image' && request.method === 'POST') {
+    return handleImage(request, env);
   }
 
   if (path === '/ratelimit' && request.method === 'GET') {
@@ -245,6 +253,52 @@ async function handleTranscribe(request, env) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) return fail(data.error?.message || 'Groq transcription error', res.status);
   return json({ text: data.text || '' });
+}
+
+async function handleImage(request, env) {
+  const user = await verifyIdToken(request, env);
+  if (!user) return unauthorized();
+
+  if (!env.AI) return fail('Workers AI binding not configured', 500);
+
+  const body = await request.json().catch(() => null);
+  if (!body) return fail('Invalid JSON', 400);
+
+  const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+  if (!prompt) return fail('prompt required', 400);
+  if (prompt.length > IMAGE_MAX_PROMPT) return fail(`prompt too long (max ${IMAGE_MAX_PROMPT} chars)`, 400);
+
+  const rl = await checkRateLimit(env, {
+    scope: 'ai-image',
+    uid:   user.uid,
+    max:   IMAGE_MAX,
+    windowSecs: AI_WINDOW_SECS,
+  });
+  if (rl.limited) {
+    const retryAfter = rl.reset ? Math.max(0, rl.reset - Math.floor(Date.now() / 1000)) : AI_WINDOW_SECS;
+    return json(
+      {
+        error:       `Rate limit exceeded - you can generate ${IMAGE_MAX} images every 12 hours.`,
+        retry_after: retryAfter,
+      },
+      429,
+      { 'Retry-After': String(retryAfter) }
+    );
+  }
+
+  let result;
+  try {
+    result = await env.AI.run(IMAGE_MODEL, { prompt, steps: 4 });
+  } catch (err) {
+    return fail(err?.message || 'Image generation failed', 502);
+  }
+
+  if (!result?.image) return fail('Image generation returned no image', 502);
+
+  return json({
+    image:     `data:image/jpeg;base64,${result.image}`,
+    remaining: rl.remaining ?? null,
+  });
 }
 
 async function handleRateLimit(request, env) {
