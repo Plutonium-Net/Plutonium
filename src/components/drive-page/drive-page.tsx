@@ -4,6 +4,8 @@ import Modal from '@/components/modal/modal'
 import { currentSession, isSignedIn, onAuthChange } from '@/lib/cloud-store'
 import { formatBytes, formatDate } from '@/lib/clips/format'
 import { loadOtherStorage, type OtherStorage, type StorageItem } from '@/lib/drive/storage'
+import { listFriends, type Friend } from '@/lib/social/api'
+import { sendDriveFileToFriend } from '@/lib/drive/share'
 import {
   dataPreview,
   deleteAllUserDataDoc,
@@ -705,7 +707,51 @@ function DriveShareModal({
   const [expiry, setExpiry] = useState('7')
   const [busy, setBusy] = useState('')
   const [copied, setCopied] = useState(false)
+  const [friends, setFriends] = useState<Friend[]>([])
+  const [friendsLoading, setFriendsLoading] = useState(true)
+  const [friendUid, setFriendUid] = useState('')
+  const [sending, setSending] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let alive = true
+    const user = currentSession()
+    if (!user) {
+      setFriendsLoading(false)
+      return
+    }
+    setFriendsLoading(true)
+    listFriends(user.uid)
+      .then((list) => {
+        if (alive) setFriends(list)
+      })
+      .catch(() => {
+        if (alive) setFriends([])
+      })
+      .finally(() => {
+        if (alive) setFriendsLoading(false)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const selectedFriendUid =
+    friendUid && friends.some((friend) => friend.uid === friendUid) ? friendUid : friends[0]?.uid ?? ''
+  const selectedFriend = friends.find((friend) => friend.uid === selectedFriendUid) ?? null
+
+  async function sendToFriend() {
+    if (!selectedFriend || sending) return
+    setSending(true)
+    try {
+      await sendDriveFileToFriend({ file, friendUid: selectedFriend.uid })
+      onToast(`Shared with ${selectedFriend.name || `@${selectedFriend.handle}`} in chat.`, false)
+    } catch (err) {
+      onToast(errorText(err, 'Could not send the file.'), true)
+    } finally {
+      setSending(false)
+    }
+  }
 
   const now = Date.now()
   const activeShare =
@@ -827,6 +873,41 @@ function DriveShareModal({
             </div>
           </>
         )}
+
+        <div className="drive-share-friends">
+          <span className="drive-field__label">send to friend</span>
+          {friendsLoading ? (
+            <p className="drive-dialog__note">Loading friends…</p>
+          ) : friends.length === 0 ? (
+            <p className="drive-dialog__note">No friends yet. Add a friend in Members first.</p>
+          ) : (
+            <>
+              <div className="drive-share-row">
+                <DriveSelect
+                  value={selectedFriendUid}
+                  options={friends.map((friend) => ({
+                    value: friend.uid,
+                    label: friend.name || friend.handle || 'Friend',
+                    note: friend.handle ? `@${friend.handle}` : undefined,
+                  }))}
+                  onChange={setFriendUid}
+                  label="Friend to send the file to"
+                />
+                <button
+                  type="button"
+                  className="drive-btn drive-btn--primary"
+                  onClick={() => void sendToFriend()}
+                  disabled={sending || !selectedFriend}
+                >
+                  {sending ? 'sending…' : 'send'}
+                </button>
+              </div>
+              <p className="drive-dialog__note">
+                The file is encrypted again and sent as a chat file message.
+              </p>
+            </>
+          )}
+        </div>
 
         <p className="drive-dialog__note">
           Revoking blocks the share page. Anyone who already downloaded the file keeps their copy.
