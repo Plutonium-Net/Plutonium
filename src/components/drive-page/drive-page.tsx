@@ -5,6 +5,15 @@ import { currentSession, isSignedIn, onAuthChange } from '@/lib/cloud-store'
 import { formatBytes, formatDate } from '@/lib/clips/format'
 import { loadOtherStorage, type OtherStorage, type StorageItem } from '@/lib/drive/storage'
 import {
+  dataPreview,
+  deleteAllUserDataDoc,
+  deleteAllUserDataGroup,
+  loadAllUserData,
+  type AllUserData,
+  type UserDataDoc,
+  type UserDataGroup,
+} from '@/lib/drive/all-data'
+import {
   DRIVE_MAX_FILE_BYTES,
   DRIVE_QUOTA_BYTES,
   buildDriveShareLink,
@@ -32,7 +41,7 @@ import './drive-page.css'
 
 type Sort = 'name' | 'newest' | 'oldest' | 'size'
 type ViewMode = 'grid' | 'list'
-type DriveSection = 'files' | 'clips' | 'ai' | 'chat'
+type DriveSection = 'files' | 'clips' | 'ai' | 'chat' | 'all'
 type PreviewKind = 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'none'
 
 type PreviewState = {
@@ -56,6 +65,7 @@ const SECTION_OPTIONS: { id: DriveSection; label: string }[] = [
   { id: 'clips', label: 'clips' },
   { id: 'ai', label: 'ai' },
   { id: 'chat', label: 'chat' },
+  { id: 'all', label: 'all data' },
 ]
 
 const VIEW_OPTIONS: { value: ViewMode; label: string }[] = [
@@ -71,7 +81,7 @@ const EXPIRY_OPTIONS: { value: string; label: string }[] = [
 ]
 
 const SECTION_COPY: Record<
-  Exclude<DriveSection, 'files'>,
+  Exclude<DriveSection, 'files' | 'all'>,
   { hint: string; emptyTitle: string; emptyText: string; action: string; href: string }
 > = {
   clips: {
@@ -552,7 +562,7 @@ function OtherPreviewModal({
   onClose,
 }: {
   item: StorageItem
-  section: Exclude<DriveSection, 'files'>
+  section: Exclude<DriveSection, 'files' | 'all'>
   onClose: () => void
 }) {
   const preview = useBlobPreview(
@@ -602,6 +612,74 @@ function OtherPreviewModal({
             }}
           >
             {copy.action}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function AllDocModal({
+  group,
+  doc,
+  onClose,
+  onNavigate,
+  onDelete,
+}: {
+  group: UserDataGroup
+  doc: UserDataDoc
+  onClose: () => void
+  onNavigate: (href: string) => void
+  onDelete: () => void
+}) {
+  const path = group.id === 'drive_shares' ? `drive_shares/${doc.id}` : `users/{uid}/${group.id}/${doc.id}`
+
+  return (
+    <Modal className="drive-modal" label={`View ${doc.name}`} onClose={onClose}>
+      <div className="drive-dialog">
+        <div className="drive-dialog__head">
+          <div className="drive-dialog__heading">
+            <p className="drive-share-panel__eyebrow">{group.label}</p>
+            <h3 className="drive-dialog__title">{doc.name}</h3>
+            <p className="drive-dialog__meta">
+              {doc.detail ? `${doc.detail} · ` : ''}
+              {formatBytes(doc.size)}
+              {doc.createdAt > 0 ? ` · ${formatDate(doc.createdAt)}` : ''}
+            </p>
+          </div>
+          <button type="button" className="drive-dialog__close" onClick={onClose} aria-label="Close view">
+            ×
+          </button>
+        </div>
+
+        <p className="drive-dialog__note">{group.description}</p>
+        {group.warning && <p className="drive-dialog__note drive-all__warning">{group.warning}</p>}
+
+        <div className="drive-preview drive-preview--text">
+          <pre className="drive-preview__text">{dataPreview(doc.data)}</pre>
+        </div>
+
+        <p className="drive-dialog__note">Saved at {path}</p>
+
+        <div className="drive-dialog__actions">
+          <button type="button" className="drive-btn drive-btn--primary" onClick={onDelete}>
+            delete
+          </button>
+          {group.href && (
+            <button
+              type="button"
+              className="drive-btn"
+              onClick={() => {
+                const href = group.href
+                onClose()
+                if (href) onNavigate(href)
+              }}
+            >
+              {group.action || 'open'}
+            </button>
+          )}
+          <button type="button" className="drive-btn" onClick={onClose}>
+            close
           </button>
         </div>
       </div>
@@ -923,6 +1001,12 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
   const [section, setSection] = useState<DriveSection>('files')
   const [other, setOther] = useState<OtherStorage | null>(null)
   const [otherLoading, setOtherLoading] = useState(false)
+  const [allData, setAllData] = useState<AllUserData | null>(null)
+  const [allLoading, setAllLoading] = useState(false)
+  const [allGroup, setAllGroup] = useState('')
+  const [allView, setAllView] = useState<{ groupId: string; docId: string } | null>(null)
+  const [allDelete, setAllDelete] = useState<{ groupId: string; docId?: string; name: string; warning?: string } | null>(null)
+  const [allBusy, setAllBusy] = useState('')
   const [currentFolderId, setCurrentFolderId] = useState('')
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [otherPreviewId, setOtherPreviewId] = useState<string | null>(null)
@@ -987,6 +1071,27 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
     }
   }, [])
 
+  const reloadAll = useCallback(async () => {
+    if (!isSignedIn()) {
+      setAllData(null)
+      setAllLoading(false)
+      return
+    }
+    setAllLoading(true)
+    try {
+      const data = await loadAllUserData()
+      setAllData(data)
+      setAllGroup((current) => {
+        if (current && data.groups.some((group) => group.id === current)) return current
+        return data.groups.find((group) => group.items.length > 0)?.id ?? data.groups[0]?.id ?? ''
+      })
+    } catch {
+      setAllData(null)
+    } finally {
+      setAllLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     const offAuth = onAuthChange((user) => {
       setSignedIn(!!user)
@@ -995,6 +1100,9 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
       setOtherPreviewId(null)
       setShareId(null)
       setSection('files')
+      setAllView(null)
+      setAllDelete(null)
+      setAllData(null)
       if (user) {
         setStatus('loading')
         void reload()
@@ -1002,6 +1110,7 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
       } else {
         setOther(null)
         setOtherLoading(false)
+        setAllLoading(false)
       }
     })
     const offDrive = subscribeDrive(() => {
@@ -1028,7 +1137,7 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
   }, [folders, currentFolderId])
 
   useEffect(() => {
-    if (!newFolderOpen && !renameTarget && !deleteTarget && !shareId && !previewId && !otherPreviewId) return
+    if (!newFolderOpen && !renameTarget && !deleteTarget && !shareId && !previewId && !otherPreviewId && !allView && !allDelete) return
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape') return
       if (newFolderOpen) setNewFolderOpen(false)
@@ -1037,10 +1146,12 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
       else if (shareId) setShareId(null)
       else if (previewId) setPreviewId(null)
       else if (otherPreviewId) setOtherPreviewId(null)
+      else if (allDelete) setAllDelete(null)
+      else if (allView) setAllView(null)
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [newFolderOpen, renameTarget, deleteTarget, shareId, previewId, otherPreviewId])
+  }, [newFolderOpen, renameTarget, deleteTarget, shareId, previewId, otherPreviewId, allView, allDelete])
 
   const refreshShares = useCallback(async () => {
     try {
@@ -1093,7 +1204,7 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
   }, [files, currentFolderId, query, compare])
 
   const sectionData = section === 'clips' ? other?.clips : section === 'ai' ? other?.ai : section === 'chat' ? other?.chat : null
-  const sectionCopy = section === 'files' ? null : SECTION_COPY[section]
+  const sectionCopy = section === 'files' || section === 'all' ? null : SECTION_COPY[section]
 
   const visibleOther = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -1103,6 +1214,37 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
       : items
     return [...filtered].sort(compare)
   }, [sectionData, query, compare])
+
+  const allRows = useMemo(() => {
+    if (!allData) return []
+    const needle = query.trim().toLowerCase()
+    if (needle) {
+      const rows = allData.groups.flatMap((group) =>
+        group.items
+          .filter((item) => `${group.label} ${item.name} ${item.detail ?? ''} ${item.id}`.toLowerCase().includes(needle))
+          .map((item) => ({ ...item, groupId: group.id, groupLabel: group.label, warning: group.warning })),
+      )
+      return [...rows].sort(compare)
+    }
+    const group = allData.groups.find((entry) => entry.id === allGroup)
+    if (!group) return []
+    return group.items
+      .map((item) => ({ ...item, groupId: group.id, groupLabel: group.label, warning: group.warning }))
+      .sort(compare)
+  }, [allData, allGroup, query, compare])
+
+  const allGroupOptions = useMemo(
+    () =>
+      (allData?.groups ?? []).map((group) => ({
+        value: group.id,
+        label: group.label,
+        note: String(group.items.length),
+      })),
+    [allData],
+  )
+  const selectedAllGroup = allData?.groups.find((group) => group.id === allGroup) ?? null
+  const viewAllGroup = allView ? allData?.groups.find((group) => group.id === allView.groupId) ?? null : null
+  const viewAllDoc = allView && viewAllGroup ? viewAllGroup.items.find((item) => item.id === allView.docId) ?? null : null
 
   const driveBytes = useMemo(() => driveUsage(files), [files])
   const otherBytes = (other?.clips.bytes ?? 0) + (other?.ai.bytes ?? 0) + (other?.chat.bytes ?? 0)
@@ -1125,7 +1267,11 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
     setSection(next)
     setOtherPreviewId(null)
     setQuery('')
-    if (next !== 'files' && signedIn) void reloadOther()
+    if (next === 'all') {
+      if (signedIn) void reloadAll()
+    } else if (next !== 'files' && signedIn) {
+      void reloadOther()
+    }
   }
 
   function goTo(href: string) {
@@ -1136,14 +1282,16 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
     if (id === 'files') return driveBytes
     if (id === 'clips') return other?.clips.bytes ?? 0
     if (id === 'ai') return other?.ai.bytes ?? 0
-    return other?.chat.bytes ?? 0
+    if (id === 'chat') return other?.chat.bytes ?? 0
+    return allData?.bytes ?? 0
   }
 
   function sectionCount(id: DriveSection) {
     if (id === 'files') return files.length
     if (id === 'clips') return other?.clips.items.length ?? 0
     if (id === 'ai') return other?.ai.items.length ?? 0
-    return other?.chat.items.length ?? 0
+    if (id === 'chat') return other?.chat.items.length ?? 0
+    return allData?.items ?? 0
   }
 
   function openRename(kind: 'file' | 'folder', item: { id: string; name: string }) {
@@ -1244,6 +1392,28 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
     }
   }
 
+  async function confirmAllDelete() {
+    if (!allDelete || allBusy) return
+    const target = allDelete
+    setAllBusy('delete')
+    try {
+      if (target.docId) await deleteAllUserDataDoc(target.groupId, target.docId)
+      else await deleteAllUserDataGroup(target.groupId)
+      if (allView && target.docId && allView.groupId === target.groupId && allView.docId === target.docId) {
+        setAllView(null)
+      }
+      setAllDelete(null)
+      showToast(target.docId ? 'Deleted.' : 'Collection cleared.')
+      await reloadAll()
+      void reload()
+      void reloadOther()
+    } catch (err) {
+      showToast(errorText(err, 'Could not delete that data.'), true)
+    } finally {
+      setAllBusy('')
+    }
+  }
+
   if (!signedIn) {
     return (
       <div className="drive-page">
@@ -1277,8 +1447,8 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
           <input
             type="search"
             value={query}
-            placeholder={section === 'files' ? 'search drive…' : `search ${section}…`}
-            aria-label={`Search ${section === 'files' ? 'Drive' : section}`}
+            placeholder={section === 'files' ? 'search drive…' : section === 'all' ? 'search all account data…' : `search ${section}…`}
+            aria-label={section === 'files' ? 'Search Drive' : section === 'all' ? 'Search all account data' : `Search ${section}`}
             autoComplete="off"
             spellCheck={false}
             onChange={(event) => setQuery(event.target.value)}
@@ -1311,7 +1481,16 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
               options={SECTION_OPTIONS.map((option) => ({
                 value: option.id,
                 label: option.label,
-                note: option.id !== 'files' && otherLoading && !other ? '…' : formatBytes(sectionBytes(option.id)),
+                note:
+                  option.id === 'all'
+                    ? allLoading && !allData
+                      ? '…'
+                      : allData
+                        ? `${allData.items} items`
+                        : '—'
+                    : option.id !== 'files' && otherLoading && !other
+                      ? '…'
+                      : formatBytes(sectionBytes(option.id)),
               }))}
               onChange={(next) => selectSection(next as DriveSection)}
               label="Storage sections"
@@ -1344,6 +1523,13 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
               <>
                 <span>{files.length} file{files.length === 1 ? '' : 's'}</span>
                 <span>{folders.length} folder{folders.length === 1 ? '' : 's'}</span>
+              </>
+            ) : section === 'all' ? (
+              <>
+                <span>{allData?.items ?? 0} item{(allData?.items ?? 0) === 1 ? '' : 's'}</span>
+                <span>
+                  {allData?.groups.filter((group) => group.items.length > 0).length ?? 0} collection{(allData?.groups.filter((group) => group.items.length > 0).length ?? 0) === 1 ? '' : 's'}
+                </span>
               </>
             ) : (
               <>
@@ -1382,19 +1568,25 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
 
           <div className="drive-page__head">
             <div className="drive-page__heading">
-              <h2>{section === 'files' ? 'drive' : section}</h2>
+              <h2>{section === 'files' ? 'drive' : section === 'all' ? 'all data' : section}</h2>
               <span className="drive-page__count">
-                {status === 'loading'
+                {section === 'files' && status === 'loading'
                   ? 'loading…'
                   : section === 'files'
                     ? query.trim()
                       ? `${visibleCount} of ${totalCount} in this folder`
                       : `${visibleCount} item${visibleCount === 1 ? '' : 's'}`
-                    : otherLoading && !sectionData
-                      ? 'loading…'
-                      : query.trim()
-                        ? `${visibleOther.length} of ${sectionData?.items.length ?? 0}`
-                        : `${visibleOther.length} item${visibleOther.length === 1 ? '' : 's'}`}
+                    : section === 'all'
+                      ? allLoading && !allData
+                        ? 'loading…'
+                        : query.trim()
+                          ? `${allRows.length} match${allRows.length === 1 ? '' : 'es'} in every collection`
+                          : `${allData?.items ?? 0} item${(allData?.items ?? 0) === 1 ? '' : 's'} in ${allData?.groups.filter((group) => group.items.length > 0).length ?? 0} collection${(allData?.groups.filter((group) => group.items.length > 0).length ?? 0) === 1 ? '' : 's'}`
+                      : otherLoading && !sectionData
+                        ? 'loading…'
+                        : query.trim()
+                          ? `${visibleOther.length} of ${sectionData?.items.length ?? 0}`
+                          : `${visibleOther.length} item${visibleOther.length === 1 ? '' : 's'}`}
               </span>
             </div>
             <div className="drive-page__actions">
@@ -1423,6 +1615,28 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
                     <PlusIcon />
                     new folder
                   </button>
+                </>
+              ) : section === 'all' ? (
+                <>
+                  <button type="button" className="drive-btn" onClick={() => void reloadAll()} disabled={allLoading}>
+                    {allLoading ? 'loading…' : 'refresh'}
+                  </button>
+                  {selectedAllGroup && selectedAllGroup.items.length > 0 && !query.trim() && (
+                    <button
+                      type="button"
+                      className="drive-btn drive-btn--danger"
+                      onClick={() =>
+                        setAllDelete({
+                          groupId: selectedAllGroup.id,
+                          name: selectedAllGroup.label,
+                          warning: selectedAllGroup.warning,
+                        })
+                      }
+                      disabled={Boolean(allBusy)}
+                    >
+                      clear collection
+                    </button>
+                  )}
                 </>
               ) : sectionCopy ? (
                 <button type="button" className="drive-btn" onClick={() => goTo(sectionCopy.href)}>
@@ -1474,6 +1688,10 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
           {section === 'files' ? (
             <p className="drive-page__hint">
               Files can be up to {formatBytes(DRIVE_MAX_FILE_BYTES)} each. Drop files here to upload them into this folder.
+            </p>
+          ) : section === 'all' ? (
+            <p className="drive-page__hint">
+              Every saved collection for this account across the app. View any item, or delete it. Deleting keys or chats can break that feature.
             </p>
           ) : section === 'chat' && sectionData?.locked ? (
             <p className="drive-page__hint">Chat files are locked. Open chat in Social to unlock and count them.</p>
@@ -1586,7 +1804,7 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
             </div>
           )}
 
-          {section !== 'files' && (
+          {section !== 'files' && section !== 'all' && (
             otherLoading && !sectionData ? (
               <p className="drive-page__note drive-page__note--loading">
                 <img className="drive-page__spinner drive-page__spinner--lg" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
@@ -1657,6 +1875,109 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
                   </article>
                 ))}
               </div>
+            )
+          )}
+
+          {section === 'all' && (
+            allLoading && !allData ? (
+              <p className="drive-page__note drive-page__note--loading">
+                <img className="drive-page__spinner drive-page__spinner--lg" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                Reading account data…
+              </p>
+            ) : !allData ? (
+              <div className="drive-empty">
+                <span className="drive-empty__icon" aria-hidden="true">
+                  <CloudIcon />
+                </span>
+                <h3>Account data could not load</h3>
+                <p>Firestore did not answer. Try refresh to load your data again.</p>
+                <button type="button" className="drive-btn drive-btn--primary" onClick={() => void reloadAll()}>
+                  retry
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="drive-all__controls">
+                  <div className="drive-field drive-sort drive-all__group">
+                    <span className="drive-page__label">collection</span>
+                    <DriveSelect
+                      value={allGroup}
+                      options={allGroupOptions}
+                      onChange={(next) => {
+                        setAllGroup(next)
+                        setQuery('')
+                      }}
+                      label="Data collection"
+                    />
+                  </div>
+                  {selectedAllGroup && (
+                    <p className="drive-page__note drive-all__desc">
+                      {selectedAllGroup.description}
+                      {selectedAllGroup.href && (
+                        <button type="button" className="drive-all__link" onClick={() => goTo(selectedAllGroup.href!)}>
+                          {selectedAllGroup.action || 'open'}
+                        </button>
+                      )}
+                    </p>
+                  )}
+                  {selectedAllGroup?.warning && !query.trim() && (
+                    <p className="drive-page__note drive-all__warning">{selectedAllGroup.warning}</p>
+                  )}
+                </div>
+
+                {query.trim().length > 0 && (
+                  <p className="drive-page__note">Showing matches from every collection.</p>
+                )}
+
+                {allRows.length === 0 ? (
+                  <p className="drive-page__note">
+                    {query.trim() ? `Nothing matches “${query.trim()}”.` : 'This collection is empty.'}
+                  </p>
+                ) : (
+                  <div className={`drive-grid${view === 'list' ? ' drive-grid--list' : ''}`}>
+                    {allRows.map((item) => (
+                      <article className="drive-card drive-card--file" key={`${item.groupId}-${item.id}`}>
+                        <button
+                          type="button"
+                          className="drive-card__open"
+                          onClick={() => setAllView({ groupId: item.groupId, docId: item.id })}
+                        >
+                          <span className="drive-card__icon" aria-hidden="true">
+                            <span className="drive-card__ext">{item.badge}</span>
+                          </span>
+                          <span className="drive-card__copy">
+                            <span className="drive-card__name">{item.name}</span>
+                            <span className="drive-card__meta">
+                              {query.trim() ? `${item.groupLabel} · ` : ''}
+                              {item.detail ? `${item.detail} · ` : ''}
+                              {formatBytes(item.size)}
+                              {item.createdAt > 0 ? ` · ${formatDate(item.createdAt)}` : ''}
+                            </span>
+                          </span>
+                        </button>
+                        <div className="drive-card__actions">
+                          <button type="button" onClick={() => setAllView({ groupId: item.groupId, docId: item.id })}>
+                            view
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAllDelete({
+                                groupId: item.groupId,
+                                docId: item.id,
+                                name: item.name,
+                                warning: item.warning,
+                              })
+                            }
+                          >
+                            delete
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </>
             )
           )}
         </main>
@@ -1783,13 +2104,66 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
         />
       )}
 
-      {previewOther && section !== 'files' && (
+      {previewOther && (section === 'clips' || section === 'ai' || section === 'chat') && (
         <OtherPreviewModal
           key={previewOther.id}
           item={previewOther}
           section={section}
           onClose={() => setOtherPreviewId(null)}
         />
+      )}
+
+      {allView && viewAllGroup && viewAllDoc && (
+        <AllDocModal
+          key={`${allView.groupId}-${allView.docId}`}
+          group={viewAllGroup}
+          doc={viewAllDoc}
+          onClose={() => setAllView(null)}
+          onNavigate={goTo}
+          onDelete={() => {
+            setAllView(null)
+            setAllDelete({
+              groupId: viewAllGroup.id,
+              docId: viewAllDoc.id,
+              name: viewAllDoc.name,
+              warning: viewAllGroup.warning,
+            })
+          }}
+        />
+      )}
+
+      {allDelete && (
+        <Modal className="drive-modal drive-modal--small" label="Delete account data" onClose={() => setAllDelete(null)}>
+          <div className="drive-dialog">
+            <div className="drive-dialog__head">
+              <div className="drive-dialog__heading">
+                <h3 className="drive-dialog__title">Delete {allDelete.docId ? 'item' : 'collection'}</h3>
+              </div>
+              <button type="button" className="drive-dialog__close" onClick={() => setAllDelete(null)} aria-label="Close">
+                ×
+              </button>
+            </div>
+            <p className="drive-dialog__note">
+              {allDelete.docId
+                ? `Delete “${allDelete.name}”? This removes it from your account.`
+                : `Delete every item in “${allDelete.name}”? This removes the whole collection from your account.`}
+            </p>
+            {allDelete.warning && <p className="drive-dialog__note drive-all__warning">{allDelete.warning}</p>}
+            <div className="drive-dialog__actions">
+              <button
+                type="button"
+                className="drive-btn drive-btn--primary"
+                onClick={() => void confirmAllDelete()}
+                disabled={allBusy === 'delete'}
+              >
+                {allBusy === 'delete' ? 'deleting…' : 'delete'}
+              </button>
+              <button type="button" className="drive-btn" onClick={() => setAllDelete(null)}>
+                cancel
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {shareFile && (
