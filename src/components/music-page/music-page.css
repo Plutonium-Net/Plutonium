@@ -254,13 +254,23 @@
 .music-page .music-page__note--loading {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .music-page .music-page__spinner {
-  width: 56px;
-  height: 56px;
+  width: 72px;
+  height: 72px;
   flex: none;
+}
+
+.music-page .music-page__spinner--sm {
+  width: 24px;
+  height: 24px;
+}
+
+/* The spinner SVG is white, so invert it on the white play button. */
+.music-page .music-page__play .music-page__spinner {
+  filter: invert(1);
 }
 
 .music-page .music-page__gate {

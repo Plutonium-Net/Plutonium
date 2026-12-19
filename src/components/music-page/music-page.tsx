@@ -397,6 +397,8 @@ export default function MusicPage({
   const radioPlayer = useRadioPlayer()
   const track = trackOf(player)
   const playing = player.state === 'playing'
+  const musicLoading = player.state === 'loading'
+  const radioLoading = radioPlayer.state === 'loading'
   const currentKey = track ? trackKey(track) : null
 
   const [view, setView] = useState<View>(initialView === 'radio' ? 'radio' : initialQuery.trim() ? 'search' : 'browse')
@@ -883,7 +885,12 @@ export default function MusicPage({
               {query.trim().length < 2 && (
                 <p className="music-page__note">Type two letters or more in the bar above.</p>
               )}
-              {searchState === 'loading' && <p className="music-page__note">Searching…</p>}
+              {searchState === 'loading' && (
+                <p className="music-page__note music-page__note--loading">
+                  <img className="music-page__spinner music-page__spinner--sm" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                  Searching…
+                </p>
+              )}
               {searchState === 'error' && <p className="music-page__note">Search is unavailable.</p>}
               {searchState === 'ready' && results.length === 0 && (
                 <p className="music-page__note">No matches.</p>
@@ -1058,7 +1065,12 @@ export default function MusicPage({
             </button>
           </div>
           {!track && <p className="music-page__note">Play a song to read its lyrics.</p>}
-          {track && lyricsState === 'loading' && <p className="music-page__note">Fetching lyrics…</p>}
+          {track && lyricsState === 'loading' && (
+            <p className="music-page__note music-page__note--loading">
+              <img className="music-page__spinner music-page__spinner--sm" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+              Fetching lyrics…
+            </p>
+          )}
           {track && lyricsState === 'error' && <p className="music-page__note">No lyrics found for this track.</p>}
           {track && lyricsState === 'ready' && lyrics && lyrics.synced.length > 0 && (
             <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} onSeek={seek} />
@@ -1129,12 +1141,12 @@ export default function MusicPage({
               </button>
               <button
                 type="button"
-                className="music-page__play"
+                className={`music-page__play${musicLoading ? ' is-loading' : ''}`}
                 onClick={togglePlay}
-                aria-label={playing ? 'Pause' : 'Play'}
+                aria-label={musicLoading ? 'Loading track' : playing ? 'Pause' : 'Play'}
                 disabled={!track}
               >
-                {playing ? <PauseIcon /> : <PlayIcon />}
+                {musicLoading ? <img className="music-page__spinner music-page__spinner--sm" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} /> : playing ? <PauseIcon /> : <PlayIcon />}
               </button>
               <button type="button" className="music-page__control" onClick={nextTrack} aria-label="Next track">
                 <NextIcon />
@@ -1153,7 +1165,12 @@ export default function MusicPage({
 
           <div className="music-page__full-lyrics">
             {!track && <p className="music-page__note">Play a song to read its lyrics.</p>}
-            {track && lyricsState === 'loading' && <p className="music-page__note">Fetching lyrics…</p>}
+            {track && lyricsState === 'loading' && (
+            <p className="music-page__note music-page__note--loading">
+              <img className="music-page__spinner music-page__spinner--sm" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+              Fetching lyrics…
+            </p>
+          )}
             {track && lyricsState === 'error' && <p className="music-page__note">No lyrics found for this track.</p>}
             {track && lyricsState === 'ready' && lyrics && lyrics.synced.length > 0 && (
               <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} onSeek={seek} />
@@ -1187,16 +1204,16 @@ export default function MusicPage({
             <div className="music-page__bar-controls">
               <button
                 type="button"
-                className="music-page__play"
+                className={`music-page__play${radioLoading ? ' is-loading' : ''}`}
                 onClick={() => radioSelected && playChannel(radioSelected, radioBase)}
                 disabled={!radioSelected}
-                aria-label={radioPlaying ? 'Pause radio' : 'Play radio'}
+                aria-label={radioLoading ? 'Loading radio' : radioPlaying ? 'Pause radio' : 'Play radio'}
               >
-                {radioPlaying ? <PauseIcon /> : <PlayIcon />}
+                {radioLoading ? <img className="music-page__spinner music-page__spinner--sm" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} /> : radioPlaying ? <PauseIcon /> : <PlayIcon />}
               </button>
             </div>
             <span className={`music-page__radio-live${radioPlaying ? ' is-live' : ''}`}>
-              {radioPlaying ? 'live' : radioSelected ? 'paused' : 'idle'}
+              {radioLoading ? 'loading' : radioPlaying ? 'live' : radioSelected ? 'paused' : 'idle'}
             </span>
           </div>
 
@@ -1256,12 +1273,12 @@ export default function MusicPage({
             </button>
             <button
               type="button"
-              className="music-page__play"
+              className={`music-page__play${musicLoading ? ' is-loading' : ''}`}
               onClick={togglePlay}
-              aria-label={playing ? 'Pause' : 'Play'}
+              aria-label={musicLoading ? 'Loading track' : playing ? 'Pause' : 'Play'}
               disabled={!track}
             >
-              {playing ? <PauseIcon /> : <PlayIcon />}
+              {musicLoading ? <img className="music-page__spinner music-page__spinner--sm" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} /> : playing ? <PauseIcon /> : <PlayIcon />}
             </button>
             <button type="button" className="music-page__control" onClick={nextTrack} aria-label="Next track">
               <NextIcon />
