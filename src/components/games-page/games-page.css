@@ -304,6 +304,10 @@
   padding: 20px 0 4px;
 }
 
+.games-page .games-page__sentinel {
+  height: 1px;
+}
+
 .games-page .games-page__retry {
   display: inline-flex;
   align-items: center;

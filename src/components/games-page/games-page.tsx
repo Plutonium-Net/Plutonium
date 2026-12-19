@@ -36,6 +36,8 @@ type Props = {
 
 type Source = 'pgcdn' | 'lumin' | ExternalSourceId
 
+const LAZY_BATCH = 50
+
 export default function GamesPage({ query = '', launchId = '', initialSection = 'browser' }: Props) {
   const [section, setSection] = useState<GameSection>(initialSection)
   const [games, setGames] = useState<Game[]>([])
@@ -62,6 +64,9 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
   const [luminPlay, setLuminPlay] = useState<{ game: LuminGame; url: string | null; error: string } | null>(null)
   const [externalState, setExternalState] = useState<'idle' | 'loading' | 'ready' | 'empty'>('idle')
   const [externalGames, setExternalGames] = useState<Game[]>([])
+  const [visibleCount, setVisibleCount] = useState(LAZY_BATCH)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setSearch(query)
@@ -198,6 +203,28 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
     return searchGames(list, source === 'lumin' ? '' : search)
   }, [games, externalGames, search, source])
 
+  const visibleResults = results.slice(0, visibleCount)
+  const hasMoreResults = visibleCount < results.length
+
+  useEffect(() => {
+    setVisibleCount(LAZY_BATCH)
+  }, [search, source])
+
+  useEffect(() => {
+    if (section !== 'browser' || !hasMoreResults) return
+    const sentinel = sentinelRef.current
+    if (!sentinel) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        setVisibleCount((count) => Math.min(results.length, count + LAZY_BATCH))
+      },
+      { root: scrollRef.current, rootMargin: '300px 0px' },
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [section, source, search, hasMoreResults, results.length, visibleCount])
+
   const presenceActivity: PresenceActivityInput | null = luminPlay
     ? luminPlay.error
       ? null
@@ -280,7 +307,7 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
 
   return (
     <div className="games-page">
-      <div className="games-page__scroll">
+      <div ref={scrollRef} className="games-page__scroll">
         <div className="games-page__inner">
           <header className="games-page__head">
             <label className="games-page__search">
@@ -487,8 +514,28 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
                 ) : results.length === 0 ? (
                   <p className="games-page__note">No games match “{search.trim()}”.</p>
                 ) : (
+                  <>
+                    <div className="game-tile-grid">
+                      {visibleResults.map((game, index) => (
+                        <GCDNCover
+                          key={game.id}
+                          game={game}
+                          index={index}
+                          onClick={() => setGate({ label: game.name, start: () => setPlaying(game) })}
+                        />
+                      ))}
+                    </div>
+                    {hasMoreResults && <div ref={sentinelRef} className="games-page__sentinel" aria-hidden="true" />}
+                  </>
+                )
+              ) : state === 'empty' ? (
+                <p className="games-page__note">The catalog could not be reached. Try again in a moment.</p>
+              ) : results.length === 0 ? (
+                <p className="games-page__note">No games match “{search.trim()}”.</p>
+              ) : (
+                <>
                   <div className="game-tile-grid">
-                    {results.map((game, index) => (
+                    {visibleResults.map((game, index) => (
                       <GCDNCover
                         key={game.id}
                         game={game}
@@ -497,22 +544,8 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
                       />
                     ))}
                   </div>
-                )
-              ) : state === 'empty' ? (
-                <p className="games-page__note">The catalog could not be reached. Try again in a moment.</p>
-              ) : results.length === 0 ? (
-                <p className="games-page__note">No games match “{search.trim()}”.</p>
-              ) : (
-                <div className="game-tile-grid">
-                  {results.map((game, index) => (
-                    <GCDNCover
-                      key={game.id}
-                      game={game}
-                      index={index}
-                      onClick={() => setGate({ label: game.name, start: () => setPlaying(game) })}
-                    />
-                  ))}
-                </div>
+                  {hasMoreResults && <div ref={sentinelRef} className="games-page__sentinel" aria-hidden="true" />}
+                </>
               )}
             </>
           )}
