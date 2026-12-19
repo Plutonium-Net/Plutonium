@@ -1472,3 +1472,186 @@
     max-height: 34vh;
   }
 }
+
+/* Radio lives in the same page: server and genre chips in the rail, station cards in the main. */
+.music-page .music-page__radio-servers {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.music-page .music-page__radio-servers button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 38px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--plu-muted);
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.music-page .music-page__radio-servers button:hover {
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__radio-servers button.is-active {
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__radio-servers svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.music-page .music-page__radio-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px 4px;
+  margin-bottom: 14px;
+}
+
+.music-page .music-page__radio-genres button {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color 0.14s ease, color 0.14s ease;
+}
+
+.music-page .music-page__radio-genres button:hover {
+  border-color: var(--plu-muted);
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__radio-genres button.is-active {
+  border-color: var(--plu-highlight);
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__radio-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 18px 16px;
+}
+
+.music-page .music-page__radio-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.music-page .music-page__radio-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--plu-height-1);
+  color: var(--plu-muted);
+}
+
+.music-page .music-page__radio-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.music-page .music-page__radio-art svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.music-page .music-page__radio-card:hover .music-page__radio-art {
+  color: var(--plu-highlight);
+}
+
+.music-page .music-page__radio-name {
+  overflow: hidden;
+  margin-top: 7px;
+  color: var(--plu-highlight);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__radio-genre {
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.music-page .music-page__radio-card.is-current .music-page__radio-name::after {
+  content: ' ·  playing';
+  color: var(--plu-muted);
+  font-weight: 500;
+}
+
+.music-page .music-page__radio-count {
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.music-page .music-page__radio-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.music-page .music-page__radio-now {
+  cursor: default;
+}
+
+.music-page .music-page__radio-live {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 999px;
+  color: var(--plu-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.music-page .music-page__radio-live.is-live {
+  border-color: var(--plu-highlight);
+  color: var(--plu-highlight);
+}

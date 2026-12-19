@@ -64,6 +64,10 @@ export function styleForCode(code: number): CodeStyle {
   return CODE_STYLES[code] ?? { icon: 'cloud', color: '#9ca3af' }
 }
 
+export function describeCode(code: number): string {
+  return DESCRIPTIONS[code] ?? 'Unknown'
+}
+
 // Used by the direct fallback below, which gets a bare code instead of the
 // worker's ready-made condition text.
 const DESCRIPTIONS: Record<number, string> = {

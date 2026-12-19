@@ -129,13 +129,14 @@ export default function App() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.repeat || event.shiftKey || event.altKey) return
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return
+      if (page?.id === 'ai') return
       event.preventDefault()
       if (!home) addTab()
       setFocusSearch(true)
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [home, addTab])
+  }, [home, addTab, page?.id])
 
   useEffect(() => {
     void ensureConnected()

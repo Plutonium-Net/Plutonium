@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import AdGate from '@/components/ad-gate/ad-gate'
+import GameTile from '@/components/games-page/game-tile'
 import {
   CG_REGIONS,
   fetchCatalog,
@@ -33,7 +34,17 @@ function playersLabel(game: CgGame) {
   return `${min}–${max} players`
 }
 
-export default function CloudGamingPage({ initialQuery = '' }: { initialQuery?: string }) {
+export default function CloudGamingPage({
+  initialQuery = '',
+  embedded = false,
+  searchQuery,
+  onCount,
+}: {
+  initialQuery?: string
+  embedded?: boolean
+  searchQuery?: string
+  onCount?: (count: number) => void
+}) {
   const [region, setRegion] = useState<CgRegion>(savedRegion)
   const [health, setHealth] = useState<Record<string, CgHealth>>({})
   const [games, setGames] = useState<CgGame[]>([])
@@ -57,6 +68,10 @@ export default function CloudGamingPage({ initialQuery = '' }: { initialQuery?: 
   useEffect(() => {
     setQuery(initialQuery)
   }, [initialQuery])
+
+  useEffect(() => {
+    if (embedded && searchQuery !== undefined) setQuery(searchQuery)
+  }, [embedded, searchQuery])
 
   usePresenceActivity(
     playingGame && cloudPlaying
@@ -165,6 +180,10 @@ export default function CloudGamingPage({ initialQuery = '' }: { initialQuery?: 
   const shown = visible.slice(0, limit)
 
   useEffect(() => {
+    onCount?.(status === 'ready' ? visible.length : -1)
+  }, [onCount, status, visible.length])
+
+  useEffect(() => {
     if (status !== 'ready' || shown.length >= visible.length) return
     const node = sentinelRef.current
     if (!node) return
@@ -173,7 +192,7 @@ export default function CloudGamingPage({ initialQuery = '' }: { initialQuery?: 
         if (!entries[0]?.isIntersecting) return
         setLimit((value) => Math.min(value + BATCH, visible.length))
       },
-      { root: scrollRef.current, rootMargin: '800px' },
+      { root: embedded ? null : scrollRef.current, rootMargin: '800px' },
     )
     observer.observe(node)
     return () => observer.disconnect()
@@ -188,7 +207,7 @@ export default function CloudGamingPage({ initialQuery = '' }: { initialQuery?: 
   }
 
   return (
-    <div className="cg-page">
+    <div className={`cg-page${embedded ? ' cg-page--embedded' : ''}`}>
       <div className="cg-page__scroll" ref={scrollRef}>
         <div className="cg-page__inner">
           <header className="cg-page__head">
@@ -300,9 +319,9 @@ export default function CloudGamingPage({ initialQuery = '' }: { initialQuery?: 
                   <img className="cg-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
                 </div>
               )}
-              <div className="cg-page__grid">
-                {shown.map((game) => (
-                  <GameCard key={game.game_id} game={game} onOpen={() => setOpenGame(game)} />
+              <div className="game-tile-grid">
+                {shown.map((game, index) => (
+                  <GameCard key={game.game_id} game={game} index={index} onOpen={() => setOpenGame(game)} />
                 ))}
                 {status === 'loading' &&
                   Array.from({ length: 12 }, (_, index) => <span key={`skeleton-${index}`} className="cg-page__skeleton" />)}
@@ -356,26 +375,10 @@ export default function CloudGamingPage({ initialQuery = '' }: { initialQuery?: 
   )
 }
 
-function GameCard({ game, onOpen }: { game: CgGame; onOpen: () => void }) {
-  const [broken, setBroken] = useState(false)
+function GameCard({ game, onOpen, index }: { game: CgGame; onOpen: () => void; index: number }) {
   const art = gameArt(game)
-
-  return (
-    <button type="button" className="cg-card" onClick={onOpen}>
-      <span className="cg-card__art">
-        {art && !broken ? (
-          <img src={art} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />
-        ) : (
-          <span className="cg-card__art-empty" />
-        )}
-        {typeof game.min_age === 'number' && game.min_age > 0 && <span className="cg-card__age">{game.min_age}+</span>}
-      </span>
-      <span className="cg-card__name">{game.title}</span>
-      <span className="cg-card__genres">
-        {(game.genres || []).map((entry) => entry.name).join(' · ') || playersLabel(game)}
-      </span>
-    </button>
-  )
+  const meta = (game.genres || []).map((entry) => entry.name).join(' · ') || playersLabel(game)
+  return <GameTile name={game.title} image={art || undefined} meta={meta} index={index} onClick={onOpen} />
 }
 
 function GameDetail({

@@ -8,6 +8,12 @@ export type TrimResult = {
   height: number
 }
 
+/** Largest saved clip, in bytes: 9.5 MB as shown by formatBytes. */
+export const CLIP_MAX_BYTES = Math.round(9.5 * 1024 * 1024)
+
+const TRIM_BITS_PER_SECOND = 8_000_000
+const MIN_TRIM_BITS_PER_SECOND = 350_000
+
 const MIME_CANDIDATES = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
 
 function pickMime(preferred?: string): string {
@@ -112,6 +118,7 @@ export async function trimClip(
   startSeconds: number,
   endSeconds: number,
   onProgress?: (progress: number) => void,
+  bitsPerSecond = TRIM_BITS_PER_SECOND,
 ): Promise<TrimResult> {
   if (typeof MediaRecorder === 'undefined') throw new Error('Trimming is not supported in this browser.')
 
@@ -149,7 +156,10 @@ export async function trimClip(
     const stream = captureStreamOf(video)
     const mime = pickMime(source.type)
     const chunks: BlobPart[] = []
-    recorder = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 8_000_000 } : { videoBitsPerSecond: 8_000_000 })
+    recorder = new MediaRecorder(
+      stream,
+      mime ? { mimeType: mime, videoBitsPerSecond: bitsPerSecond } : { videoBitsPerSecond: bitsPerSecond },
+    )
     recorder.ondataavailable = (event) => {
       if (event.data.size) chunks.push(event.data)
     }
@@ -191,6 +201,39 @@ export async function trimClip(
     video.load()
     URL.revokeObjectURL(url)
   }
+}
+
+export type CapResult = TrimResult & { cut: boolean }
+
+/** Cut a clip down to the 9.5 MB limit, keeping the start and the best length that fits. */
+export async function capClipToMaxSize(
+  source: Blob,
+  durationMs: number,
+  onProgress?: (progress: number) => void,
+): Promise<CapResult> {
+  const mime = source.type || 'video/webm'
+  if (source.size <= CLIP_MAX_BYTES) {
+    return { blob: source, mime, duration: Math.max(0, durationMs), width: 0, height: 0, cut: false }
+  }
+
+  const sourceSeconds = Math.max(0.5, durationMs / 1000)
+  let seconds = Math.min(sourceSeconds, Math.max(0.5, sourceSeconds * (CLIP_MAX_BYTES / source.size) * 0.94))
+  let last: TrimResult | null = null
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const bitsPerSecond = Math.max(
+      MIN_TRIM_BITS_PER_SECOND,
+      Math.min(TRIM_BITS_PER_SECOND, Math.floor(((CLIP_MAX_BYTES * 8) / seconds) * 0.86)),
+    )
+    last = await trimClip(source, 0, seconds, onProgress, bitsPerSecond)
+    if (last.blob.size <= CLIP_MAX_BYTES) {
+      onProgress?.(1)
+      return { ...last, cut: true }
+    }
+    seconds = Math.max(0.5, seconds * (CLIP_MAX_BYTES / last.blob.size) * 0.92)
+  }
+
+  throw new Error('The clip could not be cut under 9.5 MB.')
 }
 
 export function downloadClip(clip: ClipMeta, blob: Blob) {

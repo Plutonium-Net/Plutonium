@@ -399,8 +399,8 @@
 
 .cg-page .cg-page__skeleton {
   display: block;
-  aspect-ratio: 16 / 9;
-  border-radius: 10px;
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
   background: var(--plu-height-1);
   animation: cg-pulse 1.4s ease-in-out infinite;
 }
@@ -459,6 +459,41 @@
 
 .cg-page .cg-page__more:hover {
   border-color: var(--plu-highlight);
+}
+
+/* Embedded in the games hub: the hub already has the search and title. */
+.cg-page.cg-page--embedded {
+  flex: none;
+  margin: 0;
+  overflow: visible;
+}
+
+.cg-page--embedded .cg-page__scroll {
+  overflow: visible;
+}
+
+.cg-page--embedded .cg-page__inner {
+  max-width: none;
+  gap: 18px;
+  padding: 0;
+}
+
+.cg-page--embedded .cg-page__head {
+  gap: 14px;
+}
+
+.cg-page--embedded .cg-page__search,
+.cg-page--embedded .cg-page__heading {
+  display: none;
+}
+
+.cg-page--embedded .cg-page__titlebar {
+  justify-content: flex-end;
+}
+
+.cg-page--embedded .cg-page__spinner {
+  width: 72px;
+  height: 72px;
 }
 
 /* Game sheet: a flat panel over the page. */

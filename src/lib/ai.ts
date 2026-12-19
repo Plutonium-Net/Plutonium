@@ -1,4 +1,5 @@
 import type { ImageAttachment } from '@/lib/ai-images'
+import type { AiFileAttachment } from '@/lib/ai-files'
 
 const AI_API = 'https://api.plutoniumnet.work'
 
@@ -24,7 +25,14 @@ export type VoiceId = (typeof VOICES)[number]['id']
 const TTS_MODEL = 'canopylabs/orpheus-v1-english'
 const STT_MODEL = 'whisper-large-v3-turbo'
 
-export type ChatMessage = { role: 'user' | 'assistant'; content: string; image?: ImageAttachment }
+export type ChatMessage = {
+  role: 'user' | 'assistant'
+  content: string
+  image?: ImageAttachment
+  file?: AiFileAttachment
+  at?: number
+  followups?: string[]
+}
 
 type ChatOptions = {
   token: string
@@ -43,7 +51,11 @@ export async function streamChat({ token, model, system, messages, signal, onTok
       Authorization: `Bearer ${token}`,
       Accept: 'text/event-stream',
     },
-    body: JSON.stringify({ model, system, messages }),
+    body: JSON.stringify({
+      model,
+      system,
+      messages: messages.map(({ role, content, image }) => (image ? { role, content, image } : { role, content })),
+    }),
     signal,
   })
 
@@ -126,7 +138,9 @@ export async function transcribe(blob: Blob, token: string): Promise<string> {
 export async function speak(text: string, voice: VoiceId, token: string, signal?: AbortSignal): Promise<void> {
   const clean = text
     .replace(/```[\s\S]*?```/g, '')
-    .replace(/[*_`#>]/g, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_`#>~]/g, '')
     .trim()
   if (!clean) return
 
@@ -142,9 +156,24 @@ export async function speak(text: string, voice: VoiceId, token: string, signal?
   try {
     await new Promise<void>((resolve, reject) => {
       const audio = new Audio(url)
-      audio.onended = () => resolve()
-      audio.onerror = () => reject(new Error('Playback failed'))
-      void audio.play().catch(reject)
+      let settled = false
+      const finish = (error?: Error) => {
+        if (settled) return
+        settled = true
+        signal?.removeEventListener('abort', onAbort)
+        audio.pause()
+        if (error) reject(error)
+        else resolve()
+      }
+      const onAbort = () => finish()
+      if (signal?.aborted) {
+        finish()
+        return
+      }
+      signal?.addEventListener('abort', onAbort, { once: true })
+      audio.onended = () => finish()
+      audio.onerror = () => finish(new Error('Playback failed'))
+      void audio.play().catch((error: unknown) => finish(error instanceof Error ? error : new Error('Playback failed')))
     })
   } finally {
     URL.revokeObjectURL(url)

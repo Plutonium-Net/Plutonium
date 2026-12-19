@@ -1,5 +1,6 @@
+import { isSignedIn } from '@/lib/cloud-store'
 import { addClip, type ClipMeta, type ClipSource } from './db'
-import { makeThumbnail } from './media'
+import { CLIP_MAX_BYTES, capClipToMaxSize, makeThumbnail } from './media'
 
 const CHANNEL = 'plutonium-clip'
 const HELLO_TIMEOUT = 1500
@@ -180,6 +181,11 @@ let pendingStop: ((result: StopResult | { error: string }) => void) | null = nul
 // Pieces arrive one at a time and are decoded as they land, so the page never
 // holds one giant base64 string.
 let chunkParts: Uint8Array[] = []
+let chunkBytes = 0
+let autoCut = false
+
+// Stop a little before the cap so the last chunk does not spill far over it.
+const AUTO_CUT_BYTES = Math.floor(CLIP_MAX_BYTES * 0.94)
 
 let session: { label: string; source: ClipSource; startedAt: number } | null = null
 
@@ -271,7 +277,13 @@ function handleMessage(event: MessageEvent) {
   if (type === 'chunk') {
     if (typeof data.data !== 'string' || !data.data) return
     try {
-      chunkParts.push(base64ToBytes(data.data))
+      const bytes = base64ToBytes(data.data)
+      chunkParts.push(bytes)
+      chunkBytes += bytes.length
+      if (state.status === 'recording' && chunkBytes >= AUTO_CUT_BYTES) {
+        autoCut = true
+        void stopClipCapture()
+      }
     } catch {
       // A piece that cannot be decoded is dropped; the rest still assembles.
     }
@@ -280,6 +292,7 @@ function handleMessage(event: MessageEvent) {
   if (type === 'done') {
     const parts = chunkParts
     chunkParts = []
+    chunkBytes = 0
     const mime = typeof data.mime === 'string' && data.mime ? data.mime : 'video/webm'
     let blob: Blob
     try {
@@ -299,6 +312,8 @@ function handleMessage(event: MessageEvent) {
   }
   if (type === 'error') {
     chunkParts = []
+    chunkBytes = 0
+    autoCut = false
     pendingStop?.({ error: typeof data.message === 'string' ? data.message : 'The clip failed.' })
     return
   }
@@ -350,6 +365,10 @@ export function registerClipTarget(target: ClipTarget): () => void {
 
 export async function startClipCapture(target: ClipTarget = currentTarget()): Promise<boolean> {
   if (state.status !== 'idle') return false
+  if (!isSignedIn()) {
+    pushClipNotice('Sign in to save clips online through Stelena.', 'error')
+    return false
+  }
 
   const rect = target.rect()
   if (!rect) {
@@ -389,6 +408,8 @@ export async function startClipCapture(target: ClipTarget = currentTarget()): Pr
   }
 
   chunkParts = []
+  chunkBytes = 0
+  autoCut = false
   session = { label: target.label(), source: target.source, startedAt: Date.now() }
   setState({ status: 'recording', startedAt: session.startedAt, label: session.label })
   return true
@@ -414,11 +435,14 @@ export async function stopClipCapture(): Promise<boolean> {
   })
 
   session = null
+  const wasAutoCut = autoCut
+  autoCut = false
 
   if ('error' in result) {
     const text = recorderErrorText(result.error)
     if (text === BRIDGE_LOST) loseBridge()
     chunkParts = []
+    chunkBytes = 0
     setState({ status: 'idle', label: '', startedAt: 0 })
     pushClipNotice(text, 'error')
     return false
@@ -426,23 +450,41 @@ export async function stopClipCapture(): Promise<boolean> {
 
   try {
     const createdAt = Date.now()
-    const thumb = await makeThumbnail(result.blob)
+    let blob = result.blob
+    let mime = result.mime
+    let width = result.width
+    let height = result.height
+    let duration = Math.max(0, Math.round(result.duration))
+    let cut = wasAutoCut
+
+    if (blob.size > CLIP_MAX_BYTES) {
+      const capped = await capClipToMaxSize(blob, duration)
+      blob = capped.blob
+      mime = capped.mime
+      duration = Math.max(0, Math.round(capped.duration))
+      width = capped.width || width
+      height = capped.height || height
+      cut = cut || capped.cut
+    }
+
+    const thumb = await makeThumbnail(blob)
     const meta: ClipMeta = {
       id: `clip-${createdAt}-${Math.random().toString(36).slice(2, 8)}`,
       title: clipTitle(active.label, createdAt),
       createdAt,
-      duration: Math.max(0, Math.round(result.duration)),
-      width: result.width,
-      height: result.height,
-      size: result.blob.size,
-      mime: result.mime,
+      duration,
+      width,
+      height,
+      size: blob.size,
+      mime,
       thumb,
       favorite: false,
       source: active.source,
     }
-    await addClip(meta, result.blob)
+    await addClip(meta, blob)
     setState({ status: 'idle', label: '', startedAt: 0 })
-    pushClipNotice(`Clip saved · ${Math.round(meta.duration / 100) / 10}s`, 'info', true)
+    const label = cut ? 'Clip saved · cut at 9.5 MB' : 'Clip saved'
+    pushClipNotice(`${label} · ${Math.round(meta.duration / 100) / 10}s`, 'info', true)
     return true
   } catch (error) {
     setState({ status: 'idle', label: '', startedAt: 0 })

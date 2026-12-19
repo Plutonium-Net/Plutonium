@@ -100,3 +100,15 @@ export async function deleteConversation(id: string) {
   } catch {
   }
 }
+
+export async function renameConversation(id: string, title: string): Promise<ConversationSummary | null> {
+  const clean = title.replace(/\s+/g, ' ').trim().slice(0, TITLE_LENGTH)
+  if (!clean) return null
+  try {
+    const conversation = await loadConversation(id)
+    if (!conversation) return null
+    return saveConversation({ ...conversation, title: clean })
+  } catch {
+    return null
+  }
+}

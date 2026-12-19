@@ -17,7 +17,7 @@ export function imageUrl(game: Game) {
 }
 
 export function gameUrl(game: Game) {
-  return `${GAME_CDN}/${game.path}`
+  return /^https?:/i.test(game.path) ? game.path : `${GAME_CDN}/${game.path}`
 }
 
 export function searchGames(games: Game[], query: string): Game[] {

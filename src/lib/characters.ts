@@ -19,7 +19,7 @@ export const DEFAULT_CHARACTERS: Character[] = [
     id: 'stelena',
     name: 'Stelena',
     emoji: '✦',
-    image: '/stelena.png',
+    image: '/stelena.svg',
     hue: 210,
     neutral: true,
     vibe: 'Official Plutonium AI',

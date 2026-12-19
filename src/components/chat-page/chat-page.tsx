@@ -876,6 +876,11 @@ function InviteBubble({
   )
 }
 
+function isVideoFile(file: { name: string; type: string }): boolean {
+  if (file.type.startsWith('video/')) return true
+  return /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name)
+}
+
 function FileBubble({ message, convId }: { message: ChatMessage; convId: string }) {
   const file = message.file
   const localFile = message.localFile
@@ -883,6 +888,11 @@ function FileBubble({ message, convId }: { message: ChatMessage; convId: string 
     ? isImageFile(file)
     : localFile
       ? isImageFile({ name: localFile.name, type: localFile.type })
+      : false
+  const video = file
+    ? !image && isVideoFile(file)
+    : localFile
+      ? !image && isVideoFile({ name: localFile.name, type: localFile.type })
       : false
   const name = file?.name ?? localFile?.name ?? 'File'
   const size = file?.size ?? localFile?.size ?? 0
@@ -899,7 +909,7 @@ function FileBubble({ message, convId }: { message: ChatMessage; convId: string 
     setPreviewUrl('')
     setError('')
     setLoading(false)
-    if (!image) return
+    if (!image && !video) return
     if (localFile) {
       objectUrl = URL.createObjectURL(localFile)
       setPreviewUrl(objectUrl)
@@ -929,7 +939,7 @@ function FileBubble({ message, convId }: { message: ChatMessage; convId: string 
     }
     // The file object is rebuilt on every poll; its id and key are the stable parts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [convId, file?.id, file?.key, file?.iv, file?.type, image, localFile])
+  }, [convId, file?.id, file?.key, file?.iv, file?.type, image, video, localFile])
 
   useEffect(() => {
     if (!previewOpen) return
@@ -973,7 +983,7 @@ function FileBubble({ message, convId }: { message: ChatMessage; convId: string 
   }
 
   return (
-    <div className={`chat-page__file${image ? ' is-image' : ''}`}>
+    <div className={`chat-page__file${image ? ' is-image' : ''}${video ? ' is-video' : ''}`}>
       {image ? (
         <div className={`chat-page__file-preview${previewUrl ? '' : ' is-loading'}`}>
           {previewUrl ? (
@@ -1018,6 +1028,19 @@ function FileBubble({ message, convId }: { message: ChatMessage; convId: string 
         </div>
       ) : (
         <>
+          {video && (
+            <div className={`chat-page__file-preview chat-page__file-preview--video${previewUrl ? '' : ' is-loading'}`}>
+              {previewUrl ? (
+                <video className="chat-page__file-video" src={previewUrl} controls playsInline preload="metadata" />
+              ) : loading ? (
+                <span className="chat-page__file-loading" role="status" aria-label="Loading video">
+                  <img className="chat-page__file-spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                </span>
+              ) : (
+                <span className="chat-page__file-loading">{error || 'Video unavailable'}</span>
+              )}
+            </div>
+          )}
           <div className="chat-page__file-row">
             <div className="chat-page__file-info">
               <span className="chat-page__file-name">{name}</span>
@@ -1095,7 +1118,13 @@ function ConversationRow({
   onOpen: () => void
 }) {
   return (
-    <button type="button" className={`chat-page__row${active ? ' is-active' : ''}`} onClick={onOpen}>
+    <button
+      type="button"
+      className={`chat-page__row${active ? ' is-active' : ''}`}
+      title={peer?.name || peer?.handle || 'Unknown'}
+      aria-label={`Chat with ${peer?.name || peer?.handle || 'Unknown'}`}
+      onClick={onOpen}
+    >
       <ProfileAvatar
         photoUrl={peer?.photoUrl}
         name={peer?.name ?? ''}

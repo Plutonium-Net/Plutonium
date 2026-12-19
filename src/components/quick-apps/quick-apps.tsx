@@ -7,6 +7,7 @@ import './quick-apps.css'
 type AppItem = {
   id: string
   label: string
+  description: string
   words: string[]
   href: string
   icon: ReactNode
@@ -15,8 +16,10 @@ type AppItem = {
 const ITEMS: AppItem[] = [
   {
     id: 'games',
-    label: 'Browser games',
-    words: ['BROWSER GAMES'],
+    label: 'Games',
+    description:
+      'Play browser and cloud games. Browse HTML games, curated picks, specialty games and more. Open cloud gaming from the same place.',
+    words: ['GAMES'],
     href: 'pluto://games',
     icon: (
       <>
@@ -29,18 +32,10 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
-    id: 'specialty',
-    label: 'Specialty Games',
-    words: ['SPECIALTY GAMES'],
-    href: 'pluto://specialty',
-    // A five-point star.
-    icon: (
-      <path d="M12 3.4l2.6 5.6 6.1.8-4.5 4.3 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.3 9.8l6.1-.8z" />
-    ),
-  },
-  {
     id: 'ai',
     label: 'Artificial intelligence',
+    description:
+      'Chat with Stelena AI. Ask questions, generate images, upload files and use tools in one conversation. Your chats stay with your account.',
     words: ['ARTIFICIAL INTELLIGENCE'],
     href: 'pluto://ai',
     icon: (
@@ -54,47 +49,11 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
-    id: 'cloud-gaming',
-    label: 'Cloud gaming',
-    words: ['CLOUD GAMING'],
-    href: 'pluto://cloud-gaming',
-    icon: (
-      <>
-        <path d="M7 18a4.5 4.5 0 0 1-.45-8.97A6 6 0 0 1 18.2 9.4 3.8 3.8 0 0 1 17.5 18" />
-        <path d="M10.4 11.6 14.8 13.8 10.4 16z" />
-      </>
-    ),
-  },
-  {
-    id: 'playables',
-    label: 'Playables',
-    words: ['PLAYABLES'],
-    href: 'pluto://playables',
-    icon: (
-      <>
-        <rect x="3" y="3" width="18" height="18" rx="4.5" />
-        <path d="M8.5 8.5h.01M15.5 15.5h.01M15.5 8.5h.01M8.5 15.5h.01" />
-      </>
-    ),
-  },
-  {
-    id: 'radio',
-    label: 'Radio',
-    words: ['RADIO'],
-    href: 'pluto://radio',
-    icon: (
-      <>
-        <rect x="2.5" y="7.5" width="19" height="12.5" rx="2.5" />
-        <path d="m7 7.5 8.7-4.3" />
-        <circle cx="8" cy="13.8" r="2.6" />
-        <path d="M13.6 11.6h4.4M13.6 14h4.4M13.6 16.4h4.4" />
-      </>
-    ),
-  },
-  {
     id: 'music',
     label: 'Music',
-    words: ['MUSIC'],
+    description:
+      'Play music and live radio in one player. Browse songs, search artists, save playlists, read lyrics and tune into stations by genre.',
+    words: ['MUSIC', 'RADIO'],
     href: 'pluto://music',
     icon: (
       <>
@@ -107,6 +66,8 @@ const ITEMS: AppItem[] = [
   {
     id: 'sounds',
     label: 'Soundboard',
+    description:
+      'Open the soundboard and play sound clips. Search the sound library and use sounds to add fun to chats and hangouts.',
     words: ['SOUNDBOARD'],
     href: 'pluto://sounds',
     icon: (
@@ -117,22 +78,12 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
-    id: 'chat',
-    label: 'Encrypted chat',
-    words: ['ENCRYPTED CHAT'],
-    href: 'pluto://chat',
-    icon: (
-      <>
-        <path d="M20.5 11.6a8.5 8.5 0 0 1-8.5 8.5 8.9 8.9 0 0 1-3.8-.85L4 21l1.75-4.2A8.5 8.5 0 1 1 20.5 11.6Z" />
-        <path d="M9.2 11.2h5.6M9.2 14.2h3.4" />
-      </>
-    ),
-  },
-  {
-    id: 'members',
-    label: 'Members',
-    words: ['MEMBERS'],
-    href: 'pluto://members',
+    id: 'social',
+    label: 'Social',
+    description:
+      'Chats, members and calls in one place. Send encrypted direct messages, manage friends, set privacy and start voice calls.',
+    words: ['SOCIAL'],
+    href: 'pluto://social',
     icon: (
       <>
         <circle cx="9" cy="8" r="3.2" />
@@ -143,19 +94,10 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
-    id: 'phone',
-    label: 'Phone',
-    words: ['PHONE'],
-    href: 'pluto://phone',
-    icon: (
-      <g transform="translate(12 12) scale(0.8) translate(-12 -12)">
-        <path d="M21.5 16.6v2.6a2 2 0 0 1-2.2 2 19.2 19.2 0 0 1-8.4-3 18.9 18.9 0 0 1-5.8-5.8 19.2 19.2 0 0 1-3-8.5 2 2 0 0 1 2-2.2h2.6a2 2 0 0 1 2 1.7c.1.8.3 1.6.6 2.4a2 2 0 0 1-.5 2.1L8.7 9.8a15.2 15.2 0 0 0 5.8 5.8l1.3-1.2a2 2 0 0 1 2.1-.5c.8.3 1.6.5 2.4.6a2 2 0 0 1 1.2 2.1z" />
-      </g>
-    ),
-  },
-  {
     id: 'media',
     label: 'Movies, TV and anime',
+    description:
+      'Watch movies, TV shows and anime. Search the media library, open a title for details and keep your viewing in one place.',
     words: ['MOVIES, TELEVISION, ANIME'],
     href: 'pluto://media',
     icon: (
@@ -168,6 +110,8 @@ const ITEMS: AppItem[] = [
   {
     id: 'vms',
     label: 'Virtual machines',
+    description:
+      'Run virtual machines in your browser. Open a VM, control it from Plutonium and keep your machines ready to use.',
     words: ['VIRTUAL MACHINES'],
     href: 'pluto://vms',
     icon: (
@@ -182,6 +126,8 @@ const ITEMS: AppItem[] = [
   {
     id: 'clips',
     label: 'Clips',
+    description:
+      'Record, trim and share clips. Capture a game or proxied tab, cut the moment you want, download it or send it to a friend in chat. Clips are encrypted and saved online through Stelena.',
     words: ['CLIPS'],
     href: 'pluto://clips',
     icon: (
@@ -194,6 +140,8 @@ const ITEMS: AppItem[] = [
   {
     id: 'ptransfer',
     label: 'pTransfer',
+    description:
+      'Send files between devices. Pick a file, share the code and enter it on your other device. The file moves directly, without an account.',
     words: ['PTRANSFER'],
     href: 'pluto://ptransfer',
     icon: (
@@ -207,6 +155,8 @@ const ITEMS: AppItem[] = [
   {
     id: 'partners',
     label: 'Partners',
+    description:
+      'See Plutonium partners and communities. Browse partner groups, projects and Discord invites, then join the ones you like.',
     words: ['PARTNERS'],
     href: 'pluto://partners',
     icon: (
@@ -222,9 +172,9 @@ const ITEMS: AppItem[] = [
 ]
 
 const PILL_IDS: string[][] = [
-  ['games', 'specialty', 'playables', 'cloud-gaming', 'ai', 'vms'],
-  ['music', 'radio', 'media'],
-  ['chat', 'members', 'phone', 'clips', 'sounds', 'ptransfer'],
+  ['games', 'ai', 'vms'],
+  ['music', 'media'],
+  ['social', 'clips', 'sounds', 'ptransfer'],
   ['partners'],
 ]
 
@@ -402,6 +352,7 @@ export default function QuickApps({ onOpen, hidden = false }: { onOpen: (href: s
       </div>
       {active && (
         <span className="quick-apps__label" aria-hidden="true">
+          <span className="quick-apps__tip">{active.description}</span>
           {labelEffectOff ? (
             <span className="quick-apps__label-text">{active.words.join(' ')}</span>
           ) : (

@@ -3,6 +3,16 @@ import ListenPartyButton from '@/components/listen-party/listen-party'
 import WakeSlider from '@/components/wake-slider/WakeSlider'
 import { useMusicPlayer } from '@/hooks/use-music-player'
 import { useMusicPlaylists } from '@/hooks/use-music-playlists'
+import { useRadioPlayer } from '@/hooks/use-radio-player'
+import {
+  DEFAULT_SERVER_ID,
+  RAPI_SERVERS,
+  loadCatalogue,
+  serverById,
+  type RadioChannel,
+  type RadioGenre,
+} from '@/lib/radio/api'
+import { playChannel, setVolume as setRadioVolume, toggleMute as toggleRadioMute } from '@/lib/radio/player'
 import { fetchLyrics, type Lyrics } from '@/lib/music/lyrics'
 import KaraokeLyrics from './karaoke-lyrics'
 import { artUrl, browseMusic, searchMusic, trackKey, type MusicTrack } from '@/lib/music/api'
@@ -30,7 +40,29 @@ import {
 } from '@/lib/music/player'
 import './music-page.css'
 
-type View = 'browse' | 'search' | 'library'
+type View = 'browse' | 'search' | 'library' | 'radio'
+
+const RADIO_SERVER_KEY = 'pluto:radio:server'
+
+function storedRadioServer(): string {
+  try {
+    const saved = localStorage.getItem(RADIO_SERVER_KEY)
+    return saved && RAPI_SERVERS.some((server) => server.id === saved) ? saved : DEFAULT_SERVER_ID
+  } catch {
+    return DEFAULT_SERVER_ID
+  }
+}
+
+function radioShelvesOf(channels: RadioChannel[], genres: RadioGenre[]) {
+  const order = genres.map((entry) => entry.genre)
+  const shelves = order
+    .map((genre) => ({ genre, items: channels.filter((channel) => channel.genre === genre) }))
+    .filter((shelf) => shelf.items.length > 0)
+  const known = new Set(order)
+  const stray = channels.filter((channel) => !known.has(channel.genre))
+  if (stray.length) shelves.push({ genre: 'more', items: stray })
+  return shelves
+}
 
 /* Each shelf under the front page rows is one search on the music server. */
 const MOODS: { title: string; query: string }[] = [
@@ -67,6 +99,15 @@ const LibraryIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <rect x="4" y="4.5" width="11" height="15" rx="1.8" />
     <path d="M18.2 6.4v11.2" />
+  </svg>
+)
+
+const RadioIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3.4" y="8.6" width="17.2" height="11" rx="2.4" />
+    <path d="m7.6 8.6 8.4-4.2" strokeLinecap="round" />
+    <circle cx="8.6" cy="14.1" r="2.4" />
+    <path d="M14.6 12.6h3.4M14.6 16h3.4" strokeLinecap="round" />
   </svg>
 )
 
@@ -344,15 +385,29 @@ function TrackGrid({
   )
 }
 
-export default function MusicPage({ initialQuery = '' }: { initialQuery?: string }) {
+export default function MusicPage({
+  initialQuery = '',
+  initialView,
+}: {
+  initialQuery?: string
+  initialView?: 'radio'
+}) {
   const player = useMusicPlayer()
   const library = useMusicPlaylists()
+  const radioPlayer = useRadioPlayer()
   const track = trackOf(player)
   const playing = player.state === 'playing'
   const currentKey = track ? trackKey(track) : null
 
-  const [view, setView] = useState<View>(initialQuery.trim() ? 'search' : 'browse')
+  const [view, setView] = useState<View>(initialView === 'radio' ? 'radio' : initialQuery.trim() ? 'search' : 'browse')
   const [query, setQuery] = useState(initialQuery)
+  const [radioQuery, setRadioQuery] = useState(initialView === 'radio' ? initialQuery : '')
+  const [radioChannels, setRadioChannels] = useState<RadioChannel[]>([])
+  const [radioGenres, setRadioGenres] = useState<RadioGenre[]>([])
+  const [radioStatus, setRadioStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [radioAttempt, setRadioAttempt] = useState(0)
+  const [radioServerId, setRadioServerId] = useState(storedRadioServer)
+  const [radioGenre, setRadioGenre] = useState<string | null>(null)
   const [results, setResults] = useState<MusicTrack[]>([])
   const [searchState, setSearchState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
 
@@ -376,8 +431,32 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
 
   useEffect(() => {
     setQuery(initialQuery)
-    setView(initialQuery.trim() ? 'search' : 'browse')
-  }, [initialQuery])
+    setRadioQuery(initialView === 'radio' ? initialQuery : '')
+    setView(initialView === 'radio' ? 'radio' : initialQuery.trim() ? 'search' : 'browse')
+  }, [initialQuery, initialView])
+
+  /* Radio catalogue loads on the same page, on its own server choice. */
+  useEffect(() => {
+    const controller = new AbortController()
+    let alive = true
+    setRadioStatus('loading')
+
+    loadCatalogue(serverById(radioServerId).base, controller.signal)
+      .then((catalogue) => {
+        if (!alive) return
+        setRadioChannels(catalogue.channels)
+        setRadioGenres(catalogue.genres)
+        setRadioStatus(catalogue.channels.length ? 'ready' : 'error')
+      })
+      .catch(() => {
+        if (alive && !controller.signal.aborted) setRadioStatus('error')
+      })
+
+    return () => {
+      alive = false
+      controller.abort()
+    }
+  }, [radioAttempt, radioServerId])
 
   const popular = useMemo(() => catalog.slice(0, 12), [catalog])
   const fresh = useMemo(() => catalog.slice(12, 24), [catalog])
@@ -419,6 +498,7 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
 
   /* Searching the pill at the top opens the search view. */
   useEffect(() => {
+    if (view === 'radio') return undefined
     const term = query.trim()
     if (term.length < 2) {
       setResults([])
@@ -447,7 +527,7 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [query])
+  }, [query, view])
 
   useEffect(
     () => () => {
@@ -528,6 +608,41 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
 
   const playlist = selected ?? null
 
+  const radioMode = view === 'radio'
+  const radioBase = serverById(radioServerId).base
+  const radioPlaying = radioPlayer.state === 'playing'
+  const radioSelected = radioPlayer.channel
+  const radioTrackLine = !radioSelected
+    ? 'Pick a station to start'
+    : radioPlayer.state === 'error'
+      ? 'Stream unavailable'
+      : radioPlayer.track
+        ? [radioPlayer.track.artist, radioPlayer.track.title].filter(Boolean).join(' · ') || 'Live stream'
+        : 'Tuning in…'
+
+  const radioShelves = useMemo(() => {
+    const term = radioQuery.trim().toLowerCase()
+    const filtered = term
+      ? radioChannels.filter(
+          (channel) =>
+            channel.name.toLowerCase().includes(term) || channel.genre.toLowerCase().includes(term),
+        )
+      : radioChannels
+    const all = radioShelvesOf(filtered, radioGenres)
+    return radioGenre ? all.filter((shelf) => shelf.genre === radioGenre) : all
+  }, [radioChannels, radioGenres, radioQuery, radioGenre])
+
+  const selectRadioServer = (id: string) => {
+    setRadioServerId(id)
+    try {
+      localStorage.setItem(RADIO_SERVER_KEY, id)
+    } catch {
+      /* the choice just does not survive a reload */
+    }
+  }
+
+  const radioSearchValue = radioMode ? radioQuery : query
+
   return (
     <div className="music-page">
       <div className="music-page__top">
@@ -537,18 +652,28 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
           </span>
           <input
             ref={searchRef}
-            value={query}
+            value={radioSearchValue}
             onChange={(event) => {
-              setQuery(event.target.value)
-              setView('search')
+              if (radioMode) {
+                setRadioQuery(event.target.value)
+              } else {
+                setQuery(event.target.value)
+                setView('search')
+              }
             }}
-            onFocus={() => setView('search')}
-            placeholder="search songs, artists…"
-            aria-label="Search music"
+            onFocus={() => {
+              if (!radioMode) setView('search')
+            }}
+            placeholder={radioMode ? 'search stations, genres…' : 'search songs, artists…'}
+            aria-label={radioMode ? 'Search stations' : 'Search music'}
             spellCheck={false}
           />
-          {query.length > 0 && (
-            <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
+          {radioSearchValue.length > 0 && (
+            <button
+              type="button"
+              onClick={() => (radioMode ? setRadioQuery('') : setQuery(''))}
+              aria-label="Clear search"
+            >
               <CloseIcon />
             </button>
           )}
@@ -578,7 +703,55 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
               <LibraryIcon />
               your library
             </button>
+            <button
+              type="button"
+              className={radioMode ? 'is-active' : ''}
+              onClick={() => setView('radio')}
+            >
+              <RadioIcon />
+              radio
+            </button>
           </nav>
+
+          {radioMode && (
+            <>
+              <p className="music-page__label">servers</p>
+              <div className="music-page__radio-servers">
+                {RAPI_SERVERS.map((server) => (
+                  <button
+                    key={server.id}
+                    type="button"
+                    className={server.id === radioServerId ? 'is-active' : ''}
+                    onClick={() => selectRadioServer(server.id)}
+                  >
+                    <RadioIcon />
+                    {server.label}
+                  </button>
+                ))}
+              </div>
+
+              <p className="music-page__label">genres</p>
+              <div className="music-page__radio-genres">
+                <button
+                  type="button"
+                  className={radioGenre === null ? 'is-active' : ''}
+                  onClick={() => setRadioGenre(null)}
+                >
+                  all
+                </button>
+                {radioGenres.map((entry) => (
+                  <button
+                    key={entry.genre}
+                    type="button"
+                    className={radioGenre === entry.genre ? 'is-active' : ''}
+                    onClick={() => setRadioGenre(entry.genre)}
+                  >
+                    {entry.genre}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           <p className="music-page__label">playlists</p>
 
@@ -818,6 +991,61 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
               ))}
             </>
           )}
+
+          {radioMode && (
+            <>
+              {radioStatus === 'loading' && (
+                <p className="music-page__note music-page__note--loading">
+                  <img className="music-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                  Tuning the dial…
+                </p>
+              )}
+
+              {radioStatus === 'error' && (
+                <div className="music-page__radio-error">
+                  <p className="music-page__note">RAPI did not answer with a catalogue.</p>
+                  <button type="button" className="music-page__section-action" onClick={() => setRadioAttempt((value) => value + 1)}>
+                    retry
+                  </button>
+                </div>
+              )}
+
+              {radioStatus === 'ready' && radioShelves.length === 0 && (
+                <p className="music-page__note">No stations match that.</p>
+              )}
+
+              {radioStatus === 'ready' &&
+                radioShelves.map((shelf) => (
+                  <section className="music-page__section" key={shelf.genre}>
+                    <div className="music-page__section-head">
+                      <h2>{shelf.genre}</h2>
+                      <span className="music-page__radio-count">{shelf.items.length}</span>
+                    </div>
+                    <div className="music-page__radio-cards">
+                      {shelf.items.map((channel) => (
+                        <button
+                          key={channel.id}
+                          type="button"
+                          className={`music-page__radio-card${radioSelected?.id === channel.id ? ' is-current' : ''}`}
+                          onClick={() => playChannel(channel, radioBase)}
+                          title={`Play ${channel.name}`}
+                        >
+                          <span className="music-page__radio-art">
+                            {channel.image ? (
+                              <img src={channel.image} alt="" loading="lazy" draggable={false} />
+                            ) : (
+                              <RadioIcon />
+                            )}
+                          </span>
+                          <span className="music-page__radio-name">{channel.name}</span>
+                          <span className="music-page__radio-genre">{channel.genre}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+            </>
+          )}
         </main>
       </div>
 
@@ -937,6 +1165,68 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
         </div>
       )}
 
+      {radioMode ? (
+        <footer className="music-page__bar">
+          <div className="music-page__now music-page__radio-now">
+            <span className="music-page__art">
+              {radioSelected?.image ? (
+                <img src={radioSelected.image} alt="" draggable={false} />
+              ) : (
+                <RadioIcon />
+              )}
+            </span>
+            <span className="music-page__now-text">
+              <span className="music-page__now-title">
+                {radioSelected ? radioSelected.name : 'Nothing playing'}
+              </span>
+              <span className="music-page__now-artist">{radioTrackLine}</span>
+            </span>
+          </div>
+
+          <div className="music-page__bar-center">
+            <div className="music-page__bar-controls">
+              <button
+                type="button"
+                className="music-page__play"
+                onClick={() => radioSelected && playChannel(radioSelected, radioBase)}
+                disabled={!radioSelected}
+                aria-label={radioPlaying ? 'Pause radio' : 'Play radio'}
+              >
+                {radioPlaying ? <PauseIcon /> : <PlayIcon />}
+              </button>
+            </div>
+            <span className={`music-page__radio-live${radioPlaying ? ' is-live' : ''}`}>
+              {radioPlaying ? 'live' : radioSelected ? 'paused' : 'idle'}
+            </span>
+          </div>
+
+          <div className="music-page__bar-side">
+            <ListenPartyButton media="radio" />
+            <button
+              type="button"
+              className="music-page__control"
+              onClick={toggleRadioMute}
+              aria-label={radioPlayer.muted ? 'Unmute' : 'Mute'}
+              aria-pressed={radioPlayer.muted}
+            >
+              <SpeakerIcon muted={radioPlayer.muted} volume={radioPlayer.volume} />
+            </button>
+            <WakeSlider
+              className="music-page__volume"
+              value={Math.round(radioPlayer.volume * 100)}
+              min={0}
+              max={100}
+              step={1}
+              bars={18}
+              height={22}
+              restHeight={4}
+              gap={3}
+              ariaLabel="Volume"
+              onChange={(next) => setRadioVolume(next / 100)}
+            />
+          </div>
+        </footer>
+      ) : (
       <footer className="music-page__bar">
         <button type="button" className="music-page__now" onClick={() => setFull(true)} aria-label="Open full player">
           <Art track={track} />
@@ -1039,6 +1329,7 @@ export default function MusicPage({ initialQuery = '' }: { initialQuery?: string
           />
         </div>
       </footer>
+      )}
     </div>
   )
 }

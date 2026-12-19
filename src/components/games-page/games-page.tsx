@@ -2,35 +2,54 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import AdGate from '@/components/ad-gate/ad-gate'
 import ClipButton from '@/components/clip-button/clip-button'
 import GamePlayer from '@/components/game-player/game-player'
+import CloudGamingPage from '@/components/cloud-gaming-page/cloud-gaming-page'
+import PlayablesPage from '@/components/playables-page/playables-page'
+import GameTile from '@/components/games-page/game-tile'
 import { imageUrl, loadGames, searchGames, type Game } from '@/lib/games'
 import { bootLumin, luminImage, luminPlayUrl, luminSearch, type LuminGame } from '@/lib/lumin'
+import { EXTERNAL_SOURCES, isExternalSource, loadExternalGames, type ExternalSourceId } from '@/lib/external-games'
+import { SPECIALTY_GAMES, type SpecialtyGame } from '@/lib/specialty-games'
 import { pinGame } from '@/lib/pins'
 import { usePins } from '@/hooks/use-pins'
 import { usePresenceActivity } from '@/hooks/use-presence-activity'
 import type { PresenceActivityInput } from '@/lib/presence/types'
 import './games-page.css'
 
+export type GameSection = 'specialty' | 'browser' | 'cloud' | 'playables'
+
+function gameCount(count: number) {
+  return `${count} ${count === 1 ? 'game' : 'games'}`
+}
+
+const SECTIONS: { id: GameSection; label: string }[] = [
+  { id: 'browser', label: 'HTML Browser' },
+  { id: 'specialty', label: 'Specialty' },
+  { id: 'cloud', label: 'Cloud' },
+  { id: 'playables', label: 'Playables' },
+]
+
 type Props = {
   query?: string
   launchId?: string
+  initialSection?: GameSection
 }
 
-type Source = 'pgcdn' | 'lumin'
+type Source = 'pgcdn' | 'lumin' | ExternalSourceId
 
-export default function GamesPage({ query = '', launchId = '' }: Props) {
+export default function GamesPage({ query = '', launchId = '', initialSection = 'browser' }: Props) {
+  const [section, setSection] = useState<GameSection>(initialSection)
   const [games, setGames] = useState<Game[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'empty'>('loading')
   const [search, setSearch] = useState(query)
-
-  useEffect(() => {
-    setSearch(query)
-  }, [query])
   const [playing, setPlaying] = useState<Game | null>(null)
   const [gate, setGate] = useState<{ label: string; start: () => void } | null>(null)
   const [toast, setToast] = useState('')
   const [source, setSource] = useState<Source>('pgcdn')
+  const [infoOpen, setInfoOpen] = useState(false)
   const pinned = usePins()
   const pinnedIds = useMemo(() => new Set(pinned.map((pin) => pin.id)), [pinned])
+  const [cloudCount, setCloudCount] = useState(-1)
+  const [playableCount, setPlayableCount] = useState(0)
 
   const [luminState, setLuminState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [luminError, setLuminError] = useState('')
@@ -41,6 +60,16 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
   const [luminBusy, setLuminBusy] = useState(false)
   const [luminQuery, setLuminQuery] = useState('')
   const [luminPlay, setLuminPlay] = useState<{ game: LuminGame; url: string | null; error: string } | null>(null)
+  const [externalState, setExternalState] = useState<'idle' | 'loading' | 'ready' | 'empty'>('idle')
+  const [externalGames, setExternalGames] = useState<Game[]>([])
+
+  useEffect(() => {
+    setSearch(query)
+  }, [query])
+
+  useEffect(() => {
+    setSection(initialSection)
+  }, [initialSection])
 
   useEffect(() => {
     let alive = true
@@ -55,9 +84,27 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
   }, [])
 
   useEffect(() => {
+    if (!isExternalSource(source)) return
+    let alive = true
+    setExternalState('loading')
+    setExternalGames([])
+    void loadExternalGames(source).then((list) => {
+      if (!alive) return
+      setExternalGames(list)
+      setExternalState(list.length ? 'ready' : 'empty')
+    })
+    return () => {
+      alive = false
+    }
+  }, [source])
+
+  useEffect(() => {
     if (!launchId || !games.length) return
     const game = games.find((item) => item.id === launchId)
-    if (game) setGate({ label: game.name, start: () => setPlaying(game) })
+    if (game) {
+      setSection('browser')
+      setGate({ label: game.name, start: () => setPlaying(game) })
+    }
   }, [launchId, games])
 
   useEffect(() => {
@@ -136,7 +183,20 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
       )
   }
 
-  const results = useMemo(() => searchGames(games, source === 'pgcdn' ? search : ''), [games, search, source])
+  function openSpecialty(game: SpecialtyGame) {
+    window.dispatchEvent(new CustomEvent('plu:navigate', { detail: `pluto://specialty#${game.id}` }))
+  }
+
+  const specialtyResults = useMemo(() => {
+    const needle = search.trim().toLowerCase()
+    if (!needle) return SPECIALTY_GAMES
+    return SPECIALTY_GAMES.filter((game) => `${game.name} ${game.id}`.toLowerCase().includes(needle))
+  }, [search])
+
+  const results = useMemo(() => {
+    const list = isExternalSource(source) ? externalGames : games
+    return searchGames(list, source === 'lumin' ? '' : search)
+  }, [games, externalGames, search, source])
 
   const presenceActivity: PresenceActivityInput | null = luminPlay
     ? luminPlay.error
@@ -187,51 +247,110 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
     )
   }
 
+  const meta =
+    section === 'specialty'
+      ? search.trim()
+        ? `${specialtyResults.length} of ${gameCount(SPECIALTY_GAMES.length)}`
+        : gameCount(SPECIALTY_GAMES.length)
+      : section === 'browser'
+        ? source === 'lumin'
+          ? luminState === 'error'
+            ? 'unavailable'
+            : luminState === 'ready'
+              ? `${luminGames.length} of ${luminTotal} games`
+              : 'loading…'
+          : isExternalSource(source)
+            ? externalState === 'ready'
+              ? search.trim()
+                ? `${results.length} of ${gameCount(externalGames.length)}`
+                : gameCount(externalGames.length)
+              : externalState === 'empty'
+                ? 'unavailable'
+                : 'loading…'
+            : state === 'ready'
+              ? search.trim()
+                ? `${results.length} of ${gameCount(games.length)}`
+                : gameCount(games.length)
+              : 'loading…'
+        : section === 'cloud'
+          ? cloudCount < 0
+            ? 'loading…'
+            : gameCount(cloudCount)
+          : gameCount(playableCount)
+
   return (
-    <div className={`games-page${source === 'lumin' ? ' is-lumin' : ''}`}>
-      {
-        <div className="games-page__scroll">
-          <div className="games-page__inner">
-            <header className="games-page__head">
-              <label className="games-page__search">
-                <svg className="games-page__search-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="11" cy="11" r="6.5" />
-                  <path d="m16 16 4 4" />
-                </svg>
-                <input
-                  className="games-page__search-input"
-                  type="search"
-                  aria-label="Search games"
-                  placeholder="search games…"
-                  autoComplete="off"
-                  spellCheck={false}
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </label>
+    <div className="games-page">
+      <div className="games-page__scroll">
+        <div className="games-page__inner">
+          <header className="games-page__head">
+            <label className="games-page__search">
+              <svg className="games-page__search-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+              <input
+                className="games-page__search-input"
+                type="search"
+                aria-label="Search games"
+                placeholder="search games…"
+                autoComplete="off"
+                spellCheck={false}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
 
-              <div className="games-page__titlebar">
-                <div className="games-page__heading">
-                  <h1 className="games-page__title">games</h1>
-                  <p className="games-page__meta">
-                    {(source === 'lumin' ? luminState !== 'error' && luminState !== 'ready' : state !== 'ready') && (
-                      <img className="games-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
-                    )}
-                    {source === 'lumin'
-                      ? luminState === 'error'
-                        ? 'unavailable'
-                        : luminState === 'ready'
-                          ? `${luminGames.length} of ${luminTotal} games`
-                          : 'loading…'
-                      : state === 'ready'
-                        ? search.trim()
-                          ? `${results.length} of ${games.length} games`
-                          : `${games.length} games`
-                        : 'loading…'}
-                  </p>
+            <div className="games-page__titlebar">
+              <div className="games-page__heading">
+                <h1 className="games-page__title">games</h1>
+                <p className="games-page__meta">{meta}</p>
+              </div>
+
+              <div className="games-page__sections" role="tablist" aria-label="Game sections">
+                {SECTIONS.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={section === entry.id}
+                    className={`games-page__section${section === entry.id ? ' is-active' : ''}`}
+                    onClick={() => setSection(entry.id)}
+                  >
+                    {entry.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </header>
+
+          {section === 'specialty' && (
+            <>
+              {specialtyResults.length ? (
+                <div className="game-tile-grid">
+                  {specialtyResults.map((game, index) => {
+                    const ready = Boolean(game.client || game.url)
+                    return (
+                      <GameTile
+                        key={game.id}
+                        name={game.name}
+                        image={game.cover}
+                        meta={ready ? undefined : 'Link coming soon'}
+                        index={index}
+                        onClick={ready ? () => openSpecialty(game) : undefined}
+                      />
+                    )
+                  })}
                 </div>
+              ) : (
+                <p className="games-page__note">No specialty games match “{search.trim()}”.</p>
+              )}
+            </>
+          )}
 
-                <div className="games-page__tabs" role="tablist" aria-label="Game sources">
+          {section === 'browser' && (
+            <>
+              <div className="games-page__section-bar">
+                <div className="games-page__tabs" role="tablist" aria-label="Browser game source">
                   <button
                     type="button"
                     role="tab"
@@ -239,97 +358,181 @@ export default function GamesPage({ query = '', launchId = '' }: Props) {
                     className={`games-page__tab${source === 'pgcdn' ? ' is-active' : ''}`}
                     onClick={() => setSource('pgcdn')}
                   >
-                    Plutonium-GCDN
+                    Curated Browser
+                    <span
+                      className={`games-page__tab-info${infoOpen ? ' is-open' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      aria-label="About Curated Browser"
+                      aria-expanded={infoOpen}
+                      title="About Curated Browser"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        setSource('pgcdn')
+                        setInfoOpen((open) => !open)
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return
+                        event.preventDefault()
+                        event.stopPropagation()
+                        setSource('pgcdn')
+                        setInfoOpen((open) => !open)
+                      }}
+                    >
+                      <svg viewBox="0 0 512 512" aria-hidden="true">
+                        <path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336l24 0 0-64-24 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l48 0c13.3 0 24 10.7 24 24l0 88 8 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-80 0c-13.3 0-24-10.7-24-24s10.7-24 24-24zM256 160a32 32 0 1 1 0 64 32 32 0 1 1 0-64z" />
+                      </svg>
+                    </span>
                   </button>
                   <button
                     type="button"
                     role="tab"
                     aria-selected={source === 'lumin'}
                     className={`games-page__tab${source === 'lumin' ? ' is-active' : ''}`}
-                    onClick={() => setSource('lumin')}
+                    onClick={() => {
+                      setSource('lumin')
+                      setInfoOpen(false)
+                    }}
                   >
                     LuminSDK
                   </button>
-                </div>
-              </div>
-            </header>
-
-          <div id="lumin-container" className="games-page__lumin" aria-hidden="true" />
-
-          {source === 'lumin' ? (
-            luminState === 'error' ? (
-              <div className="games-page__note games-page__note--lumin">
-                <p>LuminSDK could not start: {luminError}</p>
-                <button type="button" className="games-page__retry" onClick={() => setLuminState('idle')}>
-                  Try again
-                </button>
-              </div>
-            ) : luminState !== 'ready' ? (
-              <p className="games-page__note games-page__note--loading">
-                <img className="games-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
-                Starting LuminSDK…
-              </p>
-            ) : luminGames.length === 0 ? (
-              <p className="games-page__note">No LuminSDK games match “{search.trim()}”.</p>
-            ) : (
-              <>
-                <div className="games-page__grid">
-                  {luminGames.map((game) => (
+                  {EXTERNAL_SOURCES.map((entry) => (
                     <button
-                      key={game.id}
+                      key={entry.id}
                       type="button"
-                      className="games-page__card"
-                      onClick={() => setGate({ label: game.name, start: () => playLumin(game) })}
+                      role="tab"
+                      aria-selected={source === entry.id}
+                      className={`games-page__tab${source === entry.id ? ' is-active' : ''}`}
+                      onClick={() => {
+                        setSource(entry.id)
+                        setInfoOpen(false)
+                      }}
                     >
-                      <LuminCover token={game.image_token} />
-                      <span className="games-page__card-name">{game.name}</span>
+                      {entry.label}
                     </button>
                   ))}
                 </div>
-                {luminPage < luminPages && (
-                  <div className="games-page__more">
-                    <button type="button" className="games-page__retry" onClick={moreLumin} disabled={luminBusy}>
-                      {luminBusy && (
-                        <img
-                          className="games-page__spinner games-page__spinner--sm"
-                          src="/spinner.svg"
-                          alt=""
-                          aria-hidden="true"
-                          draggable={false}
-                        />
-                      )}
-                      {luminBusy ? 'Loading…' : 'Load more'}
-                    </button>
+                {source === 'pgcdn' && infoOpen && (
+                  <div className="games-page__info">
+                    <p className="games-page__info-note" role="status">
+                      Curated Browser is a set of games picked and checked by Plutonium. Each game syncs its
+                      saves and progress to your account in the cloud, so you can pick up on any device.
+                    </p>
                   </div>
                 )}
-              </>
-            )
-          ) : state === 'empty' ? (
-            <p className="games-page__note">The catalog could not be reached. Try again in a moment.</p>
-          ) : results.length === 0 ? (
-            <p className="games-page__note">No games match “{search.trim()}”.</p>
-          ) : (
-            <div className="games-page__grid">
-              {results.map((game) => (
-                <button key={game.id} type="button" className="games-page__card" onClick={() => setGate({ label: game.name, start: () => setPlaying(game) })}>
-                  <GameCover game={game} />
-                  <span className="games-page__card-name">{game.name}</span>
-                </button>
-              ))}
-            </div>
+                {source !== 'pgcdn' && (
+                  <div className="games-page__info">
+                    <p className="games-page__info-note" role="status">
+                      Some games in this section may not work, as we do not control or edit them.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              <div id="lumin-container" className="games-page__lumin" aria-hidden="true" />
+
+              {source === 'lumin' ? (
+                luminState === 'error' ? (
+                  <div className="games-page__note games-page__note--lumin">
+                    <p>LuminSDK could not start: {luminError}</p>
+                    <button type="button" className="games-page__retry" onClick={() => setLuminState('idle')}>
+                      Try again
+                    </button>
+                  </div>
+                ) : luminState !== 'ready' ? (
+                  <p className="games-page__note games-page__note--loading">
+                    <img className="games-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                    Starting LuminSDK…
+                  </p>
+                ) : luminGames.length === 0 ? (
+                  <p className="games-page__note">No LuminSDK games match “{search.trim()}”.</p>
+                ) : (
+                  <>
+                    <div className="game-tile-grid">
+                      {luminGames.map((game, index) => (
+                        <LuminCover
+                          key={game.id}
+                          game={game}
+                          index={index}
+                          onClick={() => setGate({ label: game.name, start: () => playLumin(game) })}
+                        />
+                      ))}
+                    </div>
+                    {luminPage < luminPages && (
+                      <div className="games-page__more">
+                        <button type="button" className="games-page__retry" onClick={moreLumin} disabled={luminBusy}>
+                          {luminBusy && (
+                            <img
+                              className="games-page__spinner games-page__spinner--sm"
+                              src="/spinner.svg"
+                              alt=""
+                              aria-hidden="true"
+                              draggable={false}
+                            />
+                          )}
+                          {luminBusy ? 'Loading…' : 'Load more'}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )
+              ) : isExternalSource(source) ? (
+                externalState === 'loading' || externalState === 'idle' ? (
+                  <p className="games-page__note games-page__note--loading">
+                    <img className="games-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+                    Loading {EXTERNAL_SOURCES.find((entry) => entry.id === source)?.label}…
+                  </p>
+                ) : externalState === 'empty' ? (
+                  <p className="games-page__note">The catalog could not be reached. Try again in a moment.</p>
+                ) : results.length === 0 ? (
+                  <p className="games-page__note">No games match “{search.trim()}”.</p>
+                ) : (
+                  <div className="game-tile-grid">
+                    {results.map((game, index) => (
+                      <GCDNCover
+                        key={game.id}
+                        game={game}
+                        index={index}
+                        onClick={() => setGate({ label: game.name, start: () => setPlaying(game) })}
+                      />
+                    ))}
+                  </div>
+                )
+              ) : state === 'empty' ? (
+                <p className="games-page__note">The catalog could not be reached. Try again in a moment.</p>
+              ) : results.length === 0 ? (
+                <p className="games-page__note">No games match “{search.trim()}”.</p>
+              ) : (
+                <div className="game-tile-grid">
+                  {results.map((game, index) => (
+                    <GCDNCover
+                      key={game.id}
+                      game={game}
+                      index={index}
+                      onClick={() => setGate({ label: game.name, start: () => setPlaying(game) })}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
           )}
-          </div>
+
+          {section === 'cloud' && (
+            <CloudGamingPage embedded searchQuery={search} onCount={setCloudCount} />
+          )}
+
+          {section === 'playables' && (
+            <PlayablesPage embedded query={search} launchId={launchId} onCount={setPlayableCount} />
+          )}
         </div>
-      }
+      </div>
 
       {toast && <div className="games-page__toast">{toast}</div>}
     </div>
   )
 }
 
-
-
-function GameCover({ game }: { game: Game }) {
+function GCDNCover({ game, index, onClick }: { game: Game; index: number; onClick: () => void }) {
   const [url, setUrl] = useState<string | null>(null)
   const src = imageUrl(game)
 
@@ -351,38 +554,24 @@ function GameCover({ game }: { game: Game }) {
     }
   }, [src])
 
-  if (!url) return <EmptyCover />
-  return <img className="games-page__cover" src={url} alt="" draggable={false} />
+  return <GameTile name={game.name} image={url || undefined} index={index} onClick={onClick} />
 }
 
-function LuminCover({ token }: { token: string }) {
+function LuminCover({ game, index, onClick }: { game: LuminGame; index: number; onClick: () => void }) {
   const [url, setUrl] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
     setUrl(null)
-    void luminImage(token).then((next) => {
+    void luminImage(game.image_token).then((next) => {
       if (alive && next) setUrl(next)
     })
     return () => {
       alive = false
     }
-  }, [token])
+  }, [game.image_token])
 
-  if (!url) return <EmptyCover />
-  return <img className="games-page__cover" src={url} alt="" draggable={false} loading="lazy" />
-}
-
-function EmptyCover() {
-  return (
-    <span className="games-page__cover-empty">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="7" width="18" height="10" rx="3" />
-        <path d="M8 10v4M6 12h4" />
-        <path d="M16 11.5h.01M18 13.5h.01" />
-      </svg>
-    </span>
-  )
+  return <GameTile name={game.name} image={url || undefined} index={index} onClick={onClick} />
 }
 
 function LuminPlayer({
@@ -412,12 +601,7 @@ function LuminPlayer({
           All games
         </button>
         <span className="games-page__now">{game.name}</span>
-        <ClipButton
-          variant="pill"
-          target={() => frameRef.current}
-          label={() => game.name}
-          source="game"
-        />
+        <ClipButton variant="pill" target={() => frameRef.current} label={() => game.name} source="game" />
         <button type="button" className="games-page__action games-page__full" onClick={fullscreen}>
           Fullscreen
         </button>

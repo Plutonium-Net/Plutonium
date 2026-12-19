@@ -151,7 +151,7 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
           </svg>
           Play Music
         </button>
-        <button type="button" className="radio-widget__link" onClick={() => onOpen?.('pluto://radio')}>
+        <button type="button" className="radio-widget__link" onClick={() => onOpen?.('pluto://music?view=radio')}>
           <svg className="radio-widget__link-icon" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="2.5" y="7.5" width="19" height="12.5" rx="2.5" />
             <path d="m7 7.5 8.7-4.3" />
@@ -166,7 +166,7 @@ export default function RadioWidget({ onOpen }: RadioWidgetProps) {
 
   const playing = state === 'playing'
   const counting = state !== 'playing' && !faded
-  const href = usingMusic ? 'pluto://music' : 'pluto://radio'
+  const href = usingMusic ? 'pluto://music' : 'pluto://music?view=radio'
   // Cover art of the track, or the station picture, behind the name.
   const artwork = usingMusic ? artUrl(musicTrack?.artwork) : radio.channel?.image || null
 

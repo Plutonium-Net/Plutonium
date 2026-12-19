@@ -336,6 +336,16 @@
   }
 }
 
+/* Embedded in the games hub: no page padding, just the covers and the game. */
+.playables-page.playables-page--embedded {
+  margin: 0;
+  overflow: visible;
+}
+
+.playables-page.playables-page--embedded .playables-page__stage {
+  min-height: min(68vh, 720px);
+}
+
 /* Room invite dialog (portaled to body). */
 
 .playables-invite__backdrop {

@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { addClip, deleteClip, getClipBlob, updateClip, type ClipMeta } from '@/lib/clips/db'
+import { sendClipToFriend } from '@/lib/clips/share'
 import { formatBytes, formatDate, formatDuration, formatPrecise } from '@/lib/clips/format'
-import { downloadClip, makeThumbnail, trimClip } from '@/lib/clips/media'
+import { CLIP_MAX_BYTES, capClipToMaxSize, downloadClip, makeThumbnail, trimClip } from '@/lib/clips/media'
+import { useSocial } from '@/hooks/use-social'
+import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 
 type ClipEditorProps = {
   clip: ClipMeta
@@ -10,6 +13,7 @@ type ClipEditorProps = {
 }
 
 export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps) {
+  const social = useSocial()
   const [source, setSource] = useState<Blob | null>(null)
   const [blobUrl, setBlobUrl] = useState('')
   const [title, setTitle] = useState(clip.title)
@@ -21,6 +25,9 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
   const [message, setMessage] = useState('')
   const [failed, setFailed] = useState(false)
   const [playingSelection, setPlayingSelection] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [sharingUid, setSharingUid] = useState<string | null>(null)
+  const [shareError, setShareError] = useState('')
   const videoRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -104,7 +111,19 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
     setProgress(0)
     setMessage('')
     try {
-      const trimmed = await trimClip(source, start, end, setProgress)
+      let trimmed = await trimClip(source, start, end, setProgress)
+      let cut = false
+      if (trimmed.blob.size > CLIP_MAX_BYTES) {
+        const capped = await capClipToMaxSize(trimmed.blob, trimmed.duration, setProgress)
+        trimmed = {
+          blob: capped.blob,
+          mime: capped.mime,
+          duration: capped.duration,
+          width: capped.width || trimmed.width,
+          height: capped.height || trimmed.height,
+        }
+        cut = capped.cut
+      }
       const thumb = (await makeThumbnail(trimmed.blob)) || clip.thumb
       await addClip(
         {
@@ -112,7 +131,7 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
           id: crypto.randomUUID(),
           title: `${title.trim() || clip.title} (trim)`,
           createdAt: Date.now(),
-          duration: Math.round(trimmed.duration),
+          duration: Math.max(0, Math.round(trimmed.duration)),
           width: trimmed.width || clip.width,
           height: trimmed.height || clip.height,
           size: trimmed.blob.size,
@@ -122,12 +141,54 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
         },
         trimmed.blob,
       )
-      setMessage('Trimmed clip saved to your library.')
+      setMessage(cut ? 'Trimmed clip cut at 9.5 MB and saved to your library.' : 'Trimmed clip saved to your library.')
       onChanged()
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'The trimmed clip could not be saved.')
     } finally {
       setExporting(false)
+    }
+  }
+
+  async function download() {
+    if (!source || exporting) return
+    setMessage('')
+    try {
+      let blob = source
+      let cut = false
+      if (source.size > CLIP_MAX_BYTES) {
+        setExporting(true)
+        setProgress(0)
+        setMessage('Cutting clip at 9.5 MB…')
+        const capped = await capClipToMaxSize(source, clip.duration, setProgress)
+        blob = capped.blob
+        cut = capped.cut
+      }
+      downloadClip({ ...clip, title: title.trim() || clip.title }, blob)
+      if (cut) setMessage('Download cut at 9.5 MB.')
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'The clip could not be cut for download.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  async function shareWith(friend: { uid: string; handle: string }) {
+    if (!source || sharingUid) return
+    setSharingUid(friend.uid)
+    setShareError('')
+    try {
+      await sendClipToFriend({
+        clip: { ...clip, title: title.trim() || clip.title },
+        blob: source,
+        friendUid: friend.uid,
+      })
+      setShareOpen(false)
+      setMessage(`Shared with @${friend.handle} in chat.`)
+    } catch (err) {
+      setShareError(err instanceof Error ? err.message : 'Could not share this clip.')
+    } finally {
+      setSharingUid(null)
     }
   }
 
@@ -187,7 +248,7 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
                 <path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
               </svg>
             </button>
-            <span className="clip-studio__local">On this device</span>
+            <span className="clip-studio__local">Saved online</span>
             <button type="button" className="clip-studio__icon-btn clip-studio__close" onClick={onClose} aria-label="Close studio">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
@@ -308,8 +369,26 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
               <button
                 type="button"
                 className="clip-studio__btn"
-                onClick={() => source && downloadClip({ ...clip, title: title.trim() || clip.title }, source)}
-                disabled={!source}
+                onClick={() => {
+                  setShareError('')
+                  setShareOpen((open) => !open)
+                }}
+                disabled={!source || exporting || sharingUid !== null}
+                aria-expanded={shareOpen}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="6" cy="12" r="2.2" />
+                  <circle cx="17" cy="6.4" r="2.2" />
+                  <circle cx="17" cy="17.6" r="2.2" />
+                  <path d="m8 11 7-3.7M8 13l7 3.7" />
+                </svg>
+                Share
+              </button>
+              <button
+                type="button"
+                className="clip-studio__btn"
+                onClick={() => void download()}
+                disabled={!source || exporting}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14" />
@@ -324,8 +403,68 @@ export default function ClipEditor({ clip, onClose, onChanged }: ClipEditorProps
               </button>
             </section>
 
+            {shareOpen && (
+              <section className="clip-studio__share">
+                <div className="clip-studio__share-head">
+                  <span className="clip-studio__section-title">Share to friend</span>
+                  <button
+                    type="button"
+                    className="clip-studio__share-close"
+                    onClick={() => setShareOpen(false)}
+                    aria-label="Close share list"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                {social.status === 'loading' && <p className="clip-studio__share-note">Loading friends…</p>}
+                {social.status === 'signed-out' && (
+                  <p className="clip-studio__share-note">Sign in to share clips with friends.</p>
+                )}
+                {social.status === 'ready' && social.friends.length === 0 && (
+                  <p className="clip-studio__share-note">No friends yet. Add a friend in Members first.</p>
+                )}
+                {social.status === 'ready' && social.friends.length > 0 && (
+                  <div className="clip-studio__friends">
+                    {social.friends.map((friend) => (
+                      <button
+                        key={friend.uid}
+                        type="button"
+                        className="clip-studio__friend"
+                        disabled={sharingUid !== null}
+                        onClick={() => void shareWith(friend)}
+                      >
+                        <ProfileAvatar
+                          photoUrl={friend.photoUrl}
+                          name={friend.name}
+                          handle={friend.handle}
+                          size={28}
+                        />
+                        <span className="clip-studio__friend-copy">
+                          <span className="clip-studio__friend-name">{friend.name || friend.handle}</span>
+                          <span className="clip-studio__friend-handle">@{friend.handle}</span>
+                        </span>
+                        {sharingUid === friend.uid ? (
+                          <img
+                            className="clip-studio__share-spinner"
+                            src="/spinner.svg"
+                            alt=""
+                            aria-hidden="true"
+                            draggable={false}
+                          />
+                        ) : (
+                          <span className="clip-studio__friend-send">send</span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {shareError && <p className="clip-studio__share-note is-error">{shareError}</p>}
+              </section>
+            )}
+
             <p className={`clip-studio__note${failed ? ' is-error' : ''}`}>
-              {message || 'Trims are saved as a new clip. Nothing is uploaded - clips live in this browser.'}
+              {message || 'Trims are saved as a new clip. Clips are encrypted in your browser and saved online through Stelena.'}
             </p>
           </aside>
         </div>

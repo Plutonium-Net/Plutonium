@@ -185,3 +185,92 @@
     height: 25px;
   }
 }
+
+/* Description bubble sits above the quick app name. */
+.quick-apps .quick-apps__label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.quick-apps .quick-apps__tip {
+  display: block;
+  max-width: 240px;
+  padding: 5px 9px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 8px;
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 560px) {
+  .quick-apps .quick-apps__tip {
+    max-width: 200px;
+    font-size: 11px;
+  }
+}
+
+/* Larger description bubble above the quick app name. */
+.quick-apps .quick-apps__label {
+  gap: 8px;
+}
+
+.quick-apps .quick-apps__tip {
+  max-width: 340px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+@media (max-width: 560px) {
+  .quick-apps .quick-apps__tip {
+    max-width: 260px;
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+}
+
+/* Roomier description popup for the longer app descriptions. */
+.quick-apps .quick-apps__tip {
+  max-width: 400px;
+  font-weight: 500;
+}
+
+@media (max-width: 560px) {
+  .quick-apps .quick-apps__tip {
+    max-width: 280px;
+  }
+}
+
+/* Small description text above the name, with no background box. */
+.quick-apps .quick-apps__tip {
+  max-width: 280px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--plu-highlight);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
+}
+
+@media (max-width: 560px) {
+  .quick-apps .quick-apps__tip {
+    max-width: 230px;
+    font-size: 11.5px;
+  }
+}
+
+.quick-apps .quick-apps__tip {
+  color: var(--plu-muted);
+}

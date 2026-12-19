@@ -2157,3 +2157,148 @@
     padding: 14px 12px;
   }
 }
+
+/* Avatar-only conversation rail: just profile pictures on the left, chat on the right. */
+.chat-page .chat-page__rail {
+  flex: 0 0 78px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--plu-height-2);
+}
+
+.chat-page .chat-page__rail-title,
+.chat-page .chat-page__me-text,
+.chat-page .chat-page__me-actions {
+  display: none;
+}
+
+.chat-page .chat-page__me {
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.chat-page .chat-page__me-profile {
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+}
+
+.chat-page .chat-page__me-profile .chat-page__pfp {
+  width: 42px;
+  height: 42px;
+}
+
+.chat-page .chat-page__list {
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.chat-page .chat-page__list > .chat-page__hint {
+  display: none;
+}
+
+.chat-page .chat-page__row {
+  position: relative;
+  justify-content: center;
+  gap: 0;
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  padding: 8px;
+  border-radius: 50%;
+}
+
+.chat-page .chat-page__row .chat-page__pfp {
+  width: 40px;
+  height: 40px;
+}
+
+.chat-page .chat-page__row .chat-page__row-body {
+  display: none;
+}
+
+.chat-page .chat-page__row.is-active {
+  background: var(--plu-height-2);
+  box-shadow: none;
+}
+
+.chat-page .chat-page__row.is-active .chat-page__pfp {
+  box-shadow: 0 0 0 2px var(--plu-highlight);
+}
+
+.chat-page .chat-page__row .chat-page__dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--plu-base);
+  box-sizing: content-box;
+}
+
+@media (max-width: 900px) {
+  .chat-page .chat-page__rail {
+    flex: 0 0 auto;
+    flex-direction: row;
+    max-height: none;
+    padding: 8px 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--plu-height-2);
+  }
+
+  .chat-page .chat-page__me {
+    width: auto;
+  }
+
+  .chat-page .chat-page__list {
+    flex-direction: row;
+    width: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
+
+/* Divider between your profile picture and the chat list. */
+.chat-page .chat-page__list {
+  border-top: 1px solid var(--plu-height-2);
+  padding-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .chat-page .chat-page__list {
+    border-top: 0;
+    padding-top: 0;
+    border-left: 1px solid var(--plu-height-2);
+    padding-left: 8px;
+  }
+}
+
+/* Shared clips arrive as video files and play inside the chat bubble. */
+.chat-page .chat-page__file.is-video {
+  width: min(420px, 100%);
+}
+
+.chat-page .chat-page__file.is-video .chat-page__file-preview {
+  min-height: 160px;
+  border-radius: 11px 11px 0 0;
+}
+
+.chat-page .chat-page__file.is-video .chat-page__file-preview.is-loading {
+  min-height: 120px;
+}
+
+.chat-page .chat-page__file-video {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  background: #000;
+}

@@ -896,3 +896,142 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.clips-page .clips-page__sign-in {
+  height: 32px;
+  margin-top: 4px;
+  padding: 0 16px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 8px;
+  background: none;
+  color: var(--plu-highlight);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.clips-page .clips-page__sign-in:hover {
+  border-color: var(--plu-highlight);
+}
+
+/* Share-to-friend picker inside Clip Studio. */
+.clip-studio__share {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 12px;
+  background: var(--plu-height-1);
+}
+
+.clip-studio__share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.clip-studio__share-close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--plu-muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.clip-studio__share-close:hover {
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+}
+
+.clip-studio__share-note {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.clip-studio__share-note.is-error {
+  color: var(--plu-highlight);
+}
+
+.clip-studio__friends {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 190px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.clip-studio__friend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.clip-studio__friend:hover:not(:disabled) {
+  background: var(--plu-height-2);
+}
+
+.clip-studio__friend:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.clip-studio__friend-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.clip-studio__friend-name {
+  overflow: hidden;
+  color: var(--plu-highlight);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.clip-studio__friend-handle {
+  overflow: hidden;
+  color: var(--plu-muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.clip-studio__friend-send {
+  flex: 0 0 auto;
+  color: var(--plu-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.clip-studio__share-spinner {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+}

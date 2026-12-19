@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import AdGate from '@/components/ad-gate/ad-gate'
+import GameTile from '@/components/games-page/game-tile'
 import { play, useMuted } from '@/lib/playables/sound'
 import { usePresenceActivity } from '@/hooks/use-presence-activity'
 import {
@@ -128,7 +129,17 @@ const GAMES: Record<string, GameRender> = {
   wordle: () => <WordleGame />,
 }
 
-export default function PlayablesPage({ query = '', launchId = '' }: { query?: string; launchId?: string }) {
+export default function PlayablesPage({
+  query = '',
+  launchId = '',
+  embedded = false,
+  onCount,
+}: {
+  query?: string
+  launchId?: string
+  embedded?: boolean
+  onCount?: (count: number) => void
+}) {
   const [search, setSearch] = useState(query)
 
   useEffect(() => {
@@ -147,6 +158,10 @@ export default function PlayablesPage({ query = '', launchId = '' }: { query?: s
       `${playable.name} ${playable.description} ${playable.category}`.toLowerCase().includes(needle),
     )
   }, [trimmed])
+
+  useEffect(() => {
+    onCount?.(results.length)
+  }, [onCount, results.length])
 
   const active = PLAYABLES.find((playable) => playable.id === activeId) ?? null
 
@@ -183,10 +198,12 @@ export default function PlayablesPage({ query = '', launchId = '' }: { query?: s
     return () => window.removeEventListener('plu:playables-join', onJoin)
   }, [openInvite])
 
+  const shellClass = `playables-page${embedded ? ' playables-page--embedded' : ''}`
+
   if (gate) {
     const pending = PLAYABLES.find((playable) => playable.id === gate) ?? null
     return (
-      <div className="playables-page">
+      <div className={shellClass}>
         <AdGate
           kind="game"
           label={pending?.name ?? 'your game'}
@@ -202,7 +219,7 @@ export default function PlayablesPage({ query = '', launchId = '' }: { query?: s
 
   if (active) {
     return (
-      <div className="playables-page">
+      <div className={shellClass}>
         <div className="playables-page__bar">
           <button
             type="button"
@@ -215,7 +232,7 @@ export default function PlayablesPage({ query = '', launchId = '' }: { query?: s
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 5l-7 7 7 7" />
             </svg>
-            All playables
+            {embedded ? 'Back' : 'All playables'}
           </button>
           <span className="playables-page__now">{active.name}</span>
           <button
@@ -242,6 +259,30 @@ export default function PlayablesPage({ query = '', launchId = '' }: { query?: s
             invite && invite.game === active.id ? invite.key : 0,
           )}
         </div>
+      </div>
+    )
+  }
+
+  if (embedded) {
+    return (
+      <div className="playables-page playables-page--embedded">
+        {results.length ? (
+          <div className="game-tile-grid">
+            {results.map((playable, index) => (
+              <GameTile
+                key={playable.id}
+                name={playable.name}
+                image={`/playables/${playable.id}.webp`}
+                meta={`${playable.category} · ${playable.players}`}
+                art={playable.icon}
+                index={index}
+                onClick={() => setGate(playable.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <p className="playables-page__note">No playables match “{trimmed}”.</p>
+        )}
       </div>
     )
   }

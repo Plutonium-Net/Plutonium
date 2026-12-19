@@ -527,7 +527,15 @@ export async function loadProfilePhoto(): Promise<string> {
   }
 }
 
-export async function getAIUsage(): Promise<{ remaining: number; max: number } | null> {
+export type AIUsage = {
+  remaining: number
+  max: number
+  used?: number
+  /** Unix time in seconds when the current window resets. */
+  reset?: number
+}
+
+export async function getAIUsage(): Promise<AIUsage | null> {
   if (!currentUser) return null
   if (Date.now() >= currentUser.expiresAt - 30_000) await refreshIdToken()
   if (!currentUser) return null
@@ -536,9 +544,12 @@ export async function getAIUsage(): Promise<{ remaining: number; max: number } |
       headers: { Authorization: `Bearer ${currentUser.idToken}` },
     })
     if (!res.ok) return null
-    const data = (await res.json()) as { remaining?: unknown; max?: unknown }
+    const data = (await res.json()) as { remaining?: unknown; max?: unknown; used?: unknown; reset?: unknown }
     if (typeof data.remaining !== 'number' || typeof data.max !== 'number') return null
-    return { remaining: data.remaining, max: data.max }
+    const usage: AIUsage = { remaining: data.remaining, max: data.max }
+    if (typeof data.used === 'number') usage.used = data.used
+    if (typeof data.reset === 'number') usage.reset = data.reset
+    return usage
   } catch {
     return null
   }

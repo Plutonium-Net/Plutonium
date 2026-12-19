@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { listClips, subscribeClips, updateClip, type ClipMeta } from '@/lib/clips/db'
+import { onAuthChange } from '@/lib/cloud-store'
 import { formatBytes, formatDate, formatDuration } from '@/lib/clips/format'
 import ClipExtensionNotice from '@/components/clip-button/clip-extension-notice'
 import ClipEditor from './clip-editor'
@@ -53,7 +54,7 @@ const FilmIcon = () => (
 
 export default function ClipsPage({ initialQuery = '' }: { initialQuery?: string }) {
   const [clips, setClips] = useState<ClipMeta[]>([])
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error' | 'signed-out'>('loading')
   const [query, setQuery] = useState(initialQuery)
   const [sort, setSort] = useState<Sort>('newest')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -69,12 +70,25 @@ export default function ClipsPage({ initialQuery = '' }: { initialQuery?: string
         setClips(list)
         setStatus('ready')
       })
-      .catch(() => setStatus('error'))
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : ''
+        setClips([])
+        setStatus(message.includes('Sign in') ? 'signed-out' : 'error')
+      })
   }, [])
 
   useEffect(() => {
-    reload()
-    return subscribeClips(reload)
+    const offClips = subscribeClips(reload)
+    const offAuth = onAuthChange(() => reload())
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') reload()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => {
+      offClips()
+      offAuth()
+      window.removeEventListener('focus', onFocus)
+    }
   }, [reload])
 
   useEffect(() => {
@@ -182,13 +196,30 @@ export default function ClipsPage({ initialQuery = '' }: { initialQuery?: string
             </p>
           )}
 
+          {status === 'signed-out' && (
+            <div className="clips-page__empty">
+              <span className="clips-page__empty-icon" aria-hidden="true">
+                <FilmIcon />
+              </span>
+              <h3>Sign in to use clips</h3>
+              <p>Clips are encrypted and saved online through Stelena. Sign in to record, trim and see your clips on any device.</p>
+              <button
+                type="button"
+                className="clips-page__sign-in"
+                onClick={() => window.dispatchEvent(new CustomEvent('plu:open-account'))}
+              >
+                sign in
+              </button>
+            </div>
+          )}
+
           {status === 'error' && (
             <div className="clips-page__empty">
               <span className="clips-page__empty-icon" aria-hidden="true">
                 <FilmIcon />
               </span>
-              <h3>Clip storage is unavailable</h3>
-              <p>Your browser blocked local storage. Clips cannot be read until it is allowed.</p>
+              <h3>Clips could not load</h3>
+              <p>Stelena did not answer, or your clip list could not be read. Reload to try again.</p>
             </div>
           )}
 
@@ -198,7 +229,7 @@ export default function ClipsPage({ initialQuery = '' }: { initialQuery?: string
                 <FilmIcon />
               </span>
               <h3>No clips yet</h3>
-              <p>Press clip in a game or on a proxied tab to record. Captured clips land here, ready to trim and download.</p>
+              <p>Press clip in a game or on a proxied tab to record. Captured clips save online through Stelena, ready to trim and download.</p>
             </div>
           )}
 
