@@ -1,6 +1,7 @@
 import AiPage from '@/components/ai-page/ai-page'
 import SocialPage, { type SocialSection } from '@/components/social-page/social-page'
 import ClipsPage from '@/components/clips-page/clips-page'
+import DrivePage from '@/components/drive-page/drive-page'
 import PTransferPage from '@/components/ptransfer-page/ptransfer-page'
 import GamesPage, { type GameSection } from '@/components/games-page/games-page'
 import McPage from '@/components/mc-page/mc-page'
@@ -70,6 +71,16 @@ export default function PageView({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'clips') {
     return <ClipsPage initialQuery={queryOf(page)} />
+  }
+
+  if (page.id === 'drive') {
+    return (
+      <DrivePage
+        initialQuery={queryOf(page)}
+        shareToken={page.params.get('share') ?? ''}
+        shareHash={page.hash}
+      />
+    )
   }
 
   if (page.id === 'specialty') {

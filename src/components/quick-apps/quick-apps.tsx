@@ -138,6 +138,22 @@ const ITEMS: AppItem[] = [
     ),
   },
   {
+    id: 'drive',
+    label: 'Drive',
+    description:
+      'Save files and folders to your account. Upload files, preview them on any device, share read-only links and see storage use across Drive, Clips, AI and chat files. Files are encrypted and stored through Stelena.',
+    words: ['DRIVE'],
+    href: 'pluto://drive',
+    icon: (
+      <>
+        <rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.4" />
+        <path d="M3.2 12.2h17.6" />
+        <path d="M7 15.4h3.4" />
+        <circle cx="16.6" cy="15.4" r="0.95" fill="currentColor" stroke="none" />
+      </>
+    ),
+  },
+  {
     id: 'ptransfer',
     label: 'pTransfer',
     description:
@@ -174,7 +190,7 @@ const ITEMS: AppItem[] = [
 const PILL_IDS: string[][] = [
   ['games', 'ai', 'vms'],
   ['music', 'media'],
-  ['social', 'clips', 'sounds', 'ptransfer'],
+  ['social', 'clips', 'drive', 'sounds', 'ptransfer'],
   ['partners'],
 ]
 

@@ -756,6 +756,71 @@ export function usePchat() {
     }))
   }, [])
 
+  const removeFile = useCallback(async (id: string) => {
+    const current = stateRef.current
+    const user = userRef.current
+    if (!user || !current.keys || !current.activeId) return
+
+    const message = current.messages.find((entry) => entry.id === id)
+    if (!message || message.from !== user.uid) throw new Error('You can only remove files from your own messages.')
+    if (!message.file && !message.localFile) return
+    if (message.status && message.status !== 'failed') {
+      throw new Error('Wait for this message to send before removing its file.')
+    }
+
+    if (message.status === 'failed') {
+      setState((latest) => ({
+        ...latest,
+        messages: message.text.trim()
+          ? latest.messages.map((entry) =>
+              entry.id === id ? { ...entry, file: undefined, localFile: undefined } : entry,
+            )
+          : latest.messages.filter((entry) => entry.id !== id),
+      }))
+      return
+    }
+
+    const conversation = current.conversations.find((entry) => entry.id === current.activeId)
+    if (!conversation) throw new Error('That chatspace is gone.')
+    if (conversation.state !== 'open') throw new Error('This chatspace is closed.')
+
+    if (!message.text.trim()) {
+      await api.deleteMessage(current.activeId, id)
+      setState((latest) => ({
+        ...latest,
+        messages: latest.messages.filter((entry) => entry.id !== id),
+      }))
+      return
+    }
+
+    const peerUid = api.peerUidOf(user.uid, conversation.members)
+    const peer = await ensurePeerPinned(user.uid, peerUid, current.accounts[peerUid], current.pins)
+    const editedAt = await api.editMessage({
+      uid: user.uid,
+      identity: current.keys,
+      conversation,
+      peer,
+      message: {
+        id: message.id,
+        members: conversation.members,
+        from: message.from,
+        at: message.at,
+        sig: '',
+        editedAt: message.editedAt,
+      },
+      text: message.text,
+      file: undefined,
+      invite: message.invite,
+    })
+
+    setState((latest) => ({
+      ...latest,
+      messages: latest.messages.map((entry) =>
+        entry.id === id ? { ...entry, file: undefined, localFile: undefined, editedAt } : entry,
+      ),
+    }))
+  }, [])
+
   const removeMessage = useCallback(async (id: string) => {
     const current = stateRef.current
     const user = userRef.current
@@ -856,6 +921,7 @@ export function usePchat() {
     sendFile,
     retryMessage,
     editMessage,
+    removeFile,
     removeMessage,
     blockActive,
     unblock,

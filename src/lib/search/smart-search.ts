@@ -123,6 +123,12 @@ const PLUTO_APPS: PlutoApp[] = [
     aliases: ['clip', 'saved clips', 'recordings'],
   },
   {
+    id: 'drive',
+    title: 'Drive',
+    sub: 'Drive, clips, AI media and chat files in one place',
+    aliases: ['files', 'file storage', 'cloud storage', 'folders', 'upload files'],
+  },
+  {
     id: 'ptransfer',
     title: 'pTransfer',
     sub: 'Send files to devices and members',

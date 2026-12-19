@@ -17,6 +17,8 @@ export type ImageAttachment = {
   key: string
   /** Base64url AES-GCM IV. */
   iv: string
+  /** Plain image size in bytes. Missing on older saved images. */
+  size?: number
 }
 
 const enc = new TextEncoder()
@@ -43,10 +45,10 @@ export async function saveImage(dataUri: string): Promise<ImageAttachment> {
     bytes(raw),
   )
   const { id } = await uploadEncryptedFile(new Uint8Array(ciphertext))
-  return { id, key: bytesToB64u(keyBytes), iv: bytesToB64u(iv) }
+  return { id, key: bytesToB64u(keyBytes), iv: bytesToB64u(iv), size: raw.length }
 }
 
-export async function loadImage(image: ImageAttachment): Promise<string> {
+export async function loadImageBlob(image: ImageAttachment): Promise<Blob> {
   const ciphertext = await downloadEncryptedFile(image.id)
   const key = await subtle.importKey('raw', bytes(b64uToBytes(image.key)), { name: 'AES-GCM' }, false, ['decrypt'])
   const plain = await subtle.decrypt(
@@ -54,5 +56,9 @@ export async function loadImage(image: ImageAttachment): Promise<string> {
     key,
     bytes(ciphertext),
   )
-  return URL.createObjectURL(new Blob([plain], { type: 'image/jpeg' }))
+  return new Blob([plain], { type: 'image/jpeg' })
+}
+
+export async function loadImage(image: ImageAttachment): Promise<string> {
+  return URL.createObjectURL(await loadImageBlob(image))
 }

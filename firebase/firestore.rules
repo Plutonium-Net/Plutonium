@@ -71,6 +71,34 @@ service cloud.firestore {
         && (!('legacyConvId' in data) || (data.legacyConvId is string && data.legacyConvId.size() > 0 && data.legacyConvId.size() <= 64));
     }
 
+    function validDriveShare(data) {
+      return data.keys().hasOnly(['token', 'ownerUid', 'ownerName', 'fileDocId', 'blobId', 'name', 'size', 'mime', 'createdAt', 'expiresAt', 'revoked'])
+        && data.token is string
+        && data.token.size() > 0
+        && data.token.size() <= 64
+        && data.ownerUid is string
+        && data.ownerName is string
+        && data.ownerName.size() <= 80
+        && data.fileDocId is string
+        && data.fileDocId.size() > 0
+        && data.fileDocId.size() <= 128
+        && data.blobId is string
+        && data.blobId.size() > 0
+        && data.blobId.size() <= 128
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 200
+        && data.size is int
+        && data.size > 0
+        && data.size <= 10485760
+        && data.mime is string
+        && data.mime.size() <= 120
+        && data.createdAt is int
+        && data.expiresAt is int
+        && data.expiresAt >= 0
+        && data.revoked is bool;
+    }
+
     function conversationCreateAllowed(convId) {
       let data = request.resource.data;
       let members = data.members;
@@ -192,6 +220,21 @@ service cloud.firestore {
         && sentRequest(uid, friendUid);
       // Either side may remove the other side's half when they unfriend.
       allow delete: if isMe(friendUid);
+    }
+
+    // ------------------------------------------ Drive share links
+
+    // Share links are read by exact token. They hold file metadata and the
+    // encrypted blob id, never the file key. The key stays in the URL fragment.
+    match /drive_shares/{token} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.auth.uid == request.resource.data.ownerUid
+        && request.resource.data.token == token
+        && validDriveShare(request.resource.data);
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == resource.data.ownerUid;
     }
 
     // ------------------------------------------ public user directory

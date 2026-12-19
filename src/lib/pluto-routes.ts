@@ -7,6 +7,7 @@ const PLUTO_PAGES: Record<string, string> = {
   'cloud-gaming': 'Games',
   ptransfer: 'pTransfer',
   clips: 'Clips',
+  drive: 'Drive',
   radio: 'Radio',
   music: 'Music',
   sounds: 'Sounds',

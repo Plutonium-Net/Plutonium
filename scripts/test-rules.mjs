@@ -439,6 +439,50 @@ test('messages: author can edit and delete; other member cannot', async () => {
   await assertSucceeds(deleteDoc(ref('alice', 'pchat_conversations/c1/messages/m1')))
 })
 
+/* ---------------------------------------------------------------- Drive */
+
+function driveShare(extra = {}) {
+  return {
+    token: 'share1',
+    ownerUid: 'alice',
+    ownerName: 'Alice',
+    fileDocId: 'file1',
+    blobId: 'blob1',
+    name: 'notes.txt',
+    size: 12,
+    mime: 'text/plain',
+    createdAt: 10,
+    expiresAt: 0,
+    revoked: false,
+    ...extra,
+  }
+}
+
+test('drive shares: owner creates, signed-in gets, anonymous cannot', async () => {
+  await reset()
+  await assertSucceeds(setDoc(ref('alice', 'drive_shares/share1'), driveShare()))
+  await assertSucceeds(getDoc(ref('bob', 'drive_shares/share1')))
+  await assertFails(getDoc(ref(null, 'drive_shares/share1')))
+})
+
+test('drive shares: only the owner lists, revokes and updates are denied', async () => {
+  await reset({ 'drive_shares/share1': driveShare(), 'drive_shares/share2': driveShare({ token: 'share2' }) })
+  await assertSucceeds(getDocs(query(col('alice', 'drive_shares'), where('ownerUid', '==', 'alice'))))
+  await assertFails(getDocs(col('bob', 'drive_shares')))
+  await assertFails(deleteDoc(ref('bob', 'drive_shares/share1')))
+  await assertFails(setDoc(ref('bob', 'drive_shares/share1'), driveShare({ name: 'taken.txt' })))
+  await assertFails(updateDoc(ref('alice', 'drive_shares/share1'), { name: 'changed.txt' }))
+  await assertSucceeds(deleteDoc(ref('alice', 'drive_shares/share1')))
+})
+
+test('drive shares: bad tokens or fields are denied', async () => {
+  await reset()
+  await assertFails(setDoc(ref('alice', 'drive_shares/share3'), driveShare({ token: 'other' })))
+  await assertFails(setDoc(ref('alice', 'drive_shares/share3'), driveShare({ token: 'share3', size: 10485761 })))
+  await assertFails(setDoc(ref('alice', 'drive_shares/share3'), driveShare({ token: 'share3', ownerUid: 'bob' })))
+  await assertFails(setDoc(ref('bob', 'drive_shares/share3'), driveShare({ token: 'share3' })))
+})
+
 /* ------------------------------------------------------------- settings */
 
 test('social settings: owner writes, others cannot read or write', async () => {

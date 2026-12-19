@@ -41,8 +41,20 @@ function toRecords(tabs: Tab[], activeId: string): TabRecord[] {
   return tabs.map((tab) => ({ url: tab.url, title: tab.title, active: tab.id === activeId }))
 }
 
+function bootShareUrl(): string | null {
+  try {
+    const token = new URLSearchParams(window.location.search).get('drive')
+    if (!token) return null
+    const hash = window.location.hash.replace(/^#/, '')
+    return `pluto://drive?share=${encodeURIComponent(token)}${hash ? `#${hash}` : ''}`
+  } catch {
+    return null
+  }
+}
+
 function freshState(): TabsState {
-  const first = createTab()
+  const boot = bootShareUrl()
+  const first = boot ? createTab({ url: boot, title: 'Drive', active: true }) : createTab()
   return { tabs: [first], activeId: first.id }
 }
 
@@ -95,6 +107,13 @@ export function useTabs() {
       .then((remote) => {
         if (cancelled || !remote) return
         const restored = remote.map((record) => createTab(record))
+        const boot = bootShareUrl()
+        if (boot) {
+          const shareTab = createTab({ url: boot, title: 'Drive', active: true })
+          const withoutOldShare = restored.filter((tab) => !tab.url.startsWith('pluto://drive?share='))
+          setState({ tabs: [...withoutOldShare, shareTab], activeId: shareTab.id })
+          return
+        }
         const activeIndex = Math.max(0, remote.findIndex((record) => record.active))
         setState({ tabs: restored, activeId: restored[activeIndex].id })
       })

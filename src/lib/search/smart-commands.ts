@@ -77,6 +77,12 @@ const COMMAND_DEFS: CommandDef[] = [
     aliases: ['/clip'],
   },
   {
+    name: '/drive',
+    usage: '/drive [query]',
+    sub: 'Open Drive and search your files',
+    aliases: ['/files', '/cloud-drive'],
+  },
+  {
     name: '/settings',
     usage: '/settings [section]',
     sub: 'Open a settings section',
@@ -719,6 +725,23 @@ function buildSyncCommand(name: string, args: string, token: string): SmartGroup
             'Your saved clips',
             'app',
             `pluto://clips${args ? `?q=${encodeURIComponent(args)}` : ''}`,
+          ),
+        ],
+      },
+    ]
+  }
+
+  if (name === '/drive') {
+    return [
+      {
+        title: 'Drive',
+        rows: [
+          openRow(
+            'drive-open',
+            args ? `Search Drive for “${args}”` : 'Open Drive',
+            'Files, folders and share links',
+            'app',
+            `pluto://drive${args ? `?q=${encodeURIComponent(args)}` : ''}`,
           ),
         ],
       },

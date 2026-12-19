@@ -550,6 +550,20 @@ export default function ChatPage({ conversationId = '' }: { conversationId?: str
                               <PluIcon name="edit" size={13} />
                             </button>
                           )}
+                          {message.from === uid && activeOpen && hasFile && (!message.status || message.status === 'failed') && (
+                            <button
+                              type="button"
+                              className="chat-page__msg-delete"
+                              title="Remove file"
+                              aria-label="Remove file attachment"
+                              onClick={() => {
+                                if (confirm('Remove this file from the message for both of you?'))
+                                  void run(() => chat.removeFile(message.id))
+                              }}
+                            >
+                              <PluIcon name="close" size={13} />
+                            </button>
+                          )}
                           {message.from === uid && (!message.status || message.status === 'failed') && (
                             <button
                               type="button"
