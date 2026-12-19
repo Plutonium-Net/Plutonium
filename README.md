@@ -1,4 +1,4 @@
-# Plutonium v3
+# Plutonium v3.2
 
 A browser-style web platform that runs in one tab. It has its own tab strip, address bar and history, and it brings games, web proxy engines, Chrome extensions, an AI assistant, media, cloud gaming, virtual machines and a Minecraft client into one window. It also has members, encrypted chat, voice calls, listen parties and file transfer. Accounts sync settings and supported data through Firebase.
 
