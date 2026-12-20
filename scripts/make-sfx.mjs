@@ -154,6 +154,44 @@ function impact(track, start, gain = 1, decay = 1) {
   }, 0)
 }
 
+// Short plastic clack: band-limited noise burst plus a damped body tone.
+function clack(track, start, gain, pan, freq = 220, decay = 28, seed = 7) {
+  const renderNoise = (seedOffset, atPan) => {
+    const rnd = noise(seed + seedOffset)
+    const hp = 1 - Math.exp((-TAU * 1600) / SAMPLE_RATE)
+    const lp = 1 - Math.exp((-TAU * 5200) / SAMPLE_RATE)
+    let low = 0
+    let high = 0
+    addVoice(track, start, 0.16, (t) => {
+      const n = rnd()
+      high += hp * (n - high)
+      low += lp * (high - low)
+      const env = attack(t, 0.002) * Math.exp(-t * decay)
+      return (high - low) * env * gain * 1.7
+    }, atPan)
+  }
+  renderNoise(1, pan - 0.25)
+  renderNoise(7919, pan + 0.25)
+  addVoice(track, start, 0.3, (t) => {
+    const f = freq * (1 + 0.25 * Math.exp(-t * 45))
+    const env = attack(t, 0.002) * Math.exp(-t * 22)
+    return Math.sin(TAU * f * t) * env * gain * 0.85
+  }, pan)
+  addVoice(track, start, 0.14, (t) => {
+    const env = attack(t, 0.002) * Math.exp(-t * 34)
+    return Math.sin(TAU * freq * 2.02 * t) * env * gain * 0.26
+  }, -pan * 0.4)
+}
+
+// Smooth pitch glide with a soft envelope, used for the falling disc.
+function chirp(track, start, duration, fromFreq, toFreq, gain, pan) {
+  addVoice(track, start, duration, (t) => {
+    const phase = TAU * (fromFreq * t + ((toFreq - fromFreq) * t * t) / (2 * duration))
+    const env = attack(t, 0.018) * release(t, duration, 0.08) * Math.exp(-t * 2.6)
+    return Math.sin(phase) * env * gain
+  }, pan)
+}
+
 // Deterministic noise so regenerating the sounds gives the same files.
 function noise(seed) {
   let state = seed >>> 0
@@ -217,10 +255,10 @@ function hallReverb(track) {
   return [outL, outR]
 }
 
-function finish(track, outPath, fadeSeconds, peakTarget = 0.85, overdrive = 1) {
+function finish(track, outPath, fadeSeconds, peakTarget = 0.85, overdrive = 1, wet = 0.46) {
   const [wetL, wetR] = hallReverb(track)
   const dryGain = 0.84
-  const wetGain = 0.46
+  const wetGain = wet
   const fadeFrames = Math.min(track.frames, Math.round(fadeSeconds * SAMPLE_RATE))
   for (let i = 0; i < track.frames; i += 1) {
     const fade = i > track.frames - fadeFrames ? Math.max(0, (track.frames - i) / fadeFrames) : 1
@@ -534,11 +572,143 @@ const SOUNDS = {
       bell(t, 0.18, B6, 0.05, 0.0, 0.75, 0.8, false)
     },
   },
+
+  // ---- connect 4 ----
+  c4select: {
+    folder: 'connect4',
+    seconds: 0.65,
+    fade: 0.14,
+    wet: 0.32,
+    render(t) {
+      bell(t, 0, E5, 0.2, -0.1, 0.34, 1.0, false)
+      bell(t, 0.028, B5, 0.11, 0.2, 0.3, 0.95, false)
+    },
+  },
+  c4drop: {
+    folder: 'connect4',
+    seconds: 1.05,
+    fade: 0.18,
+    wet: 0.3,
+    render(t) {
+      clack(t, 0, 0.28, 0.0, B4, 36, 13)
+      chirp(t, 0.02, 0.42, G4, E3, 0.075, -0.08)
+      bell(t, 0, E4, 0.18, 0.0, 0.36, 0.8, false)
+      subPulse(t, 0.02, E2, 0.11, 0.45)
+    },
+  },
+  c4land: {
+    folder: 'connect4',
+    seconds: 0.58,
+    fade: 0.1,
+    wet: 0.18,
+    render(t) {
+      clack(t, 0, 0.58, 0.0, B3, 25, 17)
+      subPulse(t, 0, E2, 0.11, 0.34)
+      bell(t, 0.01, E4, 0.07, 0.12, 0.22, 0.5, false)
+    },
+  },
+  c4win: {
+    folder: 'connect4',
+    seconds: 2.8,
+    fade: 0.4,
+    render(t) {
+      for (const [freq, gain, pan, phase] of [
+        [E3, 0.085, 0.0, 0.2],
+        [B3, 0.07, -0.15, 1.2],
+        [E4, 0.06, 0.15, 2.0],
+        [GS4, 0.05, -0.2, 2.7],
+      ]) {
+        pad(t, 0, 1.5, freq, gain, pan, phase)
+      }
+      // Four rising bells, one for each disc in the line.
+      bell(t, 0.0, E5, 0.28, -0.1, 0.9, 1.1, true)
+      bell(t, 0.11, G5, 0.25, 0.2, 0.88, 1.1, true)
+      bell(t, 0.22, B5, 0.25, -0.22, 0.9, 1.1, true)
+      bell(t, 0.35, E6, 0.24, 0.2, 0.98, 1.05, true)
+      bell(t, 0.5, B6, 0.06, 0.0, 1.0, 0.85, true)
+      subPulse(t, 0, E2, 0.13, 0.85)
+    },
+  },
+  c4draw: {
+    folder: 'connect4',
+    seconds: 1.7,
+    fade: 0.32,
+    wet: 0.44,
+    render(t) {
+      pad(t, 0, 1.0, E3, 0.07, 0.0, 0.4)
+      pad(t, 0, 1.0, G3, 0.055, -0.15, 1.5)
+      pad(t, 0, 1.0, B3, 0.05, 0.15, 2.3)
+      bell(t, 0.0, E5, 0.25, 0.0, 0.7, 0.7, true)
+      bell(t, 0.16, B4, 0.23, -0.18, 0.72, 0.65, true)
+      bell(t, 0.34, E4, 0.24, 0.18, 0.82, 0.6, true)
+      bell(t, 0.52, B3, 0.2, 0.0, 0.9, 0.55, true)
+      subPulse(t, 0, E2, 0.1, 0.7)
+    },
+  },
+  c4spill: {
+    folder: 'connect4',
+    seconds: 2.1,
+    fade: 0.32,
+    wet: 0.36,
+    render(t) {
+      // Tokens drop inside the board and pour out at the bottom.
+      const drops = 26
+      for (let i = 0; i < drops; i += 1) {
+        const k = i / (drops - 1)
+        const at = 0.04 + k * 1.15 + (i % 3) * 0.012
+        const gain = 0.2 - k * 0.11
+        const pan = Math.sin(i * 2.3) * 0.55
+        const freq = 190 + (i % 5) * 26
+        clack(t, at, gain, pan, freq, 26 + (i % 4) * 4, 17 + i * 13)
+      }
+      // Low tumble of pieces rolling on the floor.
+      blastNoise(t, 0.75, 0.9, 0.16, 520, 6, 91)
+      subPulse(t, 0.08, E2, 0.1, 0.7)
+      subPulse(t, 0.62, E2, 0.08, 0.55)
+      bell(t, 0.3, E4, 0.1, -0.1, 0.6, 0.5, false)
+    },
+  },
+  c4undo: {
+    folder: 'connect4',
+    seconds: 0.95,
+    fade: 0.2,
+    wet: 0.34,
+    render(t) {
+      bell(t, 0, B5, 0.22, 0.15, 0.36, 0.95, false)
+      bell(t, 0.09, E5, 0.24, -0.15, 0.48, 0.9, true)
+      subPulse(t, 0.06, E2, 0.06, 0.35)
+    },
+  },
+  c4new: {
+    folder: 'connect4',
+    seconds: 1.5,
+    fade: 0.3,
+    wet: 0.42,
+    render(t) {
+      pad(t, 0, 0.9, E3, 0.07, 0.0, 0.3)
+      pad(t, 0, 0.9, B3, 0.055, 0.15, 1.2)
+      bell(t, 0.0, E5, 0.24, -0.12, 0.55, 1.0, true)
+      bell(t, 0.1, B5, 0.23, 0.18, 0.56, 1.0, true)
+      bell(t, 0.2, E6, 0.18, -0.1, 0.62, 0.9, true)
+      subPulse(t, 0, E2, 0.1, 0.6)
+    },
+  },
+  c4error: {
+    folder: 'connect4',
+    seconds: 0.95,
+    fade: 0.2,
+    wet: 0.3,
+    render(t) {
+      clack(t, 0, 0.2, 0.0, G3, 30, 31)
+      bell(t, 0, D5, 0.22, -0.15, 0.46, 0.58, false)
+      bell(t, 0.11, B4, 0.22, 0.15, 0.52, 0.52, true)
+    },
+  },
 }
 
 for (const [name, sound] of Object.entries(SOUNDS)) {
   const track = createTrack(sound.seconds)
   sound.render(track)
   const outPath = resolve(process.cwd(), 'public/audio', sound.folder, `${name}.wav`)
-  finish(track, outPath, sound.fade, sound.peak, sound.overdrive)
+  finish(track, outPath, sound.fade, sound.peak, sound.overdrive, sound.wet)
 }

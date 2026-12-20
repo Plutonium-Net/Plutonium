@@ -35,18 +35,4 @@ export const PLAYABLES_META: PlayableMeta[] = [
     category: 'Board',
     players: '2 players',
   },
-  {
-    id: 'minesweeper',
-    name: 'Minesweeper',
-    description: 'Ten mines, flood reveals and flags. The first click is safe.',
-    category: 'Puzzle',
-    players: 'Solo',
-  },
-  {
-    id: 'wordle',
-    name: 'Wordle',
-    description: 'Six tries at a five-letter word, with colour-coded clues.',
-    category: 'Word',
-    players: 'Solo',
-  },
 ]

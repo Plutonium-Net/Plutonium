@@ -12,8 +12,6 @@ import BattleshipGame from './games/battleship'
 import CheckersGame from './games/checkers'
 import ChessGame from './games/chess'
 import Connect4Game from './games/connect4'
-import MinesweeperGame from './games/minesweeper'
-import WordleGame from './games/wordle'
 import './games/games.css'
 import './playables-page.css'
 
@@ -83,33 +81,6 @@ const PLAYABLES: Playable[] = [
       </>
     ),
   },
-  {
-    id: 'minesweeper',
-    name: 'Minesweeper',
-    description: 'Ten mines, flood reveals and flags. The first click is safe.',
-    category: 'Puzzle',
-    players: 'Solo',
-    icon: (
-      <>
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2" />
-      </>
-    ),
-  },
-  {
-    id: 'wordle',
-    name: 'Wordle',
-    description: 'Six tries at a five-letter word, with colour-coded clues.',
-    category: 'Word',
-    players: 'Solo',
-    icon: (
-      <>
-        <rect x="3" y="4" width="7" height="7" rx="1.6" />
-        <rect x="14" y="4" width="7" height="7" rx="1.6" />
-        <rect x="3" y="14" width="7" height="7" rx="1.6" />
-      </>
-    ),
-  },
 ]
 
 type GameRender = (initialCode: string, initialKey: number) => ReactNode
@@ -125,8 +96,6 @@ const GAMES: Record<string, GameRender> = {
   checkers: (initialCode, initialKey) => (
     <CheckersGame initialCode={initialCode} initialKey={initialKey} />
   ),
-  minesweeper: () => <MinesweeperGame />,
-  wordle: () => <WordleGame />,
 }
 
 export default function PlayablesPage({
@@ -198,8 +167,12 @@ export default function PlayablesPage({
     return () => window.removeEventListener('plu:playables-join', onJoin)
   }, [openInvite])
 
-  // Chess is a 3D table: it fills the page under the top bar and floats its controls.
-  const fullscreen = active?.id === 'chess'
+  // Chess, Checkers, Connect 4 and Battleship are 3D tables: they fill the page under the top bar and float their controls.
+  const fullscreen =
+    active?.id === 'chess' ||
+    active?.id === 'checkers' ||
+    active?.id === 'connect4' ||
+    active?.id === 'battleship'
   const shellClass = `playables-page${embedded ? ' playables-page--embedded' : ''}${fullscreen ? ' playables-page--fullscreen' : ''}`
 
   if (gate) {

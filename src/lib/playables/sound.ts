@@ -26,6 +26,15 @@ export type SoundName =
   | 'send'
   | 'receive'
   | 'notify'
+  | 'c4select'
+  | 'c4drop'
+  | 'c4land'
+  | 'c4win'
+  | 'c4draw'
+  | 'c4spill'
+  | 'c4undo'
+  | 'c4new'
+  | 'c4error'
 
 const FILES: Record<SoundName, string> = {
   select: '/audio/games/select.wav',
@@ -50,6 +59,15 @@ const FILES: Record<SoundName, string> = {
   send: '/audio/chat/send.wav',
   receive: '/audio/chat/receive.wav',
   notify: '/audio/chat/notify.wav',
+  c4select: '/audio/connect4/c4select.wav',
+  c4drop: '/audio/connect4/c4drop.wav',
+  c4land: '/audio/connect4/c4land.wav',
+  c4win: '/audio/connect4/c4win.wav',
+  c4draw: '/audio/connect4/c4draw.wav',
+  c4spill: '/audio/connect4/c4spill.wav',
+  c4undo: '/audio/connect4/c4undo.wav',
+  c4new: '/audio/connect4/c4new.wav',
+  c4error: '/audio/connect4/c4error.wav',
 }
 
 const STORAGE_KEY = 'plutonium.playables.sound'

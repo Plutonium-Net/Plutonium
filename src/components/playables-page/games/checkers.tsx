@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   applyMove,
   colOf,
@@ -13,101 +13,60 @@ import {
   type CheckersState,
 } from '@/lib/playables/checkers'
 import { createRoom, joinRoom, type RoomLink, type RoomSnapshot } from '@/lib/playables/rooms'
+import { play } from '@/lib/playables/sound'
 import { useAccount } from '@/hooks/use-account'
-import { play as playSound } from '@/lib/playables/sound'
 import RoomInvite from '../room-invite'
 import VersusPopup from '../versus-popup'
+import { CheckersScene, type SceneLast } from './checkers3d'
+import './checkers.css'
 
-// The disc fills 76% of its square, so one square of travel is 1/0.76 of the
-// piece's own box; that is what a percentage translate needs.
-const SQUARE_IN_PIECE_PERCENT = 100 / 0.76
+const START_PIECES = 12
+const MAX_TRAY_GLYPHS = 8
 
-const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315]
+function squareName(sq: number) {
+  return `${colOf(sq) + 1}·${8 - rowOf(sq)}`
+}
 
-// Drawn as SVG rather than a glyph: the crown symbol falls back to whatever
-// font the machine has, which is how the old king ended up a different shape on
-// every platform. Same flat silhouette language as the chess pieces.
-const CROWN = 'M168 318 L176 202 L214 248 L256 182 L298 248 L336 202 L344 318 Z'
-const CROWN_BASE = 'M164 330 h184 a14 14 0 0 1 0 28 h-184 a14 14 0 0 1 0 -28 z'
-
-type LastMove = { from: number; to: number; captured: number | null; ply: number; kinged: boolean }
-
-type Slide = { x: number; y: number }
-
-function Piece({
-  color,
-  king,
-  slide,
-  kinged,
-}: {
-  color: CheckersColor
-  king: boolean
-  slide?: Slide
-  kinged?: boolean
-}) {
-  const classes = [
-    'checkers__piece',
-    `is-${color}`,
-    slide ? 'is-sliding' : '',
-    kinged ? 'is-kinged' : '',
-    king ? 'is-king' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
-
+function DiscGlyph({ color, className }: { color: CheckersColor; className: string }) {
   return (
-    <svg
-      viewBox="0 0 512 512"
-      className={classes}
-      style={
-        slide
-          ? ({
-              '--slide-x': `${slide.x * SQUARE_IN_PIECE_PERCENT}%`,
-              '--slide-y': `${slide.y * SQUARE_IN_PIECE_PERCENT}%`,
-            } as CSSProperties)
-          : undefined
-      }
-      aria-hidden="true"
-    >
-      <circle className="checkers__body" cx="256" cy="256" r="238" fill="currentColor" />
-      <circle cx="256" cy="256" r="194" fill="none" stroke="rgba(255, 255, 255, 0.16)" strokeWidth="16" />
-      <circle cx="256" cy="256" r="152" fill="none" stroke="rgba(0, 0, 0, 0.16)" strokeWidth="12" />
-      {king && (
-        <g fill="rgba(255, 243, 214, 0.94)">
-          <path d={CROWN} />
-          <path d={CROWN_BASE} />
-        </g>
-      )}
+    <svg viewBox="0 0 512 512" className={`${className} is-${color}`} aria-hidden="true">
+      <circle cx="256" cy="256" r="222" />
     </svg>
   )
 }
 
-// Overlays are positioned by percentage, so they have to be placed in display
-// space rather than board space once the board is turned around for Black.
-function squareOffset(square: number, flipped: boolean) {
-  const col = flipped ? 7 - colOf(square) : colOf(square)
-  const row = flipped ? 7 - rowOf(square) : rowOf(square)
-  return { left: `${col * 12.5}%`, top: `${row * 12.5}%` }
-}
-
-function Burst({ square, flipped }: { square: number; flipped: boolean }) {
+function PlayerBar({
+  color,
+  active,
+  captured,
+  edge,
+  you,
+}: {
+  color: CheckersColor
+  active: boolean
+  captured: number
+  edge: number
+  you: boolean
+}) {
+  const taken: CheckersColor = otherColor(color)
+  const shown = Math.min(captured, MAX_TRAY_GLYPHS)
+  const extra = captured - shown
   return (
-    <span className="checkers__burst" style={squareOffset(square, flipped)} aria-hidden="true">
-      <span className="checkers__flash" />
-      {SPARKS.map((angle) => (
-        <span key={angle} className="checkers__spark" style={{ '--angle': `${angle}deg` } as CSSProperties} />
-      ))}
-    </span>
-  )
-}
-
-function Crown({ square, flipped }: { square: number; flipped: boolean }) {
-  return (
-    <span className="checkers__crown" style={squareOffset(square, flipped)} aria-hidden="true">
-      {SPARKS.map((angle) => (
-        <span key={angle} className="checkers__ray" style={{ '--angle': `${angle}deg` } as CSSProperties} />
-      ))}
-    </span>
+    <div className={`chk__player${active ? ' is-active' : ''}`}>
+      <span className="chk__player-info">
+        <span className={`chk__player-mark is-${color}`} />
+        <span className="chk__player-name">{color === 'r' ? 'Red' : 'Black'}</span>
+        {you && <span className="chk__player-tag">you</span>}
+        {active && <span className="chk__player-turn">to move</span>}
+      </span>
+      <span className="chk__player-tray" aria-hidden="true">
+        {Array.from({ length: shown }, (_, index) => (
+          <DiscGlyph key={index} color={taken} className="chk__tray-piece" />
+        ))}
+        {extra > 0 && <span className="chk__player-edge">+{extra}</span>}
+        {edge > 0 && <span className="chk__player-edge">+{edge}</span>}
+      </span>
+    </div>
   )
 }
 
@@ -122,8 +81,9 @@ export default function CheckersGame({
 
   const [mode, setMode] = useState<'local' | 'online'>('local')
   const [game, setGame] = useState<CheckersState>(initialGame)
+  const [history, setHistory] = useState<CheckersState[]>([])
   const [selected, setSelected] = useState<number | null>(null)
-  const [last, setLast] = useState<LastMove | null>(null)
+  const [last, setLast] = useState<SceneLast | null>(null)
 
   const [room, setRoom] = useState<RoomSnapshot<CheckersState> | null>(null)
   const [seat, setSeat] = useState<number | null>(null)
@@ -162,26 +122,48 @@ export default function CheckersGame({
   const myColor: CheckersColor | null = seat === 0 ? 'r' : seat === 1 ? 'b' : null
   const myTurn = !online || (myColor !== null && board.turn === myColor)
 
-  // Seat 1 is Black, who plays from the far side, so the board is turned 180°:
-  // squares render in reverse order and slides travel the opposite way.
-  // Spectators keep Red at the bottom.
-  const flipped = online && myColor === 'b'
+  // The view always turns to the side to move, the same as chess: Red at the
+  // bottom on Red's turn, then a 180° turn to Black at the bottom.
+  const flipped = board.turn === 'b'
 
   const targets = useMemo(
     () => (selected === null ? [] : moves.filter((move) => move.from === selected)),
     [moves, selected],
   )
 
-  const slides = useMemo(() => {
-    const offsets = new Map<number, Slide>()
-    if (!last) return offsets
-    const dir = flipped ? -1 : 1
-    offsets.set(last.to, {
-      x: (colOf(last.from) - colOf(last.to)) * dir,
-      y: (rowOf(last.from) - rowOf(last.to)) * dir,
+  const stageRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<CheckersScene | null>(null)
+  const onSquareRef = useRef(onSquare)
+  onSquareRef.current = onSquare
+  const [sceneError, setSceneError] = useState(false)
+
+  useEffect(() => {
+    if (!stageRef.current) return
+    let scene: CheckersScene | null = null
+    try {
+      scene = new CheckersScene(stageRef.current, { onSquare: (sq) => onSquareRef.current(sq) })
+      sceneRef.current = scene
+      setSceneError(false)
+    } catch {
+      setSceneError(true)
+    }
+    return () => {
+      scene?.dispose()
+      if (sceneRef.current === scene) sceneRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    sceneRef.current?.update({
+      board: board.board,
+      flipped,
+      selected,
+      targets: targets.map((move) => ({ to: move.to, capture: move.capture != null })),
+      last,
+      interactive: !finished && myTurn,
+      finished,
     })
-    return offsets
-  }, [last, flipped])
+  }, [board, flipped, selected, targets, last, finished, myTurn])
 
   const opponent = room ? room.seats.find((entry) => entry.seat !== seat) : undefined
 
@@ -223,11 +205,11 @@ export default function CheckersGame({
             ply: echo.ply,
             kinged: Boolean(echo.kinged),
           })
-          if (echo.kinged) playSound('promote')
-          else if (echo.captured != null) playSound('capture')
-          else playSound('move')
-          if (snapshot.status === 'won') playSound('win')
-          else if (snapshot.status === 'draw') playSound('draw')
+          if (echo.kinged) play('promote')
+          else if (echo.captured != null) play('capture')
+          else play('move')
+          if (snapshot.status === 'won') play('win')
+          else if (snapshot.status === 'draw') play('draw')
         }
         setSelected(null)
       },
@@ -282,22 +264,23 @@ export default function CheckersGame({
     const next = applyMove(board, move)
     const kinged = Boolean(before && next.board[to]?.king && !before.king)
 
+    setHistory((past) => [...past, game])
     setGame(next)
     setSelected(next.chain)
     setLast({ from, to, captured: move.capture ?? null, ply: (last?.ply ?? 0) + 1, kinged })
 
-    if (kinged) playSound('promote')
-    else playSound(move.capture != null ? 'capture' : 'move')
+    if (kinged) play('promote')
+    else play(move.capture != null ? 'capture' : 'move')
 
-    if (winnerOf(next)) playSound('win')
-    else if (drawReason(next)) playSound('draw')
+    if (winnerOf(next)) play('win')
+    else if (drawReason(next)) play('draw')
   }
 
   function onSquare(sq: number) {
     if (finished || !myTurn) return
 
     const target = targets.find((move) => move.to === sq)
-    if (target) {
+    if (target && selected !== null) {
       commit(target.from, target.to)
       return
     }
@@ -305,12 +288,23 @@ export default function CheckersGame({
 
     const piece = board.board[sq]
     const picked = piece && piece.color === board.turn ? sq : null
-    if (picked !== null) playSound('select')
+    if (picked !== null) play('select')
     setSelected(picked)
+  }
+
+  function undo() {
+    setHistory((past) => {
+      if (!past.length) return past
+      setGame(past[past.length - 1])
+      setLast(null)
+      setSelected(null)
+      return past.slice(0, -1)
+    })
   }
 
   function restart() {
     setGame(initialGame())
+    setHistory([])
     setSelected(null)
     setLast(null)
   }
@@ -331,45 +325,81 @@ export default function CheckersGame({
     label = `${side} to move${board.chain !== null ? ' · keep jumping' : ''}`
   }
 
+  let endTitle = ''
+  let endNote = ''
+  let endTone: CheckersColor | 'draw' = 'draw'
+  if (won) {
+    endTone = won
+    const winnerName = won === 'r' ? 'Red' : 'Black'
+    if (online && myColor !== null) {
+      endTitle = won === myColor ? 'You win' : 'You lose'
+      endNote = won === myColor ? 'Opponent is out of moves' : 'You are out of moves'
+    } else {
+      endTitle = `${winnerName} wins`
+      endNote = 'Opponent is out of moves'
+    }
+  } else if (reason) {
+    endTitle = 'Draw'
+    endNote = reason === 'forty-move' ? 'By the forty-move rule' : 'By threefold repetition'
+  }
+
+  let redCount = 0
+  let blackCount = 0
+  for (const cell of board.board) {
+    if (!cell) continue
+    if (cell.color === 'r') redCount += 1
+    else blackCount += 1
+  }
+  const capturedBy: Record<CheckersColor, number> = {
+    r: Math.max(0, START_PIECES - blackCount),
+    b: Math.max(0, START_PIECES - redCount),
+  }
+  const topColor: CheckersColor = flipped ? 'r' : 'b'
+  const bottomColor: CheckersColor = flipped ? 'b' : 'r'
+  const edgeOf = (color: CheckersColor) => (color === 'r' ? redCount - blackCount : blackCount - redCount)
+
   return (
-    <div className="ply-game checkers">
-      <div className="checkers__modes" role="group" aria-label="Checkers mode">
-        <button
-          type="button"
-          className={`checkers__mode${online ? '' : ' is-active'}`}
-          aria-pressed={!online}
-          onClick={() => setMode('local')}
-        >
-          Local Game
-        </button>
-        <button
-          type="button"
-          className={`checkers__mode${online ? ' is-active' : ''}`}
-          aria-pressed={online}
-          onClick={() => setMode('online')}
-        >
-          Online
-        </button>
-      </div>
+    <div className="ply-game chk">
+      <header className="chk__top">
+        <div className="chk__modes" role="group" aria-label="Checkers mode">
+          <button
+            type="button"
+            className={`chk__mode${online ? '' : ' is-active'}`}
+            aria-pressed={!online}
+            onClick={() => setMode('local')}
+          >
+            Local Game
+          </button>
+          <button
+            type="button"
+            className={`chk__mode${online ? ' is-active' : ''}`}
+            aria-pressed={online}
+            onClick={() => setMode('online')}
+          >
+            Online
+          </button>
+        </div>
+        <span className="chk__top-tag">{online ? 'online room' : 'same screen'}</span>
+      </header>
 
       {online && !user ? (
-        <p className="checkers__note">Sign in to play online. Local Game works without an account.</p>
+        <p className="chk__note">Sign in to play online. Local Game works without an account.</p>
       ) : null}
 
       {online && user && !room ? (
-        <div className="checkers__join">
+        <div className="chk__join">
           <button type="button" className="ply-btn is-primary" onClick={host} disabled={busy}>
             {busy ? 'Opening…' : 'Create room'}
           </button>
           <form
-            className="checkers__join-row"
+            className="chk__join-row"
             onSubmit={(event) => {
               event.preventDefault()
               join()
             }}
           >
             <input
-              className="checkers__join-input"
+              className="chk__join-input"
               value={joinCode}
               onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
               placeholder="CODE"
@@ -386,84 +416,151 @@ export default function CheckersGame({
         </div>
       ) : null}
 
-      {online && room ? (
-        <div className="checkers__room">
-          <span className="checkers__code">{room.code}</span>
-          <span>{myColor ? `You are ${myColor === 'r' ? 'Red' : 'Black'}` : 'Spectating'}</span>
-          <span>
-            {opponent?.name ? `${opponent.name} · ${opponent.online ? 'online' : 'away'}` : 'Waiting for an opponent'}
-          </span>
-          <RoomInvite game="checkers" gameName="Checkers" roomCode={room.code} />
-          <button type="button" className="ply-btn" onClick={leave}>
-            Leave
-          </button>
-        </div>
-      ) : null}
+      <div className="chk__layout">
+        <section className="chk__table" aria-label="Checkers table">
+          <PlayerBar
+            color={topColor}
+            active={!finished && board.turn === topColor}
+            captured={capturedBy[topColor]}
+            edge={edgeOf(topColor)}
+            you={online && myColor === topColor}
+          />
 
-      <p className={`ply-game__status${finished ? ' is-done' : ''}`}>{label}</p>
+          <div className={`chk__board-wrap${finished ? ' is-finished' : ''}`}>
+            <div className="chk__stage" ref={stageRef}>
+              <div className="chk__stage-glow" aria-hidden="true" />
+              {sceneError ? (
+                <p className="chk__stage-error">The 3D board needs WebGL. Use the square list below to play.</p>
+              ) : null}
+              {!sceneError ? (
+                <span className="chk__stage-hint" aria-hidden="true">Drag to turn · Scroll to zoom</span>
+              ) : null}
+            </div>
 
-      <div className="checkers__board" role="grid" aria-label="Checkers board">
-        {Array.from({ length: 64 }, (_, index) => {
-          const sq = flipped ? 63 - index : index
-          const row = rowOf(sq)
-          const col = colOf(sq)
-          const playable = (row + col) % 2 === 1
-          const piece = board.board[sq]
-          const slide = slides.get(sq)
-          const target = targets.find((move) => move.to === sq)
-          const isCapture = Boolean(target && target.capture != null)
-          const classes = [
-            'checkers__square',
-            playable ? 'is-playable' : 'is-light',
-            last && (last.from === sq || last.to === sq) ? 'is-last' : '',
-            selected === sq ? 'is-selected' : '',
-            target ? 'is-target' : '',
-            target && !isCapture ? 'is-step' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')
+            <div className="chk__sr" role="grid" aria-label="Checkers board">
+              {Array.from({ length: 64 }, (_, index) => {
+                const sq = flipped ? 63 - index : index
+                const cell = board.board[sq]
+                const playableSquare = (rowOf(sq) + colOf(sq)) % 2 === 1
+                return (
+                  <button
+                    key={sq}
+                    type="button"
+                    role="gridcell"
+                    data-square={sq}
+                    aria-label={`Square ${colOf(sq) + 1}, ${8 - rowOf(sq)}${
+                      playableSquare && cell
+                        ? ` ${cell.color === 'r' ? 'red' : 'black'}${cell.king ? ' king' : ' piece'}`
+                        : ''
+                    }`}
+                    onClick={() => onSquare(sq)}
+                  />
+                )
+              })}
+            </div>
 
-          return (
-            <button
-              key={sq}
-              type="button"
-              role="gridcell"
-              className={classes}
-              aria-label={`Square ${col + 1}, ${8 - row}${
-                piece ? ` ${piece.color === 'r' ? 'red' : 'black'}${piece.king ? ' king' : ' piece'}` : ''
-              }`}
-              onClick={() => onSquare(sq)}
-              disabled={!playable}
+            {finished ? (
+              <div className="chk__end" role="dialog" aria-labelledby="chk-end-title" aria-describedby="chk-end-note">
+                <div className="chk__end-card">
+                  <span className="chk__end-mark" aria-hidden="true">
+                    {endTone === 'draw' ? (
+                      <>
+                        <span className="chk__end-dot is-r" />
+                        <span className="chk__end-dot is-b" />
+                      </>
+                    ) : (
+                      <DiscGlyph color={endTone} className="chk__end-piece" />
+                    )}
+                  </span>
+                  <span className="chk__eyebrow">game over</span>
+                  <h2 className="chk__end-title" id="chk-end-title">
+                    {endTitle}
+                  </h2>
+                  <p className="chk__end-note" id="chk-end-note">
+                    {endNote}
+                  </p>
+                  <div className="chk__end-actions">
+                    {online ? (
+                      <button type="button" className="ply-btn" onClick={leave}>
+                        Leave room
+                      </button>
+                    ) : (
+                      <>
+                        <button type="button" className="ply-btn is-primary" onClick={restart}>
+                          New game
+                        </button>
+                        <button type="button" className="ply-btn" onClick={undo} disabled={!history.length}>
+                          Undo
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <PlayerBar
+            color={bottomColor}
+            active={!finished && board.turn === bottomColor}
+            captured={capturedBy[bottomColor]}
+            edge={edgeOf(bottomColor)}
+            you={online && myColor === bottomColor}
+          />
+        </section>
+
+        <aside className="chk__side">
+          <div className="chk__card chk__card--status">
+            <span className="chk__eyebrow">game status</span>
+            <p
+              className={`chk__status${finished ? ' is-strong' : ''}`}
+              aria-live="polite"
             >
-              {piece && (
-                <Piece
-                  color={piece.color}
-                  king={piece.king}
-                  slide={slide}
-                  kinged={Boolean(last?.kinged && last.to === sq)}
-                />
-              )}
-              {target && !isCapture && <span className="checkers__dot" aria-hidden="true" />}
-            </button>
-          )
-        })}
-        {last && last.captured !== null && (
-          <Burst key={last.ply} square={last.captured} flipped={flipped} />
-        )}
-        {last && last.kinged && (
-          <Crown key={`crown-${last.ply}`} square={last.to} flipped={flipped} />
-        )}
+              {label}
+            </p>
+          </div>
+
+          <div className="chk__card">
+            <span className="chk__eyebrow">last move</span>
+            <p className={`chk__lastmove${last ? ' is-set' : ''}`}>
+              {last ? `${squareName(last.from)} to ${squareName(last.to)}` : 'Make the first move'}
+            </p>
+          </div>
+
+          {online && room ? (
+            <div className="chk__card">
+              <span className="chk__eyebrow">room</span>
+              <div className="chk__room">
+                <span className="chk__code">{room.code}</span>
+                <span>{myColor ? `You are ${myColor === 'r' ? 'Red' : 'Black'}` : 'Spectating'}</span>
+                <span>
+                  {opponent?.name ? `${opponent.name} · ${opponent.online ? 'online' : 'away'}` : 'Waiting for an opponent'}
+                </span>
+                <RoomInvite game="checkers" gameName="Checkers" roomCode={room.code} />
+                <button type="button" className="ply-btn" onClick={leave}>
+                  Leave
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {online ? null : (
+            <div className="chk__card">
+              <span className="chk__eyebrow">controls</span>
+              <div className="chk__actions">
+                <button type="button" className="ply-btn is-primary" onClick={restart}>
+                  New game
+                </button>
+                <button type="button" className="ply-btn" onClick={undo} disabled={!history.length}>
+                  Undo
+                </button>
+              </div>
+            </div>
+          )}
+
+          {notice ? <p className="chk__note">{notice}</p> : null}
+        </aside>
       </div>
-
-      {notice ? <p className="checkers__note">{notice}</p> : null}
-
-      {online ? null : (
-        <div className="ply-game__actions">
-          <button type="button" className="ply-btn" onClick={restart}>
-            New game
-          </button>
-        </div>
-      )}
       <VersusPopup room={room} seat={seat} />
     </div>
   )
