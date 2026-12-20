@@ -15,16 +15,6 @@ import {
   resetYtmBlockState,
   type YtmTrack,
 } from "../lib/ytm";
-import {
-  isLyraTrackId,
-  lyraArtworkUrl,
-  lyraAudioFile,
-  lyraCachedFile,
-  lyraConfigured,
-  lyraHome,
-  lyraSearch,
-  type LyraTrack,
-} from "../lib/lyra";
 import { getArt, isAllowedArtUrl, openArt } from "../lib/artCache";
 import { touchIfStale } from "../lib/cacheSweep";
 import { stelenaHas, stelenaStoreConfigured } from "../lib/stelenaStore";
@@ -147,23 +137,7 @@ interface ClientArtist {
   picture: string;
 }
 
-type SourcePriority = "tidal" | "ytm" | "lyra";
-
-/** Accept the Lyra host name as well as the short source name in requests. */
-const SOURCE_ALIASES: Record<string, SourcePriority> = {
-  tidal: "tidal",
-  ytm: "ytm",
-  lyra: "lyra",
-  "lyra.zip": "lyra",
-  "http://lyra.zip": "lyra",
-  "https://lyra.zip": "lyra",
-};
-
-function parseSource(raw: unknown): SourcePriority | undefined {
-  if (typeof raw !== "string") return undefined;
-  const key = raw.trim().toLowerCase().replace(/\/+$/, "");
-  return SOURCE_ALIASES[key];
-}
+type SourcePriority = "tidal" | "ytm";
 /** Sources that search but never stream. Tidal is the whole catalogue as far
  * as the UI is concerned — track ids, album and artist pages, artwork and
  * ISRCs all come from it — but its own playback resolves to 30-second
@@ -177,7 +151,7 @@ const SEARCH_ONLY_SOURCES: ReadonlySet<SourcePriority> = new Set<SourcePriority>
  * whichever resolves first, so this order only decides search fallback and
  * ties in the UI — but it is the one place the intended ranking is written
  * down, so keep it in sync with the picker in Music.tsx. */
-const SOURCE_ORDER: SourcePriority[] = ["ytm", "lyra", "tidal"];
+const SOURCE_ORDER: SourcePriority[] = ["ytm", "tidal"];
 
 /** Where audio comes from, in tiers: each tier is raced, and the next one is
  * only tried when the whole tier fails. YouTube Music is the only one: a
@@ -185,20 +159,15 @@ const SOURCE_ORDER: SourcePriority[] = ["ytm", "lyra", "tidal"];
  * track is worse than a failed one (Qobuz matched "Cellar" by title and
  * length alone and played a different artist's song). Tidal is the catalogue
  * (names, albums, covers) and never plays. */
-const STREAM_TIERS: SourcePriority[][] = [["ytm"], ["lyra"]];
+const STREAM_TIERS: SourcePriority[][] = [["ytm"]];
 
 /** YouTube Music has no built-in host: until YTM_BASE is set it is neither
  * searched, pinged nor raced, and Tidal answers search on its own. */
 function sourceConfigured(s: SourcePriority): boolean {
-  if (s === "lyra") return lyraConfigured();
   return s !== "ytm" || ytmConfigured();
 }
 
-let currentSourcePriority: SourcePriority = ytmConfigured()
-  ? "ytm"
-  : lyraConfigured()
-    ? "lyra"
-    : "tidal";
+let currentSourcePriority: SourcePriority = ytmConfigured() ? "ytm" : "tidal";
 const sourceLatencies: Map<SourcePriority, number> = new Map();
 let lastPingTime = 0;
 
@@ -277,25 +246,6 @@ function toYtmClientTrack(t: YtmTrack): ClientTrack {
     explicit: false,
     source: "ytm",
     permalinkUrl: `${ytmBase() ?? ""}/watch?v=${t.id}`,
-  };
-}
-
-function numericId(value: string | undefined): number | undefined {
-  if (!value || !/^\d{1,15}$/.test(value)) return undefined;
-  const n = Number(value);
-  return Number.isSafeInteger(n) ? n : undefined;
-}
-
-function toLyraClientTrack(t: LyraTrack): ClientTrack {
-  return {
-    id: t.id,
-    title: t.title || "Unknown",
-    artist: t.artist || "Unknown",
-    artistId: numericId(t.artistId),
-    artwork: lyraArtworkUrl(t.cover),
-    duration: t.duration ?? 0,
-    explicit: false,
-    source: "lyra",
   };
 }
 
@@ -440,10 +390,6 @@ async function probeSource(source: SourcePriority): Promise<void> {
         // the source can find anything, and shelling out to download a track
         // every five minutes just to prove the binary exists is not a ping.
         await ytmSearch("test", 1);
-        break;
-      }
-      case "lyra": {
-        await lyraSearch("test", 1);
         break;
       }
     }
@@ -732,37 +678,6 @@ export async function browseRows(): Promise<Browse> {
   return { rows: await playlistRows(), albums: await albums };
 }
 
-function uniqueTracks(tracks: ClientTrack[]): ClientTrack[] {
-  const seen = new Set<string>();
-  const out: ClientTrack[] = [];
-  for (const track of tracks) {
-    const id = String(track.id);
-    if (seen.has(id)) continue;
-    seen.add(id);
-    out.push(track);
-  }
-  return out;
-}
-
-/** Lyra's home feed in the same rows shape as Tidal browse, so the Music page
- * gets a usable `hits` row from it without knowing which source answered. */
-async function lyraBrowseRows(): Promise<Browse> {
-  const home = await lyraHome();
-  const popular = home.popular.map(toLyraClientTrack);
-  const fresh = home.newTracks.map(toLyraClientTrack);
-  const rows: Rows = {
-    hits: uniqueTracks([...popular, ...fresh]).slice(0, BROWSE_ROW_LIMIT),
-  };
-  if (fresh.length) rows.fresh = fresh;
-  for (const shelf of home.shelves) {
-    const key = shelf.title.toLowerCase().replace(/[^a-z0-9]+/g, "");
-    if (key && shelf.tracks.length) {
-      rows[key] = uniqueTracks(shelf.tracks.map(toLyraClientTrack));
-    }
-  }
-  return { rows, albums: [] };
-}
-
 function playlistRows(): Promise<Rows> {
   if (browseCache && Date.now() - browseCache.at < BROWSE_TTL_MS) return Promise.resolve(browseCache.rows);
   browseJob ??= (async () => {
@@ -819,8 +734,6 @@ async function searchWithPriority(
         results = (items || []).map(toClientTrack);
       } else if (source === "ytm") {
         results = (await ytmSearch(query, limit)).map(toYtmClientTrack);
-      } else if (source === "lyra") {
-        results = (await lyraSearch(query, limit)).map(toLyraClientTrack);
       }
 
       musicSourceBreaker.recordSuccess(source);
@@ -873,17 +786,6 @@ async function resolveFromSource(
     // client can still pass source=tidal explicitly. Say so rather than
     // handing back a 30-second preview.
     throw new Error("Tidal is a search source only — it does not stream");
-  }
-  if (source === "lyra") {
-    if (!lyraConfigured()) throw new Error("Lyra is not configured");
-    if (!isLyraTrackId(id)) throw new Error("Invalid Lyra track id");
-    const file = await lyraAudioFile(id);
-    return {
-      url: `${SELF_ORIGIN}/api/music/lyra/audio/${id}`,
-      mimeType: "audio/mp4",
-      source: "lyra",
-      file,
-    };
   }
   if (source === "ytm") {
     // A ytm-sourced track already carries a YT Music video id; anything else
@@ -988,9 +890,6 @@ function streamCandidateAllowed(
   _isrc?: string,
 ): boolean {
   if (SEARCH_ONLY_SOURCES.has(s) || !sourceConfigured(s)) return false;
-  // A Lyra track id only means something to Lyra; never send it to ytm.
-  if (s === "lyra") return sourceHint === "lyra";
-  if (s === "ytm" && sourceHint === "lyra") return false;
   // ytm needs either its own video id or a name to search innertube with.
   if (s === "ytm" && sourceHint !== "ytm" && !(meta?.title && meta?.artist))
     return false;
@@ -1045,8 +944,8 @@ async function resolveStreamWithFallback(
       } else failures.push(String(e));
     }
   }
-  if (!ytmConfigured() && !lyraConfigured())
-    throw new Error("No stream source is configured: set YTM_BASE or use Lyra");
+  if (!ytmConfigured())
+    throw new Error("No stream source is configured: set YTM_BASE");
   if (failures.length === 0) throw new Error("No usable stream sources");
   throw new Error(`All stream sources failed — ${failures.join(" | ")}`);
 }
@@ -1122,7 +1021,6 @@ export async function musicRoutes(fastify: FastifyInstance) {
       configured: {
         tidal: true,
         ytm: ytmConfigured(),
-        lyra: lyraConfigured(),
         stelena: stelenaStoreConfigured(),
       },
     });
@@ -1136,28 +1034,11 @@ export async function musicRoutes(fastify: FastifyInstance) {
     });
   });
 
-  fastify.get("/api/music/browse", async (req, reply) => {
-    const requested = parseSource((req.query as { source?: unknown }).source);
-    const sourceToUse = requested || currentSourcePriority;
-    const useLyra = sourceToUse === "lyra";
-    let browse: Browse;
-    if (useLyra) {
-      try {
-        browse = await lyraBrowseRows();
-      } catch (err) {
-        console.warn(
-          `[music] lyra browse failed, using Tidal: ${err instanceof Error ? err.message : err}`,
-        );
-        browse = await browseRows();
-      }
-    } else {
-      browse = await browseRows();
-    }
+  fastify.get("/api/music/browse", async (_req, reply) => {
+    const browse = await browseRows();
     // A partial answer (a row or the album feed failed) is not kept by the
     // browser for ten minutes.
-    const whole =
-      Object.values(browse.rows).every((r) => r.length > 0) &&
-      (browse.albums.length > 0 || (browse.rows.hits?.length ?? 0) > 0);
+    const whole = browse.albums.length > 0 && Object.values(browse.rows).every((r) => r.length > 0);
     reply.header("cache-control", whole ? "public, max-age=600" : "no-store");
     return reply.send(browse);
   });
@@ -1171,10 +1052,9 @@ export async function musicRoutes(fastify: FastifyInstance) {
     if (!q?.trim()) return reply.send({ items: [], albums: [], artists: [] });
 
     const lim = parseInt(limit ?? "30");
-    const requested = parseSource(source);
-    const [items, catalog] = await Promise.all([searchWithPriority(q, lim, requested), searchCatalog(q.trim())]);
+    const [items, catalog] = await Promise.all([searchWithPriority(q, lim, source), searchCatalog(q.trim())]);
     reply.header("cache-control", "public, max-age=120");
-    return reply.send({ items, ...catalog, source: requested ?? currentSourcePriority });
+    return reply.send({ items, ...catalog, source: currentSourcePriority });
   });
 
   // A track from YouTube Music has no Tidal ids, so its
@@ -1442,14 +1322,9 @@ export async function musicRoutes(fastify: FastifyInstance) {
     };
     if (!id) return musicError(reply, 400, "Missing required parameter: id");
     reply.header("cache-control", "no-store");
-    const sourceToUse = parseSource(source) || currentSourcePriority;
-    if (sourceToUse === "lyra") {
-      if (!lyraConfigured() || !isLyraTrackId(id)) return reply.send({ cached: false });
-      if (await lyraCachedFile(id)) return reply.send({ cached: true });
-      return reply.send({ cached: await stelenaHas(`lyra/${id}`) });
-    }
     if (!ytmConfigured()) return reply.send({ cached: false });
 
+    const sourceToUse = source || currentSourcePriority;
     let videoId: string | null = null;
     if (sourceToUse === "ytm" && isYtmVideoId(id)) videoId = id;
     else if (title && artist) {
@@ -1483,21 +1358,6 @@ export async function musicRoutes(fastify: FastifyInstance) {
     return sendLocalAudio(req, reply, file, ytmMimeType(file), "public, max-age=86400");
   });
 
-  fastify.get("/api/music/lyra/audio/:id", async (req, reply) => {
-    const { id } = req.params as { id: string };
-    if (!isLyraTrackId(id)) return musicError(reply, 400, "Invalid Lyra track id");
-
-    let file: string;
-    try {
-      file = await lyraAudioFile(id);
-    } catch (e) {
-      return musicError(reply, 502, "Audio fetch failed", {
-        detail: e instanceof Error ? e.message : String(e),
-      });
-    }
-    return sendLocalAudio(req, reply, file, "audio/mp4", "public, max-age=86400");
-  });
-
   // A resolved stream is good for a while (signed upstream URLs last well
   // over five minutes; local files are immutable). <audio> issues a fresh
   // request for every Range it wants — every seek, every buffer refill — and
@@ -1520,7 +1380,7 @@ export async function musicRoutes(fastify: FastifyInstance) {
     if (!id) return musicError(reply, 400, "Missing required parameter: id");
 
     schedulePing();
-    const sourceToUse = parseSource(source) || currentSourcePriority;
+    const sourceToUse = source || currentSourcePriority;
     const cacheKey = `${sourceToUse}:${id}:${isrc ?? ""}:${quality ?? ""}`;
 
     let result: StreamResult;
@@ -1607,7 +1467,7 @@ export async function musicRoutes(fastify: FastifyInstance) {
     if (!id) return musicError(reply, 400, "Missing required parameter: id");
 
     schedulePing();
-    const sourceToUse = parseSource(source) || currentSourcePriority;
+    const sourceToUse = source || currentSourcePriority;
 
     try {
       const result = await resolveStreamWithFallback(
@@ -1640,7 +1500,7 @@ export async function musicRoutes(fastify: FastifyInstance) {
     if (!id) return musicError(reply, 400, "Missing required parameter: id");
 
     schedulePing();
-    const sourceToUse = parseSource(source) || currentSourcePriority;
+    const sourceToUse = source || currentSourcePriority;
 
     // Nothing streams DASH any more — Tidal was the only source that did, and
     // it no longer plays. This endpoint stays because persisted queues from

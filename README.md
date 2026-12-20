@@ -49,11 +49,11 @@ Every route returns JSON unless noted. Errors carry `{ "error": "..." }` and the
 | `GET /api/music/cookies/test/file/:token` | Download the audio kept from a download test (expires after 10 minutes) |
 | `GET /health` | Health check: `{ "status": "ok", "service": "music", "time": "...", "uptime_s": 0, ... }` with memory, the sources that are configured and the stream and cache counters |
 | `GET /favicon.png` | The white Plutonium icon |
-| `GET /api/music/search` | Tracks from the active source, plus Tidal albums and artists. `q` is the query, `limit` defaults to `30`, `source` forces `ytm`, `lyra`, `lyra.zip` or `tidal`. Cached for two minutes |
+| `GET /api/music/search` | Tracks from the active source, plus Tidal albums and artists. `q` is the query, `limit` defaults to `30`, `source` forces `ytm` or `tidal`. Cached for two minutes |
 | `GET /api/music/stream` | Audio as `206` with `content-range`, which is what a `<audio>` element needs to seek. Takes `id`, and optionally `source`, `title`, `artist`, `duration`, `isrc`, `quality` |
 | `GET /api/music/track` | The same lookup as `stream` without the bytes: the resolved URL, MIME type and length as JSON |
 | `GET /api/music/manifest` | The same result again, kept for older clients that asked for DASH manifests |
-| `GET /api/music/browse` | Home rows and an album feed, cached for ten minutes when every row resolved. Takes optional `source`; `lyra` or `lyra.zip` uses Lyra's home feed |
+| `GET /api/music/browse` | Home rows and an album feed, cached for ten minutes when every row resolved |
 | `GET /api/music/album/:id` | One Tidal album and its tracks. Falls back to a mirror when `api.tidal.com` fails |
 | `GET /api/music/album/:id/similar` | Related albums |
 | `GET /api/music/artist/:id` | One Tidal artist with their releases |
@@ -62,20 +62,17 @@ Every route returns JSON unless noted. Errors carry `{ "error": "..." }` and the
 | `GET /api/music/lookup/artist` | Tidal artist id from `name` |
 | `GET /api/music/art` | Artwork proxy, `u` is the upstream image URL. Only allowlisted hosts are fetched. 300 requests a minute |
 | `GET /api/music/ytm/audio/:id` | The cached audio file for an 11 character YouTube video id, with range support |
-| `GET /api/music/lyra/audio/:id` | The cached M4A assembled from Lyra's HLS playlist for a Lyra track id, with range support |
 | `GET /api/music/cache` | Whether a track is cached on disk or in Stelena; takes `id` and optionally `source`, `title`, `artist`, `duration` |
-| `GET /api/music/source` | The active source, measured latencies, and whether Tidal, YouTube Music, Lyra and the Stelena cache are configured |
+| `GET /api/music/source` | The active source, measured latencies, and whether Tidal, YouTube Music and the Stelena cache are configured |
 | `POST /api/music/ping` | Re-measures both sources and returns the latencies |
 
-Track ids are source specific. A YouTube Music id is the 11 character video id; a Tidal id is the numeric track id; a Lyra id is the numeric SoundCloud track id Lyra returns.
+Track ids are source specific. A YouTube Music id is the 11 character video id; a Tidal id is the numeric track id.
 
 ## Sources
 
 Tidal answers search, albums, artists and artwork, and works out of the box. The default client credentials are built in; override them if they stop working. When `api.tidal.com` refuses, album and artist pages retry against the mirrors in `config/music-sources.json`.
 
-YouTube Music is an audio source. Search goes to the innertube endpoint of whatever `YTM_BASE` names, restricted to songs. Playback runs yt-dlp once per track, pinned to one player client at a time, and falls back through the client list until a run produces a file.
-
-Lyra (`https://lyra.zip`) is a search and audio source. MAPI calls its `/api/music` routes and maps Lyra's tracks and home shelves to Plutonium's client shape. Lyra serves audio as an HLS playlist, so MAPI joins the init and media segments into one cached M4A and serves that with range support. Use `source=lyra` or `source=lyra.zip` on a request; `LYRA_BASE` can point at a mirror.
+YouTube Music is the audio source. Search goes to the innertube endpoint of whatever `YTM_BASE` names, restricted to songs. Playback runs yt-dlp once per track, pinned to one player client at a time, and falls back through the client list until a run produces a file.
 
 If YouTube answers your server with bot checks, set `YTM_INVIDIOUS_INSTANCE` to route downloads through an Invidious host instead. Search falls back to that instance too when `YTM_BASE` refuses.
 
@@ -115,15 +112,11 @@ Everything is read from the environment. Values in brackets are defaults.
 | `TIDAL_COUNTRY` | Market for Tidal requests [US] |
 | `TIDAL_TIMEOUT_MS` | Tidal request timeout [8000] |
 | `TIDAL_PROXY` | Region proxy in front of `api.tidal.com` [unset] |
-| `LYRA_BASE` | Lyra origin for search, home and playback [https://lyra.zip] |
-| `LYRA_TIMEOUT_MS` | Timeout for each Lyra request [15000] |
-| `LYRA_CACHE_DIR` | Where assembled Lyra M4A files are kept [data/lyra-cache] |
-| `LYRA_CACHE_MAX_GB` | Disk ceiling for that directory [4] |
 | `MUSIC_API_BASES` | Comma separated mirrors replacing the list in `config/music-sources.json` |
 
 ## Caching
 
-Three disk caches sit under `data/`: artwork, downloaded YouTube Music audio and assembled Lyra audio. Both start empty, fill on use, and a sweep every six hours deletes the least recently read files until each directory is under its cap.
+Two disk caches sit under `data/`: artwork and downloaded audio. Both start empty, fill on use, and a sweep every six hours deletes the least recently read files until each directory is under its cap.
 
 With the Stelena cache configured, Stelena keeps encrypted copies in its private pChat Discord channel and the disk holds the hot copies. A miss asks Stelena for the key before going back to the provider. Without it, an evicted cover or track is fetched again from the provider, which rate limits.
 
