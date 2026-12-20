@@ -88,7 +88,7 @@ The client never loads an ad script from the ad network. Each slot is mirrored h
 
 `/music/*` forwards to the MAPI instance named by `MUSIC_ORIGIN` at its root, so `/music/api/music/stream` here becomes `<origin>/api/music/stream` there. If an older instance is mounted under a path such as `/music`, include that path in `MUSIC_ORIGIN`. Methods, query strings and the `Range` headers pass through untouched, which is what makes seeking in the audio stream work. Only hop-by-hop and recomputed headers are dropped.
 
-When the music source is `lyra`, `lyra.zip` or `https://lyra.zip`, the Worker answers `/music/api/music/search`, `/browse`, `/stream`, `/cache`, `/art` and `/source` itself from Lyra's `api/music` routes. Every Lyra call asks for `source=yt`, so search and browse use YouTube Music tracks and playback uses Lyra's direct YouTube Music MP4 stream with range support. Tracks are mapped to Plutonium's client shape. Set `MUSIC_SOURCE=lyra.zip` to make Lyra the default source, or pass `?source=lyra.zip` on a request. `MUSIC_ORIGIN` is not needed for Lyra requests.
+When the music source is `lyra`, `lyra.zip` or `https://lyra.zip`, the Worker answers `/music/api/music/search`, `/browse`, `/stream`, `/cache`, `/art` and `/source` itself from Lyra's `api/music` routes. Lyra is also the default when no source is given and `MUSIC_SOURCE` is not set. Every Lyra call asks for `source=yt`, so search and browse use YouTube Music tracks and playback uses Lyra's direct YouTube Music MP4 stream with range support. Tracks are mapped to Plutonium's client shape. Pass `?source=lyra.zip` on a request, or set `MUSIC_SOURCE` to a non-Lyra value such as `music` to use MAPI instead. `MUSIC_ORIGIN` is not needed for Lyra requests.
 
 ### Soundboard
 
@@ -126,7 +126,7 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `GROQ_API_KEY` | AI chat, speech and transcription |
 | `HYPERBEAM_API_KEY` | Virtual machine and cloud gaming sessions |
 | `MUSIC_ORIGIN` | Base URL of the MAPI instance behind `/music` |
-| `MUSIC_SOURCE` | Default music source; set to `lyra.zip` to use Lyra instead of MAPI |
+| `MUSIC_SOURCE` | Default music source; defaults to Lyra, set to a non-Lyra value such as `music` to use MAPI |
 | `LYRA_BASE` | Lyra origin for search, home and playback, defaults to `https://lyra.zip` |
 | `REVENUE_URL` | Site whose test output `GET /revenue` mirrors, and the popunder fallback |
 | `AD_BANNER_URL` | Banner script that `GET /ads/banner.js` mirrors |
