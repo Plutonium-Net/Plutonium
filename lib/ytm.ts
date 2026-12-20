@@ -997,7 +997,8 @@ function downloadWithYtDlp(id: string): Promise<string> {
 }
 
 export function ytmMimeType(file: string): string {
-  return path.extname(file) === ".m4a" ? "audio/mp4" : "audio/webm";
+  const ext = path.extname(file).toLowerCase();
+  return ext === ".m4a" || ext === ".mp4" ? "audio/mp4" : "audio/webm";
 }
 
 /**
