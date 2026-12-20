@@ -9,6 +9,7 @@ import { startCacheSweep } from "./lib/cacheSweep";
 import { artCacheDir, artCacheStats } from "./lib/artCache";
 import { stelenaStoreConfigured } from "./lib/stelenaStore";
 import { ytmBase, ytmCacheDir, ytmConfigured, ytmStats } from "./lib/ytm";
+import { lyraBase, lyraCacheDir, lyraConfigured } from "./lib/lyra";
 import { musicPage } from "./lib/page";
 import { cookieTestPage } from "./lib/cookiePage";
 import { sourceHostTestPage } from "./lib/sourcePage";
@@ -61,6 +62,8 @@ async function startServer() {
       configured: {
         ytm: ytmConfigured(),
         ytmBase: ytmBase() ?? null,
+        lyra: lyraConfigured(),
+        lyraBase: lyraConfigured() ? lyraBase() : null,
         stelena: stelenaStoreConfigured(),
       },
       streams: musicStats(),
@@ -102,10 +105,12 @@ async function startServer() {
       maxAgeMs: 60 * day,
     });
     startCacheSweep("ytm", ytmCacheDir(), { maxBytes: gb(process.env.YTM_CACHE_MAX_GB, 8), maxAgeMs: 30 * day });
+    startCacheSweep("lyra", lyraCacheDir(), { maxBytes: gb(process.env.LYRA_CACHE_MAX_GB, 4), maxAgeMs: 30 * day });
 
     const base = ytmBase();
     if (base) console.log(`YouTube Music: ${base}`);
     else console.warn("YouTube Music: not configured. Search works, nothing will play until YTM_BASE is set (see .env.example)");
+    if (lyraConfigured()) console.log(`Lyra: ${lyraBase()}`);
     if (stelenaStoreConfigured()) console.log("Stelena cache: enabled (encrypted channel storage via Stelena)");
     else console.warn("Stelena cache: not configured. Audio and artwork are kept on local disk only");
     console.log("MAPI spinning safely on http://localhost:" + usePort);
