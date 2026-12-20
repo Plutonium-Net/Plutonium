@@ -12,11 +12,12 @@ import {
   ytCookieArgs,
 } from "../lib/ytCookies";
 import {
+  killProcessTree,
   resetYtmBlockState,
   resolveYtDlpPath,
+  runYtDlpSlot,
   ytDlpRuntimeArgs,
   ytDlpSpawnEnv,
-  ytDlpVersion,
   ytmBase,
   ytmConfigured,
 } from "../lib/ytm";
@@ -58,13 +59,16 @@ function mimeForFile(name: string): string {
 
 function runProcess(binary: string, args: string[], timeoutMs: number): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn(binary, args, { env: ytDlpSpawnEnv() });
+    const child = spawn(binary, args, {
+      env: ytDlpSpawnEnv(),
+      detached: process.platform !== "win32",
+    });
     let stdout = "";
     let stderr = "";
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGKILL");
+      killProcessTree(child);
     }, timeoutMs);
 
     child.stdout?.on("data", (chunk) => {
@@ -109,7 +113,6 @@ export async function cookieTestRoutes(fastify: FastifyInstance) {
       ytmBase: ytmBase(),
       ytmConfigured: ytmConfigured(),
       ytdlp: await resolveYtDlpPath(),
-      ytdlpVersion: await ytDlpVersion(),
       jsRuntimeArgs: ytDlpRuntimeArgs(),
       runtime: {
         bun: (process.versions as { bun?: string }).bun ?? null,
@@ -220,7 +223,7 @@ export async function cookieTestRoutes(fastify: FastifyInstance) {
     args.push("--print", "%(title)s\t%(uploader)s\t%(duration)s", target);
 
     const started = Date.now();
-    const result = await runProcess(binary, args, download ? 90000 : 60000);
+    const result = await runYtDlpSlot(() => runProcess(binary, args, download ? 90000 : 60000));
     const files: { name: string; bytes: number }[] = [];
     let downloadUrl = "";
     let downloadName = "";

@@ -90,7 +90,7 @@ Everything is read from the environment. Values in brackets are defaults.
 | `YTM_COOKIES_B64` | Base64 of a cookie source, decoded into the cookie file at boot. Use this on hosts with an ephemeral disk such as Render [unset] |
 | `YT_DLP_PATH` | Path to the yt-dlp binary. Set it when yt-dlp is not at one of the two default paths, since `PATH` is not searched [checks /usr/local/bin/yt-dlp, then /usr/bin/yt-dlp] |
 | `YTM_INVIDIOUS_INSTANCE` | Host that downloads go through instead of YouTube [unset] |
-| `YTM_MAX_CONCURRENT_DOWNLOADS` | Cap on parallel yt-dlp runs, each one a Python process [3] |
+| `YTM_MAX_CONCURRENT_DOWNLOADS` | Cap on parallel yt-dlp runs, each one a Python process [1] |
 | `YTM_PARK_MS` | How long to stop trying after a run of bot checks or 403s [300000] |
 | `YTM_PLAYER_CLIENTS` | Player clients to try, comma separated, in order [web, default, web_embedded, tv_embedded, web_safari, mweb, ios] |
 | `YTM_SEARCH_TIMEOUT_MS` | Innertube search timeout [6000] |

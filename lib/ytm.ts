@@ -14,7 +14,7 @@
 
 import { promises as fsp, constants as fsConstants } from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import { ConcurrencyGate } from "./concurrencyGate";
 import { r2Get, r2PutFile } from "./r2";
@@ -599,35 +599,34 @@ export function ytDlpRuntimeArgs(): string[] {
   return ["--js-runtimes", `bun:${process.execPath}`];
 }
 
-/** Version reported by the configured yt-dlp binary, for diagnostics. */
-let ytDlpVersionPromise: Promise<string | null> | null = null;
-export function ytDlpVersion(): Promise<string | null> {
-  if (!ytDlpVersionPromise) {
-    ytDlpVersionPromise = (async () => {
-      const binary = await resolveYtDlpPath();
-      if (!binary) return null;
-      return new Promise<string | null>((resolve) => {
-        const child = spawn(binary, ["--version"], { env: ytDlpSpawnEnv() });
-        let out = "";
-        child.stdout?.on("data", (chunk) => {
-          out = (out + String(chunk)).slice(0, 200);
-        });
-        const timer = setTimeout(() => {
-          child.kill("SIGKILL");
-          resolve(null);
-        }, 15000);
-        child.on("error", () => {
-          clearTimeout(timer);
-          resolve(null);
-        });
-        child.on("close", (code) => {
-          clearTimeout(timer);
-          resolve(code === 0 ? out.trim() : null);
-        });
-      });
-    })();
+/** Kill a child and any subprocess it started. The Linux yt-dlp executable
+ * forks a Python child; killing only the parent leaves the child running and
+ * holding memory. */
+export function killProcessTree(child: ChildProcess): void {
+  if (!child.pid) {
+    child.kill("SIGKILL");
+    return;
   }
-  return ytDlpVersionPromise;
+  if (process.platform === "win32") {
+    try {
+      spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    } catch {
+      child.kill("SIGKILL");
+    }
+    return;
+  }
+  try {
+    process.kill(-child.pid, "SIGKILL");
+  } catch {
+    try {
+      child.kill("SIGKILL");
+    } catch {}
+  }
+}
+
+/** Share the yt-dlp concurrency limit with manual cookie test runs. */
+export function runYtDlpSlot<T>(job: () => Promise<T>): Promise<T> {
+  return downloadGate.run(job);
 }
 
 export function ytDlpSpawnEnv(): NodeJS.ProcessEnv {
@@ -723,7 +722,7 @@ const pending = new Map<string, Promise<string>>();
 // what got the backend OOM-killed. Cap the parallelism, and bound the queue so
 // a backlog fails straight into the other sources instead of piling up.
 const MAX_CONCURRENT_DOWNLOADS =
-  Number(process.env.YTM_MAX_CONCURRENT_DOWNLOADS) || 3;
+  Number(process.env.YTM_MAX_CONCURRENT_DOWNLOADS) || 1;
 const MAX_QUEUED_DOWNLOADS = 12;
 const downloadGate = new ConcurrencyGate(
   MAX_CONCURRENT_DOWNLOADS,
@@ -786,9 +785,12 @@ export function resetYtmBlockState(): void {
 
 function runYtDlp(binary: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(binary, args, { env: ytDlpSpawnEnv() });
+    const child = spawn(binary, args, {
+      env: ytDlpSpawnEnv(),
+      detached: process.platform !== "win32",
+    });
     const timer = setTimeout(() => {
-      child.kill("SIGKILL");
+      killProcessTree(child);
       reject(new Error(`yt-dlp timed out after ${DOWNLOAD_TIMEOUT_MS}ms`));
     }, DOWNLOAD_TIMEOUT_MS);
     let stderr = "";
