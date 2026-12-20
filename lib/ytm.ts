@@ -17,7 +17,7 @@ import path from "node:path";
 import { spawn, type ChildProcess } from "node:child_process";
 import crypto from "node:crypto";
 import { ConcurrencyGate } from "./concurrencyGate";
-import { r2Get, r2PutFile } from "./r2";
+import { stelenaGet, stelenaPutFile } from "./stelenaStore";
 import { LruCache } from "./lruCache";
 import { ytCookieArgs, ytCookieHeader } from "./ytCookies";
 
@@ -831,7 +831,7 @@ async function cleanupTemp(id: string, tag: string): Promise<void> {
 
 /** Where every downloaded track is kept for good; the disk holds the recently
  * played ones. An object so tests can swap in a Map. */
-export const ytmStore = { get: r2Get, putFile: r2PutFile };
+export const ytmStore = { get: stelenaGet, putFile: stelenaPutFile };
 
 /** Pulls a stored track back onto the disk, or null to fall through to yt-dlp. */
 async function fromStore(id: string): Promise<string | null> {
@@ -842,8 +842,8 @@ async function fromStore(id: string): Promise<string | null> {
   const final = path.join(CACHE_DIR, `${id}${ext}`);
   try {
     await fsp.mkdir(CACHE_DIR, { recursive: true });
-    // Not Bun.write(tmp, res): with an abort signal on the fetch (r2Get's
-    // header timeout) it never resolves, and every evicted track hung.
+    // Not Bun.write(tmp, res): a fetch body can stall, and a cut-off write is
+    // caught below before it is renamed into place.
     const sink = Bun.file(tmp).writer();
     let written = 0;
     for await (const chunk of res.body!) {
@@ -857,7 +857,7 @@ async function fromStore(id: string): Promise<string | null> {
     await fsp.rename(tmp, final);
   } catch (err) {
     await fsp.rm(tmp, { force: true }).catch(() => {});
-    console.warn(`[ytm] pulling ${id} from R2 failed:`, err instanceof Error ? err.message : err);
+    console.warn(`[ytm] pulling ${id} from Stelena failed:`, err instanceof Error ? err.message : err);
     return null;
   }
   (await loadCacheIndex()).set(id, path.basename(final));
@@ -867,8 +867,8 @@ async function fromStore(id: string): Promise<string | null> {
 function download(id: string): Promise<string> {
   const existing = pending.get(id);
   if (existing) return existing;
-  // R2 before yt-dlp: a track downloaded once still plays while YouTube is
-  // refusing us, and a pull never takes one of the yt-dlp slots.
+  // Stelena store before yt-dlp: a track downloaded once still plays while
+  // YouTube is refusing us, and a pull never takes one of the yt-dlp slots.
   const job = fromStore(id).then((file) => file ?? downloadWithYtDlp(id));
   pending.set(id, job);
   job.catch(() => {}).finally(() => pending.delete(id));
@@ -987,7 +987,7 @@ function downloadWithYtDlp(id: string): Promise<string> {
       (await loadCacheIndex()).set(id, path.basename(final));
       // A failed copy only means the next eviction costs a fresh download.
       ytmStore.putFile(`ytm/${id}`, final, ytmMimeType(final)).catch((err) =>
-        console.warn(`[ytm] copying ${id} to R2 failed:`, err instanceof Error ? err.message : err),
+        console.warn(`[ytm] copying ${id} to Stelena failed:`, err instanceof Error ? err.message : err),
       );
       blockedStreak = 0;
       return final;

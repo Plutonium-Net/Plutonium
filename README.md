@@ -8,7 +8,7 @@ There is no bundled client UI. The root serves a small status page, and clients 
 
 - Bun 1.3 or newer
 - yt-dlp, installed on the machine and kept current (`yt-dlp -U`)
-- Optional: an S3 compatible bucket (Cloudflare R2 works) so artwork and audio outlive the disk cache
+- Optional: a Stelena service with its private pChat file channel so encrypted artwork and audio outlive the disk cache
 
 Tidal search works without an account. Playback needs `YTM_BASE` and a working yt-dlp; without them every stream answers `502`.
 
@@ -62,7 +62,7 @@ Every route returns JSON unless noted. Errors carry `{ "error": "..." }` and the
 | `GET /api/music/lookup/artist` | Tidal artist id from `name` |
 | `GET /api/music/art` | Artwork proxy, `u` is the upstream image URL. Only allowlisted hosts are fetched. 300 requests a minute |
 | `GET /api/music/ytm/audio/:id` | The cached audio file for an 11 character YouTube video id, with range support |
-| `GET /api/music/source` | The active source, measured latencies, and whether Tidal, YouTube Music and R2 are configured |
+| `GET /api/music/source` | The active source, measured latencies, and whether Tidal, YouTube Music and the Stelena cache are configured |
 | `POST /api/music/ping` | Re-measures both sources and returns the latencies |
 
 Track ids are source specific. A YouTube Music id is the 11 character video id; a Tidal id is the numeric track id.
@@ -98,13 +98,14 @@ Everything is read from the environment. Values in brackets are defaults.
 | `YTM_CACHE_DIR` | Where downloaded audio is kept [data/ytm-cache] |
 | `YTM_CACHE_MAX_GB` | Disk ceiling for that directory [8] |
 | `ART_CACHE_DIR` | Where artwork is kept [data/art-cache] |
-| `ART_CACHE_MAX_GB` | Disk ceiling for artwork [5 with R2, 20 without] |
+| `ART_CACHE_MAX_GB` | Disk ceiling for artwork [5 with the Stelena cache, 20 without] |
 | `ART_MAX_BYTES` | Largest image the proxy will cache [5 MiB] |
 | `ART_FETCH_TIMEOUT_MS` | Artwork fetch timeout [8000] |
-| `R2_BASE` | S3 API endpoint, for example `https://<account id>.r2.cloudflarestorage.com`. All four R2 values are needed or the bucket is off |
-| `R2_ACCESS_KEY_ID` | Token for the bucket, Object Read and Write is enough |
-| `R2_SECRET_ACCESS_KEY` | Secret for that token |
-| `R2_BUCKET` | Bucket name |
+| `STELENA_BASE` | Base URL of the Stelena service, no trailing path. The base URL, API key and store key are all needed or the store is off |
+| `STELENA_API_KEY` | Service key, the same value as `PCHAT_FILES_API_KEY` on Stelena [falls back to `PCHAT_FILES_API_KEY`] |
+| `STELENA_STORE_KEY` | Base64 or hex 32 byte key for AES-256-GCM. Keep it stable across restarts or old cached files cannot be read |
+| `STELENA_STORE_CHUNK_BYTES` | Largest upload chunk in bytes. Keep it under Stelena's 10 MB file limit [8388608] |
+| `STELENA_STORE_MAX_BYTES` | Largest file copied to Stelena. Larger tracks stay on local disk only [26214400] |
 | `TIDAL_CLIENT_ID` | Override the built in Tidal client id |
 | `TIDAL_CLIENT_SECRET` | Override the built in Tidal secret |
 | `TIDAL_COUNTRY` | Market for Tidal requests [US] |
@@ -116,7 +117,9 @@ Everything is read from the environment. Values in brackets are defaults.
 
 Two disk caches sit under `data/`: artwork and downloaded audio. Both start empty, fill on use, and a sweep every six hours deletes the least recently read files until each directory is under its cap.
 
-With R2 configured, the bucket holds everything and the disk holds the hot copies; a miss pulls from R2 before going back to the provider. Without it, an evicted cover or track is fetched again from the provider, which rate limits.
+With the Stelena cache configured, Stelena keeps encrypted copies in its private pChat Discord channel and the disk holds the hot copies. A miss asks Stelena for the key before going back to the provider. Without it, an evicted cover or track is fetched again from the provider, which rate limits.
+
+The server encrypts each file with AES-256-GCM before upload. It splits the bytes into chunks below Stelena's 10 MB file limit and sends each chunk to `POST /pchat/files` with a hashed cache key, an upload id, the part number and the content type. Stelena stores each chunk as a Discord attachment and names the file from that metadata. On a cold start the server asks `GET /pchat/files/lookup?key=` for the newest complete upload, pulls the parts from `GET /pchat/files/:id`, decrypts them and writes the file to local disk. A file larger than `STELENA_STORE_MAX_BYTES` is not uploaded.
 
 Tracks are written under a temporary name and renamed into place, so a half finished download is never served.
 
@@ -124,7 +127,7 @@ Tracks are written under a temporary name and renamed into place, so a half fini
 
 ```
 config/       Mirrors used when api.tidal.com fails
-lib/          Providers, caches, ranged proxy, R2 and the source breaker
+lib/          Providers, caches, ranged proxy, Stelena store and the source breaker
 routes/       Fastify routes under /api/music
 index.ts      Server entry: CORS, rate limit, routes, boot
 ```
@@ -133,7 +136,7 @@ index.ts      Server entry: CORS, rate limit, routes, boot
 
 1. `bun install --production`.
 2. Set `YTM_BASE`, `YT_DLP_PATH` if yt-dlp is outside the two default paths, and `PORT` if the host assigns one.
-3. Mount a volume at `data/`, or point `ART_CACHE_DIR` and `YTM_CACHE_DIR` at one. Without a writable cache every play downloads the track again.
+3. Mount a volume at `data/`, or point `ART_CACHE_DIR` and `YTM_CACHE_DIR` at one. Without a writable cache every play downloads the track again. On hosts with an ephemeral disk, set `STELENA_BASE`, `STELENA_API_KEY` and `STELENA_STORE_KEY` here, and set `PCHAT_FILES_API_KEY` to the same key on Stelena, to keep copies in Stelena's private pChat channel.
 4. Put a reverse proxy in front for TLS and timeouts. The process listens on `0.0.0.0`, CORS allows every origin, and there is no authentication, so a reverse proxy is also what keeps the port off the open internet.
 
 One thing to know before you deploy: the process does not trap `SIGTERM`, so a stop cuts open streams instead of draining them. `/health` is the cheapest check that the process is up and answering.

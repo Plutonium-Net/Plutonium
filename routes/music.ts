@@ -16,7 +16,7 @@ import {
 } from "../lib/ytm";
 import { getArt, isAllowedArtUrl, openArt } from "../lib/artCache";
 import { touchIfStale } from "../lib/cacheSweep";
-import { r2 } from "../lib/r2";
+import { stelenaStoreConfigured } from "../lib/stelenaStore";
 import { musicSourceBreaker, SourceParkedError } from "../lib/sourceBreaker";
 import { LruCache } from "../lib/lruCache";
 
@@ -1017,7 +1017,11 @@ export async function musicRoutes(fastify: FastifyInstance) {
       current: currentSourcePriority,
       latencies: latenciesObj,
       lastPing: lastPingTime,
-      configured: { tidal: true, ytm: ytmConfigured(), r2: r2 !== null },
+      configured: {
+        tidal: true,
+        ytm: ytmConfigured(),
+        stelena: stelenaStoreConfigured(),
+      },
     });
   });
 

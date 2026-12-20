@@ -14,7 +14,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { readBodyAtMost } from "./readBodyAtMost";
 import { touchIfStale } from "./cacheSweep";
-import { r2Get, r2Put } from "./r2";
+import { stelenaGet, stelenaPut } from "./stelenaStore";
 
 // Read per call rather than once at import: the module is shared across test
 // files in one process, and a test that points ART_CACHE_DIR at a temp dir
@@ -201,7 +201,7 @@ async function fetchArt(url: string): Promise<{ body: Buffer; contentType: strin
 
 /** Where every cover is kept for good; the disk holds only the popular ones.
  * An object so tests can swap in a Map. */
-export const artStore = { get: r2Get, put: r2Put };
+export const artStore = { get: stelenaGet, put: stelenaPut };
 
 async function fromStore(key: string): Promise<CachedArtFile | null> {
   const res = await artStore.get(`art/${key}`);
