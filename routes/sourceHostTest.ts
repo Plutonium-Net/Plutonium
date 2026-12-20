@@ -1,17 +1,16 @@
 import { FastifyInstance } from "fastify";
 import { readBodyAtMost } from "../lib/readBodyAtMost";
 
-const PROBE_TIMEOUT_MS = 4000;
-const PROBE_QUERY = "test";
-const PROBE_LIMIT = 3;
-const MAX_BODY_BYTES = 256 * 1024;
+const PROBE_TIMEOUT_MS = 60000;
+const RICKROLL_ID = "dQw4w9WgXcQ";
+const RANGE_BYTES = 64 * 1024;
+const ERROR_BODY_BYTES = 16 * 1024;
 const SNIPPET_CHARS = 500;
 
-type ProbeSample = { title: string; artist: string; duration?: number };
-
-/** Accept a host with or without a scheme, and return its origin. Mirrors are
- * origins in MUSIC_API_BASES; callMusicApi builds /search/ from the origin. */
-function normalizeHost(raw: unknown): string | null {
+/** Treat the pasted URL as the MAPI base (or a proxy base such as
+ * https://api.plutoniumnet.work/music), and return both that base and its
+ * /api/music prefix. A URL that already ends in /api/music is accepted too. */
+function normalizeBase(raw: unknown): { base: string; apiBase: string } | null {
   if (typeof raw !== "string") return null;
   let text = raw.trim();
   if (!text) return null;
@@ -25,74 +24,83 @@ function normalizeHost(raw: unknown): string | null {
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   if (url.username || url.password) return null;
   if (!url.hostname || /\s/.test(url.hostname)) return null;
-  return url.origin;
+
+  const cleaned = `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+  if (/\/api\/music$/i.test(cleaned)) {
+    const base = cleaned.replace(/\/api\/music$/i, "") || url.origin;
+    return { base, apiBase: cleaned };
+  }
+  return { base: cleaned, apiBase: `${cleaned}/api/music` };
 }
 
-function sampleTracks(items: unknown[]): ProbeSample[] {
-  const sample: ProbeSample[] = [];
-  for (const item of items) {
-    if (!item || typeof item !== "object") continue;
-    const row = item as Record<string, unknown>;
-    const title = typeof row.title === "string" ? row.title : "";
-    if (!title) continue;
-    const artists = Array.isArray(row.artists) ? row.artists : [];
-    const names = artists
-      .map((artist) =>
-        artist && typeof artist === "object" && typeof (artist as { name?: unknown }).name === "string"
-          ? (artist as { name: string }).name
-          : "",
-      )
-      .filter(Boolean);
-    const artist = names.join(", ") || (typeof row.artist === "string" ? row.artist : "");
-    const duration = typeof row.duration === "number" ? row.duration : undefined;
-    sample.push({ title, artist, duration });
-    if (sample.length >= PROBE_LIMIT) break;
+/** Read only the first bytes of a stream, then cancel the rest. */
+async function readFirstBytes(
+  body: ReadableStream<Uint8Array> | null,
+  maxBytes: number,
+): Promise<number> {
+  if (!body) return 0;
+  const reader = body.getReader();
+  let total = 0;
+  try {
+    while (total < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) total += value.byteLength;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
   }
-  return sample;
+  return total;
 }
 
 export async function sourceHostTestRoutes(fastify: FastifyInstance) {
   fastify.post("/api/music/source-host/test", async (req, reply) => {
     const body = (req.body ?? {}) as { url?: unknown; host?: unknown };
-    const base = normalizeHost(body.url ?? body.host);
-    if (!base) {
+    const normalized = normalizeBase(body.url ?? body.host);
+    if (!normalized) {
       return reply
         .code(400)
-        .send({ error: "Enter a valid http(s) host, for example https://hifi.example.com." });
+        .send({ error: "Enter a valid http(s) base URL, for example https://api.plutoniumnet.work/music." });
     }
+    const { base, apiBase } = normalized;
 
-    const probeUrl = new URL("/search/", base);
-    probeUrl.searchParams.set("s", PROBE_QUERY);
-    probeUrl.searchParams.set("limit", String(PROBE_LIMIT));
+    const streamUrl = new URL(`${apiBase}/stream`);
+    streamUrl.searchParams.set("id", RICKROLL_ID);
+    streamUrl.searchParams.set("source", "ytm");
+
     const started = Date.now();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS);
 
     let status: number | null = null;
     let contentType = "";
-    let text = "";
+    let contentRange = "";
+    let bytes = 0;
+    let snippet = "";
     let failure = "";
     try {
-      const res = await fetch(probeUrl, {
+      const res = await fetch(streamUrl, {
         signal: ctrl.signal,
         headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-          Accept: "application/json, */*",
-          "Accept-Language": "en-US,en;q=0.9",
-          Origin: "https://listen.tidal.com",
-          Referer: "https://listen.tidal.com/",
+          Range: `bytes=0-${RANGE_BYTES - 1}`,
+          Accept: "*/*",
         },
       });
       status = res.status;
       contentType = res.headers.get("content-type") || "";
-      const limit = res.ok ? MAX_BODY_BYTES : 16 * 1024;
-      const raw = res.body ? await readBodyAtMost(res.body, limit) : Buffer.alloc(0);
-      if (raw === null) {
-        failure = `Response is larger than ${Math.round(limit / 1024)} KB.`;
+      if (!res.ok) {
+        const raw = res.body ? await readBodyAtMost(res.body, ERROR_BODY_BYTES) : null;
+        snippet = raw ? raw.toString("utf8").slice(0, SNIPPET_CHARS) : "";
+        failure = `HTTP ${res.status}`;
       } else {
-        text = raw.toString("utf8");
-        if (!res.ok) failure = `HTTP ${res.status}`;
+        contentRange = res.headers.get("content-range") || "";
+        bytes = await readFirstBytes(res.body, RANGE_BYTES);
+        if (bytes === 0) {
+          failure = "The server returned an empty audio body.";
+        } else if (!/^audio\//i.test(contentType) && !/octet-stream/i.test(contentType)) {
+          failure = `The server returned ${contentType || "an unknown content type"} instead of audio.`;
+        }
       }
     } catch (err) {
       failure = ctrl.signal.aborted
@@ -103,48 +111,19 @@ export async function sourceHostTestRoutes(fastify: FastifyInstance) {
     }
 
     const durationMs = Date.now() - started;
-    const snippet = text.slice(0, SNIPPET_CHARS);
-    const fail = (error: string) =>
-      reply.send({
-        ok: false,
-        base,
-        requestUrl: probeUrl.toString(),
-        status,
-        durationMs,
-        contentType,
-        itemCount: 0,
-        sample: [] as ProbeSample[],
-        error,
-        snippet,
-      });
-
-    if (failure) return fail(failure);
-
-    let data: unknown;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      return fail(`Response is not JSON${contentType ? ` (${contentType})` : ""}.`);
-    }
-
-    const items = (data as { data?: { items?: unknown } } | null)?.data?.items;
-    if (!Array.isArray(items)) {
-      const keys =
-        data && typeof data === "object" ? Object.keys(data).slice(0, 12).join(", ") : typeof data;
-      return fail(`JSON has no data.items list (top-level: ${keys || "empty"}).`);
-    }
-
+    const ok = !failure;
     return reply.send({
-      ok: true,
+      ok,
       base,
-      requestUrl: probeUrl.toString(),
+      apiBase,
+      streamUrl: streamUrl.toString(),
       status,
       durationMs,
       contentType,
-      itemCount: items.length,
-      sample: sampleTracks(items),
-      error: "",
-      snippet: "",
+      contentRange,
+      bytes,
+      error: failure,
+      snippet,
     });
   });
 }

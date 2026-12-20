@@ -11,7 +11,14 @@ import {
   saveYtCookies,
   ytCookieArgs,
 } from "../lib/ytCookies";
-import { resetYtmBlockState, resolveYtDlpPath, ytmBase, ytmConfigured } from "../lib/ytm";
+import {
+  resetYtmBlockState,
+  resolveYtDlpPath,
+  ytDlpRuntimeArgs,
+  ytDlpSpawnEnv,
+  ytmBase,
+  ytmConfigured,
+} from "../lib/ytm";
 import { resetYtmSourceState } from "./music";
 
 type RunResult = {
@@ -50,7 +57,7 @@ function mimeForFile(name: string): string {
 
 function runProcess(binary: string, args: string[], timeoutMs: number): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn(binary, args);
+    const child = spawn(binary, args, { env: ytDlpSpawnEnv() });
     let stdout = "";
     let stderr = "";
     let timedOut = false;
@@ -181,7 +188,7 @@ export async function cookieTestRoutes(fastify: FastifyInstance) {
         ? body.client.trim()
         : "";
     const cookieArgs = ytCookieArgs();
-    const args = [...cookieArgs, "--no-warnings", "--no-playlist"];
+    const args = [...cookieArgs, ...ytDlpRuntimeArgs(), "--no-warnings", "--no-playlist"];
     if (client) args.push("--extractor-args", `youtube:player_client=${client}`);
 
     let workDir = "";

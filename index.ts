@@ -38,7 +38,7 @@ async function startServer() {
     return cookieTestPage;
   });
 
-  // Source host test page: paste a music API mirror host and test it.
+  // Source test page: load the Rickroll stream through a base URL.
   fastify.get("/test/source", async (_req, reply) => {
     reply.type("text/html; charset=utf-8").header("cache-control", "no-store");
     return sourceHostTestPage;

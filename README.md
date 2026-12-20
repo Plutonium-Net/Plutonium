@@ -40,8 +40,8 @@ Every route returns JSON unless noted. Errors carry `{ "error": "..." }` and the
 | --- | --- |
 | `GET /` | The status page in HTML |
 | `GET /test` | Quick cookie test page: paste a YouTube cookie source, save it, and test yt-dlp |
-| `GET /test/source` | Source host test page: paste a music API mirror host and test its search endpoint |
-| `POST /api/music/source-host/test` | Test one music API host by calling `/search/?s=test&limit=3` and checking for `data.items` |
+| `GET /test/source` | Source test page: enter a base URL and try to load the Rickroll stream through it |
+| `POST /api/music/source-host/test` | Take a MAPI or proxy base URL, fetch the first bytes of `/api/music/stream?id=dQw4w9WgXcQ&source=ytm` through it, and report status, type and size |
 | `GET /api/music/cookies` | Saved cookie file state, cookie count, yt-dlp path and `YTM_BASE` |
 | `POST /api/music/cookies` | Save a pasted cookie source (Cookie header, Netscape cookies.txt or JSON export) |
 | `DELETE /api/music/cookies` | Remove the saved cookie file |

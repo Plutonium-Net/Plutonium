@@ -592,6 +592,21 @@ const YT_DLP_CACHE_DIR =
   process.env.YTM_YTDLP_CACHE_DIR ||
   path.join(process.cwd(), "data", "ytm-cache", ".yt-dlp");
 
+// yt-dlp needs a JavaScript runtime to solve YouTube's JS challenge. MAPI
+// always runs on Bun, so enable Bun for yt-dlp and make sure its folder is
+// on the child PATH even when the host did not export it.
+export function ytDlpRuntimeArgs(): string[] {
+  return ["--js-runtimes", "bun"];
+}
+
+export function ytDlpSpawnEnv(): NodeJS.ProcessEnv {
+  const bunDir = path.dirname(process.execPath);
+  const current = process.env.PATH || "";
+  const parts = current.split(path.delimiter).filter(Boolean);
+  if (!parts.includes(bunDir)) parts.unshift(bunDir);
+  return { ...process.env, PATH: parts.join(path.delimiter) };
+}
+
 // Exactly 11 characters, not a loose length range: Tidal track ids are 8-9
 // digits and would otherwise pass, which sent a Tidal id straight to yt-dlp
 // ("Unsupported URL") instead of looking the track up by name.
@@ -740,7 +755,7 @@ export function resetYtmBlockState(): void {
 
 function runYtDlp(binary: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(binary, args);
+    const child = spawn(binary, args, { env: ytDlpSpawnEnv() });
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
       reject(new Error(`yt-dlp timed out after ${DOWNLOAD_TIMEOUT_MS}ms`));
@@ -905,6 +920,7 @@ function downloadWithYtDlp(id: string): Promise<string> {
       try {
         await runYtDlp(binary, [
           ...cookieArgs,
+          ...ytDlpRuntimeArgs(),
           "-f",
           "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best",
           "-o",

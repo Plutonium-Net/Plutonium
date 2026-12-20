@@ -1,8 +1,9 @@
 /**
- * The source host test page served at /test/source on the music API.
+ * The source test page served at /test/source on the music API.
  *
- * Paste a music API mirror host (the kind used in MUSIC_API_BASES) and check
- * whether its /search/ endpoint answers like the app expects.
+ * Enter a MAPI base URL (or a proxy base such as the API Worker's /music
+ * prefix), and try to load the Rickroll stream through it. On success the
+ * page also shows an audio player pointed at the same stream URL.
  */
 
 export const sourceHostTestPage = `<!DOCTYPE html>
@@ -10,7 +11,7 @@ export const sourceHostTestPage = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Source host test · Plutonium Music API</title>
+<title>Source playback test · Plutonium Music API</title>
 <meta name="theme-color" content="#050505">
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
@@ -264,6 +265,11 @@ export const sourceHostTestPage = `<!DOCTYPE html>
     line-height: 1.5;
   }
 
+  audio {
+    width: min(100%, 440px);
+    height: 36px;
+  }
+
   .pre {
     margin: 0;
     padding: 16px 18px;
@@ -343,21 +349,21 @@ export const sourceHostTestPage = `<!DOCTYPE html>
 
   <main class="wrap">
     <section class="hero">
-      <h1 class="title">Source host test</h1>
-      <p class="lede">Paste a music API source host and check whether it answers like the app expects.</p>
+      <h1 class="title">Source test</h1>
+      <p class="lede">Enter a base URL and try to load the Rickroll through it.</p>
     </section>
 
     <section class="panel" aria-labelledby="url-title">
-      <h2 class="panel-title" id="url-title">Source host</h2>
+      <h2 class="panel-title" id="url-title">Source URL</h2>
       <div class="box form">
         <label class="field" for="url">
-          <span class="label">Host URL</span>
-          <input type="text" id="url" placeholder="https://hifi.example.com" spellcheck="false" autocomplete="off" autocapitalize="off">
+          <span class="label">Base URL</span>
+          <input type="text" id="url" placeholder="https://api.plutoniumnet.work/music" spellcheck="false" autocomplete="off" autocapitalize="off">
         </label>
         <div class="actions">
-          <button type="button" class="btn primary" id="run">Test host</button>
+          <button type="button" class="btn primary" id="run">Load Rickroll</button>
         </div>
-        <p class="note">The server calls /search/?s=test&amp;limit=3 on this host with the same headers it uses for mirrors. A host passes when it returns JSON with a data.items list.</p>
+        <p class="note">Use a MAPI base such as https://mapi-asia.plutoniumnet.work, or a proxy base such as https://api.plutoniumnet.work/music. The server requests the first 64 KB of the stream for dQw4w9WgXcQ through this URL.</p>
       </div>
     </section>
 
@@ -372,7 +378,11 @@ export const sourceHostTestPage = `<!DOCTYPE html>
           <p class="row-label">Time</p>
           <p class="row-value" id="res-time">-</p>
         </div>
-        <pre class="pre" id="res-output">Paste a source host and press Test host.</pre>
+        <div class="row" id="res-audio-row" hidden>
+          <p class="row-label">Player</p>
+          <audio id="res-audio" controls preload="none"></audio>
+        </div>
+        <pre class="pre" id="res-output">Enter a base URL and press Load Rickroll.</pre>
       </div>
     </section>
   </main>
@@ -393,22 +403,35 @@ export const sourceHostTestPage = `<!DOCTYPE html>
       var statusEl = byId('res-status');
       var timeEl = byId('res-time');
       var outputEl = byId('res-output');
+      var audioRowEl = byId('res-audio-row');
+      var audioEl = byId('res-audio');
 
       function setStatus(text, state) {
         statusEl.textContent = text;
         statusEl.setAttribute('data-state', state || 'loading');
       }
 
+      function hideAudio() {
+        try {
+          audioEl.pause();
+          audioEl.removeAttribute('src');
+          audioEl.load();
+        } catch (e) {}
+        audioRowEl.hidden = true;
+      }
+
       function runTest() {
         var url = urlEl.value.trim();
         if (!url) {
-          setStatus('Enter a source host', 'down');
-          outputEl.textContent = 'Paste a host URL, for example https://hifi.example.com.';
+          setStatus('Enter a base URL', 'down');
+          hideAudio();
+          outputEl.textContent = 'Paste a base URL, for example https://api.plutoniumnet.work/music.';
           return;
         }
-        setStatus('Testing...', 'loading');
+        setStatus('Loading...', 'loading');
         timeEl.textContent = '-';
-        outputEl.textContent = 'Checking ' + url + '...';
+        hideAudio();
+        outputEl.textContent = 'Loading the Rickroll through ' + url + '...';
         runEl.disabled = true;
         var started = performance.now();
         fetch('/api/music/source-host/test', {
@@ -426,20 +449,17 @@ export const sourceHostTestPage = `<!DOCTYPE html>
             timeEl.textContent = Math.round(performance.now() - started) + ' ms';
             setStatus(data.ok ? 'Passed' : 'Failed', data.ok ? 'ok' : 'down');
             var lines = [];
-            lines.push('Host: ' + data.base);
-            lines.push('Request: ' + data.requestUrl);
+            lines.push('Base: ' + data.base);
+            lines.push('API: ' + data.apiBase);
+            lines.push('Stream: ' + data.streamUrl);
             lines.push('HTTP: ' + (data.status === null ? '-' : data.status) + ' in ' + data.durationMs + ' ms');
             if (data.contentType) lines.push('Content-Type: ' + data.contentType);
+            if (data.contentRange) lines.push('Content-Range: ' + data.contentRange);
             if (data.ok) {
-              lines.push('Tracks in response: ' + data.itemCount);
-              if (data.sample && data.sample.length) {
-                lines.push('', 'Sample:');
-                data.sample.forEach(function (s) {
-                  lines.push('- ' + s.title + (s.artist ? ' - ' + s.artist : '') + (s.duration ? ' (' + s.duration + 's)' : ''));
-                });
-              } else {
-                lines.push('No sample tracks were listed.');
-              }
+              lines.push('Loaded: ' + data.bytes + ' bytes');
+              lines.push('', 'The server got audio through this URL. Press play to load the Rickroll through it.');
+              audioEl.src = data.streamUrl;
+              audioRowEl.hidden = false;
             } else {
               if (data.error) lines.push('', 'Error:', data.error);
               if (data.snippet) lines.push('', 'Response snippet:', data.snippet);
@@ -449,6 +469,7 @@ export const sourceHostTestPage = `<!DOCTYPE html>
           .catch(function (err) {
             timeEl.textContent = Math.round(performance.now() - started) + ' ms';
             setStatus('Test failed', 'down');
+            hideAudio();
             outputEl.textContent = err.message;
           })
           .finally(function () {

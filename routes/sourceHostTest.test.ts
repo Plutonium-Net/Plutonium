@@ -13,18 +13,17 @@ async function app() {
   return server;
 }
 
-test("a host that answers the search shape passes and returns sample tracks", async () => {
+test("loads the Rickroll stream through a proxy base URL", async () => {
   let seen = "";
-  let origin = "";
+  let range = "";
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     seen = String(input);
-    origin = new Headers(init?.headers).get("origin") || "";
-    return Response.json({
-      data: {
-        items: [
-          { title: "Song One", duration: 213, artists: [{ name: "Band" }] },
-          { title: "Song Two", duration: 180, artist: "Other" },
-        ],
+    range = new Headers(init?.headers).get("range") || "";
+    return new Response(new Uint8Array(4096), {
+      status: 206,
+      headers: {
+        "content-type": "audio/mp4",
+        "content-range": "bytes 0-4095/3447032",
       },
     });
   }) as typeof fetch;
@@ -33,28 +32,56 @@ test("a host that answers the search shape passes and returns sample tracks", as
     const res = await (await app()).inject({
       method: "POST",
       url: "/api/music/source-host/test",
-      payload: { url: "mirror.test" },
+      payload: { url: "https://api.plutoniumnet.work/music/" },
     });
     expect(res.statusCode).toBe(200);
-    expect(seen).toBe("https://mirror.test/search/?s=test&limit=3");
-    expect(origin).toBe("https://listen.tidal.com");
+    expect(seen).toBe(
+      "https://api.plutoniumnet.work/music/api/music/stream?id=dQw4w9WgXcQ&source=ytm",
+    );
+    expect(range).toBe("bytes=0-65535");
     expect(res.json()).toMatchObject({
       ok: true,
-      base: "https://mirror.test",
-      status: 200,
-      itemCount: 2,
+      base: "https://api.plutoniumnet.work/music",
+      apiBase: "https://api.plutoniumnet.work/music/api/music",
+      status: 206,
+      contentType: "audio/mp4",
+      contentRange: "bytes 0-4095/3447032",
+      bytes: 4096,
       error: "",
-      sample: [
-        { title: "Song One", artist: "Band", duration: 213 },
-        { title: "Song Two", artist: "Other", duration: 180 },
-      ],
     });
   } finally {
     globalThis.fetch = realFetch;
   }
 });
 
-test("non-2xx, non-JSON, and wrong JSON shapes fail with a useful error", async () => {
+test("works with a root MAPI base and with a URL that already ends in /api/music", async () => {
+  const server = await app();
+  for (const url of ["https://mapi-asia.plutoniumnet.work", "https://mapi-asia.plutoniumnet.work/api/music"]) {
+    let seen = "";
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      seen = String(input);
+      return new Response(new Uint8Array(10), {
+        status: 206,
+        headers: { "content-type": "audio/mp4" },
+      });
+    }) as typeof fetch;
+    try {
+      const res = await server.inject({
+        method: "POST",
+        url: "/api/music/source-host/test",
+        payload: { url },
+      });
+      expect(res.json()).toMatchObject({ ok: true, base: "https://mapi-asia.plutoniumnet.work" });
+      expect(seen).toBe(
+        "https://mapi-asia.plutoniumnet.work/api/music/stream?id=dQw4w9WgXcQ&source=ytm",
+      );
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  }
+});
+
+test("reports HTTP errors, non-audio replies, and bad input", async () => {
   const server = await app();
   const run = async (response: Response) => {
     globalThis.fetch = (async () => response) as unknown as typeof fetch;
@@ -62,39 +89,42 @@ test("non-2xx, non-JSON, and wrong JSON shapes fail with a useful error", async 
       return (await server.inject({
         method: "POST",
         url: "/api/music/source-host/test",
-        payload: { url: "https://mirror.test" },
+        payload: { url: "https://mapi-asia.plutoniumnet.work" },
       })).json();
     } finally {
       globalThis.fetch = realFetch;
     }
   };
 
-  expect(await run(new Response("forbidden", { status: 403 }))).toMatchObject({
+  expect(
+    await run(
+      new Response(JSON.stringify({ error: "All stream sources failed", detail: "bot check" }), {
+        status: 502,
+        headers: { "content-type": "application/json" },
+      }),
+    ),
+  ).toMatchObject({
     ok: false,
-    status: 403,
-    error: "HTTP 403",
-    snippet: "forbidden",
+    status: 502,
+    error: "HTTP 502",
+    snippet: JSON.stringify({ error: "All stream sources failed", detail: "bot check" }),
   });
-  expect(await run(new Response("<html>hello</html>", { headers: { "content-type": "text/html" } }))).toMatchObject({
+
+  expect(
+    await run(new Response("<html>hello</html>", { headers: { "content-type": "text/html" } })),
+  ).toMatchObject({
     ok: false,
     status: 200,
-    error: "Response is not JSON (text/html).",
+    error: "The server returned text/html instead of audio.",
   });
-  expect(await run(Response.json({ data: { albums: [] } }))).toMatchObject({
-    ok: false,
-    error: "JSON has no data.items list (top-level: data).",
-  });
-});
 
-test("bad input is rejected before any request is made", async () => {
   let called = false;
   globalThis.fetch = (async () => {
     called = true;
     return Response.json({});
   }) as unknown as typeof fetch;
   try {
-    const server = await app();
-    for (const payload of [{}, { url: "ftp://mirror.test" }, { url: "http://" }]) {
+    for (const payload of [{}, { url: "ftp://mapi.test" }, { url: "http://" }]) {
       const res = await server.inject({
         method: "POST",
         url: "/api/music/source-host/test",
