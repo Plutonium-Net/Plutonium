@@ -840,6 +840,13 @@ async function assertPlayable(
   result: StreamResult,
   meta?: StreamMeta,
 ): Promise<void> {
+  // A local file is already on this disk. Probing it through SELF_ORIGIN
+  // fails on hosts that listen on another port, and adds a loopback hop.
+  if (result.file) {
+    const st = await fsp.stat(result.file).catch(() => null);
+    if (!st || st.size === 0) throw new Error("local audio file is missing or empty");
+    return;
+  }
   if (result.rawDash) {
     const declared = /mediaPresentationDuration="([^"]+)"/.exec(result.rawDash);
     const seconds = declared ? parseIsoDuration(declared[1]) : null;
