@@ -199,7 +199,8 @@ export async function cookieTestRoutes(fastify: FastifyInstance) {
     const cookieArgs = ytCookieArgs();
     const debug = body.debug === true;
     const args = [...cookieArgs, ...ytDlpRuntimeArgs()];
-    if (!debug) args.push("--no-warnings");
+    if (debug) args.push("--verbose");
+    else args.push("--no-warnings");
     args.push("--no-playlist");
     if (client) args.push("--extractor-args", `youtube:player_client=${client}`);
 
