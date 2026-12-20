@@ -307,6 +307,26 @@ async function fetchStoredPart(id: string): Promise<Buffer | null> {
   return await readBodyAtMost(res.body, chunkBytes() + 1024 * 1024);
 }
 
+export async function stelenaHas(key: string): Promise<boolean> {
+  if (!stelenaStoreConfigured()) return false;
+  const until = brokenKeys.get(key);
+  if (until !== undefined) {
+    if (until > Date.now()) return false;
+    brokenKeys.delete(key);
+  }
+  const keyBuf = storeKey();
+  if (!keyBuf) return false;
+  try {
+    return (await lookupPart(keyId(key, keyBuf))) !== null;
+  } catch (err) {
+    console.warn(
+      `[stelena-store] has ${key} failed:`,
+      err instanceof Error ? err.message : err,
+    );
+    return false;
+  }
+}
+
 export async function stelenaGet(key: string): Promise<Response | null> {
   if (!stelenaStoreConfigured()) return null;
   const until = brokenKeys.get(key);

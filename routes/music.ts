@@ -7,6 +7,7 @@ import {
   isYtmVideoId,
   ytmAudioFile,
   ytmBase,
+  ytmCachedFile,
   ytmConfigured,
   ytmMimeType,
   ytmResolveVideoId,
@@ -16,7 +17,7 @@ import {
 } from "../lib/ytm";
 import { getArt, isAllowedArtUrl, openArt } from "../lib/artCache";
 import { touchIfStale } from "../lib/cacheSweep";
-import { stelenaStoreConfigured } from "../lib/stelenaStore";
+import { stelenaHas, stelenaStoreConfigured } from "../lib/stelenaStore";
 import { musicSourceBreaker, SourceParkedError } from "../lib/sourceBreaker";
 import { LruCache } from "../lib/lruCache";
 
@@ -1307,6 +1308,36 @@ export async function musicRoutes(fastify: FastifyInstance) {
     }
   },
   );
+
+  // Tells the player whether a play will come from cache or start a fresh
+  // yt-dlp download. The local disk is checked first, then the Stelena store,
+  // so a cold Render instance still reports a stored track as cached.
+  fastify.get("/api/music/cache", async (req, reply) => {
+    const { id, source, title, artist, duration } = req.query as {
+      id?: string;
+      source?: SourcePriority;
+      title?: string;
+      artist?: string;
+      duration?: string;
+    };
+    if (!id) return musicError(reply, 400, "Missing required parameter: id");
+    reply.header("cache-control", "no-store");
+    if (!ytmConfigured()) return reply.send({ cached: false });
+
+    const sourceToUse = source || currentSourcePriority;
+    let videoId: string | null = null;
+    if (sourceToUse === "ytm" && isYtmVideoId(id)) videoId = id;
+    else if (title && artist) {
+      try {
+        videoId = await ytmResolveVideoId(artist, title, duration ? Number(duration) : undefined);
+      } catch {
+        videoId = null;
+      }
+    }
+    if (!videoId) return reply.send({ cached: false });
+    if (await ytmCachedFile(videoId)) return reply.send({ cached: true });
+    return reply.send({ cached: await stelenaHas(`ytm/${videoId}`) });
+  });
 
   fastify.get("/api/music/ytm/audio/:id", async (req, reply) => {
     const { id } = req.params as { id: string };

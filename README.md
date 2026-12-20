@@ -62,6 +62,7 @@ Every route returns JSON unless noted. Errors carry `{ "error": "..." }` and the
 | `GET /api/music/lookup/artist` | Tidal artist id from `name` |
 | `GET /api/music/art` | Artwork proxy, `u` is the upstream image URL. Only allowlisted hosts are fetched. 300 requests a minute |
 | `GET /api/music/ytm/audio/:id` | The cached audio file for an 11 character YouTube video id, with range support |
+| `GET /api/music/cache` | Whether a track is cached on disk or in Stelena; takes `id` and optionally `source`, `title`, `artist`, `duration` |
 | `GET /api/music/source` | The active source, measured latencies, and whether Tidal, YouTube Music and the Stelena cache are configured |
 | `POST /api/music/ping` | Re-measures both sources and returns the latencies |
 
