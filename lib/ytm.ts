@@ -559,7 +559,7 @@ const CACHE_DIR =
 // yt-dlp can sit for minutes when YouTube throws a bot check at it, and this
 // one downloads the whole track rather than just resolving a URL. Bound it so
 // a wedged download loses the stream race instead of holding a play open.
-const DOWNLOAD_TIMEOUT_MS = Number(process.env.YTM_DOWNLOAD_TIMEOUT_MS) || 45000;
+const DOWNLOAD_TIMEOUT_MS = Number(process.env.YTM_DOWNLOAD_TIMEOUT_MS) || 90000;
 
 // Which innertube clients to ask for stream URLs, tried **one at a time**.
 // Only used when no Invidious instance is set (see ytDlpAttempts).
@@ -577,7 +577,7 @@ const DOWNLOAD_TIMEOUT_MS = Number(process.env.YTM_DOWNLOAD_TIMEOUT_MS) || 45000
 // add one without editing code.
 const PLAYER_CLIENTS: string[] = (
   process.env.YTM_PLAYER_CLIENTS ||
-  "web_embedded,default,tv_embedded,web_safari,mweb,ios"
+  "web,default,web_embedded,tv_embedded,web_safari,mweb,ios"
 )
   .split(",")
   .map((s) => s.trim())
@@ -615,7 +615,7 @@ export function ytDlpVersion(): Promise<string | null> {
         const timer = setTimeout(() => {
           child.kill("SIGKILL");
           resolve(null);
-        }, 5000);
+        }, 15000);
         child.on("error", () => {
           clearTimeout(timer);
           resolve(null);

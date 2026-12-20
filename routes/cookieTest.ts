@@ -220,7 +220,7 @@ export async function cookieTestRoutes(fastify: FastifyInstance) {
     args.push("--print", "%(title)s\t%(uploader)s\t%(duration)s", target);
 
     const started = Date.now();
-    const result = await runProcess(binary, args, download ? 60000 : 30000);
+    const result = await runProcess(binary, args, download ? 90000 : 60000);
     const files: { name: string; bytes: number }[] = [];
     let downloadUrl = "";
     let downloadName = "";

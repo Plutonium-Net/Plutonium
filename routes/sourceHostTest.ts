@@ -1,7 +1,7 @@
 import { FastifyInstance } from "fastify";
 import { readBodyAtMost } from "../lib/readBodyAtMost";
 
-const PROBE_TIMEOUT_MS = 60000;
+const PROBE_TIMEOUT_MS = 90000;
 const RICKROLL_ID = "dQw4w9WgXcQ";
 const RANGE_BYTES = 64 * 1024;
 const ERROR_BODY_BYTES = 16 * 1024;

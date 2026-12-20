@@ -92,9 +92,9 @@ Everything is read from the environment. Values in brackets are defaults.
 | `YTM_INVIDIOUS_INSTANCE` | Host that downloads go through instead of YouTube [unset] |
 | `YTM_MAX_CONCURRENT_DOWNLOADS` | Cap on parallel yt-dlp runs, each one a Python process [3] |
 | `YTM_PARK_MS` | How long to stop trying after a run of bot checks or 403s [300000] |
-| `YTM_PLAYER_CLIENTS` | Player clients to try, comma separated, in order [web_embedded, default, tv_embedded, web_safari, mweb, ios] |
+| `YTM_PLAYER_CLIENTS` | Player clients to try, comma separated, in order [web, default, web_embedded, tv_embedded, web_safari, mweb, ios] |
 | `YTM_SEARCH_TIMEOUT_MS` | Innertube search timeout [6000] |
-| `YTM_DOWNLOAD_TIMEOUT_MS` | Cap on one download before the stream request loses the race [45000] |
+| `YTM_DOWNLOAD_TIMEOUT_MS` | Cap on one download before the stream request loses the race [90000] |
 | `YTM_CACHE_DIR` | Where downloaded audio is kept [data/ytm-cache] |
 | `YTM_CACHE_MAX_GB` | Disk ceiling for that directory [8] |
 | `ART_CACHE_DIR` | Where artwork is kept [data/art-cache] |
