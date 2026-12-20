@@ -57,8 +57,9 @@ Commands are gated to one staff role id, checked centrally in the interaction di
 | `GET` | `/online` | Online member counts, cached up to 30 seconds |
 | `GET` | `/feedback/types` | Categories the feedback form offers |
 | `POST` | `/feedback` | Submit a report |
-| `POST` | `/pchat/files` | Store an encrypted pChat file; needs a Firebase bearer token |
-| `GET` | `/pchat/files/:id` | Download an encrypted pChat file; needs a Firebase bearer token |
+| `POST` | `/pchat/files` | Store an encrypted pChat file; needs a Firebase bearer token or `PCHAT_FILES_API_KEY` |
+| `GET` | `/pchat/files/:id` | Download an encrypted pChat file; needs a Firebase bearer token or `PCHAT_FILES_API_KEY` |
+| `GET` | `/pchat/files/lookup?key=` | Find the newest complete encrypted cache upload for a key; needs a Firebase bearer token or `PCHAT_FILES_API_KEY` |
 | `POST` | `/verify/complete` | Called by the verification page after a captcha pass |
 | `GET` | `/` | The holder page |
 | `GET` | `/favicon.png` | The white Plutonium icon |
@@ -113,7 +114,11 @@ Every frame carries `sentAt`, so a client can correct for clock drift. Upgrades 
 
 `POST /pchat/files` stores an encrypted file in the private Discord channel named by `PCHAT_FILES_GUILD_ID` and `PCHAT_FILES_CHANNEL_ID`. The browser encrypts the bytes before upload, and the file name is random so Discord does not learn the original name. Files can be up to 10 MB. The reply is `{ "ok": true, "id": "...", "size": 123 }`.
 
-`GET /pchat/files/:id` returns the stored bytes as `application/octet-stream` with `Content-Disposition: attachment; filename="pchat-file.bin"`. Both routes need a Firebase bearer token. They answer `503` when the file channel is not configured.
+`GET /pchat/files/:id` returns the stored bytes as `application/octet-stream` with `Content-Disposition: attachment; filename="pchat-file.bin"`.
+
+The normal routes need a Firebase bearer token. A machine client such as MAPI can send `x-api-key: <PCHAT_FILES_API_KEY>` instead. All routes answer `503` when the file channel is not configured.
+
+`POST /pchat/files` also accepts optional cache metadata: `key`, `upload`, `part`, `total` and `type`. With a valid key it names the attachment `mapi_<key>_<upload>_<part>of<total>_<type>.bin` instead of a random pChat name. `GET /pchat/files/lookup?key=<key>` scans the file channel for the newest complete upload of that key and answers `{ "ok": true, "contentType": "...", "parts": ["..."] }`, or `404` when none exists.
 
 ### Verification callback
 
@@ -162,6 +167,7 @@ Two background tickers write one entry per tick, which is about 4.3k writes a da
 | `ANNOUNCEMENTS_CHANNEL_ID`, `ANNOUNCEMENTS_ROLE_ID` | built in | Announcements panel and the role its buttons hand out |
 | `FEEDBACK_CHANNEL_ID`, `FEEDBACK_PING_ROLE_ID` | built in, unset | Where reports land and who gets pinged |
 | `PCHAT_FILES_GUILD_ID`, `PCHAT_FILES_CHANNEL_ID` | unset | Private Discord server and channel for encrypted pChat files |
+| `PCHAT_FILES_API_KEY` | unset | Shared service key accepted as `x-api-key` on the pChat file routes |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CONFIG_URL` | unset, built in | Feedback storage |
 | `STATUS_MONITOR` | `true` | Run the uptime monitor |
 | `STATUS_INTERVAL_MS` | `60000` | Time between check passes, minimum 15 seconds |

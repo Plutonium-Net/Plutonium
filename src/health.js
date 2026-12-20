@@ -205,6 +205,19 @@ function startHealthServer(client) {
             });
             return;
         }
+        if (req.method === "GET" && (url.pathname === "/pchat/files/lookup" || url.pathname === "/pchat/files/lookup/")) {
+            const key = url.searchParams.get("key") ?? "";
+            (0, pchat_files_1.handlePchatFileLookup)(req, res, client, key).catch((err) => {
+                console.error("[pchat-files] Unhandled error looking up a cache file:", err);
+                if (!res.headersSent) {
+                    res.writeHead(500, { "Content-Type": "application/json" });
+                    res.end(JSON.stringify({ ok: false, error: "internal", message: "Internal error looking up that file." }));
+                    return;
+                }
+                res.end();
+            });
+            return;
+        }
         if (req.method === "GET" && /^\/pchat\/files\/[^/]+\/?$/.test(url.pathname)) {
             const fileId = url.pathname.replace(/^\/pchat\/files\//, "").replace(/\/$/, "");
             (0, pchat_files_1.handlePchatFileDownload)(req, res, client, fileId).catch((err) => {

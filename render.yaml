@@ -36,6 +36,9 @@ services:
         sync: false
       - key: PCHAT_FILES_CHANNEL_ID
         sync: false
+      # Shared key for service clients (such as MAPI) that store and fetch files.
+      - key: PCHAT_FILES_API_KEY
+        sync: false
       - key: FIREBASE_PROJECT_ID
         sync: false
       - key: FIREBASE_CONFIG_URL
