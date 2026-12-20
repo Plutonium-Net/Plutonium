@@ -88,6 +88,8 @@ The client never loads an ad script from the ad network. Each slot is mirrored h
 
 `/music/*` forwards to the MAPI instance named by `MUSIC_ORIGIN` at its root, so `/music/api/music/stream` here becomes `<origin>/api/music/stream` there. If an older instance is mounted under a path such as `/music`, include that path in `MUSIC_ORIGIN`. Methods, query strings and the `Range` headers pass through untouched, which is what makes seeking in the audio stream work. Only hop-by-hop and recomputed headers are dropped.
 
+When the music source is `lyra`, `lyra.zip` or `https://lyra.zip`, the Worker answers `/music/api/music/search`, `/browse`, `/stream`, `/cache`, `/art` and `/source` itself from Lyra's `api/music` routes. Tracks are mapped to Plutonium's client shape, and Lyra's HLS audio is joined into one range-seekable M4A and cached at the edge. Set `MUSIC_SOURCE=lyra.zip` to make Lyra the default source, or pass `?source=lyra.zip` on a request. `MUSIC_ORIGIN` is not needed for Lyra requests.
+
 ### Soundboard
 
 `/soundboard/instants` serves the myinstants catalogue from its public HTML pages with `page`, `take` and `name` parameters. Each HTML page holds 36 sounds, so a `take` of 100 reads the pages that cover that range and returns one list. Search uses the same HTML pages, so it works past page 3. `/soundboard/audio` and `/soundboard/asset` relay the sound files and sprites, and `/soundboard/buttons` returns the pad markup and its stylesheet for a batch of slugs, read in groups of eight. Answers are cached at the edge.
@@ -124,6 +126,8 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `GROQ_API_KEY` | AI chat, speech and transcription |
 | `HYPERBEAM_API_KEY` | Virtual machine and cloud gaming sessions |
 | `MUSIC_ORIGIN` | Base URL of the MAPI instance behind `/music` |
+| `MUSIC_SOURCE` | Default music source; set to `lyra.zip` to use Lyra instead of MAPI |
+| `LYRA_BASE` | Lyra origin for search, home and playback, defaults to `https://lyra.zip` |
 | `REVENUE_URL` | Site whose test output `GET /revenue` mirrors, and the popunder fallback |
 | `AD_BANNER_URL` | Banner script that `GET /ads/banner.js` mirrors |
 | `AD_BANNER_CONTAINER` | Banner slot element id, defaults to the network's `container-86e2b98bae93129c2b364eddf8c6f63b` |

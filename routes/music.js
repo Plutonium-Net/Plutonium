@@ -1,4 +1,5 @@
 import { fail } from '../lib/responses.js';
+import { handle as handleLyra, wantsLyra } from '../lib/lyra.js';
 
 /*
  * Proxy for the music backend (MAPI), so the app can talk to
@@ -33,10 +34,23 @@ const DROP_HEADERS = new Set([
 export async function handle(request, env, url, path) {
   if (!METHODS.has(request.method)) return fail('Method not allowed', 405);
 
+  const rest = path && path !== '/' ? (path.startsWith('/') ? path : `/${path}`) : '';
+
+  // A Lyra request does not need MAPI at all. Anything else still goes to
+  // MUSIC_ORIGIN exactly as before.
+  if (wantsLyra(url, env)) {
+    try {
+      const lyraResponse = await handleLyra(request, env, url, rest);
+      if (lyraResponse) return lyraResponse;
+    } catch (err) {
+      console.error('[music/lyra] failed', err);
+      return fail('Lyra backend failed', 502);
+    }
+  }
+
   const origin = String(env.MUSIC_ORIGIN || '').trim().replace(/\/+$/, '');
   if (!origin) return fail('Music proxy is not configured', 503, { missing: 'MUSIC_ORIGIN' });
 
-  const rest = path && path !== '/' ? (path.startsWith('/') ? path : `/${path}`) : '';
   const target = new URL(`${origin}${rest}`);
   target.search = url.search;
 
