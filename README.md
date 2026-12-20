@@ -88,7 +88,7 @@ The client never loads an ad script from the ad network. Each slot is mirrored h
 
 `/music/*` forwards to the MAPI instance named by `MUSIC_ORIGIN` at its root, so `/music/api/music/stream` here becomes `<origin>/api/music/stream` there. If an older instance is mounted under a path such as `/music`, include that path in `MUSIC_ORIGIN`. Methods, query strings and the `Range` headers pass through untouched, which is what makes seeking in the audio stream work. Only hop-by-hop and recomputed headers are dropped.
 
-When the music source is `lyra`, `lyra.zip` or `https://lyra.zip`, the Worker answers `/music/api/music/search`, `/browse`, `/stream`, `/cache`, `/art` and `/source` itself from Lyra's `api/music` routes. Tracks are mapped to Plutonium's client shape, and Lyra's HLS audio is joined into one range-seekable M4A and cached at the edge. Set `MUSIC_SOURCE=lyra.zip` to make Lyra the default source, or pass `?source=lyra.zip` on a request. `MUSIC_ORIGIN` is not needed for Lyra requests.
+When the music source is `lyra`, `lyra.zip` or `https://lyra.zip`, the Worker answers `/music/api/music/search`, `/browse`, `/stream`, `/cache`, `/art` and `/source` itself from Lyra's `api/music` routes. Every Lyra call asks for `source=yt`, so search and browse use YouTube Music tracks and playback uses Lyra's direct YouTube Music MP4 stream with range support. Tracks are mapped to Plutonium's client shape. Set `MUSIC_SOURCE=lyra.zip` to make Lyra the default source, or pass `?source=lyra.zip` on a request. `MUSIC_ORIGIN` is not needed for Lyra requests.
 
 ### Soundboard
 
