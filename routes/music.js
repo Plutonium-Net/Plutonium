@@ -4,10 +4,11 @@ import { fail } from '../lib/responses.js';
  * Proxy for the music backend (MAPI), so the app can talk to
  * api.plutoniumnet.work/music instead of the origin directly.
  *
- * Set MUSIC_ORIGIN in the Worker's environment to the site's origin, e.g.
- *   MUSIC_ORIGIN = https://136-64-187-203.sslip.io
- * The upstream mounts MAPI under /music, so /music/api/music/search here
- * becomes <origin>/music/api/music/search there.
+ * Set MUSIC_ORIGIN in the Worker's environment to the MAPI base URL, e.g.
+ *   MUSIC_ORIGIN = https://mapi-asia.plutoniumnet.work
+ * MAPI serves /api/music at its root, so /music/api/music/search here
+ * becomes <origin>/api/music/search there. For an older instance mounted
+ * under /music, include that path in MUSIC_ORIGIN.
  */
 const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE']);
 
@@ -36,8 +37,7 @@ export async function handle(request, env, url, path) {
   if (!origin) return fail('Music proxy is not configured', 503, { missing: 'MUSIC_ORIGIN' });
 
   const rest = path && path !== '/' ? (path.startsWith('/') ? path : `/${path}`) : '';
-  const base = /\/music$/i.test(origin) ? origin : `${origin}/music`;
-  const target = new URL(`${base}${rest}`);
+  const target = new URL(`${origin}${rest}`);
   target.search = url.search;
 
   const headers = new Headers();

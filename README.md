@@ -86,7 +86,7 @@ The client never loads an ad script from the ad network. Each slot is mirrored h
 
 ### Music
 
-`/music/*` forwards to the instance named by `MUSIC_ORIGIN` under its own `/music` mount, so `/music/api/music/stream` here becomes `<origin>/music/api/music/stream` there. Methods, query strings and the `Range` headers pass through untouched, which is what makes seeking in the audio stream work. Only hop-by-hop and recomputed headers are dropped.
+`/music/*` forwards to the MAPI instance named by `MUSIC_ORIGIN` at its root, so `/music/api/music/stream` here becomes `<origin>/api/music/stream` there. If an older instance is mounted under a path such as `/music`, include that path in `MUSIC_ORIGIN`. Methods, query strings and the `Range` headers pass through untouched, which is what makes seeking in the audio stream work. Only hop-by-hop and recomputed headers are dropped.
 
 ### Soundboard
 
@@ -123,7 +123,7 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `SITE_URL` | OAuth redirect base |
 | `GROQ_API_KEY` | AI chat, speech and transcription |
 | `HYPERBEAM_API_KEY` | Virtual machine and cloud gaming sessions |
-| `MUSIC_ORIGIN` | Origin of the music instance behind `/music` |
+| `MUSIC_ORIGIN` | Base URL of the MAPI instance behind `/music` |
 | `REVENUE_URL` | Site whose test output `GET /revenue` mirrors, and the popunder fallback |
 | `AD_BANNER_URL` | Banner script that `GET /ads/banner.js` mirrors |
 | `AD_BANNER_CONTAINER` | Banner slot element id, defaults to the network's `container-86e2b98bae93129c2b364eddf8c6f63b` |
