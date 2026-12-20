@@ -19,6 +19,7 @@ import crypto from "node:crypto";
 import { ConcurrencyGate } from "./concurrencyGate";
 import { r2Get, r2PutFile } from "./r2";
 import { LruCache } from "./lruCache";
+import { ytCookieArgs, ytCookieHeader } from "./ytCookies";
 
 // There is no built-in YouTube Music host: whoever runs this sets YTM_BASE to
 // the origin to search and download from (https://music.youtube.com, or a
@@ -53,7 +54,7 @@ const INNERTUBE_CLIENT_VERSION = "1.20260927.17.00";
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36";
 
-function innertubeHeaders(base: string): Record<string, string> {
+function innertubeHeaders(base: string, cookie: string | null = null): Record<string, string> {
   const origin = new URL(base).origin;
   return {
     "Content-Type": "application/json",
@@ -64,6 +65,7 @@ function innertubeHeaders(base: string): Record<string, string> {
     "Accept-Language": "en-US,en;q=0.9",
     "X-Youtube-Client-Name": "67",
     "X-Youtube-Client-Version": INNERTUBE_CLIENT_VERSION,
+    ...(cookie ? { Cookie: cookie } : {}),
   };
 }
 
@@ -391,13 +393,14 @@ function tidy(tracks: YtmTrack[], q: string, maxSeconds: number): YtmTrack[] {
 
 async function innertubeSearch(q: string, limit: number): Promise<YtmTrack[]> {
   const base = requireYtmBase();
+  const cookie = await ytCookieHeader();
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), SEARCH_TIMEOUT_MS);
   let response: Response;
   try {
     response = await fetch(`${base}/youtubei/v1/search?prettyPrint=false`, {
       method: "POST",
-      headers: innertubeHeaders(base),
+      headers: innertubeHeaders(base, cookie),
       body: JSON.stringify({
         context: {
           client: {
@@ -728,6 +731,13 @@ export function ytmStats() {
   };
 }
 
+/** Forget parked and failed state after new cookies are saved. */
+export function resetYtmBlockState(): void {
+  blockedStreak = 0;
+  parkedUntil = 0;
+  recentFailures.clear();
+}
+
 function runYtDlp(binary: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(binary, args);
@@ -882,6 +892,7 @@ function downloadWithYtDlp(id: string): Promise<string> {
       );
 
     await fsp.mkdir(CACHE_DIR, { recursive: true });
+    const cookieArgs = ytCookieArgs();
 
     const failures: string[] = [];
     for (const [client, extra] of ytDlpAttempts(id)) {
@@ -893,6 +904,7 @@ function downloadWithYtDlp(id: string): Promise<string> {
 
       try {
         await runYtDlp(binary, [
+          ...cookieArgs,
           "-f",
           "bestaudio[ext=m4a]/bestaudio[ext=webm]/bestaudio/best",
           "-o",

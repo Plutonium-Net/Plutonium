@@ -39,6 +39,14 @@ Every route returns JSON unless noted. Errors carry `{ "error": "..." }` and the
 | Route | What it does |
 | --- | --- |
 | `GET /` | The status page in HTML |
+| `GET /test` | Quick cookie test page: paste a YouTube cookie source, save it, and test yt-dlp |
+| `GET /test/source` | Source host test page: paste a music API mirror host and test its search endpoint |
+| `POST /api/music/source-host/test` | Test one music API host by calling `/search/?s=test&limit=3` and checking for `data.items` |
+| `GET /api/music/cookies` | Saved cookie file state, cookie count, yt-dlp path and `YTM_BASE` |
+| `POST /api/music/cookies` | Save a pasted cookie source (Cookie header, Netscape cookies.txt or JSON export) |
+| `DELETE /api/music/cookies` | Remove the saved cookie file |
+| `POST /api/music/cookies/test` | Save an optional `source` and run yt-dlp against `target`; set `download` to fetch the audio and return a `downloadUrl` |
+| `GET /api/music/cookies/test/file/:token` | Download the audio kept from a download test (expires after 10 minutes) |
 | `GET /health` | Health check: `{ "status": "ok", "service": "music", "time": "...", "uptime_s": 0, ... }` with memory, the sources that are configured and the stream and cache counters |
 | `GET /favicon.png` | The white Plutonium icon |
 | `GET /api/music/search` | Tracks from the active source, plus Tidal albums and artists. `q` is the query, `limit` defaults to `30`, `source` forces `ytm` or `tidal`. Cached for two minutes |
@@ -78,6 +86,8 @@ Everything is read from the environment. Values in brackets are defaults.
 | `PORT` | Listening port, takes precedence when a host assigns one |
 | `MUSIC_PORT` | Listening port when `PORT` is unset [2010] |
 | `YTM_BASE` | Origin to search and download from, no trailing path, for example `https://music.youtube.com`. Unset switches the audio source off |
+| `YTM_COOKIE_FILE` | Netscape cookie file for yt-dlp and innertube, saved by the `/test` page [yt-cookies.txt in the project root] |
+| `YTM_COOKIES_B64` | Base64 of a cookie source, decoded into the cookie file at boot. Use this on hosts with an ephemeral disk such as Render [unset] |
 | `YT_DLP_PATH` | Path to the yt-dlp binary. Set it when yt-dlp is not at one of the two default paths, since `PATH` is not searched [checks /usr/local/bin/yt-dlp, then /usr/bin/yt-dlp] |
 | `YTM_INVIDIOUS_INSTANCE` | Host that downloads go through instead of YouTube [unset] |
 | `YTM_MAX_CONCURRENT_DOWNLOADS` | Cap on parallel yt-dlp runs, each one a Python process [3] |

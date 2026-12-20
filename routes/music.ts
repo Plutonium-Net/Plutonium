@@ -11,6 +11,7 @@ import {
   ytmMimeType,
   ytmResolveVideoId,
   ytmSearch,
+  resetYtmBlockState,
   type YtmTrack,
 } from "../lib/ytm";
 import { getArt, isAllowedArtUrl, openArt } from "../lib/artCache";
@@ -179,6 +180,12 @@ let lastPingTime = 0;
 const streamProxy = { open: 0, started: 0, finished: 0 };
 export function musicStats() {
   return { ...streamProxy, sources: musicSourceBreaker.stats() };
+}
+
+/** Unpark ytm after new cookies are saved, so the next search or play retries. */
+export function resetYtmSourceState(): void {
+  musicSourceBreaker.recordSuccess("ytm");
+  resetYtmBlockState();
 }
 const PING_INTERVAL = 300000;
 

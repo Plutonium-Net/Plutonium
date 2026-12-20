@@ -65,7 +65,14 @@ export const musicPage = `<!DOCTYPE html>
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
     min-height: 64px;
+  }
+
+  .top-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
   }
 
   .brand {
@@ -270,7 +277,11 @@ export const musicPage = `<!DOCTYPE html>
   <header class="top">
     <div class="wrap">
       <p class="brand">Music</p>
-      <a href="https://plutoniumnet.work/">plutoniumnet.work</a>
+      <nav class="top-links" aria-label="Music pages">
+        <a href="/test">Cookie test</a>
+        <a href="/test/source">Source host</a>
+        <a href="https://plutoniumnet.work/">plutoniumnet.work</a>
+      </nav>
     </div>
   </header>
 

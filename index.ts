@@ -3,11 +3,16 @@ import Fastify from "fastify";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import { musicRoutes, musicStats } from "./routes/music";
+import { cookieTestRoutes } from "./routes/cookieTest";
+import { sourceHostTestRoutes } from "./routes/sourceHostTest";
 import { startCacheSweep } from "./lib/cacheSweep";
 import { artCacheDir, artCacheStats } from "./lib/artCache";
 import { r2 } from "./lib/r2";
 import { ytmBase, ytmCacheDir, ytmConfigured, ytmStats } from "./lib/ytm";
 import { musicPage } from "./lib/page";
+import { cookieTestPage } from "./lib/cookiePage";
+import { sourceHostTestPage } from "./lib/sourcePage";
+import { loadYtCookiesFromEnv } from "./lib/ytCookies";
 
 const fastify = Fastify({ logger: { level: "info" } });
 const icon = readFileSync(new URL("./favicon.png", import.meta.url));
@@ -17,12 +22,26 @@ async function startServer() {
   // Off unless a route asks for it (the artwork proxy does).
   await fastify.register(rateLimit, { global: false });
   fastify.register(musicRoutes);
+  fastify.register(cookieTestRoutes);
+  fastify.register(sourceHostTestRoutes);
 
   // The page a browser gets at the root. The readings it shows come from
   // /health below.
   fastify.get("/", async (_req, reply) => {
     reply.type("text/html; charset=utf-8").header("cache-control", "public, max-age=300");
     return musicPage;
+  });
+
+  // Quick cookie test page: paste a cookie source, save it, test yt-dlp.
+  fastify.get("/test", async (_req, reply) => {
+    reply.type("text/html; charset=utf-8").header("cache-control", "no-store");
+    return cookieTestPage;
+  });
+
+  // Source host test page: paste a music API mirror host and test it.
+  fastify.get("/test/source", async (_req, reply) => {
+    reply.type("text/html; charset=utf-8").header("cache-control", "no-store");
+    return sourceHostTestPage;
   });
 
   // Health check for monitors and for the page: a yes/no plus enough state to
@@ -58,6 +77,11 @@ async function startServer() {
         error: `${req.url} was not found on this server. Check the spelling and try again.`,
       });
   });
+
+  const envCookies = await loadYtCookiesFromEnv();
+  if (envCookies.loaded) {
+    console.log(`Cookies: loaded ${envCookies.count} from YTM_COOKIES_B64 into ${envCookies.path}`);
+  }
 
   try {
     // PORT first, so a host that assigns one needs no extra config.

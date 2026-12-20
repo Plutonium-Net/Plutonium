@@ -2,3 +2,5 @@ node_modules
 dist
 data
 .env
+yt-cookies.txt
+yt-cookies.b64
