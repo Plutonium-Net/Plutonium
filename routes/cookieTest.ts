@@ -16,6 +16,7 @@ import {
   resolveYtDlpPath,
   ytDlpRuntimeArgs,
   ytDlpSpawnEnv,
+  ytDlpVersion,
   ytmBase,
   ytmConfigured,
 } from "../lib/ytm";
@@ -108,6 +109,13 @@ export async function cookieTestRoutes(fastify: FastifyInstance) {
       ytmBase: ytmBase(),
       ytmConfigured: ytmConfigured(),
       ytdlp: await resolveYtDlpPath(),
+      ytdlpVersion: await ytDlpVersion(),
+      jsRuntimeArgs: ytDlpRuntimeArgs(),
+      runtime: {
+        bun: (process.versions as { bun?: string }).bun ?? null,
+        execPath: process.execPath,
+        platform: process.platform,
+      },
     });
   });
 
@@ -162,6 +170,7 @@ export async function cookieTestRoutes(fastify: FastifyInstance) {
       target?: unknown;
       download?: unknown;
       client?: unknown;
+      debug?: unknown;
     };
 
     if (typeof body.source === "string" && body.source.trim()) {
@@ -188,7 +197,10 @@ export async function cookieTestRoutes(fastify: FastifyInstance) {
         ? body.client.trim()
         : "";
     const cookieArgs = ytCookieArgs();
-    const args = [...cookieArgs, ...ytDlpRuntimeArgs(), "--no-warnings", "--no-playlist"];
+    const debug = body.debug === true;
+    const args = [...cookieArgs, ...ytDlpRuntimeArgs()];
+    if (!debug) args.push("--no-warnings");
+    args.push("--no-playlist");
     if (client) args.push("--extractor-args", `youtube:player_client=${client}`);
 
     let workDir = "";

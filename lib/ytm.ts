@@ -596,7 +596,38 @@ const YT_DLP_CACHE_DIR =
 // always runs on Bun, so enable Bun for yt-dlp and make sure its folder is
 // on the child PATH even when the host did not export it.
 export function ytDlpRuntimeArgs(): string[] {
-  return ["--js-runtimes", "bun"];
+  return ["--js-runtimes", `bun:${process.execPath}`];
+}
+
+/** Version reported by the configured yt-dlp binary, for diagnostics. */
+let ytDlpVersionPromise: Promise<string | null> | null = null;
+export function ytDlpVersion(): Promise<string | null> {
+  if (!ytDlpVersionPromise) {
+    ytDlpVersionPromise = (async () => {
+      const binary = await resolveYtDlpPath();
+      if (!binary) return null;
+      return new Promise<string | null>((resolve) => {
+        const child = spawn(binary, ["--version"], { env: ytDlpSpawnEnv() });
+        let out = "";
+        child.stdout?.on("data", (chunk) => {
+          out = (out + String(chunk)).slice(0, 200);
+        });
+        const timer = setTimeout(() => {
+          child.kill("SIGKILL");
+          resolve(null);
+        }, 5000);
+        child.on("error", () => {
+          clearTimeout(timer);
+          resolve(null);
+        });
+        child.on("close", (code) => {
+          clearTimeout(timer);
+          resolve(code === 0 ? out.trim() : null);
+        });
+      });
+    })();
+  }
+  return ytDlpVersionPromise;
 }
 
 export function ytDlpSpawnEnv(): NodeJS.ProcessEnv {
