@@ -15,7 +15,7 @@ import {
 import { playChannel, setVolume as setRadioVolume, toggleMute as toggleRadioMute } from '@/lib/radio/player'
 import { fetchLyrics, type Lyrics } from '@/lib/music/lyrics'
 import KaraokeLyrics from './karaoke-lyrics'
-import { artUrl, browseMusic, searchMusic, trackKey, type MusicTrack } from '@/lib/music/api'
+import { artUrl, browseMusic, isTrackCached, searchMusic, trackKey, type MusicTrack } from '@/lib/music/api'
 import {
   activePlaylist,
   addToPlaylist,
@@ -425,6 +425,9 @@ export default function MusicPage({
 
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const [full, setFull] = useState(false)
+  const [cacheNotice, setCacheNotice] = useState(false)
+  const cacheCheckKeyRef = useRef<string | null>(null)
+  const cacheNoticeTimer = useRef<number | null>(null)
   const [lyrics, setLyrics] = useState<Lyrics | null>(null)
   const [lyricsState, setLyricsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
 
@@ -534,9 +537,34 @@ export default function MusicPage({
   useEffect(
     () => () => {
       if (addedTimer.current !== null) window.clearTimeout(addedTimer.current)
+      if (cacheNoticeTimer.current !== null) window.clearTimeout(cacheNoticeTimer.current)
     },
     [],
   )
+
+  /* Check the backend cache when a track starts loading. A resumed paused
+   * song keeps its key in the ref, so it does not check twice. */
+  useEffect(() => {
+    if (!track || player.state !== 'loading') return undefined
+    const key = trackKey(track)
+    if (cacheCheckKeyRef.current === key) return undefined
+    cacheCheckKeyRef.current = key
+    setCacheNotice(false)
+    if (cacheNoticeTimer.current !== null) window.clearTimeout(cacheNoticeTimer.current)
+
+    const controller = new AbortController()
+    let alive = true
+    isTrackCached(track, controller.signal).then((cached) => {
+      if (!alive || cached) return
+      setCacheNotice(true)
+      cacheNoticeTimer.current = window.setTimeout(() => setCacheNotice(false), 5200)
+    })
+
+    return () => {
+      alive = false
+      controller.abort()
+    }
+  }, [track, player.state])
 
   const lyricsKey = track ? trackKey(track) : null
 
@@ -647,6 +675,11 @@ export default function MusicPage({
 
   return (
     <div className="music-page">
+      {cacheNotice && (
+        <div className="music-page__cache-toast" role="status" aria-live="polite">
+          Your song will take longer to load because it isn&apos;t cached, but don&apos;t worry, it will be cached on the next load.
+        </div>
+      )}
       <div className="music-page__top">
         <label className="music-page__search">
           <span className="music-page__search-icon" aria-hidden="true">

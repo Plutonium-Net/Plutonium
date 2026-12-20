@@ -67,6 +67,24 @@ export function trackKey(track: MusicTrack): string {
   return `${track.source ?? 'track'}:${track.id}`
 }
 
+/* True when the backend has the track on disk or in its Stelena store. Any
+ * failed check returns true so the player never shows a false slow-load notice. */
+export async function isTrackCached(track: MusicTrack, signal?: AbortSignal): Promise<boolean> {
+  const params = new URLSearchParams({ id: String(track.id) })
+  if (track.source) params.set('source', track.source)
+  if (track.title) params.set('title', track.title)
+  if (track.artist) params.set('artist', track.artist)
+  if (track.duration) params.set('duration', String(track.duration))
+  try {
+    const response = await fetch(`${MUSIC_API_BASE}/api/music/cache?${params.toString()}`, { signal })
+    if (!response.ok) return true
+    const body = (await response.json()) as { cached?: boolean }
+    return body.cached !== false
+  } catch {
+    return true
+  }
+}
+
 /* Used when tracks come back from storage as well as from the API. */
 export function normaliseTrack(raw: unknown): MusicTrack | null {
   if (!raw || typeof raw !== 'object') return null

@@ -921,6 +921,32 @@
   }
 }
 
+/* Cache notice: a small pill above the player bar. */
+.music-page .music-page__cache-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 108px;
+  z-index: 75;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: music-cache-toast-in 0.16s ease-out;
+}
+
+@keyframes music-cache-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+}
+
 /* Player bar. */
 .music-page .music-page__bar {
   display: grid;
