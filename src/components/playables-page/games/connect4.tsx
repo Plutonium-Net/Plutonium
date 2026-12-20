@@ -14,6 +14,7 @@ import { createRoom, joinRoom, type RoomLink, type RoomSnapshot } from '@/lib/pl
 import { useAccount } from '@/hooks/use-account'
 import { play } from '@/lib/playables/sound'
 import RoomInvite from '../room-invite'
+import VersusPopup from '../versus-popup'
 
 export default function Connect4Game({
   initialCode = '',
@@ -84,7 +85,7 @@ export default function Connect4Game({
     setBusy(true)
     setNotice(null)
 
-    link.current = joinRoom<Connect4State>(code, 'connect4', user.idToken, {
+    link.current = joinRoom<Connect4State>(code, 'connect4', {
       onOpen: () => setBusy(false),
       onSeat: (assigned, snapshot) => {
         setBusy(false)
@@ -122,7 +123,7 @@ export default function Connect4Game({
     setBusy(true)
     setNotice(null)
     try {
-      connect(await createRoom(user.idToken, 'connect4'))
+      connect(await createRoom('connect4'))
     } catch (error) {
       setBusy(false)
       setNotice(error instanceof Error ? error.message : 'Could not create a room')
@@ -184,7 +185,7 @@ export default function Connect4Game({
           aria-pressed={!online}
           onClick={() => setMode('local')}
         >
-          Hot-seat
+          Local Game
         </button>
         <button
           type="button"
@@ -197,7 +198,7 @@ export default function Connect4Game({
       </div>
 
       {online && !user ? (
-        <p className="c4__note">Sign in to play online. Hot-seat works without an account.</p>
+        <p className="c4__note">Sign in to play online. Local Game works without an account.</p>
       ) : null}
 
       {online && user && !room ? (
@@ -289,6 +290,7 @@ export default function Connect4Game({
           </button>
         </div>
       )}
+      <VersusPopup room={room} seat={seat} />
     </div>
   )
 }

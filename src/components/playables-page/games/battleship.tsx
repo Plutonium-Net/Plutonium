@@ -22,6 +22,7 @@ import { createRoom, joinRoom, type RoomLink, type RoomSnapshot } from '@/lib/pl
 import { useAccount } from '@/hooks/use-account'
 import { play } from '@/lib/playables/sound'
 import RoomInvite from '../room-invite'
+import VersusPopup from '../versus-popup'
 
 function Board({
   fleet,
@@ -151,7 +152,7 @@ export default function BattleshipGame({
     setBusy(true)
     setNotice(null)
 
-    link.current = joinRoom<BattleshipState>(code, 'battleship', user.idToken, {
+    link.current = joinRoom<BattleshipState>(code, 'battleship', {
       onOpen: () => setBusy(false),
       onSeat: (assigned, snapshot) => {
         setBusy(false)
@@ -192,7 +193,7 @@ export default function BattleshipGame({
     setBusy(true)
     setNotice(null)
     try {
-      connect(await createRoom(user.idToken, 'battleship'))
+      connect(await createRoom('battleship'))
     } catch (error) {
       setBusy(false)
       setNotice(error instanceof Error ? error.message : 'Could not create a room')
@@ -351,7 +352,7 @@ export default function BattleshipGame({
           aria-pressed={!online}
           onClick={() => setMode('local')}
         >
-          Hot-seat
+          Local Game
         </button>
         <button
           type="button"
@@ -364,7 +365,7 @@ export default function BattleshipGame({
       </div>
 
       {online && !user ? (
-        <p className="bs__note">Sign in to play online. Hot-seat works without an account.</p>
+        <p className="bs__note">Sign in to play online. Local Game works without an account.</p>
       ) : null}
 
       {online && user && !room ? (
@@ -546,6 +547,7 @@ export default function BattleshipGame({
       ) : null}
 
       {notice ? <p className="bs__note">{notice}</p> : null}
+      <VersusPopup room={room} seat={seat} />
     </div>
   )
 }

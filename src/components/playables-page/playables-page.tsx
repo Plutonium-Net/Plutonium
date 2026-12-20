@@ -198,7 +198,9 @@ export default function PlayablesPage({
     return () => window.removeEventListener('plu:playables-join', onJoin)
   }, [openInvite])
 
-  const shellClass = `playables-page${embedded ? ' playables-page--embedded' : ''}`
+  // Chess is a 3D table: it fills the page under the top bar and floats its controls.
+  const fullscreen = active?.id === 'chess'
+  const shellClass = `playables-page${embedded ? ' playables-page--embedded' : ''}${fullscreen ? ' playables-page--fullscreen' : ''}`
 
   if (gate) {
     const pending = PLAYABLES.find((playable) => playable.id === gate) ?? null

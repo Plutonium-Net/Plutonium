@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   applyMove,
   drawReason,
@@ -17,6 +17,9 @@ import { createRoom, joinRoom, type RoomLink, type RoomSnapshot } from '@/lib/pl
 import { play } from '@/lib/playables/sound'
 import { useAccount } from '@/hooks/use-account'
 import RoomInvite from '../room-invite'
+import VersusPopup from '../versus-popup'
+import { ChessScene, type SceneLast } from './chess3d'
+import './chess.css'
 
 // Drawn as SVG rather than font glyphs: symbol fonts render chess pieces with
 // wildly different weights and fall back inconsistently across machines.
@@ -51,55 +54,59 @@ const PIECES: Record<PieceType, { width: number; d: string }> = {
 }
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
-const RANKS = [8, 7, 6, 5, 4, 3, 2, 1]
-
-// A piece fills 84% of its square, so one square of travel is 1/0.84 of the
-// piece's own box; that is what a percentage translate needs.
-const SQUARE_IN_PIECE_PERCENT = 100 / 0.84
-
-const SPARKS = [0, 45, 90, 135, 180, 225, 270, 315]
-
-type LastMove = { from: number; to: number; ply: number; captured: number | null; promotion: PieceType | null }
-
-type Slide = { x: number; y: number }
-
-// Overlays are positioned by percentage, so they have to be placed in display
-// space rather than board space once the board is turned around for Black.
-function squareOffset(square: number, flipped: boolean) {
-  const file = flipped ? 7 - fileOf(square) : fileOf(square)
-  const rank = flipped ? 7 - rankOf(square) : rankOf(square)
-  return { left: `${file * 12.5}%`, top: `${rank * 12.5}%` }
-}
-
-function Burst({ square, flipped }: { square: number; flipped: boolean }) {
-  return (
-    <span className="chess__burst" style={squareOffset(square, flipped)} aria-hidden="true">
-      <span className="chess__flash" />
-      {SPARKS.map((angle) => (
-        <span
-          key={angle}
-          className="chess__spark"
-          style={{ '--angle': `${angle}deg` } as CSSProperties}
-        />
-      ))}
-    </span>
-  )
-}
-/** Gold burst for a pawn that made it to the far rank. */
-function Crown({ square, flipped }: { square: number; flipped: boolean }) {
-  return (
-    <span className="chess__crown" style={squareOffset(square, flipped)} aria-hidden="true">
-      {SPARKS.map((angle) => (
-        <span key={angle} className="chess__ray" style={{ '--angle': `${angle}deg` } as CSSProperties} />
-      ))}
-    </span>
-  )
-}
 
 const PROMOTIONS: PieceType[] = ['q', 'r', 'b', 'n']
 
 function squareName(sq: number) {
   return `${FILES[fileOf(sq)]}${8 - rankOf(sq)}`
+}
+
+const PIECE_ORDER: PieceType[] = ['q', 'r', 'b', 'n', 'p']
+const PIECE_VALUE: Record<PieceType, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+const START_COUNTS: Record<Color, Record<PieceType, number>> = {
+  w: { p: 8, r: 2, n: 2, b: 2, q: 1, k: 1 },
+  b: { p: 8, r: 2, n: 2, b: 2, q: 1, k: 1 },
+}
+
+function PieceGlyph({ type, color }: { type: PieceType; color: Color }) {
+  return (
+    <svg viewBox="0 0 512 512" className={`chess__tray-piece is-${color}`} aria-hidden="true">
+      <g transform={`translate(${(512 - PIECES[type].width) / 2} 0)`}>
+        <path d={PIECES[type].d} />
+      </g>
+    </svg>
+  )
+}
+
+function PlayerBar({
+  color,
+  active,
+  captured,
+  edge,
+  you,
+}: {
+  color: Color
+  active: boolean
+  captured: PieceType[]
+  edge: number
+  you: boolean
+}) {
+  return (
+    <div className={`chess__player${active ? ' is-active' : ''}`}>
+      <span className="chess__player-info">
+        <span className={`chess__player-mark is-${color}`} />
+        <span className="chess__player-name">{color === 'w' ? 'White' : 'Black'}</span>
+        {you && <span className="chess__player-tag">you</span>}
+        {active && <span className="chess__player-turn">to move</span>}
+      </span>
+      <span className="chess__player-tray" aria-hidden="true">
+        {captured.map((type, index) => (
+          <PieceGlyph key={`${type}-${index}`} type={type} color={color === 'w' ? 'b' : 'w'} />
+        ))}
+        {edge > 0 && <span className="chess__player-edge">+{edge}</span>}
+      </span>
+    </div>
+  )
 }
 
 export default function ChessGame({
@@ -115,7 +122,7 @@ export default function ChessGame({
   const [game, setGame] = useState<ChessState>(initialGame)
   const [history, setHistory] = useState<ChessState[]>([])
   const [selected, setSelected] = useState<number | null>(null)
-  const [last, setLast] = useState<LastMove | null>(null)
+  const [last, setLast] = useState<SceneLast | null>(null)
   const [promoting, setPromoting] = useState<{ from: number; to: number } | null>(null)
 
   const [room, setRoom] = useState<RoomSnapshot | null>(null)
@@ -154,43 +161,58 @@ export default function ChessGame({
   const myColor: Color | null = seat === 0 ? 'w' : seat === 1 ? 'b' : null
   const myTurn = !online || (myColor !== null && board.turn === myColor)
 
-  // Online Black plays from the near side, so the board is turned 180°: squares
-  // render in reverse order, the rank and file rails read the other way, and
-  // slides travel in the opposite direction. Spectators keep White at the bottom.
-  const flipped = online && myColor === 'b'
+  // The view always turns to the side to move: White at the bottom on White's
+  // turn, then a 180° turn to Black at the bottom on Black's turn, on both
+  // players' screens. The square list follows the same order.
+  const flipped = board.turn === 'b'
 
   const targets = useMemo(
     () => (selected === null ? [] : moves.filter((move) => move.from === selected)),
     [moves, selected],
   )
 
-  // Which squares need a slide, and how far each piece travelled.
-  const slides = useMemo(() => {
-    const offsets = new Map<number, Slide>()
-    if (!last) return offsets
+  const stageRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<ChessScene | null>(null)
+  const onSquareRef = useRef(onSquare)
+  onSquareRef.current = onSquare
+  const [sceneError, setSceneError] = useState(false)
 
-    const dir = flipped ? -1 : 1
-    offsets.set(last.to, {
-      x: (fileOf(last.from) - fileOf(last.to)) * dir,
-      y: (rankOf(last.from) - rankOf(last.to)) * dir,
-    })
-
-    // Castling moves two pieces; the rook slides as well.
-    const moved = board.board[last.to]
-    if (moved?.type === 'k' && Math.abs(fileOf(last.to) - fileOf(last.from)) === 2) {
-      const kingSide = fileOf(last.to) > fileOf(last.from)
-      const rookTo = kingSide ? last.to - 1 : last.to + 1
-      const rookFrom = kingSide ? last.from + 3 : last.from - 4
-      offsets.set(rookTo, { x: (fileOf(rookFrom) - fileOf(rookTo)) * dir, y: 0 })
+  useEffect(() => {
+    if (!stageRef.current) return
+    let scene: ChessScene | null = null
+    try {
+      scene = new ChessScene(stageRef.current, { onSquare: (sq) => onSquareRef.current(sq) })
+      sceneRef.current = scene
+      setSceneError(false)
+    } catch {
+      setSceneError(true)
     }
-
-    return offsets
-  }, [last, board, flipped])
+    return () => {
+      scene?.dispose()
+      if (sceneRef.current === scene) sceneRef.current = null
+    }
+  }, [])
 
   const checking = inCheck(board)
   const kingSquare = checking
     ? board.board.findIndex((piece) => piece?.type === 'k' && piece.color === board.turn)
     : -1
+
+  useEffect(() => {
+    sceneRef.current?.update({
+      board: board.board,
+      flipped,
+      selected,
+      targets: targets.map((move) => ({
+        to: move.to,
+        capture: Boolean(board.board[move.to] || move.enPassant),
+      })),
+      last,
+      checkSquare: kingSquare,
+      interactive: !finished && myTurn,
+      finished,
+    })
+  }, [board, flipped, selected, targets, last, kingSquare, finished, myTurn])
 
   const opponent = room ? room.seats.find((entry) => entry.seat !== seat) : undefined
 
@@ -215,7 +237,7 @@ export default function ChessGame({
     setBusy(true)
     setNotice(null)
 
-    link.current = joinRoom<ChessState>(code, 'chess', user.idToken, {
+    link.current = joinRoom<ChessState>(code, 'chess', {
       onOpen: () => setBusy(false),
       onSeat: (assigned, snapshot) => {
         setBusy(false)
@@ -234,6 +256,7 @@ export default function ChessGame({
             promotion: echo.promotion ?? null,
           })
           if (echo.promotion) play('promote')
+          else if (echo.captured != null && echo.captured !== echo.to) play('enpassant')
           else if (echo.captured != null) play('capture')
           else play('move')
           if (snapshot.status === 'checkmate') play('win')
@@ -264,7 +287,7 @@ export default function ChessGame({
     setBusy(true)
     setNotice(null)
     try {
-      connect(await createRoom(user.idToken, 'chess'))
+      connect(await createRoom('chess'))
     } catch (error) {
       setBusy(false)
       setNotice(error instanceof Error ? error.message : 'Could not create a room')
@@ -304,6 +327,7 @@ export default function ChessGame({
     setPromoting(null)
 
     if (promoted) play('promote')
+    else if (move.enPassant) play('enpassant')
     else if (captured !== null) play('capture')
     else if (move.castle) play('castle')
     else play('move')
@@ -370,29 +394,79 @@ export default function ChessGame({
     label = status === 'check' ? `${side} to move · check` : `${side} to move`
   }
 
+  let endTitle = ''
+  let endNote = ''
+  let endTone: Color | 'draw' = 'draw'
+  if (status === 'checkmate') {
+    const winner: Color = board.turn === 'w' ? 'b' : 'w'
+    endTone = winner
+    const winnerName = winner === 'w' ? 'White' : 'Black'
+    if (online && myColor !== null) endTitle = winner === myColor ? 'You win' : 'You lose'
+    else endTitle = `${winnerName} wins`
+    endNote = 'By checkmate'
+  } else if (status === 'stalemate') {
+    endTitle = 'Draw'
+    endNote = 'By stalemate'
+  } else if (status === 'draw') {
+    endTitle = 'Draw'
+    endNote =
+      reason === 'fifty-move'
+        ? 'By the fifty-move rule'
+        : reason === 'threefold'
+          ? 'By threefold repetition'
+          : 'By insufficient material'
+  }
+
+  const counts: Record<Color, Record<PieceType, number>> = {
+    w: { p: 0, r: 0, n: 0, b: 0, q: 0, k: 0 },
+    b: { p: 0, r: 0, n: 0, b: 0, q: 0, k: 0 },
+  }
+  let whiteMaterial = 0
+  let blackMaterial = 0
+  for (const piece of board.board) {
+    if (!piece) continue
+    counts[piece.color][piece.type] += 1
+    if (piece.color === 'w') whiteMaterial += PIECE_VALUE[piece.type]
+    else blackMaterial += PIECE_VALUE[piece.type]
+  }
+  const capturedBy: Record<Color, PieceType[]> = { w: [], b: [] }
+  for (const taker of ['w', 'b'] as Color[]) {
+    const taken: Color = taker === 'w' ? 'b' : 'w'
+    for (const type of PIECE_ORDER) {
+      const lost = Math.max(0, START_COUNTS[taken][type] - counts[taken][type])
+      for (let index = 0; index < lost; index += 1) capturedBy[taker].push(type)
+    }
+  }
+  const whiteEdge = whiteMaterial - blackMaterial
+  const bottomColor: Color = flipped ? 'b' : 'w'
+  const topColor: Color = flipped ? 'w' : 'b'
+
   return (
     <div className="ply-game chess">
-      <div className="chess__modes" role="group" aria-label="Chess mode">
-        <button
-          type="button"
-          className={`chess__mode${online ? '' : ' is-active'}`}
-          aria-pressed={!online}
-          onClick={() => setMode('local')}
-        >
-          Hot-seat
-        </button>
-        <button
-          type="button"
-          className={`chess__mode${online ? ' is-active' : ''}`}
-          aria-pressed={online}
-          onClick={() => setMode('online')}
-        >
-          Online
-        </button>
-      </div>
+      <header className="chess__top">
+        <div className="chess__modes" role="group" aria-label="Chess mode">
+          <button
+            type="button"
+            className={`chess__mode${online ? '' : ' is-active'}`}
+            aria-pressed={!online}
+            onClick={() => setMode('local')}
+          >
+            Local Game
+          </button>
+          <button
+            type="button"
+            className={`chess__mode${online ? ' is-active' : ''}`}
+            aria-pressed={online}
+            onClick={() => setMode('online')}
+          >
+            Online
+          </button>
+        </div>
+        <span className="chess__top-tag">{online ? 'online room' : 'same screen'}</span>
+      </header>
 
       {online && !user ? (
-        <p className="chess__note">Sign in to play online. Hot-seat works without an account.</p>
+        <p className="chess__note">Sign in to play online. Local Game works without an account.</p>
       ) : null}
 
       {online && user && !room ? (
@@ -425,134 +499,177 @@ export default function ChessGame({
         </div>
       ) : null}
 
-      {online && room ? (
-        <div className="chess__room">
-          <span className="chess__code">{room.code}</span>
-          <span>{myColor ? `You are ${myColor === 'w' ? 'White' : 'Black'}` : 'Spectating'}</span>
-          <span>
-            {opponent?.name ? `${opponent.name} · ${opponent.online ? 'online' : 'away'}` : 'Waiting for an opponent'}
-          </span>
-          <RoomInvite game="chess" gameName="Chess" roomCode={room.code} />
-          <button type="button" className="ply-btn" onClick={leave}>
-            Leave
-          </button>
-        </div>
-      ) : null}
+      <div className="chess__layout">
+        <section className="chess__table" aria-label="Chess table">
+          <PlayerBar
+            color={topColor}
+            active={!finished && board.turn === topColor}
+            captured={capturedBy[topColor]}
+            edge={topColor === 'w' ? whiteEdge : -whiteEdge}
+            you={online && myColor === topColor}
+          />
 
-      <p className={`ply-game__status${finished ? ' is-done' : ''}`}>{label}</p>
+          <div className={`chess__board-wrap${finished ? ' is-finished' : ''}`}>
+            <div className="chess__stage" ref={stageRef}>
+              <div className="chess__stage-glow" aria-hidden="true" />
+              {sceneError ? (
+                <p className="chess__stage-error">The 3D board needs WebGL. Use the square list below to play.</p>
+              ) : null}
+              {!sceneError ? (
+                <span className="chess__stage-hint" aria-hidden="true">Drag to turn · Scroll to zoom</span>
+              ) : null}
+            </div>
 
-      <div className="chess__frame">
-        <div className="chess__ranks" aria-hidden="true">
-          {(flipped ? [...RANKS].reverse() : RANKS).map((rank) => (
-            <span key={rank}>{rank}</span>
-          ))}
-        </div>
+            <div className="chess__sr" role="grid" aria-label="Chess board">
+              {Array.from({ length: 64 }, (_, index) => {
+                const sq = flipped ? 63 - index : index
+                const piece = board.board[sq]
+                return (
+                  <button
+                    key={sq}
+                    type="button"
+                    role="gridcell"
+                    data-square={sq}
+                    aria-label={`${squareName(sq)}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`}
+                    onClick={() => onSquare(sq)}
+                  />
+                )
+              })}
+            </div>
 
-        <div className={`chess__board${finished ? ' is-finished' : ''}`} role="grid" aria-label="Chess board">
-        {Array.from({ length: 64 }, (_, index) => {
-          const sq = flipped ? 63 - index : index
-          const rank = rankOf(sq)
-          const file = fileOf(sq)
-          const piece = board.board[sq]
-          const slide = slides.get(sq)
-          const target = targets.find((move) => move.to === sq)
-          const isCapture = Boolean(target && (board.board[sq] || target.enPassant))
-          const classes = [
-            'chess__square',
-            (rank + file) % 2 === 0 ? 'is-light' : 'is-dark',
-            selected === sq ? 'is-selected' : '',
-            last && (last.from === sq || last.to === sq) ? 'is-last' : '',
-            target ? 'is-target' : '',
-            isCapture ? 'is-capture-target' : '',
-            kingSquare === sq ? 'is-check' : '',
-          ]
-            .filter(Boolean)
-            .join(' ')
+            {promoting ? (
+              <div className="chess__promo" role="group" aria-label="Promote to">
+                <span className="chess__promo-title">Promote pawn</span>
+                <div className="chess__promo-row">
+                  {PROMOTIONS.map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      className="chess__promo-btn"
+                      aria-label={`Promote to ${type}`}
+                      onClick={() => commit(promoting.from, promoting.to, type)}
+                    >
+                      <svg viewBox="0 0 512 512" className="chess__piece is-w" aria-hidden="true">
+                        <g transform={`translate(${(512 - PIECES[type].width) / 2} 0)`}>
+                          <path d={PIECES[type].d} />
+                        </g>
+                      </svg>
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="chess__promo-cancel" onClick={() => setPromoting(null)}>
+                  Cancel
+                </button>
+              </div>
+            ) : null}
 
-          return (
-            <button
-              key={sq}
-              type="button"
-              role="gridcell"
-              className={classes}
-              aria-label={`${squareName(sq)}${piece ? ` ${piece.color === 'w' ? 'white' : 'black'} ${piece.type}` : ''}`}
-              onClick={() => onSquare(sq)}
+            {finished ? (
+              <div className="chess__end" role="dialog" aria-labelledby="chess-end-title" aria-describedby="chess-end-note">
+                <div className="chess__end-card">
+                  <span className={`chess__end-mark${endTone === 'draw' ? ' is-draw' : ''}`} aria-hidden="true">
+                    {endTone === 'draw' ? (
+                      <>
+                        <span className="chess__end-dot is-w" />
+                        <span className="chess__end-dot is-b" />
+                      </>
+                    ) : (
+                      <svg viewBox="0 0 512 512" className={`chess__end-piece is-${endTone}`}>
+                        <g transform={`translate(${(512 - PIECES.k.width) / 2} 0)`}>
+                          <path d={PIECES.k.d} />
+                        </g>
+                      </svg>
+                    )}
+                  </span>
+                  <span className="chess__eyebrow">game over</span>
+                  <h2 className="chess__end-title" id="chess-end-title">
+                    {endTitle}
+                  </h2>
+                  <p className="chess__end-note" id="chess-end-note">
+                    {endNote}
+                  </p>
+                  <div className="chess__end-actions">
+                    {online ? (
+                      <button type="button" className="ply-btn" onClick={leave}>
+                        Leave room
+                      </button>
+                    ) : (
+                      <>
+                        <button type="button" className="ply-btn is-primary" onClick={restart}>
+                          New game
+                        </button>
+                        <button type="button" className="ply-btn" onClick={undo} disabled={!history.length}>
+                          Undo
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <PlayerBar
+            color={bottomColor}
+            active={!finished && board.turn === bottomColor}
+            captured={capturedBy[bottomColor]}
+            edge={bottomColor === 'w' ? whiteEdge : -whiteEdge}
+            you={online && myColor === bottomColor}
+          />
+        </section>
+
+        <aside className="chess__side">
+          <div className="chess__card chess__card--status">
+            <span className="chess__eyebrow">game status</span>
+            <p
+              className={`chess__status${finished || status === 'check' ? ' is-strong' : ''}`}
+              aria-live="polite"
             >
-              {piece && (
-                <svg
-                  viewBox="0 0 512 512"
-                  className={`chess__piece is-${piece.color}${slide ? ' is-sliding' : ''}${
-                    last && last.promotion && last.to === sq ? ' is-promoted' : ''
-                  }`}
-                  style={
-                    slide
-                      ? ({
-                          '--slide-x': `${slide.x * SQUARE_IN_PIECE_PERCENT}%`,
-                          '--slide-y': `${slide.y * SQUARE_IN_PIECE_PERCENT}%`,
-                        } as CSSProperties)
-                      : undefined
-                  }
-                  aria-hidden="true"
-                >
-                  <g transform={`translate(${(512 - PIECES[piece.type].width) / 2} 0)`}>
-                    <path d={PIECES[piece.type].d} />
-                  </g>
-                </svg>
-              )}
-              {target && !isCapture && <span className="chess__dot" aria-hidden="true" />}
-            </button>
-          )
-        })}
-          {last && last.captured !== null && (
-            <Burst key={last.ply} square={last.captured} flipped={flipped} />
-          )}
-          {last && last.promotion !== null && (
-            <Crown key={`crown-${last.ply}`} square={last.to} flipped={flipped} />
-          )}
-        </div>
+              {label}
+            </p>
+          </div>
 
-        <div className="chess__files" aria-hidden="true">
-          {(flipped ? [...FILES].reverse() : FILES).map((file) => (
-            <span key={file}>{file}</span>
-          ))}
-        </div>
+          <div className="chess__card">
+            <span className="chess__eyebrow">last move</span>
+            <p className={`chess__lastmove${last ? ' is-set' : ''}`}>
+              {last ? `${squareName(last.from)} to ${squareName(last.to)}` : 'Make the first move'}
+            </p>
+          </div>
+
+          {online && room ? (
+            <div className="chess__card">
+              <span className="chess__eyebrow">room</span>
+              <div className="chess__room">
+                <span className="chess__code">{room.code}</span>
+                <span>{myColor ? `You are ${myColor === 'w' ? 'White' : 'Black'}` : 'Spectating'}</span>
+                <span>
+                  {opponent?.name ? `${opponent.name} · ${opponent.online ? 'online' : 'away'}` : 'Waiting for an opponent'}
+                </span>
+                <RoomInvite game="chess" gameName="Chess" roomCode={room.code} />
+                <button type="button" className="ply-btn" onClick={leave}>
+                  Leave
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {online ? null : (
+            <div className="chess__card">
+              <span className="chess__eyebrow">controls</span>
+              <div className="chess__actions">
+                <button type="button" className="ply-btn is-primary" onClick={restart}>
+                  New game
+                </button>
+                <button type="button" className="ply-btn" onClick={undo} disabled={!history.length}>
+                  Undo
+                </button>
+              </div>
+            </div>
+          )}
+
+          {notice ? <p className="chess__note">{notice}</p> : null}
+        </aside>
       </div>
-
-      {promoting ? (
-        <div className="chess__promo" role="group" aria-label="Promote to">
-          {PROMOTIONS.map((type) => (
-            <button
-              key={type}
-              type="button"
-              className="chess__promo-btn"
-              aria-label={`Promote to ${type}`}
-              onClick={() => commit(promoting.from, promoting.to, type)}
-            >
-              <svg viewBox="0 0 512 512" className="chess__piece is-w" aria-hidden="true">
-                <g transform={`translate(${(512 - PIECES[type].width) / 2} 0)`}>
-                  <path d={PIECES[type].d} />
-                </g>
-              </svg>
-            </button>
-          ))}
-          <button type="button" className="chess__promo-cancel" onClick={() => setPromoting(null)}>
-            Cancel
-          </button>
-        </div>
-      ) : null}
-
-      {notice ? <p className="chess__note">{notice}</p> : null}
-
-      {online ? null : (
-        <div className="ply-game__actions">
-          <button type="button" className="ply-btn" onClick={restart}>
-            New game
-          </button>
-          <button type="button" className="ply-btn" onClick={undo} disabled={!history.length}>
-            Undo
-          </button>
-        </div>
-      )}
+      <VersusPopup room={room} seat={seat} />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 /* The six playables. Every colour comes from the five fixed tokens. */
 
 .ply-game {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1079,5 +1080,159 @@
   .wordle .wordle__grid {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* Versus popup: both online seats are filled, names slide in and fade out. */
+.ply-vs {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(5, 5, 5, 0.78) 0%,
+    rgba(5, 5, 5, 0.5) 38%,
+    rgba(5, 5, 5, 0.12) 72%,
+    rgba(5, 5, 5, 0) 100%
+  );
+  pointer-events: none;
+  animation: ply-vs-fade 0.3s ease-out both;
+}
+
+.ply-vs.is-leaving {
+  animation: ply-vs-fade-out 0.45s ease-in both;
+}
+
+.ply-vs__card {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(520px, 100%);
+  padding: 22px 28px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 22px;
+  background: var(--plu-height-1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: ply-vs-pop 0.5s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+
+.ply-vs__player {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ply-vs__player.is-left {
+  align-items: flex-end;
+  text-align: right;
+  animation: ply-vs-left 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.ply-vs__player.is-right {
+  align-items: flex-start;
+  text-align: left;
+  animation: ply-vs-right 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.ply-vs__name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--plu-highlight);
+  font-size: clamp(20px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ply-vs__tag {
+  padding: 2px 8px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  color: var(--plu-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ply-vs__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  animation: ply-vs-badge 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.2) 0.08s both;
+}
+
+@keyframes ply-vs-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ply-vs-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes ply-vs-pop {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+}
+
+@keyframes ply-vs-left {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+}
+
+@keyframes ply-vs-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+
+@keyframes ply-vs-badge {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-14deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ply-vs,
+  .ply-vs.is-leaving,
+  .ply-vs__card,
+  .ply-vs__player,
+  .ply-vs__badge {
+    animation: none !important;
   }
 }

@@ -154,6 +154,35 @@ function impact(track, start, gain = 1, decay = 1) {
   }, 0)
 }
 
+// Deterministic noise so regenerating the sounds gives the same files.
+function noise(seed) {
+  let state = seed >>> 0
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 2147483648 - 1
+  }
+}
+
+// Wide stereo noise blast: a bright crack that dies fast over a low rolling tail.
+function blastNoise(track, start, duration, gain, cutoff, decay, seed) {
+  const render = (seedOffset, pan) => {
+    const rnd = noise(seed + seedOffset)
+    const a = 1 - Math.exp((-TAU * cutoff) / SAMPLE_RATE)
+    const b = 1 - Math.exp((-TAU * cutoff * 2.6) / SAMPLE_RATE)
+    let low = 0
+    let edge = 0
+    addVoice(track, start, duration, (t) => {
+      const n = rnd()
+      low += a * (n - low)
+      edge += b * (n - edge)
+      const env = attack(t, 0.004) * Math.exp(-t * decay) * release(t, duration, 0.18)
+      return (low * 5.4 + (edge - low) * 1.8) * env * gain
+    }, pan)
+  }
+  render(1, -0.55)
+  render(104729, 0.55)
+}
+
 // Stereo comb hall, same character as the voice-call sounds.
 function hallReverb(track) {
   const combL = [0.0297, 0.0371, 0.0411, 0.0437, 0.0673, 0.0791].map((s) => Math.round(s * SAMPLE_RATE))
@@ -188,7 +217,7 @@ function hallReverb(track) {
   return [outL, outR]
 }
 
-function finish(track, outPath, fadeSeconds, peakTarget = 0.85) {
+function finish(track, outPath, fadeSeconds, peakTarget = 0.85, overdrive = 1) {
   const [wetL, wetR] = hallReverb(track)
   const dryGain = 0.84
   const wetGain = 0.46
@@ -203,7 +232,7 @@ function finish(track, outPath, fadeSeconds, peakTarget = 0.85) {
   for (let i = 0; i < track.frames; i += 1) {
     peak = Math.max(peak, Math.abs(track.left[i]), Math.abs(track.right[i]))
   }
-  const drive = peak > 0 ? peakTarget / peak : 1
+  const drive = peak > 0 ? (peakTarget / peak) * overdrive : 1
   const smooth = (x) => Math.tanh(x * 1.06) / Math.tanh(1.06)
 
   const data = Buffer.alloc(track.frames * 4)
@@ -409,6 +438,38 @@ const SOUNDS = {
       subPulse(t, 0, E2, 0.16, 0.9)
     },
   },
+  enpassant: {
+    folder: 'games',
+    seconds: 3.2,
+    fade: 0.55,
+    peak: 0.99,
+    overdrive: 2.6,
+    render(t) {
+      // Double cinematic impact and long sub drops: the loudest cue in the set.
+      impact(t, 0, 1.6, 2.4)
+      impact(t, 0.07, 1.1, 1.9)
+      subPulse(t, 0, E2, 0.55, 1.7)
+      subPulse(t, 0.12, E2, 0.4, 1.4)
+      // Noise blast: bright crack over a long low rolling tail.
+      blastNoise(t, 0, 0.6, 0.7, 3200, 15, 11)
+      blastNoise(t, 0, 3.0, 2.1, 230, 0.95, 37)
+      // Warm E minor 9 chord swells under the blast and decays with it.
+      pad(t, 0, 2.3, E2, 0.42, 0.0, 0.2)
+      pad(t, 0, 2.0, B2, 0.34, -0.22, 1.3)
+      pad(t, 0, 1.7, E3, 0.3, 0.22, 2.1)
+      pad(t, 0, 1.4, G3, 0.22, -0.12, 2.9)
+      // Glassy bell crash: heavy low bells, then a bright cascade that rings out.
+      bell(t, 0, E3, 0.5, -0.2, 1.6, 0.55, true)
+      bell(t, 0.015, B3, 0.42, 0.22, 1.5, 0.55, true)
+      bell(t, 0.04, E4, 0.38, 0.0, 1.4, 0.7, true)
+      bell(t, 0.1, B4, 0.34, 0.25, 1.1, 0.95, true)
+      bell(t, 0.17, E5, 0.3, -0.25, 1.0, 1.1, true)
+      bell(t, 0.26, G5, 0.25, 0.18, 0.95, 1.1, true)
+      bell(t, 0.38, B5, 0.22, -0.15, 0.95, 1.15, true)
+      bell(t, 0.52, D6, 0.2, 0.2, 0.9, 1.1, true)
+      bell(t, 0.68, E6, 0.18, 0.0, 0.95, 1.0, true)
+    },
+  },
   key: {
     folder: 'games',
     seconds: 0.5,
@@ -479,5 +540,5 @@ for (const [name, sound] of Object.entries(SOUNDS)) {
   const track = createTrack(sound.seconds)
   sound.render(track)
   const outPath = resolve(process.cwd(), 'public/audio', sound.folder, `${name}.wav`)
-  finish(track, outPath, sound.fade)
+  finish(track, outPath, sound.fade, sound.peak, sound.overdrive)
 }

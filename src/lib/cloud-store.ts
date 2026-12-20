@@ -186,6 +186,7 @@ async function refreshIdToken() {
     }
     persistSession()
     scheduleRefresh()
+    notify()
   } catch (err) {
     console.warn('[cloud-store] Token refresh failed:', err)
   }
@@ -211,6 +212,12 @@ async function authHeader() {
 /** Auth header for non-Firestore requests, such as Stelena file uploads. */
 export async function getAuthHeader() {
   return authHeader()
+}
+
+/** Fresh ID token for calls that cannot send the auth header, such as WebSockets. */
+export async function getFreshIdToken() {
+  const { Authorization } = await authHeader()
+  return Authorization.replace(/^Bearer\s+/i, '')
 }
 
 function docPath(collection: string, uid: string) {

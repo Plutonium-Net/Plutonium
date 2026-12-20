@@ -19,6 +19,7 @@ export type SoundName =
   | 'reveal'
   | 'flag'
   | 'boom'
+  | 'enpassant'
   | 'key'
   | 'error'
   | 'chime'
@@ -42,6 +43,7 @@ const FILES: Record<SoundName, string> = {
   reveal: '/audio/games/reveal.wav',
   flag: '/audio/games/flag.wav',
   boom: '/audio/games/boom.wav',
+  enpassant: '/audio/games/enpassant.wav',
   key: '/audio/games/key.wav',
   error: '/audio/ui/error.wav',
   chime: '/audio/ui/chime.wav',

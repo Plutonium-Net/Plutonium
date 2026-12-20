@@ -1,4 +1,5 @@
 import type { ChessState } from './chess'
+import { getAuthHeader, getFreshIdToken } from '@/lib/cloud-store'
 
 // The Worker that hosts the room Durable Objects. Override in development with
 // VITE_ROOMS_API=http://127.0.0.1:8787 to play against `wrangler dev`.
@@ -47,13 +48,20 @@ export type MoveEcho = {
   winner?: number | null
 }
 
-export async function createRoom(idToken: string, game: RoomGame = 'chess'): Promise<string> {
+export async function createRoom(game: RoomGame = 'chess'): Promise<string> {
+  let auth: { Authorization: string }
+  try {
+    auth = await getAuthHeader()
+  } catch {
+    throw new Error('Sign in to play online.')
+  }
   const res = await fetch(`${API}/rooms/create`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
+    headers: { ...auth, 'Content-Type': 'application/json' },
     body: JSON.stringify({ game }),
   })
   const body = (await res.json().catch(() => null)) as { code?: string; error?: string } | null
+  if (res.status === 401) throw new Error('Sign in again to play online.')
   if (!res.ok || !body?.code) throw new Error(body?.error || 'Could not create a room')
   return body.code
 }
@@ -96,14 +104,24 @@ export type RoomLink = {
 export function joinRoom<S = ChessState>(
   code: string,
   game: RoomGame,
-  idToken: string,
   handlers: RoomHandlers<S>,
 ): RoomLink {
   const socket = new WebSocket(`${API.replace(/^http/, 'ws')}/rooms/${game}/${code}/ws`)
+  let authFailed = false
 
   socket.addEventListener('open', () => {
-    socket.send(JSON.stringify({ type: 'hello', token: idToken }))
-    handlers.onOpen?.()
+    void getFreshIdToken().then(
+      (token) => {
+        if (socket.readyState !== WebSocket.OPEN) return
+        socket.send(JSON.stringify({ type: 'hello', token }))
+        handlers.onOpen?.()
+      },
+      () => {
+        authFailed = true
+        handlers.onError('Sign in to play online.')
+        socket.close()
+      },
+    )
   })
 
   socket.addEventListener('message', (event) => {
@@ -123,7 +141,9 @@ export function joinRoom<S = ChessState>(
     }
   })
 
-  socket.addEventListener('close', () => handlers.onClosed())
+  socket.addEventListener('close', () => {
+    if (!authFailed) handlers.onClosed()
+  })
   socket.addEventListener('error', () => handlers.onError('Could not reach the room server'))
 
   return {
