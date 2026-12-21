@@ -1,4 +1,9 @@
 import { json, fail } from '../lib/responses.js';
+import { verifyToken } from '../lib/token.js';
+
+const CHIRP_ORIGIN = 'https://chirp0.com/partner-connect';
+const CHIRP_COOKIE = '__Host-chirp-return';
+const TOKEN_RE = /^[a-zA-Z0-9_-]{43}$/;
 
 export async function handle(request, env, url, path) {
   if (path === '/config' && request.method === 'GET') {
@@ -47,6 +52,14 @@ export async function handle(request, env, url, path) {
 
   if (path === '/auth/oauth/callback' && request.method === 'GET') {
     return handleOAuthCallback(request, env, url);
+  }
+
+  if (path === '/auth/chirp/callback' && request.method === 'GET') {
+    return handleChirpCallback(request, env, url);
+  }
+
+  if (path === '/auth/chirp/link' && request.method === 'POST') {
+    return handleChirpLinkStart(request, env);
   }
 
   if (path.startsWith('/firestore/')) {
@@ -273,6 +286,11 @@ async function handleListProviders(request, env) {
     photoUrl:   p.photoUrl || '',
   }));
 
+  if (env.PLU_AUTH && user.localId) {
+    const chirpSub = await env.PLU_AUTH.get(`auth:chirp-owner:${user.localId}`);
+    if (chirpSub) providers.push({ providerId: 'chirp', email: '', photoUrl: '' });
+  }
+
   return json({
     providers,
     displayName: user.displayName || '',
@@ -284,6 +302,19 @@ async function handleUnlinkProvider(request, env) {
   const { idToken, providerId } = await request.json().catch(() => ({}));
   if (!idToken) return fail('idToken required', 400);
   if (!providerId) return fail('providerId required', 400);
+
+  if (providerId === 'chirp') {
+    const verified = await verifyToken(idToken, env);
+    if (!verified) return fail('Unauthorized', 401);
+    if (!env.PLU_AUTH) return fail('Chirp linking is not configured', 500);
+    const sub = await env.PLU_AUTH.get(`auth:chirp-owner:${verified.uid}`);
+    if (sub) {
+      const mapped = await env.PLU_AUTH.get(`auth:chirp-user:${sub}`);
+      if (mapped === verified.uid) await env.PLU_AUTH.delete(`auth:chirp-user:${sub}`);
+      await env.PLU_AUTH.delete(`auth:chirp-owner:${verified.uid}`);
+    }
+    return json({ ok: true });
+  }
 
   const upstream = await fetch(
     `https://identitytoolkit.googleapis.com/v1/accounts:update?key=${env.FIREBASE_API_KEY}`,
@@ -300,16 +331,19 @@ async function handleUnlinkProvider(request, env) {
 }
 
 async function handleLinkProvider(request, env) {
-  const { idToken, providerId, oauthAccessToken } = await request.json().catch(() => ({}));
+  const { idToken, providerId, oauthAccessToken, oauthIdToken } = await request.json().catch(() => ({}));
   if (!idToken) return fail('idToken required', 400);
-  if (!providerId || !oauthAccessToken) return fail('providerId and oauthAccessToken required', 400);
+  if (!providerId || (!oauthAccessToken && !oauthIdToken)) {
+    return fail('providerId and oauthAccessToken or oauthIdToken required', 400);
+  }
 
+  const credential = oauthIdToken ? { oauthIdToken } : { oauthAccessToken };
   const upstream = await fetch(
     `https://identitytoolkit.googleapis.com/v1/accounts:update?key=${env.FIREBASE_API_KEY}`,
     {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ idToken, provider: [providerId], oauthAccessToken }),
+      body:    JSON.stringify({ idToken, provider: [providerId], ...credential }),
     }
   );
 
@@ -453,6 +487,10 @@ async function handleOAuthStart(request, env, url) {
     return Response.redirect(authUrl.toString(), 302);
   }
 
+  if (provider === 'chirp') {
+    return startChirp(request, env, url, mode);
+  }
+
   return fail('Unknown provider', 400);
 }
 
@@ -557,10 +595,12 @@ async function handleOAuthCallback(request, env, url) {
   }, null);
 }
 
-function oauthPopupPage(siteUrl, user, error, messageType = 'plu_oauth') {
-  const payload = error
-    ? JSON.stringify({ error })
-    : JSON.stringify({ user });
+function oauthPopupPage(siteUrl, user, error, messageType = 'plu_oauth', extraHeaders = {}) {
+  const isLink = messageType === 'plu_oauth_link';
+  let payload;
+  if (error) payload = JSON.stringify({ error });
+  else if (isLink) payload = JSON.stringify({ link: user && user.link ? user.link : null });
+  else payload = JSON.stringify({ user });
 
   const body = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><script>
     try {
@@ -570,8 +610,220 @@ function oauthPopupPage(siteUrl, user, error, messageType = 'plu_oauth') {
   <\/script></body></html>`;
 
   return new Response(body, {
-    headers: { 'Content-Type': 'text/html;charset=UTF-8' },
+    headers: { 'Content-Type': 'text/html;charset=UTF-8', 'Cache-Control': 'no-store', ...extraHeaders },
   });
+}
+
+function randomToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return b64urlBytes(bytes);
+}
+
+function b64urlBytes(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function b64urlText(text) {
+  return b64urlBytes(new TextEncoder().encode(text));
+}
+
+function chirpCallbackUri(env, request) {
+  return env.CHIRP_CALLBACK || `${new URL(request.url).origin}/auth/chirp/callback`;
+}
+
+async function startChirp(request, env, url, mode) {
+  if (!env.CHIRP_CLIENT_ID || !env.CHIRP_CLIENT_SECRET) {
+    return fail('CHIRP_CLIENT_ID or CHIRP_CLIENT_SECRET not configured', 500);
+  }
+  const state = randomToken();
+  const verifier = randomToken();
+  let nonce = '';
+  if (mode === 'link') {
+    nonce = url.searchParams.get('nonce') || '';
+    if (!TOKEN_RE.test(nonce)) return fail('Invalid link request', 400);
+  }
+  const challenge = b64urlBytes(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+  const cookieValue = `${state}.${verifier}.${mode}.${nonce}`;
+
+  const authUrl = new URL(`${CHIRP_ORIGIN}/authorize`);
+  authUrl.searchParams.set('client_id', env.CHIRP_CLIENT_ID);
+  authUrl.searchParams.set('redirect_uri', chirpCallbackUri(env, request));
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('state', state);
+  authUrl.searchParams.set('code_challenge_method', 'S256');
+  authUrl.searchParams.set('code_challenge', challenge);
+
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: authUrl.toString(),
+      'Set-Cookie': `${CHIRP_COOKIE}=${cookieValue}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=600`,
+      'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer',
+    },
+  });
+}
+
+async function handleChirpLinkStart(request, env) {
+  const { idToken } = await request.json().catch(() => ({}));
+  if (!idToken) return fail('idToken required', 400);
+  const verified = await verifyToken(idToken, env);
+  if (!verified) return fail('Unauthorized', 401);
+  if (!env.PLU_AUTH) return fail('Chirp linking is not configured', 500);
+
+  const nonce = randomToken();
+  await env.PLU_AUTH.put(`auth:chirp-link:${nonce}`, verified.uid, { expirationTtl: 600 });
+  return json({ nonce });
+}
+
+async function handleChirpCallback(request, env, url) {
+  const clearCookie = `${CHIRP_COOKIE}=; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`;
+  const raw = (request.headers.get('Cookie') || '')
+    .split(/;\s*/)
+    .find(part => part.startsWith(`${CHIRP_COOKIE}=`));
+  const [state, verifier, mode, nonce] = decodeURIComponent((raw || '').slice(CHIRP_COOKIE.length + 1)).split('.');
+  const messageType = mode === 'link' ? 'plu_oauth_link' : 'plu_oauth';
+  const failPage = (message, extra) => oauthPopupPage('', null, message, messageType, { 'Set-Cookie': clearCookie, ...extra });
+
+  if (!TOKEN_RE.test(state || '') || state !== url.searchParams.get('state') || !TOKEN_RE.test(verifier || '')) {
+    return failPage('Sign-in expired. Please start again.');
+  }
+
+  if (url.searchParams.get('error') === 'access_denied') {
+    return failPage('Sign-in was cancelled.');
+  }
+
+  const code = url.searchParams.get('code') || '';
+  if (!TOKEN_RE.test(code)) return failPage('Invalid sign-in response.');
+  if (!env.CHIRP_CLIENT_ID || !env.CHIRP_CLIENT_SECRET) {
+    return failPage('Chirp sign-in is not configured.');
+  }
+
+  let profile;
+  try {
+    const res = await fetch(`${CHIRP_ORIGIN}/exchange/code`, {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: env.CHIRP_CLIENT_ID,
+        client_secret: env.CHIRP_CLIENT_SECRET,
+        code,
+        code_verifier: verifier,
+        redirect_uri: chirpCallbackUri(env, request),
+      }),
+    });
+    if (!res.ok) return failPage('Sign-in failed. Please start again.');
+    profile = await res.json();
+  } catch (_) {
+    return failPage('Could not reach Chirp. Try again shortly.');
+  }
+
+  if (!profile || !TOKEN_RE.test(profile.sub || '') || typeof profile.name !== 'string') {
+    return failPage('Sign-in failed. Please start again.');
+  }
+  const sub = profile.sub;
+  const name = profile.name.trim().slice(0, 120);
+
+  if (mode === 'link') {
+    if (!TOKEN_RE.test(nonce || '') || !env.PLU_AUTH) {
+      return failPage('Link request expired. Please start again.');
+    }
+    const uid = await env.PLU_AUTH.get(`auth:chirp-link:${nonce}`);
+    if (!uid) return failPage('Link request expired. Please start again.');
+    const previousSub = await env.PLU_AUTH.get(`auth:chirp-owner:${uid}`);
+    if (previousSub && previousSub !== sub) {
+      const mapped = await env.PLU_AUTH.get(`auth:chirp-user:${previousSub}`);
+      if (mapped === uid) await env.PLU_AUTH.delete(`auth:chirp-user:${previousSub}`);
+    }
+    await env.PLU_AUTH.put(`auth:chirp-user:${sub}`, uid);
+    await env.PLU_AUTH.put(`auth:chirp-owner:${uid}`, sub);
+    await env.PLU_AUTH.delete(`auth:chirp-link:${nonce}`);
+    return oauthPopupPage('', { link: { providerId: 'chirp', linked: true } }, null, messageType, { 'Set-Cookie': clearCookie });
+  }
+
+  let uid = null;
+  if (env.PLU_AUTH) uid = await env.PLU_AUTH.get(`auth:chirp-user:${sub}`);
+  if (!uid) uid = `chirp_${sub}`;
+
+  if (!env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
+    return failPage('Chirp sign-in is not configured.');
+  }
+
+  let user;
+  try {
+    const customToken = await mintCustomToken(env, uid);
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${env.FIREBASE_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: customToken, returnSecureToken: true }),
+      }
+    );
+    const data = await res.json();
+    if (!res.ok || !data.idToken) {
+      return failPage(data.error?.message || 'Firebase sign-in failed');
+    }
+    if (name && data.displayName !== name) {
+      await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:update?key=${env.FIREBASE_API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken: data.idToken, displayName: name, returnSecureToken: false }),
+        }
+      ).catch(() => {});
+    }
+    user = {
+      uid: data.localId,
+      idToken: data.idToken,
+      refreshToken: data.refreshToken,
+      expiresIn: data.expiresIn,
+      displayName: name || data.displayName || '',
+      email: data.email || '',
+      photoUrl: data.photoUrl || '',
+    };
+  } catch (err) {
+    console.error('[api] chirp sign-in failed', err);
+    return failPage('Could not complete Chirp sign-in. Try again shortly.');
+  }
+
+  return oauthPopupPage('', user, null, messageType, { 'Set-Cookie': clearCookie });
+}
+
+async function mintCustomToken(env, uid) {
+  const email = env.FIREBASE_CLIENT_EMAIL;
+  const pem = String(env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n').replace(/\r/g, '');
+  const body = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(body), ch => ch.charCodeAt(0));
+  const key = await crypto.subtle.importKey(
+    'pkcs8',
+    der,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64urlText(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const payload = b64urlText(JSON.stringify({
+    iss: email,
+    sub: email,
+    aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit',
+    iat: now,
+    exp: now + 3600,
+    uid,
+  }));
+  const signature = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(`${header}.${payload}`)
+  );
+  return `${header}.${payload}.${b64urlBytes(new Uint8Array(signature))}`;
 }
 
 async function handleFirestore(request, env, path, url) {

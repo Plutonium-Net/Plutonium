@@ -19,6 +19,12 @@ binding = "AI"
 binding = "PLU_RATE_LIMIT"
 id      = "3f3c1c815b5b4c069bb13afb1d4bbb5a"
 
+# Linked sign-in providers, such as Chirp. Shares the namespace above; keys use
+# the auth: prefix.
+[[kv_namespaces]]
+binding = "PLU_AUTH"
+id      = "3f3c1c815b5b4c069bb13afb1d4bbb5a"
+
 # One object per online game room, addressed by room code.
 [[durable_objects.bindings]]
 name       = "GAME_ROOM"

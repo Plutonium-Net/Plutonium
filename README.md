@@ -29,6 +29,8 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 
 `/config` returns the public Firebase web config. `/auth` covers the email flow (`/auth/email`, `/auth/signup`, `/auth/reset`, `/auth/update`, `/auth/password`, `/auth/delete`), provider work (`/auth/providers`, `/auth/link`, `/auth/unlink`) and OAuth (`/auth/oauth/start`, `/auth/oauth/callback`, with `provider` and `mode` parameters).
 
+Chirp is a custom provider. Sign in uses Chirp Partner Connect at `https://chirp0.com/partner-connect` with PKCE: `/auth/oauth/start?provider=chirp` sends the popup to Chirp, and Chirp returns to `/auth/chirp/callback`. The callback exchanges the code for `{ sub, name }`, matches the account by `sub` and mints a Firebase custom token for the user. Linking uses `/auth/chirp/link` to get a one-time nonce, then opens the same popup in `mode=link`; the callback stores the link in the `PLU_AUTH` KV binding. Register the callback URL (`https://api.plutoniumnet.work/auth/chirp/callback` unless `CHIRP_CALLBACK` is set) with Chirp.
+
 `/firestore/*` and `/rtdb/*` forward to the project's REST endpoints, so the browser never holds privileged credentials. Requests that act on a user's data carry a Firebase ID token as a bearer token and the Worker verifies it with `lib/token.js`.
 
 ### AI
@@ -122,6 +124,9 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `FIREBASE_MESSAGING_SENDER_ID` | Firebase app identity |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub sign in |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign in |
+| `CHIRP_CLIENT_ID`, `CHIRP_CLIENT_SECRET` | Chirp sign in through Chirp Partner Connect |
+| `CHIRP_CALLBACK` | Chirp callback URL, defaults to `<worker origin>/auth/chirp/callback` |
+| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Service account key that mints Firebase custom tokens for Chirp users |
 | `SITE_URL` | OAuth redirect base |
 | `GROQ_API_KEY` | AI chat, speech and transcription |
 | `HYPERBEAM_API_KEY` | Virtual machine and cloud gaming sessions |
@@ -135,6 +140,7 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `AD_POPUNDER_URL` | Popunder script that `GET /ads/popunder.js` mirrors |
 | `ADMIN_PASSWORD` | Password that turns ads off for an account |
 | `PLU_RATE_LIMIT` | KV binding for per-user limits |
+| `PLU_AUTH` | KV binding that stores linked sign-in providers |
 | `GAME_ROOM` | Durable Object binding for rooms |
 | `PLAYABLES_DEV_AUTH` | Local only: accept `dev:<name>` tokens |
 

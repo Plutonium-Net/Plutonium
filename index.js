@@ -91,6 +91,7 @@ function healthz(env) {
     { name: 'Rate limit', ok: has('PLU_RATE_LIMIT') },
     { name: 'Firebase',   ok: has('FIREBASE_API_KEY') && has('FIREBASE_PROJECT_ID') && has('FIREBASE_DATABASE_URL') },
     { name: 'OAuth',      ok: has('GITHUB_CLIENT_ID') && has('GITHUB_CLIENT_SECRET') && has('GOOGLE_CLIENT_ID') && has('GOOGLE_CLIENT_SECRET') && has('SITE_URL') },
+    { name: 'Chirp',      ok: has('CHIRP_CLIENT_ID') && has('CHIRP_CLIENT_SECRET') && has('FIREBASE_CLIENT_EMAIL') && has('FIREBASE_PRIVATE_KEY') && has('PLU_AUTH') },
     { name: 'AI',         ok: has('GROQ_API_KEY') },
     { name: 'AI images',  ok: has('AI') },
     { name: 'Sessions',   ok: has('HYPERBEAM_API_KEY') },
