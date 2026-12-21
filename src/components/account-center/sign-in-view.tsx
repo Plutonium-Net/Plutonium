@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { GitHubMark, GoogleMark } from '@/components/account-center/account-marks'
-import { resetPassword, signInWithEmail, signInWithOAuth, signUp } from '@/lib/cloud-store'
+import { ChirpMark, GitHubMark, GoogleMark } from '@/components/account-center/account-marks'
+import { resetPassword, signInWithEmail, signInWithOAuth, signUp, type OAuthProvider } from '@/lib/cloud-store'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -50,7 +50,7 @@ export default function SignInView() {
     }
   }
 
-  async function oauth(provider: 'google' | 'github') {
+  async function oauth(provider: OAuthProvider) {
     if (busy) return
     setError('')
     setNotice('')
@@ -99,6 +99,12 @@ export default function SignInView() {
             <GitHubMark />
           </span>
           Continue with GitHub
+        </button>
+        <button type="button" className="acct-oauth__btn" onClick={() => void oauth('chirp')} disabled={busy}>
+          <span className="acct-oauth__icon">
+            <ChirpMark />
+          </span>
+          Continue with Chirp
         </button>
       </div>
 

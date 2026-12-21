@@ -572,7 +572,9 @@ type OAuthUser = {
   photoUrl?: string
 }
 
-export function signInWithOAuth(provider: 'google' | 'github') {
+export type OAuthProvider = 'google' | 'github' | 'chirp'
+
+export function signInWithOAuth(provider: OAuthProvider) {
   return new Promise<CloudUser>((resolve, reject) => {
     const popup = window.open(
       `${WORKER_URL}/auth/oauth/start?provider=${provider}`,
@@ -630,14 +632,17 @@ export function signInWithOAuth(provider: 'google' | 'github') {
   })
 }
 
-export function linkWithOAuth(provider: 'google' | 'github') {
+export async function linkWithOAuth(provider: OAuthProvider) {
+  if (!currentUser) throw new Error('Not signed in')
+  let extra = ''
+  if (provider === 'chirp') {
+    const { nonce } = await postAuth<{ nonce?: string }>('/auth/chirp/link')
+    if (!nonce) throw new Error('Could not start Chirp linking')
+    extra = `&nonce=${encodeURIComponent(nonce)}`
+  }
   return new Promise<void>((resolve, reject) => {
-    if (!currentUser) {
-      reject(new Error('Not signed in'))
-      return
-    }
     const popup = window.open(
-      `${WORKER_URL}/auth/oauth/start?provider=${provider}&mode=link`,
+      `${WORKER_URL}/auth/oauth/start?provider=${provider}&mode=link${extra}`,
       'plu_oauth_link',
       'width=520,height=620,left=200,top=100,toolbar=0,menubar=0,location=0',
     )
@@ -655,7 +660,7 @@ export function linkWithOAuth(provider: 'google' | 'github') {
     function onMessage(event: MessageEvent) {
       if (!event.data || event.data.type !== 'plu_oauth_link') return
       stop()
-      let parsed: { error?: string; link?: { providerId?: string; accessToken?: string } }
+      let parsed: { error?: string; link?: { providerId?: string; accessToken?: string; idToken?: string; linked?: boolean } }
       try {
         parsed = JSON.parse(String(event.data.payload))
       } catch {
@@ -667,11 +672,18 @@ export function linkWithOAuth(provider: 'google' | 'github') {
         return
       }
       const link = parsed.link
-      if (!link?.providerId || !link.accessToken) {
+      if (link?.linked) {
+        resolve()
+        return
+      }
+      if (!link?.providerId || (!link.accessToken && !link.idToken)) {
         reject(new Error('Linking returned no credential.'))
         return
       }
-      void postAuth('/auth/link', { providerId: link.providerId, oauthAccessToken: link.accessToken }).then(
+      const body = link.idToken
+        ? { providerId: link.providerId, oauthIdToken: link.idToken }
+        : { providerId: link.providerId, oauthAccessToken: link.accessToken }
+      void postAuth('/auth/link', body).then(
         () => resolve(),
         (error: unknown) => reject(error instanceof Error ? error : new Error('Could not link that provider')),
       )

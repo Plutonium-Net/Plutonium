@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { GitHubMark, GoogleMark } from '@/components/account-center/account-marks'
+import { ChirpMark, GitHubMark, GoogleMark } from '@/components/account-center/account-marks'
 import ProfileAvatar from '@/components/profile-avatar/profile-avatar'
 import { loadAccount } from '@/lib/pchat/api'
 import { BIO_MAX, saveAccountBio } from '@/lib/social/api'
@@ -15,9 +15,10 @@ import {
   updateProfile,
   type AuthProvider,
   type CloudUser,
+  type OAuthProvider,
 } from '@/lib/cloud-store'
 
-const PROVIDERS: { id: string; label: string; icon: ReactNode }[] = [
+const PROVIDERS: { id: string; label: string; icon: ReactNode; oauth?: OAuthProvider }[] = [
   {
     id: 'password',
     label: 'Email & password',
@@ -28,8 +29,9 @@ const PROVIDERS: { id: string; label: string; icon: ReactNode }[] = [
       </svg>
     ),
   },
-  { id: 'google.com', label: 'Google', icon: <GoogleMark /> },
-  { id: 'github.com', label: 'GitHub', icon: <GitHubMark /> },
+  { id: 'google.com', label: 'Google', icon: <GoogleMark />, oauth: 'google' },
+  { id: 'github.com', label: 'GitHub', icon: <GitHubMark />, oauth: 'github' },
+  { id: 'chirp', label: 'Chirp', icon: <ChirpMark />, oauth: 'chirp' },
 ]
 
 function message(error: unknown) {
@@ -163,7 +165,7 @@ export default function AccountView({
     }
   }
 
-  async function link(provider: 'google' | 'github') {
+  async function link(provider: OAuthProvider) {
     setBusy(true)
     setNote(null)
     try {
@@ -379,7 +381,7 @@ export default function AccountView({
                         document.getElementById('acct-new-password')?.focus()
                         return
                       }
-                      void link(provider.id === 'google.com' ? 'google' : 'github')
+                      if (provider.oauth) void link(provider.oauth)
                     }}
                   >
                     {provider.id === 'password' ? 'Set' : 'Link'}
