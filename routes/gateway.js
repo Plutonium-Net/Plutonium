@@ -706,7 +706,7 @@ async function handleChirpCallback(request, env, url) {
   try {
     const res = await fetch(`${CHIRP_ORIGIN}/exchange/code`, {
       method: 'POST',
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(8000),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
