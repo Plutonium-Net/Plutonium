@@ -788,7 +788,7 @@ async function handleChirpCallback(request, env, url) {
       ).catch(() => {});
     }
     user = {
-      uid: data.localId,
+      uid: data.localId || uid,
       idToken: data.idToken,
       refreshToken: data.refreshToken,
       expiresIn: data.expiresIn,
