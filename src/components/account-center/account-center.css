@@ -279,6 +279,13 @@
   stroke: none;
 }
 
+.account-center .acct-oauth__icon img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
 .account-center .acct-or {
   display: flex;
   align-items: center;
@@ -649,6 +656,13 @@
 
 .account-center .acct-provider__icon svg path[fill]:not([fill='none']) {
   stroke: none;
+}
+
+.account-center .acct-provider__icon img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
 }
 
 .account-center .acct-provider__name {
