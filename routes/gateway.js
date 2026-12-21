@@ -717,9 +717,13 @@ async function handleChirpCallback(request, env, url) {
         redirect_uri: chirpCallbackUri(env, request),
       }),
     });
-    if (!res.ok) return failPage('Sign-in failed. Please start again.');
+    if (!res.ok) {
+      console.warn('[api] chirp exchange failed', res.status);
+      return failPage('Sign-in failed. Please start again.');
+    }
     profile = await res.json();
-  } catch (_) {
+  } catch (err) {
+    console.warn('[api] chirp exchange error', err && err.message ? err.message : err);
     return failPage('Could not reach Chirp. Try again shortly.');
   }
 
@@ -755,8 +759,10 @@ async function handleChirpCallback(request, env, url) {
   }
 
   let user;
+  let stage = 'token';
   try {
     const customToken = await mintCustomToken(env, uid);
+    stage = 'firebase';
     const res = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${env.FIREBASE_API_KEY}`,
       {
@@ -767,8 +773,10 @@ async function handleChirpCallback(request, env, url) {
     );
     const data = await res.json();
     if (!res.ok || !data.idToken) {
+      console.warn('[api] chirp firebase sign-in rejected', res.status, data.error?.message || '');
       return failPage(data.error?.message || 'Firebase sign-in failed');
     }
+    stage = 'profile';
     if (name && data.displayName !== name) {
       await fetch(
         `https://identitytoolkit.googleapis.com/v1/accounts:update?key=${env.FIREBASE_API_KEY}`,
@@ -789,17 +797,22 @@ async function handleChirpCallback(request, env, url) {
       photoUrl: data.photoUrl || '',
     };
   } catch (err) {
-    console.error('[api] chirp sign-in failed', err);
+    console.error('[api] chirp sign-in failed', stage, err && err.message ? err.message : err);
     return failPage('Could not complete Chirp sign-in. Try again shortly.');
   }
 
   return oauthPopupPage('', user, null, messageType, { 'Set-Cookie': clearCookie });
 }
 
+function cleanSecret(value) {
+  return String(value || '').trim().replace(/^["']+/, '').replace(/["']+$/, '').trim();
+}
+
 async function mintCustomToken(env, uid) {
-  const email = env.FIREBASE_CLIENT_EMAIL;
-  const pem = String(env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n').replace(/\r/g, '');
+  const email = cleanSecret(env.FIREBASE_CLIENT_EMAIL);
+  const pem = cleanSecret(env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, '\n').replace(/\r/g, '');
   const body = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  if (!email || !body) throw new Error('FIREBASE_CLIENT_EMAIL or FIREBASE_PRIVATE_KEY is empty');
   const der = Uint8Array.from(atob(body), ch => ch.charCodeAt(0));
   const key = await crypto.subtle.importKey(
     'pkcs8',
