@@ -805,22 +805,69 @@ async function handleChirpCallback(request, env, url) {
 }
 
 function cleanSecret(value) {
-  return String(value || '').trim().replace(/^["']+/, '').replace(/["']+$/, '').trim();
+  let text = String(value || '').trim();
+  if (text.startsWith('{')) {
+    try {
+      const json = JSON.parse(text);
+      if (json && typeof json.private_key === 'string') text = json.private_key;
+    } catch (_) {}
+  }
+  return text.replace(/^["']+/, '').replace(/["']+$/, '').trim();
+}
+
+function derWrap(tag, content) {
+  const len = content.length;
+  const bytes = [];
+  let n = len;
+  do {
+    bytes.unshift(n & 0xff);
+    n >>= 8;
+  } while (n > 0);
+  const header = len < 128 ? [tag, len] : [tag, 0x80 | bytes.length, ...bytes];
+  return Uint8Array.from([...header, ...content]);
+}
+
+function privateKeyDer(env) {
+  const pem = cleanSecret(env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, '\n').replace(/\r/g, '');
+  const labelMatch = /-----BEGIN ([^-]+?)-----/.exec(pem);
+  const label = labelMatch ? labelMatch[1].trim() : '';
+  const body = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  if (!body) throw new Error('FIREBASE_PRIVATE_KEY is empty');
+  let der;
+  try {
+    der = Uint8Array.from(atob(body), ch => ch.charCodeAt(0));
+  } catch (_) {
+    throw new Error(`FIREBASE_PRIVATE_KEY is not valid base64 (label: ${label || 'none'}, chars: ${body.length})`);
+  }
+  if (der[0] !== 0x30) {
+    throw new Error(`FIREBASE_PRIVATE_KEY is not a DER key (label: ${label || 'none'}, bytes: ${der.length})`);
+  }
+  const headerBytes = der[1] < 0x80 ? 2 : 2 + (der[1] & 0x7f);
+  // PKCS#8: SEQUENCE { INTEGER 0, SEQUENCE (algorithm), OCTET STRING }.
+  // PKCS#1 RSA: SEQUENCE { INTEGER 0, INTEGER (modulus), ... }.
+  const isPkcs8 = der[headerBytes] === 0x02 && der[headerBytes + 1] === 0x01 && der[headerBytes + 2] === 0x00 && der[headerBytes + 3] === 0x30;
+  if (isPkcs8) return der;
+  if (label && label !== 'RSA PRIVATE KEY') throw new Error(`Unsupported FIREBASE_PRIVATE_KEY type: ${label}`);
+  const algorithm = Uint8Array.from([0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00]);
+  return derWrap(0x30, Uint8Array.from([0x02, 0x01, 0x00, ...algorithm, ...derWrap(0x04, der)]));
 }
 
 async function mintCustomToken(env, uid) {
   const email = cleanSecret(env.FIREBASE_CLIENT_EMAIL);
-  const pem = cleanSecret(env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, '\n').replace(/\r/g, '');
-  const body = pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
-  if (!email || !body) throw new Error('FIREBASE_CLIENT_EMAIL or FIREBASE_PRIVATE_KEY is empty');
-  const der = Uint8Array.from(atob(body), ch => ch.charCodeAt(0));
-  const key = await crypto.subtle.importKey(
-    'pkcs8',
-    der,
-    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
-    false,
-    ['sign']
-  );
+  const der = privateKeyDer(env);
+  if (!email) throw new Error('FIREBASE_CLIENT_EMAIL is empty');
+  let key;
+  try {
+    key = await crypto.subtle.importKey(
+      'pkcs8',
+      der,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+  } catch (err) {
+    throw new Error(`FIREBASE_PRIVATE_KEY rejected (${der.length} bytes): ${err && err.message ? err.message : err}`);
+  }
   const now = Math.floor(Date.now() / 1000);
   const header = b64urlText(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const payload = b64urlText(JSON.stringify({
