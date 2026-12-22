@@ -3,12 +3,16 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 import { cdnBundle } from './build/cdn.mjs'
-import { catalogPayload, collectImages, collectRootImages } from './build/single-file.mjs'
+import { catalogPayload, collectFolders, collectImages, collectRootImages } from './build/single-file.mjs'
 import { commitSha } from './scripts/build-info.mjs'
 
 
 const PUBLIC_DIR = fileURLToPath(new URL('./public', import.meta.url))
-const images = { ...collectRootImages(PUBLIC_DIR), ...collectImages(PUBLIC_DIR) }
+const images = {
+  ...collectRootImages(PUBLIC_DIR),
+  ...collectImages(PUBLIC_DIR),
+  ...collectFolders(PUBLIC_DIR, ['fonts', 'specialty', 'playables']),
+}
 
 // Emits dist-cdn/app.js, dist-cdn/app.css and dist-cdn/payload.json for
 // public/client.html to load from jsDelivr. See SINGLEFILE.md.

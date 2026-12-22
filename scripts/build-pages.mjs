@@ -109,12 +109,12 @@ function assemble(html, svg, xhtml, sizes) {
   rmSync(DOWNLOAD_DIR, { recursive: true, force: true })
   mkdirSync(DOWNLOAD_DIR, { recursive: true })
 
+  // Copy public assets (fonts, images, audio, engine scripts, models, ...) so
+  // the lite page serves the root-absolute paths that app.js and app.css use.
+  cpSync(join(ROOT, 'public'), DOWNLOAD_DIR, { recursive: true })
   copyFileSync(join(PAGE_DIR, 'download.html'), join(DOWNLOAD_DIR, 'index.html'))
   const files = { 'plutonium.html': html, 'plutonium.svg': svg, 'plutonium.xhtml': xhtml }
   for (const [name, contents] of Object.entries(files)) writeFileSync(join(DOWNLOAD_DIR, name), contents)
-
-  copyFileSync(join(ROOT, 'public/icon-white.png'), join(DOWNLOAD_DIR, 'icon-white.png'))
-  cpSync(join(ROOT, 'public/wallpapers'), join(DOWNLOAD_DIR, 'wallpapers'), { recursive: true })
 
   const headers = ['/index.html', ...Object.keys(files).map((name) => `/${name}`)]
   writeFileSync(
