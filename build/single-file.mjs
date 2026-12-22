@@ -38,6 +38,7 @@ export function collectImages(publicDir, dir = join(publicDir, 'img'), out = {})
 }
 
 /* Collect files from named sub folders of public (fonts, wallpapers, audio,
+   data) so they can be inlined into a single-file page too. */
 export function collectFolders(publicDir, folders, out = {}) {
   for (const folder of folders) {
     const dir = join(publicDir, folder)
