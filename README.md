@@ -2,6 +2,8 @@
 
 ROUNDS in a browser tab, fully self-hosted. The WebGL build loads from `client/`, and every Photon socket goes to the plain Node server in `server/`. Photon Cloud is not used, and both services have no packages.
 
+This folder also holds `RL/`, a local clone of an unofficial Rocket League web port with its own Node server. See [RL (Rocket League web port)](#rl-rocket-league-web-port) below.
+
 The client is in `client/`, the game server in `server/`, and the region router in `orchestrator/`. One region needs only the first two.
 
 ## Requirements
@@ -182,6 +184,84 @@ Cloudflare Pages suits the client, and Render suits the server. The server holds
 
 For more than one region, deploy `server/` once per place with its own `REGION` and the same `ORCHESTRATOR`. Deploy `orchestrator/` once, near the middle of the player base, and give it a hostname that does not sleep: a Cloudflare Worker with a cron trigger, or a paid instance. Its health checks keep the regions awake.
 
+## RL (Rocket League web port)
+
+`RL/` holds a local clone of an unofficial Rocket League web port and a Node server for it. It is self-contained: the game loads from `client/`, the game files come from `server/cache/`, and the server never contacts another host. It also runs the local matchmaking and match rooms at `/mm`.
+
+The client is in `RL/client/` and the server in `RL/server/`. The server needs the `ws` package (`npm install` inside `RL/server/` if `node_modules` is missing) and Node.js 18 or newer for the built-in `fetch`. The game needs a browser with WebGPU (Chrome, Edge or Brave 137 or newer, with hardware acceleration on) or WebGL 2.
+
+### Run it
+
+```bash
+cd RL/server
+node server.mjs
+```
+
+Or double-click `RL/start.bat`. Both start the server on `http://127.0.0.1:8787/` and the start page opens there. The server reads the page from `client/` and prints its addresses:
+
+```
+Rocket League local clone: http://127.0.0.1:8787/
+cache dir: RL/server/cache
+multiplayer server: http://127.0.0.1:8787/mm (same protocol as the port's worker)
+```
+
+Pick a name and press Play. Everything is served from disk. The page (with the remote asset addresses made local) is in `client/`, and every game file is in `server/cache/` (about 22,600 files, about 44 GB). The client page has no remote addresses left. If a game file is missing from cache, the server answers 404 and logs `MISSING <path>` once; it does not try the internet. `RL_PORT` sets another port. The server binds to `127.0.0.1` only.
+
+### Refill the cache
+
+```bash
+cd RL/server
+node mirror.mjs
+```
+
+This is the only tool that uses the internet. Run it by hand if `server/cache/` is lost or incomplete: it downloads every game file into `RL/server/cache/` (about 22,600 files, about 44 GB). Stop it at any time and run it again; files already saved are skipped, and the final check lists anything missing. `MIRROR_CONCURRENCY` sets how many files download at once (default 8). The server itself never downloads. The cache folder is ignored by git.
+
+### Multiplayer
+
+The server speaks the same protocol as the port's own Cloudflare worker, so the game's Play menu works with no other service:
+
+1. Open `http://127.0.0.1:8787/` in two separate browser profiles, for example a normal window and an incognito window, so each player has its own name and save.
+2. In each game, go to Play and click a 1v1, 2v2, 3v3 or 4v4 tile. When enough players search that mode, the server makes a room, the first player hosts the listen server, and the others join it.
+3. Game packets go through the match room. Pages also try a direct browser-to-browser channel over WebRTC; `?rtc=0` in the address forces the relay.
+
+| Path | What it does |
+| --- | --- |
+| `POST /mm/v1/hello` | Gives the player a token and a placeholder rating |
+| `GET /mm/v1/ping`, `/modes`, `/ice`, `/population` | Ping, mode list, WebRTC settings, online count |
+| `POST /mm/v1/result` | Accepts the score a game reports |
+| `WS /mm/v1/population` | Online count for the game menu |
+| `WS /mm/v1/queue?mode=...` | Matchmaking queue for one mode |
+| `WS /mm/v1/room/<id>` | Room messages, slot and team setup, packet relay |
+
+Slots alternate teams: slot 0 (the host) is blue, slot 1 orange, slot 2 blue, and so on. A room that does not start in 3 minutes expires and the players search again.
+
+### Limits
+
+- Only the soccar modes are enabled: casual and competitive 1v1 to 4v4, and Large Party 4v4. Hoops, Dropshot, Snow Day, Heatseeker, Spike Rush and Rumble answer "not set up on this server yet" because they need their own game-mode option.
+- There is no ranking or leaderboard. Ratings and `rated` are placeholders.
+- Other computers cannot join while the server binds to `127.0.0.1`. Two windows on one computer work.
+
+### RL project layout
+
+```
+RL/
+  start.bat            Starts the server and opens the page
+  .gitignore           Ignores server/cache and server/node_modules
+  client/
+    index.html         The game page, pointed at the local server
+    favicon.ico
+    fonts/             Clarity City
+    media/             Logo, watermark video, audio worklet
+  server/
+    server.mjs         HTTP, static files, game data cache and /mm
+    mm.mjs             Matchmaking, rooms and packet relay
+    mirror.mjs         Downloads every game file into cache/ for offline play
+    package.json       The ws dependency
+    cache/             Game data, filled by mirror.mjs (about 44 GB; ignored by git)
+```
+
+The client page is a built single file with the remote worker address replaced by the local `/mm` path. The game itself is an unofficial fan port; it is not part of Plutonium.
+
 ## Licence
 
-No licence file comes with this code. The game build is a community port of ROUNDS, and the page and server code here are ours. Add a licence before you publish this repository.
+No licence file comes with this code. The game builds are community ports of ROUNDS and of Rocket League, and the page and server code here are ours. Add a licence before you publish this repository.
