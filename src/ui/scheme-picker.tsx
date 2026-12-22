@@ -27,6 +27,7 @@ export default function SchemePicker() {
               <Icon name="check_circle" fill />
             </span>
             <span className="scheme-card__sub">{scheme.sub}</span>
+            {scheme.note && <span className="scheme-card__note">{scheme.note}</span>}
           </button>
         )
       })}

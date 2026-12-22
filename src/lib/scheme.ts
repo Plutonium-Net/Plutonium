@@ -17,6 +17,8 @@ export type Scheme = {
   id: SchemeId
   name: string
   sub: string
+  /* Optional credit line shown under the scheme in the picker. */
+  note?: string
   swatches: [string, string, string, string, string]
 }
 
@@ -49,12 +51,14 @@ export const SCHEMES: Scheme[] = [
     id: 'crimson-blood',
     name: 'Crimson Blood',
     sub: 'blood red on obsidian',
+    note: "Handmade theme by mizzery",
     swatches: ['#04010A', '#3E0205', '#A60101', '#6F0203', '#BC0304'],
   },
   {
     id: 'cunning-beauty',
     name: 'Cunning Beauty',
     sub: 'vibrant purple on black',
+    note: "Handmade theme by Crafted",
     swatches: ['#000000', '#12081e', '#2a1245', '#c77dff', '#e0aaff'],
   },
 ]
