@@ -221,6 +221,10 @@ export default function LockScreen({
                 <Icon name="logout" />
                 Log out
               </button>
+              <button type="button" className="btn btn--outlined btn--block lock-guest" onClick={leave} disabled={busy}>
+                <Icon name="person" />
+                Continue as guest
+              </button>
             </div>
           ) : (
             <div className="lock-auth">
@@ -232,6 +236,11 @@ export default function LockScreen({
                 </div>
               </div>
               <AuthPanel onDone={leave} />
+              <div className="lock-guest__or">or</div>
+              <button type="button" className="btn btn--outlined btn--block lock-guest" onClick={leave}>
+                <Icon name="person" />
+                Continue as guest
+              </button>
             </div>
           )}
         </div>

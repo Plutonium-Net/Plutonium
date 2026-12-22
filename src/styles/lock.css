@@ -315,6 +315,26 @@
   margin-top: 12px;
 }
 
+/* Guest entry: opens the desktop without an account. */
+.lock-guest {
+  margin-top: 10px;
+}
+.lock-guest__or {
+  margin: 14px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--on-surface-variant);
+}
+.lock-guest__or::before,
+.lock-guest__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--outline-variant) 50%, transparent);
+}
+
 /* Signed-out view. */
 .lock-auth__head {
   display: flex;
