@@ -41,7 +41,7 @@ TIDAL is off until you set `TIDAL_CLIENT_ID` and `TIDAL_CLIENT_SECRET`. Create a
 | --- | --- |
 | `GET /` | Small status page |
 | `GET /health` | Health JSON with configured providers and cache sizes |
-| `GET /api/music/search?q=&limit=` | Track search across providers plus Deezer/TIDAL albums and artists |
+| `GET /api/music/search?q=&limit=&source=` | Track search across providers plus Deezer/TIDAL albums and artists. Optional `source` is `netease`, `audius`, `deezer` or `tidal` |
 | `GET /api/music/browse` | Deezer chart tracks and albums, topped up to 30 tracks |
 | `GET /api/music/stream?id=&source=&title=&artist=&duration=` | Audio stream with Range support (`206`) |
 | `GET /api/music/track?...` | Same lookup as `stream`, returns `{ url, source, mimeType }` as JSON |

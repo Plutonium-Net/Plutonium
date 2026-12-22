@@ -243,7 +243,11 @@ export async function tidalSearch(query: string, limit: number): Promise<SearchB
     const url = new URL(`${API_BASE}/searchResults`)
     url.searchParams.set('filter[query]', query.slice(0, 250))
     url.searchParams.set('countryCode', COUNTRY)
-    url.searchParams.set('include', 'tracks,albums,artists')
+    // Nested includes give tracks their artists/albums and albums their cover art.
+    url.searchParams.set(
+      'include',
+      'tracks.artists,tracks.albums,albums.artists,albums.coverArt,artists',
+    )
     return fetchWithTimeout(
       url.toString(),
       {

@@ -84,5 +84,5 @@ test('TIDAL search parses JSON:API search results', async () => {
   })
   expect(result.albums[0]).toMatchObject({ id: 'a1', title: 'Album One', numberOfTracks: 10 })
   expect(result.artists[0]).toMatchObject({ id: 'ar1', name: 'Artist One' })
-  expect(calls.some((url) => url.includes('/searchResults'))).toBe(true)
+  expect(calls.some((url) => url.includes('/searchResults') && url.includes('albums.coverArt'))).toBe(true)
 })

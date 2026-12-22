@@ -1,4 +1,4 @@
-import type { Album, Artist, SearchBundle, Track } from '../types'
+import type { Album, Artist, SearchBundle, Source, Track } from '../types'
 import { errMessage, firstArtist, normaliseText } from '../util'
 import { audiusSearch } from './audius'
 import { deezerChart, deezerSearch } from './deezer'
@@ -69,6 +69,26 @@ const VARIANT = /\b(cover|karaoke|remix|8d|sped up|nightcore|slowed|reverb|instr
 
 function keepVersion(track: Track, query: string): boolean {
   return VARIANT.test(query) || !VARIANT.test(track.title)
+}
+
+export async function searchSource(query: string, limit: number, source: Source): Promise<SearchBundle> {
+  const count = Math.min(Math.max(limit, 1), 50)
+  const bundle =
+    source === 'netease'
+      ? await neteaseSearch(query, count)
+      : source === 'audius'
+        ? await audiusSearch(query, count)
+        : source === 'deezer'
+          ? await deezerSearch(query, count)
+          : await tidalSearch(query, count)
+  return {
+    tracks: dedupeTracks(
+      bundle.tracks.filter((track) => keepVersion(track, query)),
+      count,
+    ),
+    albums: dedupeAlbums(bundle.albums, 12),
+    artists: dedupeArtists(bundle.artists, 12),
+  }
 }
 
 export async function searchAll(query: string, limit: number): Promise<MusicSearchResponse> {

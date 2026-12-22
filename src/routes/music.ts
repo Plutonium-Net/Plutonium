@@ -1,10 +1,11 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { getArt, parseArtUrl } from '../art'
-import { searchAll, browseAll } from '../providers'
+import { browseAll, searchAll, searchSource } from '../providers'
 import { fetchLyrics } from '../providers/lyrics'
 import { tidalConfigured } from '../providers/tidal'
 import { normaliseSource, proxyAudio, resolveStream, isStreamCached } from '../stream'
 import { errMessage, positiveNumber, trimString } from '../util'
+import type { Source } from '../types'
 
 type StreamQuery = {
   id?: string
@@ -57,11 +58,20 @@ export async function musicRoutes(fastify: FastifyInstance) {
   }))
 
   fastify.get('/api/music/search', async (req, reply) => {
-    const query = req.query as { q?: string; limit?: string }
+    const query = req.query as { q?: string; limit?: string; source?: string }
     const term = trimString(query.q, 200)
     if (!term) return reply.send({ items: [], albums: [], artists: [], source: 'auto' })
     const limit = Math.min(Math.max(parseInt(query.limit ?? '30', 10) || 30, 1), 50)
+    const requested = trimString(query.source, 16).toLowerCase()
     try {
+      if (requested && requested !== 'auto') {
+        if (!['netease', 'audius', 'deezer', 'tidal'].includes(requested)) {
+          return fail(reply, 400, 'Unknown source', 'Use netease, audius, deezer, tidal or auto')
+        }
+        const bundle = await searchSource(term, limit, requested as Source)
+        reply.header('cache-control', 'public, max-age=60')
+        return reply.send({ items: bundle.tracks, albums: bundle.albums, artists: bundle.artists, source: requested })
+      }
       const result = await searchAll(term, limit)
       reply.header('cache-control', 'public, max-age=60')
       return reply.send(result)
