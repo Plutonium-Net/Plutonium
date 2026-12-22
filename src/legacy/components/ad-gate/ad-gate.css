@@ -1,0 +1,75 @@
+/* Flat ad screen: base fill, height border, no transparency. It fills only the
+   page slot of its own window, so the rest of the desktop stays visible. */
+.ad-gate {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  background: var(--plu-base);
+}
+
+.ad-gate__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(420px, 100%);
+  padding: 24px 22px 20px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 4px;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
+  text-align: center;
+}
+
+.ad-gate__eyebrow {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--plu-muted);
+}
+
+.ad-gate__count {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--plu-highlight);
+}
+
+.ad-gate__copy {
+  margin: 0;
+  font-size: 13px;
+  color: var(--plu-highlight);
+}
+
+.ad-gate__host {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 90px;
+  overflow: hidden;
+}
+
+.ad-gate__slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 60px;
+}
+
+.ad-gate__foot {
+  margin: 0;
+  font-size: 10.5px;
+  color: var(--plu-muted);
+}

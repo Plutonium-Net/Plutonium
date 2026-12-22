@@ -1,0 +1,1093 @@
+/* Checkers 3D rebuild: matches the chess table, player bars, side panel and board. */
+
+.ply-game.chk {
+  --chk-r: #e0574c;
+  --chk-b: #8a8a8a;
+  position: relative;
+  max-width: 980px;
+  gap: 16px;
+  padding: 20px 22px 22px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 20px;
+  background: var(--plu-height-1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+}
+
+.chk .chk__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.chk .chk__modes {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: var(--plu-base);
+}
+
+.chk .chk__mode {
+  height: 34px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--plu-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.chk .chk__mode:hover {
+  color: var(--plu-highlight);
+  background: var(--plu-height-2);
+}
+
+.chk .chk__mode.is-active {
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+}
+
+.chk .chk__top-tag {
+  color: var(--plu-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.chk .chk__join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 14px;
+  background: var(--plu-base);
+}
+
+.chk .chk__join-input {
+  width: 120px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-align: center;
+  text-transform: uppercase;
+  outline: none;
+}
+
+.chk .chk__join-input:focus {
+  border-color: var(--plu-muted);
+}
+
+.chk .ply-btn {
+  height: 38px;
+  padding: 0 18px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--plu-highlight);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.chk .ply-btn:hover:not(:disabled) {
+  border-color: var(--plu-muted);
+  background: var(--plu-height-2);
+}
+
+.chk .ply-btn:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+
+.chk .ply-btn.is-primary {
+  border-color: var(--plu-highlight);
+  background: var(--plu-highlight);
+  color: var(--plu-base);
+}
+
+.chk .ply-btn.is-primary:hover:not(:disabled) {
+  border-color: var(--plu-highlight);
+  background: var(--plu-highlight);
+  opacity: 0.82;
+}
+
+.chk .chk__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 236px;
+  align-items: start;
+  gap: 22px;
+  width: 100%;
+}
+
+.chk .chk__table {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  justify-self: center;
+  width: 100%;
+  max-width: 640px;
+  min-width: 0;
+}
+
+.chk .chk__player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 4px;
+}
+
+.chk .chk__player-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chk .chk__player-mark {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 1px solid var(--plu-muted);
+  border-radius: 50%;
+}
+
+.chk .chk__player-mark.is-r {
+  border-color: var(--chk-r);
+  background: var(--chk-r);
+}
+
+.chk .chk__player-mark.is-b {
+  border-color: var(--plu-muted);
+  background: var(--plu-base);
+}
+
+.chk .chk__player-name {
+  color: var(--plu-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: color 0.14s ease;
+}
+
+.chk .chk__player.is-active .chk__player-name {
+  color: var(--plu-highlight);
+}
+
+.chk .chk__player-turn,
+.chk .chk__player-tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.chk .chk__player-turn {
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+}
+
+.chk .chk__player-tag {
+  border: 1px solid var(--plu-height-2);
+  color: var(--plu-muted);
+}
+
+.chk .chk__player-tray {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  min-width: 0;
+  min-height: 20px;
+}
+
+.chk .chk__tray-piece {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  overflow: visible;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
+.chk .chk__tray-piece.is-r {
+  fill: var(--chk-r);
+  stroke: var(--plu-base);
+  stroke-width: 22;
+}
+
+.chk .chk__tray-piece.is-b {
+  fill: var(--chk-b);
+  stroke: var(--plu-highlight);
+  stroke-width: 8;
+}
+
+.chk .chk__player-edge {
+  margin-left: 6px;
+  color: var(--plu-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chk .chk__board-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.chk .chk__end {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    color-mix(in srgb, var(--scrim) 78%, transparent) 0%,
+    color-mix(in srgb, var(--scrim) 50%, transparent) 38%,
+    color-mix(in srgb, var(--scrim) 12%, transparent) 72%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: chk-end-fade 0.24s ease-out both;
+}
+
+.chk .chk__end-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(360px, 100%);
+  padding: 24px 26px 22px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 20px;
+  background: var(--plu-height-1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  text-align: center;
+  pointer-events: auto;
+  animation: chk-end-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.chk .chk__end-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 2px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 50%;
+  background: var(--plu-base);
+}
+
+.chk .chk__end-piece {
+  width: 36px;
+  height: 36px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.chk .chk__end-piece.is-r {
+  fill: var(--chk-r);
+  stroke: var(--plu-base);
+  stroke-width: 22;
+}
+
+.chk .chk__end-piece.is-b {
+  fill: var(--chk-b);
+  stroke: var(--plu-highlight);
+  stroke-width: 12;
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+
+.chk .chk__end-dot {
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--plu-muted);
+  border-radius: 50%;
+}
+
+.chk .chk__end-dot.is-r {
+  border-color: var(--plu-highlight);
+  background: var(--plu-highlight);
+}
+
+.chk .chk__end-dot.is-b {
+  background: var(--plu-base);
+}
+
+.chk .chk__end-title {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.chk .chk__end-note {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.chk .chk__end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.chk .chk__side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.chk .chk__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 14px;
+  background: var(--plu-base);
+}
+
+.chk .chk__card--status {
+  border-color: var(--plu-muted);
+  background: var(--plu-height-2);
+}
+
+.chk .chk__eyebrow {
+  color: var(--plu-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.chk .chk__status {
+  margin: 0;
+  color: var(--plu-highlight);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.chk .chk__status.is-strong {
+  color: var(--plu-highlight);
+}
+
+.chk .chk__lastmove {
+  margin: 0;
+  color: var(--plu-muted);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12.5px;
+}
+
+.chk .chk__lastmove.is-set {
+  color: var(--plu-highlight);
+}
+
+.chk .chk__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chk .chk__room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--plu-muted);
+  font-size: 12px;
+}
+
+.chk .chk__code {
+  padding: 4px 10px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: var(--plu-height-1);
+  color: var(--plu-highlight);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+}
+
+.chk .chk__note {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.chk .chk__side .chk__note {
+  text-align: left;
+}
+
+@keyframes chk-end-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes chk-end-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+@media (max-width: 900px) {
+  .ply-game.chk {
+    padding: 16px 14px 18px;
+    border-radius: 16px;
+  }
+
+  .chk .chk__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .chk .chk__table {
+    max-width: 620px;
+  }
+
+  .chk .chk__side {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: 620px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 560px) {
+  .chk .chk__side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 3D stage: Three.js canvas sits in a dark spotlight panel. */
+
+.chk .chk__stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.12 / 1;
+  overflow: hidden;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 18px;
+  background: radial-gradient(
+    ellipse at 50% 38%,
+    color-mix(in srgb, var(--primary) 16%, var(--surface-container)) 0%,
+    var(--surface-low) 46%,
+    var(--surface-lowest) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(250, 250, 250, 0.05),
+    0 24px 60px rgba(0, 0, 0, 0.36);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.chk .chk__stage-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 44%,
+    color-mix(in srgb, var(--primary) 18%, transparent),
+    transparent 62%
+  );
+  pointer-events: none;
+}
+
+.chk .chk__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.chk .chk__stage-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(5, 5, 5, 0.55);
+  color: rgba(250, 250, 250, 0.46);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.chk .chk__stage-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  color: var(--plu-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Screen-reader and keyboard board: the same squares as the 3D view. */
+.chk .chk__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chk .chk__end,
+  .chk .chk__end-card {
+    animation: none;
+  }
+}
+
+/* Fullscreen table: the 3D stage fills the page and the controls float on it. */
+
+.playables-page--fullscreen .ply-game.chk {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--plu-base);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__layout {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: auto;
+  gap: 0;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__table {
+  position: absolute;
+  inset: 0;
+  display: block;
+  justify-self: stretch;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__top {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 6;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__top > * {
+  pointer-events: auto;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__modes {
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--plu-height-2);
+  background: rgba(5, 5, 5, 0.78);
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__mode {
+  height: 32px;
+  padding: 0 16px;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__top-tag {
+  padding: 7px 11px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: rgba(5, 5, 5, 0.78);
+}
+
+.playables-page--fullscreen .ply-game.chk > .chk__note,
+.playables-page--fullscreen .ply-game.chk .chk__join {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  z-index: 7;
+  width: auto;
+  max-width: calc(100% - 32px);
+  transform: translateX(-50%);
+  background: rgba(5, 5, 5, 0.86);
+  pointer-events: auto;
+}
+
+.playables-page--fullscreen .ply-game.chk > .chk__note {
+  padding: 8px 14px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  text-align: center;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__board-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: auto;
+  height: auto;
+  pointer-events: none;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: radial-gradient(
+    ellipse at 50% 42%,
+    color-mix(in srgb, var(--primary) 16%, var(--surface-container)) 0%,
+    var(--surface-low) 48%,
+    var(--surface-lowest) 100%
+  );
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__stage-hint {
+  bottom: 14px;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__end {
+  z-index: 8;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__table > .chk__player {
+  position: absolute;
+  left: 16px;
+  z-index: 5;
+  width: auto;
+  max-width: 320px;
+  min-height: 0;
+  padding: 7px 13px;
+  border: 1px solid var(--plu-height-2);
+  border-radius: 999px;
+  background: rgba(5, 5, 5, 0.78);
+  pointer-events: auto;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__table > .chk__player:first-child {
+  top: 64px;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__table > .chk__player:last-child {
+  bottom: 16px;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__side {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  width: 236px;
+  max-height: calc(100% - 80px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--plu-height-2) transparent;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__card {
+  background: rgba(5, 5, 5, 0.8);
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__card--status {
+  background: rgba(29, 29, 29, 0.88);
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__side::-webkit-scrollbar {
+  width: 6px;
+}
+
+.playables-page--fullscreen .ply-game.chk .chk__side::-webkit-scrollbar-thumb {
+  background: var(--plu-height-2);
+  border-radius: 3px;
+}
+
+@media (max-width: 1180px) {
+  .playables-page--fullscreen .ply-game.chk .chk__side {
+    width: 208px;
+  }
+
+  .playables-page--fullscreen .ply-game.chk .chk__table > .chk__player {
+    max-width: 250px;
+  }
+}
+
+@media (max-width: 900px) {
+  .playables-page--fullscreen .ply-game.chk .chk__top {
+    top: 10px;
+  }
+
+  .playables-page--fullscreen .ply-game.chk .chk__side {
+    top: 58px;
+    right: 10px;
+    width: 188px;
+  }
+
+  .playables-page--fullscreen .ply-game.chk .chk__table > .chk__player {
+    left: 10px;
+    max-width: 220px;
+  }
+
+  .playables-page--fullscreen .ply-game.chk .chk__table > .chk__player:first-child {
+    top: 58px;
+  }
+}
+
+/* ===================================================== v4 shell theme ====
+   In-game UI: mode switch, player bars, side cards, buttons and end card. */
+
+.ply-game.chk {
+  --chk-r: var(--error);
+  --chk-b: var(--on-surface-variant);
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--menu-line));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 18%, var(--surface-container)), color-mix(in srgb, var(--primary) 6%, var(--surface-low)));
+  box-shadow: var(--shadow-soft), var(--inset-line);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3);
+  backdrop-filter: blur(var(--blur)) saturate(1.3);
+}
+[data-blur='off'] .ply-game.chk,
+[data-eco='on'] .ply-game.chk {
+  background: var(--surface-container);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.chk .chk__modes {
+  gap: 3px;
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--menu-line));
+  background: color-mix(in srgb, var(--primary) 16%, var(--surface-container));
+}
+.chk .chk__mode {
+  height: 36px;
+  color: var(--on-surface-variant);
+  font-family: var(--font-display);
+  font-weight: 600;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.chk .chk__mode:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  color: var(--on-surface);
+}
+.chk .chk__mode.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.chk .chk__top-tag {
+  color: var(--on-surface-variant);
+  font-weight: 500;
+}
+.chk .chk__join {
+  padding: 14px;
+  border: 1px solid var(--menu-line);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-container) 60%, transparent);
+}
+.chk .chk__join-input {
+  height: 40px;
+  border: 1px solid var(--menu-line);
+  background: color-mix(in srgb, var(--surface-lowest) 70%, transparent);
+  color: var(--on-surface);
+  font-family: var(--font-mono);
+  caret-color: var(--primary);
+}
+.chk .chk__join-input::placeholder {
+  color: var(--on-surface-variant);
+}
+.chk .chk__join-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.chk .ply-btn {
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--menu-line));
+  background: color-mix(in srgb, var(--primary) 14%, var(--surface-container));
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-weight: 700;
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+.chk .ply-btn:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--primary) 60%, transparent);
+  background: color-mix(in srgb, var(--primary) 24%, var(--surface-container));
+}
+.chk .ply-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.chk .ply-btn.is-primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.chk .ply-btn.is-primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--primary) 86%, white);
+  opacity: 1;
+}
+
+/* Player bars. */
+.chk .chk__player {
+  min-height: 46px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--menu-line));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface-container));
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.chk .chk__player.is-active {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: color-mix(in srgb, var(--primary-container) 55%, transparent);
+}
+.chk .chk__player-mark {
+  width: 11px;
+  height: 11px;
+  box-shadow: 0 0 10px currentColor;
+}
+.chk .chk__player-mark.is-b {
+  border-color: var(--on-surface-variant);
+  background: color-mix(in srgb, var(--surface-high) 80%, transparent);
+}
+.chk .chk__player-name {
+  color: var(--on-surface-variant);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+.chk .chk__player.is-active .chk__player-name {
+  color: var(--on-surface);
+}
+.chk .chk__player-turn {
+  padding: 3px 9px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+.chk .chk__player-tag {
+  padding: 3px 9px;
+  border: 1px solid var(--menu-line);
+  background: color-mix(in srgb, var(--surface-high) 55%, transparent);
+  color: var(--on-surface-variant);
+}
+.chk .chk__player-turn,
+.chk .chk__player-tag {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* Board hint. */
+.chk .chk__stage-hint {
+  padding: 5px 12px;
+  border: 1px solid var(--menu-line);
+  background: color-mix(in srgb, var(--menu-bg) 70%, transparent);
+  color: var(--on-surface-variant);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.chk .chk__stage-error {
+  color: var(--on-surface-variant);
+}
+
+/* End card. */
+.chk .chk__end-card {
+  gap: 10px;
+  padding: 26px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--menu-line));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 22%, var(--surface-container)), var(--surface-low));
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.55), var(--inset-line);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3);
+  backdrop-filter: blur(var(--blur)) saturate(1.3);
+}
+.chk .chk__end-mark {
+  width: 68px;
+  height: 68px;
+  border: 0;
+  background: var(--primary-container);
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+.chk .chk__end-dot.is-r {
+  border-color: var(--error);
+  background: var(--error);
+}
+.chk .chk__end-dot.is-b {
+  border-color: var(--on-surface-variant);
+  background: var(--surface-highest);
+}
+.chk .chk__end-title {
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.chk .chk__end-note {
+  color: var(--on-surface-variant);
+}
+.chk .chk__end-actions {
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Side cards. */
+.chk .chk__side {
+  gap: 12px;
+}
+.chk .chk__card {
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--menu-line));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface-container));
+  box-shadow: var(--inset-line);
+}
+.chk .chk__card--status {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--menu-line));
+  background: linear-gradient(150deg, var(--primary-container), color-mix(in srgb, var(--surface-container) 80%, transparent));
+}
+.chk .chk__eyebrow {
+  color: var(--on-surface-variant);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.chk .chk__card--status .chk__eyebrow {
+  color: var(--on-primary-container);
+  opacity: 0.72;
+}
+.chk .chk__status {
+  color: var(--on-surface);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+.chk .chk__status.is-strong {
+  color: var(--on-surface);
+}
+.chk .chk__card--status .chk__status {
+  color: var(--on-primary-container);
+}
+.chk .chk__lastmove {
+  color: var(--on-surface-variant);
+  font-family: var(--font-mono);
+}
+.chk .chk__lastmove.is-set {
+  color: var(--on-surface);
+}
+.chk .chk__room {
+  color: var(--on-surface-variant);
+}
+.chk .chk__code {
+  padding: 5px 12px;
+  border: 0;
+  background: color-mix(in srgb, var(--surface-highest) 70%, transparent);
+  color: var(--on-surface);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.chk .chk__note {
+  color: var(--on-surface-variant);
+}
+
+[data-blur='off'] .chk .chk__end-card,
+[data-eco='on'] .chk .chk__end-card,
+[data-blur='off'] .chk .chk__stage-hint,
+[data-eco='on'] .chk .chk__stage-hint {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+[data-eco='on'] .chk .ply-btn:active:not(:disabled) {
+  transform: none;
+}
+
+@media (max-width: 900px) {
+  .ply-game.chk {
+    padding: 16px 14px 18px;
+    border-radius: var(--radius-md);
+  }
+  .chk .chk__end-card {
+    padding: 20px;
+    border-radius: var(--radius-md);
+  }
+}

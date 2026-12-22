@@ -9,7 +9,11 @@ const isolationHeaders = {
   'Cross-Origin-Embedder-Policy': 'unsafe-none',
 }
 
+// Standalone v4 build. Runs from inside v4/ and uses v4/public for engines,
+// brand art, data and fonts.
 export default defineConfig({
+  root: fileURLToPath(new URL('.', import.meta.url)),
+  publicDir: fileURLToPath(new URL('./public', import.meta.url)),
   plugins: [react(), tailwindcss()],
   define: { __PLU_COMMIT__: JSON.stringify(commitSha()) },
   resolve: {
@@ -17,6 +21,16 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  server: { headers: isolationHeaders, allowedHosts: ['.trycloudflare.com'] },
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: true,
+    headers: isolationHeaders,
+    allowedHosts: ['.trycloudflare.com'],
+  },
   preview: { headers: isolationHeaders },
+  build: {
+    outDir: fileURLToPath(new URL('./dist', import.meta.url)),
+    emptyOutDir: true,
+  },
 })

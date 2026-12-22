@@ -1,0 +1,437 @@
+/* v4 lock screen: a short boot sequence, then the wallpaper and one centred
+   sign-in panel. It covers the whole desktop on every fresh load. */
+
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #05090d;
+  color: var(--on-surface);
+  transition: background 380ms var(--ease);
+}
+
+.lock__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  user-select: none;
+  pointer-events: none;
+  opacity: 1;
+  transform: scale(1.05);
+  transition: transform 1400ms var(--ease-out);
+}
+.lock.is-ready .lock__bg {
+  opacity: 1;
+  transform: none;
+}
+.lock__shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 95% at 50% 45%, transparent 45%, rgb(0 0 0 / 0.55));
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------- boot */
+
+.lock__boot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transition:
+    opacity 320ms var(--ease),
+    visibility 0s linear 320ms;
+}
+.lock.is-ready .lock__boot {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lock__boot-wordmark {
+  height: 60px;
+  width: auto;
+  max-width: 78vw;
+  filter: drop-shadow(0 2px 12px rgb(0 0 0 / 0.6));
+  animation: lock-fade-up 520ms var(--ease-out) 120ms both;
+}
+/* The loading bar is a horizontal volume/brightness slider: a padded pill
+   track with a pill fill that grows behind a centred icon. */
+.lock__boot-bar {
+  position: relative;
+  width: min(260px, 60vw);
+  height: 44px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--menu-card);
+  box-shadow: var(--shadow-soft);
+  animation: lock-fade-up 520ms var(--ease-out) 180ms both;
+}
+.lock__boot-bar i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--primary);
+  transform-origin: left center;
+  animation: lock-boot-fill 1400ms var(--ease-out) both;
+}
+.lock__boot-icon {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  color: var(--on-surface);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.6));
+}
+.lock__boot-icon .msi {
+  font-size: 21px;
+  --ms-wght: 600;
+}
+.lock__boot-text {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 18px;
+  min-width: 140px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--on-surface-variant);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.55);
+  animation: lock-fade-up 520ms var(--ease-out) 260ms both;
+}
+.lock__boot-text span {
+  grid-area: 1 / 1;
+}
+.lock__boot-loading {
+  animation: lock-text-out 220ms var(--ease) 1050ms forwards;
+}
+.lock__boot-loaded {
+  opacity: 0;
+  color: var(--on-surface);
+  font-weight: 600;
+  animation: lock-text-in 260ms var(--ease-out) 1100ms forwards;
+}
+@keyframes lock-text-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes lock-text-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes lock-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes lock-boot-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ------------------------------------------------------------ panel */
+
+.lock__panel {
+  position: relative;
+  z-index: 1;
+  width: min(380px, calc(100vw - 28px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  padding: 26px 24px 24px;
+  border-radius: 28px;
+  animation: lock-panel-in 440ms var(--ease-out) both;
+}
+@keyframes lock-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+
+/* Bottom line: "Affiliated with" above the Chirp logo, which links to Chirp. */
+.lock__foot {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  left: 16px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: lock-fade-up 520ms var(--ease-out) 160ms both;
+}
+.lock__affil {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+}
+.lock__partner-link {
+  display: block;
+  border-radius: 12px;
+  outline: none;
+  transition: transform var(--t-fast) var(--ease);
+}
+.lock__partner-link:hover {
+  transform: scale(1.05);
+}
+.lock__partner-link:focus-visible {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.lock__partner-mark {
+  display: block;
+  /* The Chirp mark is stacked (bird over the name). */
+  height: 72px;
+  width: auto;
+  max-width: 46vw;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 8px rgb(0 0 0 / 0.55));
+}
+
+/* Signed-in view. */
+.lock-user {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.lock-user__avatar {
+  width: 86px;
+  height: 86px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+}
+.lock-user__avatar .profile-avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.lock-user__name {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lock-user__mail {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.lock-user__form {
+  width: 100%;
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+.lock-user__form .field {
+  height: 46px;
+}
+.lock-user__error {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--error) 16%, transparent);
+  color: var(--error);
+  font-size: 12.5px;
+  text-align: center;
+}
+.lock-user__or {
+  width: 100%;
+  margin: 14px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--on-surface-variant);
+}
+.lock-user__or::before,
+.lock-user__or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--outline-variant) 50%, transparent);
+}
+/* Verify providers: three small circles, just big enough for the logos. */
+.lock-user__verify {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.lock-user__verify-btn {
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  flex: none;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.lock-user__verify-btn .provider-logo {
+  width: 18px;
+  height: 18px;
+}
+.lock-user__verify-btn .provider-logo--chirp {
+  width: 22px;
+  height: 22px;
+}
+.lock-user__logout {
+  margin-top: 12px;
+}
+
+/* Signed-out view. */
+.lock-auth__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.lock-auth__head img {
+  flex: none;
+  display: block;
+}
+.lock-auth__title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.lock-auth__sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--on-surface-variant);
+}
+
+/* Unlock exit: the lock screen zooms toward you and fades, while the desktop
+   behind zooms in to its normal size. It is the mirror of the boot zoom. */
+.lock.is-leaving {
+  pointer-events: none;
+  background: transparent;
+  animation: lock-exit 420ms var(--ease) forwards;
+}
+.lock.is-leaving .lock__bg {
+  opacity: 0;
+  transition: opacity 360ms var(--ease);
+}
+.lock.is-leaving .lock__shade {
+  opacity: 0;
+  transition: opacity 320ms var(--ease);
+}
+.lock.is-leaving .lock__panel {
+  animation: lock-panel-out 300ms var(--ease) forwards;
+}
+@keyframes lock-exit {
+  to {
+    opacity: 0;
+    transform: scale(1.16);
+  }
+}
+@keyframes lock-panel-out {
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+
+/* The desktop zooms in when the lock screen leaves. */
+.stage.is-entering {
+  animation: desktop-zoom-in 560ms var(--ease-out) both;
+  transform-origin: center center;
+}
+@keyframes desktop-zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Calm modes: no boot motion, no fade. */
+[data-motion='off'] .lock__bg,
+[data-motion='off'] .lock__boot,
+[data-motion='off'] .lock__foot,
+[data-motion='off'] .lock__panel,
+[data-eco='on'] .lock__bg,
+[data-eco='on'] .lock__boot,
+[data-eco='on'] .lock__foot,
+[data-eco='on'] .lock__panel {
+  transition: none;
+  animation: none;
+}
+[data-motion='off'] .lock__boot,
+[data-eco='on'] .lock__boot {
+  display: none;
+}
+[data-motion='off'] .lock.is-leaving,
+[data-motion='off'] .lock.is-leaving .lock__bg,
+[data-motion='off'] .lock.is-leaving .lock__panel,
+[data-motion='off'] .lock.is-leaving .lock__shade,
+[data-motion='off'] .stage.is-entering,
+[data-eco='on'] .lock.is-leaving,
+[data-eco='on'] .lock.is-leaving .lock__bg,
+[data-eco='on'] .lock.is-leaving .lock__panel,
+[data-eco='on'] .lock.is-leaving .lock__shade,
+[data-eco='on'] .stage.is-entering {
+  transition: none;
+  animation: none;
+}
+[data-motion='off'] .lock__boot-loading,
+[data-motion='off'] .lock__boot-loaded,
+[data-eco='on'] .lock__boot-loading,
+[data-eco='on'] .lock__boot-loaded {
+  animation: none;
+}
+[data-motion='off'] .lock__boot-loaded,
+[data-eco='on'] .lock__boot-loaded {
+  opacity: 1;
+}
+[data-motion='off'] .lock__boot-loading,
+[data-eco='on'] .lock__boot-loading {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .lock__panel {
+    padding: 20px 16px 18px;
+    border-radius: 24px;
+  }
+}

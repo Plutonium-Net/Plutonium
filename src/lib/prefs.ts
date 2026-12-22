@@ -37,6 +37,23 @@ export function setPref(key: string, value: unknown) {
   }, WRITE_DELAY_MS)
 }
 
+/* Send a pending save when the page closes or moves to the background, so a
+   quick change is not lost before the write delay ends. */
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => {
+    if (timer === null) return
+    window.clearTimeout(timer)
+    timer = null
+    void flush()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden' || timer === null) return
+    window.clearTimeout(timer)
+    timer = null
+    void flush()
+  })
+}
+
 let lastUid: string | null = null
 onAuthChange((user) => {
   const uid = user?.uid ?? null

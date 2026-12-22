@@ -1,0 +1,256 @@
+import { useEffect, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
+import Icon from '@/ui/icon'
+import { iconForUrl } from '@/lib/launcher'
+import { useAccount } from '@/hooks/use-account'
+import ProfileAvatar from '@/legacy/components/profile-avatar/profile-avatar'
+import { loadAccount } from '@/legacy/lib/pchat/api'
+import { getMusicPlayer, subscribeMusicPlayer, trackOf } from '@/legacy/lib/music/player'
+import type { Tab } from './use-tabs'
+import Join from './join'
+
+const PAGES: { id: string; label: string; icon: string; url?: string }[] = [
+  { id: 'games', label: 'Games', icon: 'sports_esports' },
+  { id: 'search', label: 'Search', icon: 'search', url: 'pluto://web' },
+  { id: 'ai', label: 'AI', icon: 'smart_toy' },
+  { id: 'vms', label: 'VMs', icon: 'computer' },
+  { id: 'music', label: 'Music', icon: 'music_note' },
+  { id: 'media', label: 'Media', icon: 'movie' },
+  { id: 'members', label: 'Social', icon: 'group' },
+  { id: 'clips', label: 'Clips', icon: 'movie_filter' },
+  { id: 'drive', label: 'Drive', icon: 'folder' },
+  { id: 'sounds', label: 'Soundboard', icon: 'graphic_eq' },
+  { id: 'ptransfer', label: 'pTransfer', icon: 'swap_horiz' },
+  { id: 'partners', label: 'Partners', icon: 'handshake' },
+]
+
+/* The hover label that pops out of the sidebar beside the hovered item. It
+   stays mounted so it slides to the next item and swaps the name. */
+type SideLabel = { label: string; top: number; open: boolean }
+
+export default function Sidebar({
+  tabs,
+  activeId,
+  slidersOpen,
+  accountMenuOpen,
+  onSelectTab,
+  onAddTab,
+  onCloseTab,
+  onHome,
+  onAccountMenu,
+  onPower,
+  onSettings,
+  onToggleSliders,
+  onNavigate,
+}: {
+  tabs: Tab[]
+  activeId: string | null
+  slidersOpen: boolean
+  accountMenuOpen: boolean
+  onSelectTab: (id: string) => void
+  onAddTab: () => void
+  onCloseTab: (id: string) => void
+  onHome: () => void
+  onAccountMenu: (anchorTop: number) => void
+  onPower: () => void
+  onSettings: () => void
+  onToggleSliders: () => void
+  onNavigate: (input: string) => void
+}) {
+  const [tip, setTip] = useState<SideLabel | null>(null)
+  const music = useSyncExternalStore(subscribeMusicPlayer, getMusicPlayer, getMusicPlayer)
+  const track = trackOf(music)
+  const { user } = useAccount()
+  const [accountPhoto, setAccountPhoto] = useState('')
+
+  useEffect(() => {
+    if (!user) {
+      setAccountPhoto('')
+      return
+    }
+    let alive = true
+    void loadAccount(user.uid)
+      .then((account) => {
+        if (alive) setAccountPhoto(account?.photoUrl ?? '')
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [user])
+
+  function hideTip() {
+    setTip((current) => (current ? { ...current, open: false } : current))
+  }
+
+  function labelProps(label: string) {
+    return { 'data-side-label': label } as Record<string, string>
+  }
+
+  /* The label follows the pointer height anywhere on the sidebar: whichever
+     labelled item sits at that height gets the label. */
+  function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    const items = event.currentTarget.querySelectorAll<HTMLElement>('[data-side-label]')
+    let hit: HTMLElement | null = null
+    for (const item of items) {
+      const rect = item.getBoundingClientRect()
+      if (event.clientY >= rect.top && event.clientY <= rect.bottom) {
+        hit = item
+        break
+      }
+    }
+    if (!hit) {
+      hideTip()
+      return
+    }
+    const label = hit.dataset.sideLabel ?? ''
+    const rect = hit.getBoundingClientRect()
+    const top = rect.top + rect.height / 2
+    setTip((current) =>
+      current && current.open && current.label === label && current.top === top
+        ? current
+        : { label, top, open: true },
+    )
+  }
+
+  return (
+    <nav
+      className="sidebar"
+      aria-label="Desktop sidebar"
+      onPointerMove={onPointerMove}
+      onPointerLeave={hideTip}
+    >
+      <button type="button" className="sidebar__logo" onClick={onHome} aria-label="Plutonium home" title="Plutonium">
+        <img src="/icon-white.png" alt="" width={26} height={26} draggable={false} />
+      </button>
+
+      <div className="sidebar__tabs" role="tablist" aria-label="Open tabs">
+        {tabs.map((tab) => (
+          <div key={tab.id} className={`side-tab${tab.id === activeId ? ' is-active' : ''}`}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab.id === activeId}
+              className="side-tab__tab"
+              onClick={() => onSelectTab(tab.id)}
+              aria-label={tab.title}
+              title={tab.title}
+            >
+              <Icon name={iconForUrl(tab.url)} />
+            </button>
+            <button
+              type="button"
+              className="side-tab__close"
+              onClick={() => onCloseTab(tab.id)}
+              aria-label={`Close ${tab.title}`}
+              title={`Close ${tab.title}`}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+        ))}
+        {tabs.length < 4 && (
+          <button type="button" className="side-tab-add" onClick={onAddTab} aria-label="New tab" title="New tab">
+            <Icon name="add" />
+          </button>
+        )}
+      </div>
+
+      <span className="sidebar__rule" aria-hidden="true" />
+
+      <nav className="sidebar__pages" aria-label="Pages">
+        {PAGES.map((page) => (
+          <button
+            key={page.id}
+            type="button"
+            className="side-page"
+            onClick={() => onNavigate(page.url ?? `pluto://${page.id}`)}
+            aria-label={page.label}
+            {...labelProps(page.label)}
+          >
+            <Icon name={page.icon} />
+          </button>
+        ))}
+      </nav>
+
+      <span className="sidebar__spacer" />
+
+      {track && (
+        <button
+          type="button"
+          className={`side-now${music.state === 'playing' ? ' is-playing' : ''}`}
+          onClick={() => onNavigate('pluto://music')}
+          aria-label={`Now playing: ${track.title} by ${track.artist}`}
+          {...labelProps(`Now playing · ${track.title}`)}
+        >
+          {track.artwork ? (
+            <img src={track.artwork} alt="" draggable={false} />
+          ) : (
+            <Icon name="music_note" />
+          )}
+          <span className="side-now__bars" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+        </button>
+      )}
+
+      <div className="sidebar__actions">
+        <button
+          type="button"
+          className={`side-btn side-account${accountMenuOpen ? ' is-active' : ''}`}
+          onClick={(event) => onAccountMenu(event.currentTarget.getBoundingClientRect().top)}
+          aria-label="Account menu"
+          aria-expanded={accountMenuOpen}
+          {...labelProps('Account')}
+        >
+          {user ? (
+            <ProfileAvatar
+              photoUrl={accountPhoto || user.photoUrl || ''}
+              name={user.displayName || ''}
+              handle={user.email || ''}
+              size={26}
+            />
+          ) : (
+            <Icon name="person" />
+          )}
+        </button>
+        <button
+          type="button"
+          className={`side-btn${slidersOpen ? ' is-active' : ''}`}
+          onClick={onToggleSliders}
+          aria-label="Volume and brightness"
+          {...labelProps('Volume & brightness')}
+        >
+          <Icon name="volume_up" />
+        </button>
+        <button type="button" className="side-btn" onClick={onSettings} aria-label="Settings" {...labelProps('Settings')}>
+          <Icon name="settings" />
+        </button>
+        <button
+          type="button"
+          className="side-btn side-btn--power"
+          onClick={() => onPower()}
+          aria-label="Close window"
+          title="Close window"
+        >
+          <Icon name="power_settings_new" />
+        </button>
+      </div>
+
+      <div
+        className={`side-label${tip?.open ? ' is-open' : ''}`}
+        style={{ top: tip ? tip.top : 0 }}
+        aria-hidden="true"
+      >
+        <Join corner="tl" className="side-label__join" />
+        <Join corner="bl" className="side-label__join" />
+        {tip && (
+          <span key={tip.label} className="side-label__text">
+            {tip.label}
+          </span>
+        )}
+      </div>
+    </nav>
+  )
+}

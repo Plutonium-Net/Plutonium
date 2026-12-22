@@ -1,0 +1,550 @@
+/* Shared primitives and resets for v4. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--frame);
+  color: var(--on-surface);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--primary) 45%, transparent);
+  color: var(--on-surface);
+}
+
+h1,
+ h2,
+ h3,
+ h4 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+/* Scrollbars, Material 3 thin style. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--outline) 55%, transparent) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--outline) 45%, transparent);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* -------------------------------------------------------------- icons */
+
+.msi {
+  font-family: 'Material Symbols Rounded';
+  font-weight: 400;
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings:
+    'FILL' var(--ms-fill, 0),
+    'wght' var(--ms-wght, 400),
+    'GRAD' 0,
+    'opsz' var(--ms-opsz, 24);
+  flex: none;
+  user-select: none;
+  overflow: hidden;
+}
+.msi.is-fill {
+  --ms-fill: 1;
+}
+
+/* Real brand marks for sign-in providers (Google, GitHub, Chirp). */
+.provider-logo {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.provider-logo--chirp {
+  width: 20px;
+  height: 20px;
+}
+
+/* -------------------------------------------------------------- glass */
+
+.glass {
+  background: color-mix(in srgb, var(--surface-container) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 42%, transparent);
+  box-shadow: var(--shadow-float), var(--inset-line);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.4);
+  backdrop-filter: blur(var(--blur)) saturate(1.4);
+}
+
+.glass-strong {
+  background: color-mix(in srgb, var(--surface-container) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.45), var(--inset-line);
+  -webkit-backdrop-filter: blur(calc(var(--blur) + 10px)) saturate(1.45);
+  backdrop-filter: blur(calc(var(--blur) + 10px)) saturate(1.45);
+}
+
+[data-blur='off'] .glass,
+[data-blur='off'] .glass-strong,
+[data-eco='on'] .glass,
+[data-eco='on'] .glass-strong {
+  background: var(--surface-container);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* -------------------------------------------------------------- buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+  user-select: none;
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.tab:focus-visible,
+.tab-add:focus-visible,
+.app-tile:focus-visible,
+.launcher__row:focus-visible,
+.launcher__tile:focus-visible,
+.settings__link:focus-visible,
+.scheme-card:focus-visible,
+.engine-card:focus-visible,
+.region-card:focus-visible,
+.toggle-chip:focus-visible,
+.btn-link:focus-visible,
+.avatar-btn:focus-visible,
+.brand:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.btn .msi {
+  font-size: 18px;
+}
+.btn--filled {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn--filled:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+}
+.btn--tonal {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.btn--tonal:hover {
+  background: color-mix(in srgb, var(--primary-container) 86%, var(--on-surface));
+}
+.btn--outlined {
+  border: 1px solid color-mix(in srgb, var(--outline) 60%, transparent);
+  color: var(--on-surface);
+  background: transparent;
+}
+.btn--outlined:hover {
+  background: color-mix(in srgb, var(--surface-high) 60%, transparent);
+}
+.btn--text {
+  color: var(--primary);
+  padding: 0 12px;
+  background: transparent;
+}
+.btn--text:hover {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+.btn--danger {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+.btn--block {
+  width: 100%;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+  flex: none;
+}
+.icon-btn:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+  color: var(--on-surface);
+}
+.icon-btn:active {
+  transform: scale(0.94);
+}
+.icon-btn .msi {
+  font-size: 20px;
+}
+
+.btn-link {
+  color: var(--primary);
+  font-size: inherit;
+  padding: 0;
+  background: none;
+  border-radius: 6px;
+  font-weight: 500;
+}
+.btn-link:hover {
+  text-decoration: underline;
+}
+
+/* -------------------------------------------------------------- switch */
+
+.switch {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--surface-highest);
+  border: 2px solid var(--outline);
+  flex: none;
+  transition:
+    background var(--t-mid) var(--ease),
+    border-color var(--t-mid) var(--ease);
+  cursor: pointer;
+}
+.switch__thumb {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--outline);
+  transform: translateY(-50%);
+  transition:
+    left var(--t-mid) var(--ease-spring),
+    width var(--t-mid) var(--ease),
+    height var(--t-mid) var(--ease),
+    background var(--t-mid) var(--ease);
+}
+.switch[aria-checked='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.switch[aria-checked='true'] .switch__thumb {
+  left: 22px;
+  width: 24px;
+  height: 24px;
+  background: var(--on-primary);
+}
+.switch:active .switch__thumb {
+  width: 26px;
+}
+
+/* -------------------------------------------------------------- fields */
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface-highest) 55%, transparent);
+  border: 1.5px solid transparent;
+  transition:
+    border-color var(--t-fast) var(--ease),
+    background var(--t-fast) var(--ease);
+}
+.field:focus-within {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--surface-high) 70%, transparent);
+}
+.field > .msi {
+  color: var(--on-surface-variant);
+  font-size: 20px;
+}
+.field input,
+.field select {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  font-size: 14px;
+  color: var(--on-surface);
+}
+.field input::placeholder,
+.field-area::placeholder {
+  color: color-mix(in srgb, var(--on-surface-variant) 80%, transparent);
+}
+.field-area {
+  width: 100%;
+  min-height: 110px;
+  resize: vertical;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-highest) 55%, transparent);
+  border: 1.5px solid transparent;
+  outline: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--on-surface);
+  transition: border-color var(--t-fast) var(--ease);
+}
+.field-area:focus {
+  border-color: var(--primary);
+}
+select.field-select {
+  height: 46px;
+  padding: 0 40px 0 16px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface-highest) 55%, transparent);
+  border: 1.5px solid transparent;
+  outline: 0;
+  font-size: 14px;
+  color: var(--on-surface);
+  cursor: pointer;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--on-surface-variant) 50%),
+    linear-gradient(135deg, var(--on-surface-variant) 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) 20px,
+    calc(100% - 14px) 20px;
+  background-size:
+    6px 6px,
+    6px 6px;
+  background-repeat: no-repeat;
+}
+[data-blur='off'] .field,
+[data-blur='off'] .field-area,
+[data-eco='on'] .field,
+[data-eco='on'] .field-area {
+  background-color: var(--surface-high);
+}
+
+/* -------------------------------------------------------------- misc */
+
+.card {
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  background: color-mix(in srgb, var(--surface-container) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 36%, transparent);
+  box-shadow: var(--shadow-soft), var(--inset-line);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.35);
+  backdrop-filter: blur(var(--blur)) saturate(1.35);
+}
+[data-blur='off'] .card,
+[data-eco='on'] .card {
+  background: var(--surface-container);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  background: color-mix(in srgb, var(--surface-highest) 65%, transparent);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.chip .msi {
+  font-size: 15px;
+}
+.chip--primary {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.chip--secondary {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.chip--tertiary {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.chip--error {
+  background: var(--error-container);
+  color: var(--on-error-container);
+}
+
+.kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-highest) 75%, transparent);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
+  color: var(--on-surface-variant);
+  font-size: 11px;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.divider {
+  height: 1px;
+  background: color-mix(in srgb, var(--outline-variant) 36%, transparent);
+  margin: 12px 0;
+}
+
+.muted {
+  color: var(--on-surface-variant);
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid color-mix(in srgb, var(--outline) 45%, transparent);
+  border-top-color: var(--primary);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+}
+@keyframes launcher-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.965);
+  }
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Performance and eco switches stop all motion at once. */
+[data-motion='off'] *,
+[data-motion='off'] *::before,
+[data-motion='off'] *::after,
+[data-eco='on'] .wallpaper__blob,
+[data-eco='on'] .wallpaper::after {
+  animation-duration: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+}
+[data-eco='on'] .wallpaper__blob {
+  animation: none !important;
+  opacity: 0.32;
+}

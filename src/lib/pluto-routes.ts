@@ -1,4 +1,5 @@
 const PLUTO_PAGES: Record<string, string> = {
+  web: 'Web',
   games: 'Games',
   playables: 'Games',
   ai: 'AI',
@@ -13,8 +14,8 @@ const PLUTO_PAGES: Record<string, string> = {
   sounds: 'Sounds',
   social: 'Social',
   chat: 'Chat',
-  friends: 'Members',
-  members: 'Members',
+  friends: 'Social',
+  members: 'Social',
   phone: 'Phone',
   specialty: 'Games',
   mc: 'Plutonium Client',

@@ -1,0 +1,262 @@
+/*
+ * v4 design tokens. The look follows Caelestia Shell: Material 3 colour roles,
+ * dark surfaces, pill shapes, soft blur and wallpaper-tinted depth.
+ * A scheme sets every colour role. Add new roles here, never raw colours in
+ * components.
+ */
+
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('/fonts/rubik.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Montserrat';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/montserrat-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url('/fonts/material-symbols-rounded.woff2') format('woff2');
+}
+
+:root {
+  --font-ui: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Montserrat', 'Rubik', system-ui, sans-serif;
+  --font-clock: 'Rubik', 'Montserrat', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+
+  --radius-xs: 10px;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
+  --radius-xl: 32px;
+  --radius-pill: 999px;
+
+  --blur: 24px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);
+  /* Eases out with no overshoot: panels stop exactly at their rest position,
+     so the join curves stay seated on the frame edges. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-fast: 140ms;
+  --t-mid: 220ms;
+  --t-slow: 320ms;
+
+  --shadow-float: 0 14px 44px rgb(0 0 0 / 0.32), 0 2px 8px rgb(0 0 0 / 0.22);
+  --shadow-soft: 0 6px 22px rgb(0 0 0 / 0.22);
+  --inset-line: inset 0 1px 0 rgb(255 255 255 / 0.07);
+  --frame: var(--surface-low);
+
+  /* Shell geometry: outer frame thickness, merged left sidebar width, inner
+     window radius, and the concave curve that joins a popout to the shell. */
+  --frame-w: 14px;
+  --sidebar-w: 62px;
+  --win-r: 26px;
+  --fillet: 22px;
+
+  /* One colour set for every shell popout: dashboard, sliders, side menu,
+     launcher and dialogs. These match the notmyproblem lock cards: the frame
+     colour is its surface (#0d1519) and cards are its container (#182126). */
+  --menu-bg: var(--frame);
+  --menu-card: var(--surface-container);
+  --menu-line: rgb(255 255 255 / 0.07);
+
+  /* The old v3 design tokens, mapped to v4 roles so ported feature pages
+     pick up the active scheme without edits. */
+  --plu-base: var(--frame);
+  --plu-height-1: var(--surface-low);
+  --plu-height-2: var(--surface-high);
+  --plu-muted: var(--on-surface-variant);
+  --plu-highlight: var(--on-surface);
+  --accent: var(--primary);
+}
+
+/* ------------------------------------------------------------ schemes */
+
+/* The default v4 scheme, matched to the notmyproblem.portal-network.com
+   palette: deep blue-black surfaces, slate cards and a pale sky-blue accent. */
+:root,
+[data-scheme='caelestia'] {
+  --bg: #080f14;
+  --surface-lowest: #080f14;
+  --surface-low: #0d1519;
+  --surface: #121b20;
+  --surface-container: #182126;
+  --surface-high: #232b31;
+  --surface-highest: #2d363c;
+  --on-surface: #d9e4ec;
+  --on-surface-variant: #bac9d2;
+  --outline: #85939c;
+  --outline-variant: #3c4951;
+  --primary: #88d1fb;
+  --on-primary: #00354d;
+  --primary-container: #004d6e;
+  --on-primary-container: #c4e9ff;
+  --secondary: #adccde;
+  --on-secondary: #1a3442;
+  --secondary-container: #304b5a;
+  --on-secondary-container: #c9e8fb;
+  --tertiary: #c9bfec;
+  --on-tertiary: #33294c;
+  --tertiary-container: #494065;
+  --on-tertiary-container: #e4ddff;
+  --error: #ffaea7;
+  --on-error: #610009;
+  --error-container: #890012;
+  --on-error-container: #ffd8d4;
+  --scrim: #000000;
+  --wp-a: #88d1fb;
+  --wp-b: #0d1519;
+  --wp-c: #bac9d2;
+}
+
+[data-scheme='catppuccin-mocha'] {
+  --bg: #11111b;
+  --surface-lowest: #181825;
+  --surface-low: #1e1e2e;
+  --surface: #24273a;
+  --surface-container: #262637;
+  --surface-high: #313244;
+  --surface-highest: #3d3f55;
+  --on-surface: #cdd6f4;
+  --on-surface-variant: #a6adc8;
+  --outline: #7f849c;
+  --outline-variant: #45475a;
+  --primary: #b4befe;
+  --on-primary: #1e1b4b;
+  --primary-container: #454470;
+  --on-primary-container: #e2e1ff;
+  --secondary: #cba6f7;
+  --on-secondary: #2d1b4e;
+  --secondary-container: #4a3a6b;
+  --on-secondary-container: #f0dcff;
+  --tertiary: #f5c2e7;
+  --on-tertiary: #4a1f3c;
+  --tertiary-container: #5d3550;
+  --on-tertiary-container: #ffe0f3;
+  --error: #f38ba8;
+  --on-error: #4a1525;
+  --error-container: #6b2b3d;
+  --on-error-container: #ffdae1;
+  --scrim: #0b0b12;
+  --wp-a: #b4befe;
+  --wp-b: #cba6f7;
+  --wp-c: #f5c2e7;
+}
+
+
+[data-scheme='orange-grey'] {
+  --bg: #23272b;
+  --surface-lowest: #1c2023;
+  --surface-low: #24282c;
+  --surface: #2c3135;
+  --surface-container: #363b3f;
+  --surface-high: #42474c;
+  --surface-highest: #4f5459;
+  --on-surface: #f2f0ed;
+  --on-surface-variant: #cdc8c2;
+  --outline: #9c9892;
+  --outline-variant: #5f5c58;
+  --primary: #ff9a4d;
+  --on-primary: #3d1e00;
+  --primary-container: #5c3415;
+  --on-primary-container: #ffdcc2;
+  --secondary: #c7b299;
+  --on-secondary: #33261a;
+  --secondary-container: #4a3a2c;
+  --on-secondary-container: #f0ddcc;
+  --tertiary: #e8c07a;
+  --on-tertiary: #3f2e10;
+  --tertiary-container: #58431f;
+  --on-tertiary-container: #ffe2ad;
+  --error: #f2a3a3;
+  --on-error: #521212;
+  --error-container: #7a2626;
+  --on-error-container: #ffd9d9;
+  --scrim: #080909;
+  --wp-a: #ffb070;
+  --wp-b: #a8a29a;
+  --wp-c: #d8d2ca;
+}
+
+[data-scheme='black'] {
+  --bg: #000000;
+  --surface-lowest: #050505;
+  --surface-low: #0c0c0c;
+  --surface: #121212;
+  --surface-container: #191919;
+  --surface-high: #232323;
+  --surface-highest: #2e2e2e;
+  --on-surface: #ffffff;
+  --on-surface-variant: #c7c7c7;
+  --outline: #9a9a9a;
+  --outline-variant: #4a4a4a;
+  --primary: #7cc4ff;
+  --on-primary: #003258;
+  --primary-container: #004a7a;
+  --on-primary-container: #cde5ff;
+  --secondary: #b9c8dd;
+  --on-secondary: #243141;
+  --secondary-container: #3a4758;
+  --on-secondary-container: #d5e3f9;
+  --tertiary: #d0bcff;
+  --on-tertiary: #38285e;
+  --tertiary-container: #4f3f77;
+  --on-tertiary-container: #eadcff;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --scrim: #000000;
+  --wp-a: #7cc4ff;
+  --wp-b: #8a8a8a;
+  --wp-c: #d0bcff;
+}
+
+/* Crimson Blood: obsidian sidebar, dark burgundy cards, blood red and scarlet
+   accents. The wallpaper is the red.jpg image. */
+[data-scheme='crimson-blood'] {
+  --bg: #04010a;
+  --surface-lowest: #04010a;
+  --surface-low: #04010a;
+  --surface: #240103;
+  --surface-container: #3e0205;
+  --surface-high: #4a0206;
+  --surface-highest: #580307;
+  --on-surface: #f6e7e8;
+  --on-surface-variant: #d8b6b9;
+  --outline: #a67f82;
+  --outline-variant: #6f3b3f;
+  --primary: #6f0203;
+  --on-primary: #ffe4e4;
+  --primary-container: #a60101;
+  --on-primary-container: #fff0f0;
+  --secondary: #a60101;
+  --on-secondary: #fff0f0;
+  --secondary-container: #3e0205;
+  --on-secondary-container: #ffdada;
+  --tertiary: #bc0304;
+  --on-tertiary: #fff2f2;
+  --tertiary-container: #580307;
+  --on-tertiary-container: #ffdada;
+  --error: #ff7a7a;
+  --on-error: #3d0000;
+  --error-container: #6b0000;
+  --on-error-container: #ffdada;
+  --scrim: #000000;
+  --wp-a: #bc0304;
+  --wp-b: #240103;
+  --wp-c: #a60101;
+}

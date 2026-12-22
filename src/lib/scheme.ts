@@ -1,0 +1,135 @@
+import { useSyncExternalStore } from 'react'
+import { onAuthChange } from './cloud-store'
+import { getPref, loadPrefs, setPref } from './prefs'
+
+/* Preset colour schemes, like `caelestia scheme set`. Each id matches a
+   [data-scheme] block in styles/tokens.css. */
+
+export type SchemeId =
+  | 'caelestia'
+  | 'catppuccin-mocha'
+  | 'orange-grey'
+  | 'black'
+  | 'crimson-blood'
+
+export type Scheme = {
+  id: SchemeId
+  name: string
+  sub: string
+  swatches: [string, string, string, string, string]
+}
+
+export const SCHEMES: Scheme[] = [
+  {
+    id: 'caelestia',
+    name: 'Caelestia',
+    sub: 'sky blue on deep slate',
+    swatches: ['#080f14', '#182126', '#232b31', '#88d1fb', '#c9bfec'],
+  },
+  {
+    id: 'catppuccin-mocha',
+    name: 'Catppuccin Mocha',
+    sub: 'lavender on deep navy',
+    swatches: ['#11111b', '#1e1e2e', '#313244', '#b4befe', '#cba6f7'],
+  },
+  {
+    id: 'orange-grey',
+    name: 'Orange Grey',
+    sub: 'orange on warm grey',
+    swatches: ['#1c2023', '#2c3135', '#42474c', '#ff9a4d', '#c7b299'],
+  },
+  {
+    id: 'black',
+    name: 'Black',
+    sub: 'sky blue on pure black',
+    swatches: ['#000000', '#121212', '#2e2e2e', '#7cc4ff', '#d0bcff'],
+  },
+  {
+    id: 'crimson-blood',
+    name: 'Crimson Blood',
+    sub: 'blood red on obsidian',
+    swatches: ['#04010A', '#3E0205', '#A60101', '#6F0203', '#BC0304'],
+  },
+]
+
+const STORAGE_KEY = 'plu_v4_scheme'
+const PREF = 'v4Scheme'
+
+export function isSchemeId(value: unknown): value is SchemeId {
+  return typeof value === 'string' && SCHEMES.some((scheme) => scheme.id === value)
+}
+
+export function schemeById(id: SchemeId): Scheme {
+  return SCHEMES.find((scheme) => scheme.id === id) ?? SCHEMES[0]
+}
+
+function apply(id: SchemeId) {
+  const root = document.documentElement
+  root.dataset.scheme = id
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', schemeById(id).swatches[0])
+}
+
+function readLocal(): SchemeId {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (isSchemeId(raw)) return raw
+  } catch {
+  }
+  const fromAttr = document.documentElement.dataset.scheme
+  return isSchemeId(fromAttr) ? fromAttr : 'caelestia'
+}
+
+let current: SchemeId = typeof document === 'undefined' ? 'caelestia' : readLocal()
+if (typeof document !== 'undefined') apply(current)
+
+const listeners = new Set<() => void>()
+
+function emit() {
+  listeners.forEach((listener) => listener())
+}
+
+export function getScheme() {
+  return current
+}
+
+export function subscribeScheme(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function setScheme(id: SchemeId) {
+  if (!isSchemeId(id) || id === current) return
+  current = id
+  apply(id)
+  try {
+    localStorage.setItem(STORAGE_KEY, id)
+  } catch {
+  }
+  setPref(PREF, id)
+  emit()
+}
+
+export function useScheme() {
+  return useSyncExternalStore(subscribeScheme, getScheme, getScheme)
+}
+
+function adopt(value: unknown) {
+  if (isSchemeId(value) && value !== current) {
+    current = value
+    apply(value)
+    try {
+      localStorage.setItem(STORAGE_KEY, value)
+    } catch {
+    }
+    emit()
+  }
+}
+
+void loadPrefs().then(() => adopt(getPref<unknown>(PREF)))
+onAuthChange((user) => {
+  if (!user) return
+  void loadPrefs().then(() => adopt(getPref<unknown>(PREF)))
+})
