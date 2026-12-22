@@ -6,6 +6,7 @@ import { useAccount } from '@/hooks/use-account'
 import { useProfilePhoto } from '@/hooks/use-profile-photo'
 import { signInWithEmail, signInWithOAuth, type OAuthProvider } from '@/lib/cloud-store'
 import ProviderLogo from '@/ui/provider-logo'
+import partnerMark from '@/assets/partner-wordmark.png'
 import { useScheme } from '@/lib/scheme'
 import { wallpaperSrc } from '@/shell/wallpaper'
 
@@ -167,7 +168,7 @@ export default function LockScreen({
             aria-label="Chirp (opens in a new tab)"
             title="chirp0.com"
           >
-            <img className="lock__partner-mark" src="/partner-wordmark.png" alt="Chirp" draggable={false} />
+            <img className="lock__partner-mark" src={partnerMark} alt="Chirp" draggable={false} />
           </a>
         </div>
       )}

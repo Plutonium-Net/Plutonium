@@ -1,3 +1,5 @@
+import chirpMark from '@/assets/chirp-mark.png'
+
 /* The real brand marks for the sign-in providers. Google and GitHub are inline
    SVGs so they keep the exact logo colours; Chirp uses its own image mark. */
 
@@ -49,7 +51,7 @@ export default function ProviderLogo({ id, className }: { id: ProviderLogoId; cl
   return (
     <img
       className={`provider-logo provider-logo--chirp${className ? ` ${className}` : ''}`}
-      src="/chirp-mark.png"
+      src={chirpMark}
       alt=""
       draggable={false}
     />
