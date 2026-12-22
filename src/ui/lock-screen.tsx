@@ -230,10 +230,12 @@ export default function LockScreen({
                   </button>
                 ))}
               </div>
-              <div className="lock-user__tip">
-                <Icon name="lightbulb" />
-                Tip: you can set a custom PIN in Settings.
-              </div>
+              {!pin && (
+                <div className="lock-user__tip">
+                  <Icon name="lightbulb" />
+                  Tip: you can set a custom PIN in Settings.
+                </div>
+              )}
               <button type="button" className="btn btn--outlined btn--block lock-user__logout" onClick={logout} disabled={busy}>
                 <Icon name="logout" />
                 Log out
