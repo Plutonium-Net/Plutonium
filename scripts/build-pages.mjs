@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { build } from 'vite'
@@ -114,6 +114,7 @@ function assemble(html, svg, xhtml, sizes) {
   for (const [name, contents] of Object.entries(files)) writeFileSync(join(DOWNLOAD_DIR, name), contents)
 
   copyFileSync(join(ROOT, 'public/icon-white.png'), join(DOWNLOAD_DIR, 'icon-white.png'))
+  cpSync(join(ROOT, 'public/wallpapers'), join(DOWNLOAD_DIR, 'wallpapers'), { recursive: true })
 
   const headers = ['/index.html', ...Object.keys(files).map((name) => `/${name}`)]
   writeFileSync(

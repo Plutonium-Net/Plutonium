@@ -1,4 +1,6 @@
 node_modules/
 dist/
 dist-cdn/
+dist-download/
+dist-download-page/
 .dev-server-*.log

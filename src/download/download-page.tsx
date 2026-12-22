@@ -6,6 +6,25 @@ const SVG_SIZE = typeof __PLU_SVG_SIZE__ === 'string' ? __PLU_SVG_SIZE__ : ''
 const XHTML_SIZE = typeof __PLU_XHTML_SIZE__ === 'string' ? __PLU_XHTML_SIZE__ : ''
 const COMMIT = typeof __PLU_COMMIT__ === 'string' ? __PLU_COMMIT__ : ''
 
+/* Match src/lib/scheme.ts and src/shell/wallpaper.tsx. Each page load picks a
+   random scheme and a random wallpaper, like the lock screen of the main UI. */
+const SCHEMES = ['caelestia', 'catppuccin-mocha', 'orange-grey', 'black', 'crimson-blood']
+const WALLPAPERS = [
+  '/wallpapers/black.png',
+  '/wallpapers/mocha.png',
+  '/wallpapers/orange-grey.png',
+  '/wallpapers/red.jpg',
+  '/wallpapers/road.jpg',
+]
+
+function pick<T>(list: T[]) {
+  return list[Math.floor(Math.random() * list.length)]
+}
+
+const SCHEME = pick(SCHEMES)
+const WALLPAPER = pick(WALLPAPERS)
+if (typeof document !== 'undefined') document.documentElement.dataset.scheme = SCHEME
+
 const FILES = [
   { file: 'plutonium.html', label: 'HTML', size: SIZE, primary: true },
   { file: 'plutonium.svg', label: 'SVG', size: SVG_SIZE },
@@ -34,11 +53,12 @@ function DownloadIcon() {
 export default function DownloadPage() {
   return (
     <div className="download-page">
-      <div className="dl-backdrop" aria-hidden="true" />
+      <img className="dl-bg" src={WALLPAPER} alt="" draggable={false} />
+      <div className="dl-shade" aria-hidden="true" />
       <main className="dl-card glass-strong">
         <header className="dl-head">
           <span className="dl-mark">
-            <img src="/icon-white.png" alt="" width={26} height={26} draggable={false} />
+            <img src="/icon-white.png" alt="" width={34} height={34} draggable={false} />
           </span>
           <span className="dl-chip">single file build</span>
         </header>
@@ -77,23 +97,23 @@ export default function DownloadPage() {
         </div>
 
         <CopyCheck />
-
-        <footer className="dl-foot">
-          {COMMIT && (
-            <a
-              className="dl-foot__link"
-              href={`https://github.com/Plutonium-Net/Plutonium/commit/${COMMIT}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              build <span className="dl-foot__sha">{COMMIT}</span>
-            </a>
-          )}
-          <a className="dl-foot__link" href="https://discord.gg/plutonium" target="_blank" rel="noopener noreferrer">
-            Discord
-          </a>
-        </footer>
       </main>
+
+      <footer className="dl-foot">
+        {COMMIT && (
+          <a
+            className="dl-foot__link"
+            href={`https://github.com/Plutonium-Net/Plutonium/commit/${COMMIT}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            build <span className="dl-foot__sha">{COMMIT}</span>
+          </a>
+        )}
+        <a className="dl-foot__link" href="https://discord.gg/plutonium" target="_blank" rel="noopener noreferrer">
+          Discord
+        </a>
+      </footer>
     </div>
   )
 }

@@ -1,81 +1,108 @@
-/* v4-styled single file download page. */
+/* Single file download page, styled like the v4 lock screen: a full-screen
+   wallpaper, a dark edge shade and one centred glass panel. */
 
 .download-page {
   position: relative;
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 40px 18px;
+  padding: 64px 18px 110px;
   overflow-x: hidden;
-  background: var(--bg);
+  background: #05090d;
   color: var(--on-surface);
   font-family: var(--font-ui);
 }
 
-.dl-backdrop {
+.dl-bg {
   position: fixed;
-  inset: -20%;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 55%;
+  user-select: none;
+  pointer-events: none;
+  transform: scale(1.05);
+  animation: dl-bg-in 1400ms var(--ease-out) both;
+}
+
+@keyframes dl-bg-in {
+  to {
+    transform: none;
+  }
+}
+
+.dl-shade {
+  position: fixed;
+  inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(38% 42% at 22% 24%, color-mix(in srgb, var(--primary) 36%, transparent), transparent 70%),
-    radial-gradient(34% 38% at 80% 78%, color-mix(in srgb, var(--tertiary) 30%, transparent), transparent 72%),
-    radial-gradient(50% 50% at 60% 10%, color-mix(in srgb, var(--secondary) 16%, transparent), transparent 75%);
-  filter: blur(30px);
+  background: radial-gradient(120% 95% at 50% 45%, transparent 45%, rgb(0 0 0 / 0.55));
 }
 
 .dl-card {
   position: relative;
   z-index: 1;
-  width: min(560px, 100%);
-  padding: 26px 26px 22px;
-  border-radius: var(--radius-xl);
+  width: min(400px, calc(100vw - 28px));
+  padding: 26px 24px 24px;
+  border-radius: 28px;
   text-align: left;
+  animation: dl-panel-in 440ms var(--ease-out) both;
+}
+
+@keyframes dl-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
 }
 
 .dl-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
 }
 
 .dl-mark {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
+  width: 64px;
+  height: 64px;
+  border-radius: 22px;
   background: color-mix(in srgb, var(--primary) 20%, transparent);
   border: 1px solid color-mix(in srgb, var(--primary) 36%, transparent);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
 }
 
 .dl-mark img {
   display: block;
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
 }
 
 .dl-chip {
   display: inline-flex;
   align-items: center;
-  height: 28px;
+  height: 26px;
   padding: 0 12px;
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--secondary) 26%, transparent);
   border: 1px solid color-mix(in srgb, var(--secondary) 45%, transparent);
   color: var(--on-surface);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .dl-title {
-  margin: 18px 0 4px;
+  margin: 16px 0 4px;
+  text-align: center;
   font-family: var(--font-display);
-  font-size: clamp(34px, 7vw, 48px);
+  font-size: clamp(28px, 7vw, 38px);
   font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.02em;
@@ -86,9 +113,10 @@
 }
 
 .dl-sub {
-  margin: 0 0 20px;
+  margin: 0 0 18px;
+  text-align: center;
   color: var(--on-surface-variant);
-  font-size: 13.5px;
+  font-size: 12.5px;
 }
 
 .dl-files {
@@ -101,7 +129,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
+  padding: 11px 14px;
   border-radius: 20px;
   background: color-mix(in srgb, var(--surface-high) 55%, transparent);
   border: 1.5px solid color-mix(in srgb, var(--outline-variant) 45%, transparent);
@@ -164,8 +192,9 @@
 
 .dl-lede {
   margin: 16px 0 12px;
+  text-align: center;
   color: var(--on-surface-variant);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -195,16 +224,20 @@
   border-color: var(--primary);
 }
 
+/* Bottom line, like the lock screen footer. */
 .dl-foot {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  left: 16px;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 14px;
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
   font-size: 11.5px;
   color: var(--on-surface-variant);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
 }
 
 .dl-foot__link {
@@ -228,6 +261,13 @@
   border-top: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
   font-family: var(--font-ui);
   gap: 10px;
+}
+
+[data-motion='off'] .dl-bg,
+[data-motion='off'] .dl-card,
+[data-eco='on'] .dl-bg,
+[data-eco='on'] .dl-card {
+  animation: none;
 }
 
 @media (max-width: 520px) {
