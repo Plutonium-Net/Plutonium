@@ -6,9 +6,12 @@ import ProfileAvatar from '@/legacy/components/profile-avatar/profile-avatar'
 import { loadAccount } from '@/legacy/lib/pchat/api'
 import { getMusicPlayer, subscribeMusicPlayer, trackOf } from '@/legacy/lib/music/player'
 import type { Tab } from './use-tabs'
+import { usePresence } from './use-presence'
 import Join from './join'
 
-const PAGES: { id: string; label: string; icon: string; url?: string }[] = [
+type PageItem = { id: string; label: string; icon: string; url?: string }
+
+const PAGES: PageItem[] = [
   { id: 'games', label: 'Games', icon: 'sports_esports' },
   { id: 'search', label: 'Search', icon: 'search', url: 'pluto://web' },
   { id: 'ai', label: 'AI', icon: 'smart_toy' },
@@ -16,6 +19,10 @@ const PAGES: { id: string; label: string; icon: string; url?: string }[] = [
   { id: 'music', label: 'Music', icon: 'music_note' },
   { id: 'media', label: 'Media', icon: 'movie' },
   { id: 'members', label: 'Social', icon: 'group' },
+]
+
+/* Clips through Partners live in the hamburger menu below the page icons. */
+const MENU_PAGES: PageItem[] = [
   { id: 'clips', label: 'Clips', icon: 'movie_filter' },
   { id: 'drive', label: 'Drive', icon: 'folder' },
   { id: 'sounds', label: 'Soundboard', icon: 'graphic_eq' },
@@ -57,6 +64,8 @@ export default function Sidebar({
   onNavigate: (input: string) => void
 }) {
   const [tip, setTip] = useState<SideLabel | null>(null)
+  const [moreTop, setMoreTop] = useState<number | null>(null)
+  const moreMenu = usePresence(moreTop, 240)
   const music = useSyncExternalStore(subscribeMusicPlayer, getMusicPlayer, getMusicPlayer)
   const track = trackOf(music)
   const { user } = useAccount()
@@ -89,6 +98,11 @@ export default function Sidebar({
   /* The label follows the pointer height anywhere on the sidebar: whichever
      labelled item sits at that height gets the label. */
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    /* The page menu covers the sidebar edge, so no hover label shows while it is open. */
+    if (moreMenu.shown !== null) {
+      hideTip()
+      return
+    }
     const items = event.currentTarget.querySelectorAll<HTMLElement>('[data-side-label]')
     let hit: HTMLElement | null = null
     for (const item of items) {
@@ -170,6 +184,20 @@ export default function Sidebar({
             <Icon name={page.icon} />
           </button>
         ))}
+        <button
+          type="button"
+          className={`side-page${moreTop !== null ? ' is-active' : ''}`}
+          onClick={(event) => {
+            const top = event.currentTarget.getBoundingClientRect().top
+            hideTip()
+            setMoreTop((current) => (current === null ? top : null))
+          }}
+          aria-label="More pages"
+          aria-expanded={moreTop !== null}
+          {...labelProps('More')}
+        >
+          <Icon name="menu" />
+        </button>
       </nav>
 
       <span className="sidebar__spacer" />
@@ -193,6 +221,41 @@ export default function Sidebar({
             <i />
           </span>
         </button>
+      )}
+
+      {moreMenu.shown !== null && (
+        <>
+          <button
+            type="button"
+            className="popup-scrim"
+            aria-label="Close page menu"
+            onClick={() => setMoreTop(null)}
+          />
+          <div
+            className={`side-menu side-menu--pages${moreMenu.closing ? ' is-closing' : ''}`}
+            style={{ top: Math.max(64, Math.min(moreMenu.shown - 72, window.innerHeight - 300)) }}
+            role="menu"
+            aria-label="More pages"
+          >
+            <Join corner="tl" />
+            <Join corner="bl" />
+            {MENU_PAGES.map((page) => (
+              <button
+                key={page.id}
+                type="button"
+                className="side-menu__item"
+                role="menuitem"
+                onClick={() => {
+                  setMoreTop(null)
+                  onNavigate(page.url ?? `pluto://${page.id}`)
+                }}
+              >
+                <Icon name={page.icon} />
+                {page.label}
+              </button>
+            ))}
+          </div>
+        </>
       )}
 
       <div className="sidebar__actions">

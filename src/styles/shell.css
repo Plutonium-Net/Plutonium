@@ -301,6 +301,16 @@
 .side-page:active {
   transform: scale(0.92);
 }
+.side-page.is-active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+/* The Clips to Partners menu that opens from the hamburger button. */
+.side-menu--pages {
+  padding: 10px 18px;
+  min-width: 190px;
+}
 
 .sidebar__spacer {
   flex: 1;
