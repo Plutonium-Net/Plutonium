@@ -8,17 +8,31 @@ const WALLPAPERS: Record<string, string> = {
   'crimson-blood': '/wallpapers/red.jpg',
 }
 
+/* Schemes whose wallpaper is a looping video instead of a picture. */
+const WALLPAPER_VIDEOS: Record<string, string> = {
+  'cunning-beauty': '/wallpapers/cunning-beauty.mp4',
+}
+
 /* The image for a scheme. The lock screen uses it full screen too. */
 export function wallpaperSrc(scheme: string) {
   return WALLPAPERS[scheme] ?? '/wallpapers/road.jpg'
 }
 
+/* The video for a scheme, if it has one. */
+export function wallpaperVideo(scheme: string) {
+  return WALLPAPER_VIDEOS[scheme] ?? null
+}
+
 export default function Wallpaper() {
   const scheme = useScheme()
-  const src = wallpaperSrc(scheme)
+  const video = wallpaperVideo(scheme)
   return (
     <div className="wallpaper" aria-hidden="true">
-      <img className="wallpaper__img" src={src} alt="" draggable={false} />
+      {video ? (
+        <video className="wallpaper__img" src={video} autoPlay muted loop playsInline />
+      ) : (
+        <img className="wallpaper__img" src={wallpaperSrc(scheme)} alt="" draggable={false} />
+      )}
     </div>
   )
 }

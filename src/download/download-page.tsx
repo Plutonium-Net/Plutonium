@@ -15,6 +15,7 @@ const WALLPAPERS: Record<string, string> = {
   'orange-grey': '/wallpapers/orange-grey.png',
   black: '/wallpapers/black.png',
   'crimson-blood': '/wallpapers/red.jpg',
+  'cunning-beauty': '/wallpapers/black.png',
 }
 const SCHEMES = Object.keys(WALLPAPERS)
 

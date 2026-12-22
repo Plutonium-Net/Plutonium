@@ -8,7 +8,7 @@ import { signInWithEmail, signInWithOAuth, type OAuthProvider } from '@/lib/clou
 import ProviderLogo from '@/ui/provider-logo'
 import partnerMark from '@/assets/partner-wordmark.png'
 import { useScheme } from '@/lib/scheme'
-import { wallpaperSrc } from '@/shell/wallpaper'
+import { wallpaperSrc, wallpaperVideo } from '@/shell/wallpaper'
 
 const BOOT_MS = 1500
 const LEAVE_MS = 420
@@ -140,7 +140,11 @@ export default function LockScreen({
       role="dialog"
       aria-label="Lock screen"
     >
-      <img className="lock__bg" src={wallpaperSrc(scheme)} alt="" draggable={false} />
+      {wallpaperVideo(scheme) ? (
+        <video className="lock__bg" src={wallpaperVideo(scheme) ?? undefined} autoPlay muted loop playsInline />
+      ) : (
+        <img className="lock__bg" src={wallpaperSrc(scheme)} alt="" draggable={false} />
+      )}
       <div className="lock__shade" aria-hidden="true" />
 
       <div className="lock__boot" aria-hidden={ready}>

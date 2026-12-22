@@ -260,3 +260,39 @@
   --wp-b: #240103;
   --wp-c: #a60101;
 }
+
+/* Cunning Beauty: black surfaces with a purple tint, vibrant purple accents.
+   The wallpaper is the cunning-beauty.mp4 video. */
+[data-scheme='cunning-beauty'] {
+  --bg: #000000;
+  --surface-lowest: #000000;
+  --surface-low: #08040d;
+  --surface: #12081e;
+  --surface-container: #1c0e2e;
+  --surface-high: #2a1245;
+  --surface-highest: #3a1a5e;
+  --on-surface: #f3e8ff;
+  --on-surface-variant: #cbb8e0;
+  --outline: #9d86b5;
+  --outline-variant: #5b3a80;
+  --primary: #c77dff;
+  --on-primary: #2a0050;
+  --primary-container: #6a1fb0;
+  --on-primary-container: #f0dcff;
+  --secondary: #e0aaff;
+  --on-secondary: #3a0060;
+  --secondary-container: #4d1a80;
+  --on-secondary-container: #f3e0ff;
+  --tertiary: #9d4edd;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #5a189a;
+  --on-tertiary-container: #f0dcff;
+  --error: #ff8a9a;
+  --on-error: #4a0010;
+  --error-container: #7a0020;
+  --on-error-container: #ffd8de;
+  --scrim: #000000;
+  --wp-a: #c77dff;
+  --wp-b: #1c0e2e;
+  --wp-c: #e0aaff;
+}

@@ -11,6 +11,7 @@ export type SchemeId =
   | 'orange-grey'
   | 'black'
   | 'crimson-blood'
+  | 'cunning-beauty'
 
 export type Scheme = {
   id: SchemeId
@@ -49,6 +50,12 @@ export const SCHEMES: Scheme[] = [
     name: 'Crimson Blood',
     sub: 'blood red on obsidian',
     swatches: ['#04010A', '#3E0205', '#A60101', '#6F0203', '#BC0304'],
+  },
+  {
+    id: 'cunning-beauty',
+    name: 'Cunning Beauty',
+    sub: 'vibrant purple on black',
+    swatches: ['#000000', '#12081e', '#2a1245', '#c77dff', '#e0aaff'],
   },
 ]
 
