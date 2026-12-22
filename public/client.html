@@ -112,6 +112,11 @@
         const base = String(
           params.get('base') || `https://cdn.jsdelivr.net/gh/${repo}@${ref}/`,
         ).replace(/\/+$/, '/')
+        // Build tag injected by scripts/build-pages.mjs. It gives each deploy a
+        // fresh jsDelivr file name, so a stale CDN cache entry cannot be reused.
+        const token = '__PLU_CDN_VERSION__'
+        const version = token.startsWith('__') ? '' : token
+        const asset = (name, ext) => `${base}${name}${version ? `.${version}` : ''}.${ext}`
 
         let timer = 0
         let failed = false
@@ -144,30 +149,30 @@
         timer = setTimeout(() => {
           fail(
             'This is taking longer than expected',
-            `Still waiting for ${base}app.js. Check the connection, then reload.`,
+            `Still waiting for ${asset('app', 'js')}. Check the connection, then reload.`,
           )
         }, BOOT_TIMEOUT)
 
         const styles = document.createElement('link')
         styles.rel = 'stylesheet'
-        styles.href = `${base}app.css`
+        styles.href = asset('app', 'css')
         document.head.appendChild(styles)
 
         // __PLU_EMBED__ must exist before the module is evaluated: it supplies the
         // app catalog and switches the engine list to the embedded-capable entries.
-        fetch(`${base}payload.json`, { cache: 'no-cache' })
+        fetch(asset('payload', 'json'), { cache: 'no-cache' })
           .then((response) => (response.ok ? response.json() : undefined))
           .catch(() => undefined)
           .then((payload) => {
             if (payload) window.__PLU_EMBED__ = payload
-            else console.warn('[client] payload.json unavailable; the app will fall back to network data')
+            else console.warn('[client] payload unavailable; the app will fall back to network data')
 
             const app = document.createElement('script')
             app.type = 'module'
-            app.src = `${base}app.js`
+            app.src = asset('app', 'js')
             app.onload = dismiss
             app.onerror = () =>
-              fail('Could not load Plutonium', `${base}app.js did not load. If this repo is new, publish a build first.`)
+              fail('Could not load Plutonium', `${asset('app', 'js')} did not load. If this repo is new, publish a build first.`)
             document.body.appendChild(app)
           })
       })()

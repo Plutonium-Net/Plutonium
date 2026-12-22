@@ -8,6 +8,9 @@ import { commitSha } from './scripts/build-info.mjs'
 
 
 const PUBLIC_DIR = fileURLToPath(new URL('./public', import.meta.url))
+// Versioned file names so a new deploy never reuses a stale jsDelivr cache
+// entry (the CDN can keep an old compressed copy for a fixed file name).
+const VERSION = commitSha()
 const images = {
   ...collectRootImages(PUBLIC_DIR),
   ...collectImages(PUBLIC_DIR),
@@ -26,6 +29,7 @@ export default defineConfig({
     cdnBundle({
       images,
       payload: catalogPayload(PUBLIC_DIR, images),
+      payloadName: `payload.${VERSION}.json`,
     }),
   ],
   resolve: {
@@ -42,11 +46,11 @@ export default defineConfig({
     chunkSizeWarningLimit: 16384,
     rollupOptions: {
       output: {
-        entryFileNames: 'app.js',
+        entryFileNames: `app.${VERSION}.js`,
         chunkFileNames: 'chunks/[name]-[hash].js',
         assetFileNames: (asset) => {
           const name = asset.names?.[0] ?? asset.name ?? ''
-          return name.toLowerCase().endsWith('.css') ? 'app.css' : 'assets/[name]-[hash][extname]'
+          return name.toLowerCase().endsWith('.css') ? `app.${VERSION}.css` : 'assets/[name]-[hash][extname]'
         },
       },
     },

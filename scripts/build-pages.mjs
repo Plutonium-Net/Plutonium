@@ -37,7 +37,12 @@ function inlineSpinner(html) {
 }
 
 async function download() {
-  const html = inlineSpinner(readFileSync(join(ROOT, 'public/client.html'), 'utf8'))
+  const version = (process.env.CF_PAGES_COMMIT_SHA || git(['rev-parse', 'HEAD'], 'unknown')).slice(0, 7)
+  const clientHtml = readFileSync(join(ROOT, 'public/client.html'), 'utf8').replaceAll(
+    '__PLU_CDN_VERSION__',
+    version,
+  )
+  const html = inlineSpinner(clientHtml)
   const svg = toSvg(html)
   const xhtml = toXhtml(html)
 
@@ -112,6 +117,13 @@ function assemble(html, svg, xhtml, sizes) {
   // Copy public assets (fonts, images, audio, engine scripts, models, ...) so
   // the lite page serves the root-absolute paths that app.js and app.css use.
   cpSync(join(ROOT, 'public'), DOWNLOAD_DIR, { recursive: true })
+  writeFileSync(
+    join(DOWNLOAD_DIR, 'client.html'),
+    readFileSync(join(ROOT, 'public/client.html'), 'utf8').replaceAll(
+      '__PLU_CDN_VERSION__',
+      (process.env.CF_PAGES_COMMIT_SHA || git(['rev-parse', 'HEAD'], 'unknown')).slice(0, 7),
+    ),
+  )
   copyFileSync(join(PAGE_DIR, 'download.html'), join(DOWNLOAD_DIR, 'index.html'))
   const files = { 'plutonium.html': html, 'plutonium.svg': svg, 'plutonium.xhtml': xhtml }
   for (const [name, contents] of Object.entries(files)) writeFileSync(join(DOWNLOAD_DIR, name), contents)

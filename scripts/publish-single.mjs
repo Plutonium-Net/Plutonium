@@ -32,7 +32,8 @@ const PURGE = !flags.has('--no-purge')
 const API = 'https://api.github.com'
 const MAX_FILE_BYTES = 20 * 1024 * 1024
 const MAX_PACKAGE_BYTES = 50 * 1024 * 1024
-const REQUIRED = ['app.js', 'app.css', 'payload.json']
+// Versioned names: app.<commit>.js, app.<commit>.css, payload.<commit>.json.
+const REQUIRED = [/^app\.[^/]+\.js$/, /^app\.[^/]+\.css$/, /^payload\.[^/]+\.json$/]
 const SKIP = /\.(map|html)$/i
 
 main().catch((error) => {
@@ -68,7 +69,8 @@ async function main() {
 
   if (PURGE) await purge(files)
 
-  console.log(`[publish] client: https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/app.js`)
+  const entry = files.find((file) => REQUIRED[0].test(file.path))
+  console.log(`[publish] client: https://cdn.jsdelivr.net/gh/${REPO}@${BRANCH}/${entry?.path ?? 'app.js'}`)
 }
 
 function collect(dir) {
@@ -93,8 +95,8 @@ function collect(dir) {
 }
 
 function validate(files, total) {
-  const missing = REQUIRED.filter((name) => !files.some((file) => file.path === name))
-  if (missing.length) throw new Error(`build output is missing ${missing.join(', ')}`)
+  const missing = REQUIRED.filter((pattern) => !files.some((file) => pattern.test(file.path)))
+  if (missing.length) throw new Error(`build output is missing ${missing.map((p) => p.source).join(', ')}`)
 
   const oversized = files.filter((file) => file.bytes > MAX_FILE_BYTES)
   if (oversized.length) {

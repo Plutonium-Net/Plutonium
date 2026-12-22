@@ -17,7 +17,7 @@ function inlineCssUrls(css, images) {
 // jsDelivr: app.js (entry chunk), app.css and payload.json. Images referenced by
 // absolute /img/... paths are inlined exactly like the self-contained build does,
 // because those paths would otherwise resolve against the CDN root.
-export function cdnBundle({ images = {}, payload = null } = {}) {
+export function cdnBundle({ images = {}, payload = null, payloadName = 'payload.json' } = {}) {
   return {
     name: 'plutonium-cdn-bundle',
     apply: 'build',
@@ -38,7 +38,7 @@ export function cdnBundle({ images = {}, payload = null } = {}) {
     writeBundle(options) {
       if (!payload) return
       if (!options.dir) throw new Error('cdn-bundle: the build needs an output directory to write payload.json')
-      writeFileSync(join(options.dir, 'payload.json'), JSON.stringify(payload))
+      writeFileSync(join(options.dir, payloadName), JSON.stringify(payload))
     },
   }
 }
