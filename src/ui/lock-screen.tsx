@@ -8,6 +8,7 @@ import { signInWithEmail, signInWithOAuth, type OAuthProvider } from '@/lib/clou
 import ProviderLogo from '@/ui/provider-logo'
 import partnerMark from '@/assets/partner-wordmark.png'
 import { useScheme } from '@/lib/scheme'
+import { useLockPin } from '@/lib/lock-pin'
 import { wallpaperSrc, wallpaperVideo } from '@/shell/wallpaper'
 
 const BOOT_MS = 1500
@@ -33,6 +34,7 @@ export default function LockScreen({
   const { user, signOut } = useAccount()
   const { photo } = useProfilePhoto(user)
   const scheme = useScheme()
+  const pin = useLockPin()
   const [ready, setReady] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [password, setPassword] = useState('')
@@ -83,10 +85,17 @@ export default function LockScreen({
     event.preventDefault()
     if (busy) return
     setError(null)
+    /* A custom PIN unlocks the desktop too, when the user has set one. */
+    const entry = password.trim()
+    if (pin && entry === pin) {
+      setPassword('')
+      leave()
+      return
+    }
     /* The desktop unlocks only after a password check. Accounts without a
        password use one of the verify buttons below. */
-    if (!password) {
-      setError('Enter your password to unlock.')
+    if (!entry) {
+      setError(pin ? 'Enter your password or PIN to unlock.' : 'Enter your password to unlock.')
       return
     }
     if (!user?.email) {
@@ -192,7 +201,7 @@ export default function LockScreen({
                   <Icon name="lock" />
                   <input
                     type="password"
-                    placeholder="Password"
+                    placeholder={pin ? 'Password or PIN' : 'Password'}
                     value={password}
                     autoComplete="current-password"
                     autoFocus
@@ -220,6 +229,10 @@ export default function LockScreen({
                     <ProviderLogo id={provider.id} />
                   </button>
                 ))}
+              </div>
+              <div className="lock-user__tip">
+                <Icon name="lightbulb" />
+                Tip: you can set a custom PIN in Settings.
               </div>
               <button type="button" className="btn btn--outlined btn--block lock-user__logout" onClick={logout} disabled={busy}>
                 <Icon name="logout" />

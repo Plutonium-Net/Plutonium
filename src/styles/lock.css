@@ -315,6 +315,22 @@
   margin-top: 12px;
 }
 
+/* Tip under the peer verify buttons: custom PIN lives in Settings. */
+.lock-user__tip {
+  width: 100%;
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--on-surface-variant);
+}
+.lock-user__tip .msi {
+  font-size: 15px;
+  color: var(--primary);
+}
+
 /* Guest entry: opens the desktop without an account. */
 .lock-guest {
   margin-top: 10px;
