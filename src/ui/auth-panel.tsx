@@ -607,7 +607,6 @@ export default function AuthPanel({ onDone }: { onDone?: () => void }) {
           </button>
         ))}
       </div>
-      <p className="auth-note">Accounts use the Plutonium API. Passwords never reach this page's code.</p>
     </div>
   )
 }
