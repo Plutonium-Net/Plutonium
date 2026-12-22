@@ -1,4 +1,7 @@
-// Download every game file into ./cache so the game runs with no internet.
+// Download every game file into ./cache so the game runs from disk alone.
+// Files are read from MIRROR_UPSTREAM (the LFS copy,
+// https://lfs.plutoniumnet.work, by default) or from the original R2 host
+// when MIRROR_UPSTREAM is set to https://pub-b14bfbc58a3a4e4cadd0d6491f2db5dd.r2.dev.
 //
 // The page reads the file list from data-sclazy/index-v2.txt (and, with
 // ?sclazy=0, from data/index-v2.txt). Almost every file block comes from
@@ -15,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const CACHE = path.join(ROOT, "cache");
-const UPSTREAM = "https://pub-b14bfbc58a3a4e4cadd0d6491f2db5dd.r2.dev";
+const UPSTREAM = (process.env.MIRROR_UPSTREAM || "https://lfs.plutoniumnet.work").replace(/\/+$/, "");
 const CONCURRENCY = Number(process.env.MIRROR_CONCURRENCY) || 8;
 const BLOCK = 1 << 20;
 const WASM_PARTS = 14;

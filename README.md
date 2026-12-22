@@ -186,7 +186,7 @@ For more than one region, deploy `server/` once per place with its own `REGION` 
 
 ## RL (Rocket League web port)
 
-`RL/` holds a local clone of an unofficial Rocket League web port and a Node server for it. It is self-contained: the game loads from `client/`, the game files come from `server/cache/`, and the server never contacts another host. It also runs the local matchmaking and match rooms at `/mm`.
+`RL/` holds a local clone of an unofficial Rocket League web port and a Node server for it. The page loads from `client/`. Game files come from `server/cache/` first and, when a file is not there, from `https://lfs.plutoniumnet.work` (the `Plutonium-Net/Plutonium-LFS` repo, which holds all the game data in the git history). The server also runs the local matchmaking and match rooms at `/mm`.
 
 The client is in `RL/client/` and the server in `RL/server/`. The server needs the `ws` package (`npm install` inside `RL/server/` if `node_modules` is missing) and Node.js 18 or newer for the built-in `fetch`. The game needs a browser with WebGPU (Chrome, Edge or Brave 137 or newer, with hardware acceleration on) or WebGL 2.
 
@@ -205,7 +205,9 @@ cache dir: RL/server/cache
 multiplayer server: http://127.0.0.1:8787/mm (same protocol as the port's worker)
 ```
 
-Pick a name and press Play. Everything is served from disk. The page (with the remote asset addresses made local) is in `client/`, and every game file is in `server/cache/` (about 22,600 files, about 44 GB). The client page has no remote addresses left. If a game file is missing from cache, the server answers 404 and logs `MISSING <path>` once; it does not try the internet. `RL_PORT` sets another port. The server binds to `127.0.0.1` only.
+Pick a name and press Play. The page (with the remote asset addresses made local) is in `client/`. Every game file is either in `server/cache/` or fetched from `https://lfs.plutoniumnet.work` through the server; the browser only talks to the local server. `RL_LFS_BASE` changes the game data host, and `RL_LFS_BASE=` (empty) turns it off so a file not in cache answers 404 and logs `MISSING <path>` once. `RL_PORT` sets another port. The server binds to `127.0.0.1` only.
+
+Game data lives in the `Plutonium-Net/Plutonium-LFS` repo, served at `https://lfs.plutoniumnet.work`. The repo root has the placeholder page `index.html`, and the data sits at the repo root as `data/`, `data-sclazy/` and `r2-gz-c22/`, so the URLs match the paths the page asks for. The repo is public and holds about 41.5 GB in 22,600 files, committed in batches of about 1.7 GB because one push to GitHub can be at most 2 GB. The `_headers` file adds CORS headers for Cloudflare Pages.
 
 ### Refill the cache
 
@@ -214,7 +216,7 @@ cd RL/server
 node mirror.mjs
 ```
 
-This is the only tool that uses the internet. Run it by hand if `server/cache/` is lost or incomplete: it downloads every game file into `RL/server/cache/` (about 22,600 files, about 44 GB). Stop it at any time and run it again; files already saved are skipped, and the final check lists anything missing. `MIRROR_CONCURRENCY` sets how many files download at once (default 8). The server itself never downloads. The cache folder is ignored by git.
+Run it by hand if `server/cache/` is lost or if the game should run without the LFS site: it downloads every game file into `RL/server/cache/` (about 22,600 files, about 42 GB) from `https://lfs.plutoniumnet.work` by default. `MIRROR_UPSTREAM` sets another source, for example the original host `https://pub-b14bfbc58a3a4e4cadd0d6491f2db5dd.r2.dev`. Stop it at any time and run it again; files already saved are skipped, and the final check lists anything missing. `MIRROR_CONCURRENCY` sets how many files download at once (default 8). The cache folder is ignored by git.
 
 ### Multiplayer
 
@@ -253,11 +255,11 @@ RL/
     fonts/             Clarity City
     media/             Logo, watermark video, audio worklet
   server/
-    server.mjs         HTTP, static files, game data cache and /mm
+    server.mjs         HTTP, static files, local game cache, LFS fallback and /mm
     mm.mjs             Matchmaking, rooms and packet relay
-    mirror.mjs         Downloads every game file into cache/ for offline play
+    mirror.mjs         Downloads every game file into cache/ for disk-only play
     package.json       The ws dependency
-    cache/             Game data, filled by mirror.mjs (about 44 GB; ignored by git)
+    cache/             Optional local game data (about 42 GB; ignored by git)
 ```
 
 The client page is a built single file with the remote worker address replaced by the local `/mm` path. The game itself is an unofficial fan port; it is not part of Plutonium.

@@ -1,19 +1,23 @@
 // Local server for the Rocket League web port clone.
-// Self-contained: it serves the page and static files from ../client and the
-// game files from ./cache only. It never contacts another host; a file that
-// is not in cache answers 404. (mirror.mjs is the one-time tool that fills
-// ./cache from the internet when run by hand.)
+// Serves the page and static files from ../client and the game files from
+// ./cache. A file that is not in ./cache is fetched from the LFS site
+// (https://lfs.plutoniumnet.work, repo Plutonium-Net/Plutonium-LFS). Set
+// RL_LFS_BASE to another base URL, or to "" to turn the remote off (missing
+// files then answer 404). mirror.mjs fills ./cache from the internet when
+// run by hand, so the game also runs from disk alone.
 // Also runs the local multiplayer server at /mm (mm.mjs).
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { Readable } from "node:stream";
 import { handleMmHttp, createMmWebSocketServer } from "./mm.mjs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.join(ROOT, "..", "client");
 const CACHE = path.join(ROOT, "cache");
+const LFS_BASE = (process.env.RL_LFS_BASE ?? "https://lfs.plutoniumnet.work").replace(/\/+$/, "");
 const PORT = Number(process.env.RL_PORT) || 8787;
 const HOST = "127.0.0.1";
 
@@ -73,21 +77,68 @@ async function serveStatic(req, res, urlPath) {
   sendFileRange(req, res, file, st.size, MIME[path.extname(file).toLowerCase()] || "application/octet-stream");
 }
 
+// Game files not in ./cache come from the LFS site, with the same range and
+// CORS behaviour as a local file.
+async function proxyGameFile(req, res, urlPath) {
+  const url = LFS_BASE + urlPath;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const headers = {};
+      if (req.headers.range) headers.Range = req.headers.range;
+      const r = await fetch(url, {
+        method: req.method === "HEAD" ? "HEAD" : "GET",
+        headers,
+        signal: AbortSignal.timeout(120000),
+      });
+      if (r.status === 404) {
+        if (!missingLogged.has(urlPath)) {
+          missingLogged.add(urlPath);
+          console.log(`[cache] MISSING ${urlPath} (not in ./cache and not at ${LFS_BASE})`);
+        }
+        res.writeHead(404, { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" });
+        return res.end("not in local cache");
+      }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const out = {
+        "Content-Type": r.headers.get("content-type") || "application/octet-stream",
+        "Accept-Ranges": "bytes",
+        "Access-Control-Allow-Origin": "*",
+        "Access-Control-Expose-Headers": "Content-Range,Content-Length,Accept-Ranges,Content-Type",
+      };
+      const len = r.headers.get("content-length");
+      if (len) out["Content-Length"] = len;
+      const cr = r.headers.get("content-range");
+      if (cr) out["Content-Range"] = cr;
+      res.writeHead(r.status, out);
+      if (req.method === "HEAD" || !r.body) return res.end();
+      const body = Readable.fromWeb(r.body);
+      body.on("error", () => res.destroy());
+      body.pipe(res);
+      return;
+    } catch (e) {
+      if (attempt === 2) {
+        console.log(`[lfs] ${urlPath}: ${e.message}`);
+        if (!res.headersSent) res.writeHead(502, { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" });
+        res.end("game data host is not reachable");
+      }
+    }
+  }
+}
+
 async function serveGameFile(req, res, urlPath) {
   if (urlPath.endsWith("/")) { res.writeHead(404); return res.end(); }
   const file = cachePath(urlPath);
   let st;
   try { st = await fsp.stat(file); } catch {}
-  if (!st || !st.isFile()) {
-    // no internet fallback: report the missing file once and answer 404
-    if (!missingLogged.has(urlPath)) {
-      missingLogged.add(urlPath);
-      console.log(`[cache] MISSING ${urlPath} (not in local cache; run "node mirror.mjs" to add game files)`);
-    }
-    res.writeHead(404, { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" });
-    return res.end("not in local cache");
+  if (st && st.isFile()) return sendFileRange(req, res, file, st.size, "application/octet-stream");
+  if (LFS_BASE) return proxyGameFile(req, res, urlPath);
+  // remote turned off: report the missing file once and answer 404
+  if (!missingLogged.has(urlPath)) {
+    missingLogged.add(urlPath);
+    console.log(`[cache] MISSING ${urlPath} (not in local cache; run "node mirror.mjs" to add game files)`);
   }
-  sendFileRange(req, res, file, st.size, "application/octet-stream");
+  res.writeHead(404, { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" });
+  res.end("not in local cache");
 }
 
 const server = http.createServer(async (req, res) => {
@@ -114,6 +165,6 @@ server.on("upgrade", (req, socket, head) => {
 server.listen(PORT, HOST, () => {
   console.log(`Rocket League local clone: http://${HOST}:${PORT}/`);
   console.log(`client dir: ${SITE}`);
-  console.log(`game files: ${CACHE} (served from disk only; missing files answer 404)`);
+  console.log(`game files: ${CACHE}, then ${LFS_BASE || "no remote (RL_LFS_BASE is empty)"}`);
   console.log(`multiplayer server: http://${HOST}:${PORT}/mm (same protocol as the port's worker)`);
 });
