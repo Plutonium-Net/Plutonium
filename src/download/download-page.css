@@ -1,0 +1,238 @@
+/* v4-styled single file download page. */
+
+.download-page {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 40px 18px;
+  overflow-x: hidden;
+  background: var(--bg);
+  color: var(--on-surface);
+  font-family: var(--font-ui);
+}
+
+.dl-backdrop {
+  position: fixed;
+  inset: -20%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 42% at 22% 24%, color-mix(in srgb, var(--primary) 36%, transparent), transparent 70%),
+    radial-gradient(34% 38% at 80% 78%, color-mix(in srgb, var(--tertiary) 30%, transparent), transparent 72%),
+    radial-gradient(50% 50% at 60% 10%, color-mix(in srgb, var(--secondary) 16%, transparent), transparent 75%);
+  filter: blur(30px);
+}
+
+.dl-card {
+  position: relative;
+  z-index: 1;
+  width: min(560px, 100%);
+  padding: 26px 26px 22px;
+  border-radius: var(--radius-xl);
+  text-align: left;
+}
+
+.dl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dl-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 36%, transparent);
+}
+
+.dl-mark img {
+  display: block;
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+
+.dl-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--secondary) 26%, transparent);
+  border: 1px solid color-mix(in srgb, var(--secondary) 45%, transparent);
+  color: var(--on-surface);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dl-title {
+  margin: 18px 0 4px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 7vw, 48px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  background: linear-gradient(100deg, var(--primary), var(--tertiary) 70%, var(--secondary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.dl-sub {
+  margin: 0 0 20px;
+  color: var(--on-surface-variant);
+  font-size: 13.5px;
+}
+
+.dl-files {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.dl-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-high) 55%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--outline-variant) 45%, transparent);
+  color: var(--on-surface);
+  text-decoration: none;
+  transition:
+    transform var(--t-fast) var(--ease),
+    background var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.dl-action:hover {
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--surface-high) 80%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 55%, var(--outline-variant));
+}
+
+.dl-action.is-primary {
+  background: var(--primary);
+  border-color: transparent;
+  color: var(--on-primary);
+}
+
+.dl-action.is-primary:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+  border-color: transparent;
+}
+
+.dl-action__icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+.dl-action__label {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.dl-action__kind {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.dl-action__file {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.dl-action__size {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.dl-lede {
+  margin: 16px 0 12px;
+  color: var(--on-surface-variant);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.dl-links {
+  display: flex;
+  justify-content: center;
+}
+
+.dl-ghost {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 60%, transparent);
+  color: var(--on-surface-variant);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+}
+
+.dl-ghost:hover {
+  color: var(--on-surface);
+  border-color: var(--primary);
+}
+
+.dl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
+  font-size: 11.5px;
+  color: var(--on-surface-variant);
+}
+
+.dl-foot__link {
+  color: var(--on-surface-variant);
+  text-decoration: none;
+}
+
+.dl-foot__link:hover {
+  color: var(--on-surface);
+}
+
+.dl-foot__sha {
+  font-family: var(--font-mono);
+  color: var(--primary);
+}
+
+/* The copy check block reuses the shared v4 colours. */
+.download-page .copy-check {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--outline-variant) 30%, transparent);
+  font-family: var(--font-ui);
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .dl-card {
+    padding: 20px 16px 18px;
+    border-radius: 24px;
+  }
+}

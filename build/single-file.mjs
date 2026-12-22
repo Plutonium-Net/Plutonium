@@ -9,6 +9,14 @@ const MIME = {
   gif: 'image/gif',
   svg: 'image/svg+xml',
   ico: 'image/x-icon',
+  woff2: 'font/woff2',
+  woff: 'font/woff',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  json: 'application/json',
 }
 
 const extOf = (file) => file.split('.').pop()?.toLowerCase() ?? ''
@@ -24,6 +32,19 @@ export function collectImages(publicDir, dir = join(publicDir, 'img'), out = {})
       collectImages(publicDir, full, out)
     } else if (MIME[extOf(entry.name)]) {
       out['/' + relative(publicDir, full).split(sep).join('/')] = dataUri(full)
+    }
+  }
+  return out
+}
+
+/* Collect files from named sub folders of public (fonts, wallpapers, audio,
+export function collectFolders(publicDir, folders, out = {}) {
+  for (const folder of folders) {
+    const dir = join(publicDir, folder)
+    if (!existsSync(dir)) continue
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isFile() || !MIME[extOf(entry.name)]) continue
+      out[`/${folder}/${entry.name}`] = dataUri(join(dir, entry.name))
     }
   }
   return out

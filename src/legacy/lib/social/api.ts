@@ -117,7 +117,10 @@ export async function ensureDirectoryEntry(account: Account): Promise<boolean> {
       ok: false as const,
       exists: false,
     }))
-    if (created.ok) return true
+    if (created.ok) {
+      invalidateDirectoryCache()
+      return true
+    }
     const again = await getPathDoc(`directory/${account.uid}`).catch(() => null)
     if (!again) return true
     return again.listed !== false
@@ -132,6 +135,7 @@ export async function ensureDirectoryEntry(account: Account): Promise<boolean> {
     existing.listed === listed
   if (!unchanged) {
     await setPathDoc(`directory/${account.uid}`, directoryRecord(account, listed)).catch(() => {})
+    invalidateDirectoryCache()
   }
   return listed
 }
@@ -140,6 +144,7 @@ export async function ensureDirectoryEntry(account: Account): Promise<boolean> {
 export async function setDirectoryListed(account: Account, listed: boolean): Promise<void> {
   const latest = (await loadAccount(account.uid).catch(() => null)) ?? account
   await setPathDoc(`directory/${account.uid}`, directoryRecord(latest, listed))
+  invalidateDirectoryCache()
 }
 
 /** Saves the owner's bio on both profile records and refreshes the directory copy. */
@@ -163,35 +168,111 @@ export async function saveAccountBio(uid: string, rawBio: string): Promise<Accou
   const directory = await getPathDoc(`directory/${uid}`).catch(() => null)
   if (directory) {
     await setPathDoc(`directory/${uid}`, directoryRecord(next, directory.listed !== false)).catch(() => {})
+    invalidateDirectoryCache()
   } else {
     await ensureDirectoryEntry(next).catch(() => {})
   }
   return next
 }
 
-/** Loads every account that chose to appear in the public user list. */
-export async function listDirectory(selfUid: string): Promise<DirectoryUser[]> {
-  const rows = await runQuery('', {
-    from: [{ collectionId: 'directory' }],
-    where: {
-      fieldFilter: {
-        field: { fieldPath: 'listed' },
-        op: 'EQUAL',
-        value: { booleanValue: true },
-      },
-    },
-    limit: 200,
-  }).catch(() => [])
+/* The public list is the same for every member, so keep one copy per tab. */
+const DIRECTORY_CACHE_TTL_MS = 5 * 60_000
+const DIRECTORY_CACHE_KEY = 'plu_directory_cache_v1'
 
-  return rows
-    .map((row) => ({
-      uid: text(row.id),
-      handle: text(row.handle),
-      name: text(row.name),
-      photoUrl: text(row.photoUrl),
-      bio: text(row.bio),
-    }))
-    .filter((row) => row.uid && row.uid !== selfUid && row.handle)
+type DirectoryCache = { at: number; users: DirectoryUser[] }
+
+let directoryCache: DirectoryCache | null = null
+let directoryRequest: Promise<DirectoryUser[] | null> | null = null
+
+function readDirectoryCache(): DirectoryCache | null {
+  if (directoryCache) return directoryCache
+  try {
+    const raw = localStorage.getItem(DIRECTORY_CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { at?: unknown; users?: unknown }
+    if (typeof parsed?.at !== 'number' || !Array.isArray(parsed.users)) return null
+    const users = parsed.users
+      .map((value) => {
+        const row = (value ?? {}) as Record<string, unknown>
+        return {
+          uid: text(row.uid),
+          handle: text(row.handle),
+          name: text(row.name),
+          photoUrl: text(row.photoUrl),
+          bio: text(row.bio),
+        }
+      })
+      .filter((row) => row.uid && row.handle)
+    directoryCache = { at: parsed.at, users }
+    return directoryCache
+  } catch {
+    return null
+  }
+}
+
+function writeDirectoryCache(users: DirectoryUser[]) {
+  directoryCache = { at: Date.now(), users }
+  try {
+    localStorage.setItem(DIRECTORY_CACHE_KEY, JSON.stringify(directoryCache))
+  } catch {
+  }
+}
+
+/** Drops the cached public user list after this tab changes its own entry. */
+export function invalidateDirectoryCache() {
+  directoryCache = null
+  try {
+    localStorage.removeItem(DIRECTORY_CACHE_KEY)
+  } catch {
+  }
+}
+
+async function fetchDirectory(): Promise<DirectoryUser[] | null> {
+  try {
+    const rows = await runQuery('', {
+      from: [{ collectionId: 'directory' }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: 'listed' },
+          op: 'EQUAL',
+          value: { booleanValue: true },
+        },
+      },
+      limit: 200,
+    })
+    const users = rows
+      .map((row) => ({
+        uid: text(row.id),
+        handle: text(row.handle),
+        name: text(row.name),
+        photoUrl: text(row.photoUrl),
+        bio: text(row.bio),
+      }))
+      .filter((row) => row.uid && row.handle)
+    writeDirectoryCache(users)
+    return users
+  } catch {
+    return null
+  }
+}
+
+/** Loads every account that chose to appear in the public user list. */
+export async function listDirectory(selfUid: string, options?: { fresh?: boolean }): Promise<DirectoryUser[]> {
+  const cached = options?.fresh ? null : readDirectoryCache()
+  let users: DirectoryUser[] | null = cached && Date.now() - cached.at < DIRECTORY_CACHE_TTL_MS ? cached.users : null
+
+  if (!users) {
+    if (!directoryRequest || options?.fresh) directoryRequest = fetchDirectory()
+    const request = directoryRequest
+    const fresh = await request.finally(() => {
+      if (directoryRequest === request) directoryRequest = null
+    })
+    // Keep serving the old list when the network fails.
+    users = fresh ?? cached?.users ?? []
+  }
+
+  return users
+    .filter((row) => row.uid !== selfUid)
     .sort((a, b) => (a.name || a.handle).localeCompare(b.name || b.handle))
 }
 

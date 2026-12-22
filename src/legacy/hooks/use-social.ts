@@ -125,7 +125,7 @@ export function useSocial() {
   const refreshDirectory = useCallback(async () => {
     const user = userRef.current
     if (!user) return
-    const directory = await api.listDirectory(user.uid).catch(() => null)
+    const directory = await api.listDirectory(user.uid, { fresh: true }).catch(() => null)
     if (directory) setState((latest) => ({ ...latest, directory }))
   }, [])
 
