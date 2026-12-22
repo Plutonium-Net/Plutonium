@@ -7,22 +7,19 @@ const XHTML_SIZE = typeof __PLU_XHTML_SIZE__ === 'string' ? __PLU_XHTML_SIZE__ :
 const COMMIT = typeof __PLU_COMMIT__ === 'string' ? __PLU_COMMIT__ : ''
 
 /* Match src/lib/scheme.ts and src/shell/wallpaper.tsx. Each page load picks a
-   random scheme and a random wallpaper, like the lock screen of the main UI. */
-const SCHEMES = ['caelestia', 'catppuccin-mocha', 'orange-grey', 'black', 'crimson-blood']
-const WALLPAPERS = [
-  '/wallpapers/black.png',
-  '/wallpapers/mocha.png',
-  '/wallpapers/orange-grey.png',
-  '/wallpapers/red.jpg',
-  '/wallpapers/road.jpg',
-]
-
-function pick<T>(list: T[]) {
-  return list[Math.floor(Math.random() * list.length)]
+   random scheme, and the wallpaper that goes with it, like the lock screen of
+   the main UI. */
+const WALLPAPERS: Record<string, string> = {
+  caelestia: '/wallpapers/road.jpg',
+  'catppuccin-mocha': '/wallpapers/mocha.png',
+  'orange-grey': '/wallpapers/orange-grey.png',
+  black: '/wallpapers/black.png',
+  'crimson-blood': '/wallpapers/red.jpg',
 }
+const SCHEMES = Object.keys(WALLPAPERS)
 
-const SCHEME = pick(SCHEMES)
-const WALLPAPER = pick(WALLPAPERS)
+const SCHEME = SCHEMES[Math.floor(Math.random() * SCHEMES.length)]
+const WALLPAPER = WALLPAPERS[SCHEME]
 if (typeof document !== 'undefined') document.documentElement.dataset.scheme = SCHEME
 
 const FILES = [
