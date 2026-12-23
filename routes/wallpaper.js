@@ -156,13 +156,17 @@ async function wallhavenPage(query, page) {
     } catch (error) {
       lastError = error
       if (error.status === 429) {
-        await new Promise((resolve) => setTimeout(resolve, 1500 + attempt * 1500))
+        await new Promise((resolve) => setTimeout(resolve, 2000 + attempt * 2000))
         continue
       }
       throw error
     }
   }
-  if (!raw) throw lastError || new Error('Wallhaven request failed')
+  if (!raw) {
+    // Wallhaven rate limit: an older page is better than no wallpapers.
+    if (cached) return cached.entry
+    throw lastError || new Error('Wallhaven request failed')
+  }
   const meta = raw.meta || {}
   const entry = {
     page: meta.current_page || page,
@@ -219,9 +223,13 @@ async function mapLimit(items, limit, worker) {
   return out
 }
 
+function keyFor(query, batchNo) {
+  return query + '|' + batchNo
+}
+
 async function wallhavenSearch(env, query, batch) {
   const batchNo = Math.max(1, batch)
-  const key = query + '|' + batchNo
+  const key = keyFor(query, batchNo)
   const cached = SEARCH_CACHE.get(key)
   if (cached && Date.now() - cached.at < PAGE_TTL_MS) return cached.payload
   const start = (batchNo - 1) * BATCH_SIZE
@@ -239,8 +247,12 @@ async function wallhavenSearch(env, query, batch) {
   }
   const offset = start - (firstPage - 1) * WH_PER_PAGE
   const batchItems = rawItems.slice(offset, offset + BATCH_SIZE)
-  // Names come from the global cache first; only unknown ids hit Wallhaven.
-  const details = await mapLimit(batchItems, 6, (item) => resolveName(env, String(item.id)))
+  // Names come from the global cache only. Unknown names stay blank here and
+  // the client asks /wallpaper/names for them in small groups, so one search
+  // does not spend the whole Wallhaven rate budget on 50 detail calls.
+  const details = await mapLimit(batchItems, 6, async (item) => {
+    return (await readCachedName(env, String(item.id))) || { name: '', size: '' }
+  })
   const payload = {
     batch: batchNo,
     lastPage: total ? Math.max(1, Math.ceil(total / BATCH_SIZE)) : Math.min(batchNo, whLastPage),
@@ -287,6 +299,9 @@ export async function handle(request, env, url, path) {
       if (cache) await cache.put(cacheKey, response.clone()).catch(() => {})
       return response
     } catch (error) {
+      // Keep a good answer in front of users when Wallhaven is rate limited.
+      const stale = SEARCH_CACHE.get(keyFor(q, batch))
+      if (stale) return json(stale.payload, 200, { 'Cache-Control': 'no-store' })
       return json({ error: 'Wallhaven request failed', detail: String(error?.message || error) }, 502)
     }
   }
