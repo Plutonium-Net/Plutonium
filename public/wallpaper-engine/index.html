@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wallpaper Engine — Plutonium Theme</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-bg" id="pageBg" aria-hidden="true"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar__left">
+        <div class="tabs" role="tablist" aria-label="Wallpaper sources">
+          <button class="tab is-active" data-tab="installed" role="tab" aria-selected="true" type="button">
+            <span class="msi">wallpaper</span>Installed
+          </button>
+          <button class="tab" data-tab="discover" role="tab" aria-selected="false" type="button">
+            <span class="msi">explore</span>Discover
+          </button>
+        </div>
+        <button class="tab tab--theme" id="useThemeBtn" type="button" title="Disable the Wallpaper Engine wallpaper and use a theme">
+          <span class="msi">palette</span>Use theme
+        </button>
+      </div>
+      <div class="topbar__right">
+        <label class="search">
+          <span class="msi">search</span>
+          <input id="searchInput" type="search" placeholder="Search wallpapers" autocomplete="off" />
+        </label>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="view" id="view-installed" aria-label="Installed wallpapers">
+        <div class="grid" id="gridInstalled"></div>
+        <div class="empty-state" id="emptyInstalled">
+          <span class="msi empty-state__icon" aria-hidden="true">wallpaper</span>
+          <p class="empty-state__title">Nothing installed yet</p>
+          <p class="empty-state__text">Wallpapers you install will show up here.</p>
+          <button class="btn btn--primary" id="browseBtn" type="button"><span class="msi">explore</span>Browse Discover</button>
+        </div>
+      </section>
+
+      <section class="view" id="view-discover" aria-label="Discover wallpapers" hidden>
+        <div id="discoverRows"></div>
+        <div class="row__head more-head">
+          <span class="msi">grid_view</span>
+          <h2>All Wallpapers</h2>
+        </div>
+        <div class="grid" id="moreGrid"></div>
+        <p class="empty" id="moreStatus" hidden>Loading more wallpapers…</p>
+      </section>
+    </main>
+
+    <section class="detailbar" id="detailbar" aria-label="Wallpaper details">
+      <div class="detailbar__preview">
+        <img id="detailPreview" alt="" draggable="false" />
+        <div class="details__fade" aria-hidden="true"></div>
+      </div>
+
+      <div class="detailbar__info">
+        <h2 id="detailTitle">Select a wallpaper</h2>
+        <div class="meta-row" id="detailMeta"></div>
+      </div>
+
+      <div class="detailbar__side">
+        <button class="btn btn--soft btn--block" id="subscribeBtn" type="button"><span class="msi">check</span><span id="subscribeLabel">Subscribed</span></button>
+        <div class="details__confirm" id="detailsConfirm">
+          <button class="btn btn--primary" id="okBtn" type="button">OK</button>
+          <button class="btn btn--soft" id="cancelBtn" type="button">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

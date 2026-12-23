@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import Wallpaper from '@/shell/wallpaper'
 import Visualizer from '@/shell/visualizer'
+import { initWallpaperEngine } from '@/lib/wallpaper-engine'
 import Sidebar from '@/shell/sidebar'
 import SideMenu from '@/shell/side-menu'
 import DeskFrame from '@/shell/desk-frame'
@@ -37,6 +38,8 @@ import { applyCloak } from '@/legacy/lib/cloak-disguise'
 import { initExtensions, setExtensionHost } from '@/legacy/lib/extensions/sapphire'
 import '@/legacy/lib/radio/sync'
 import '@/legacy/lib/music/sync'
+
+initWallpaperEngine()
 
 export default function App() {
   const { tabs, activeId, addTab, openWindow, selectTab, closeTab, restoreTabs, navigate, back, forward, newTabPage } = useTabs()

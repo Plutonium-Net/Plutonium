@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import Icon from '@/ui/icon'
 import AuthPanel from '@/ui/auth-panel'
 import ProfileAvatar from '@/legacy/components/profile-avatar/profile-avatar'
@@ -11,6 +11,7 @@ import { useScheme } from '@/lib/scheme'
 import { useLockPin } from '@/lib/lock-pin'
 import { verifyAccountViaExtension } from '@/legacy/lib/clips/capture'
 import { wallpaperSrc, wallpaperVideo } from '@/shell/wallpaper'
+import { getWallpaperEngineState, subscribeWallpaperEngine } from '@/lib/wallpaper-engine'
 
 const BOOT_MS = 1500
 const LEAVE_MS = 420
@@ -35,6 +36,7 @@ export default function LockScreen({
   const { user, signOut } = useAccount()
   const { photo } = useProfilePhoto(user)
   const scheme = useScheme()
+  const engine = useSyncExternalStore(subscribeWallpaperEngine, getWallpaperEngineState, getWallpaperEngineState)
   const pin = useLockPin()
   const [ready, setReady] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -165,7 +167,10 @@ export default function LockScreen({
       role="dialog"
       aria-label="Lock screen"
     >
-      {wallpaperVideo(scheme) ? (
+      {/* Boot and lock screen use the Wallpaper Engine wallpaper when one is set. */}
+      {engine.wallpaperUrl ? (
+        <img className="lock__bg" src={engine.wallpaperUrl} alt="" draggable={false} />
+      ) : wallpaperVideo(scheme) ? (
         <video className="lock__bg" src={wallpaperVideo(scheme) ?? undefined} autoPlay muted loop playsInline />
       ) : (
         <img className="lock__bg" src={wallpaperSrc(scheme)} alt="" draggable={false} />
@@ -220,7 +225,7 @@ export default function LockScreen({
                   onClick={leave}
                 >
                   <Icon name="verified" />
-                  Verified VIA Extension. Proceed
+                  Verified VIA Extension. Proceed.
                 </button>
               )}
 

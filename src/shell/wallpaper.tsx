@@ -1,4 +1,6 @@
+import { useSyncExternalStore } from 'react'
 import { useScheme } from '@/lib/scheme'
+import { getWallpaperEngineState, subscribeWallpaperEngine } from '@/lib/wallpaper-engine'
 
 /* One wallpaper per scheme. Schemes without their own picture use road.jpg. */
 const WALLPAPERS: Record<string, string> = {
@@ -25,6 +27,14 @@ export function wallpaperVideo(scheme: string) {
 
 export default function Wallpaper() {
   const scheme = useScheme()
+  const engine = useSyncExternalStore(subscribeWallpaperEngine, getWallpaperEngineState, getWallpaperEngineState)
+  if (engine.wallpaperUrl) {
+    return (
+      <div className="wallpaper" aria-hidden="true">
+        <img className="wallpaper__img" src={engine.wallpaperUrl} alt="" draggable={false} />
+      </div>
+    )
+  }
   const video = wallpaperVideo(scheme)
   return (
     <div className="wallpaper" aria-hidden="true">

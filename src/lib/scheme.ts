@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { onAuthChange } from './cloud-store'
 import { getPref, loadPrefs, setPref } from './prefs'
+import { clearCurrentWallpaper, clearWallpaperThemeOverride, getWallpaperEngineState } from './wallpaper-engine'
 
 /* Preset colour schemes, like `caelestia scheme set`. Each id matches a
    [data-scheme] block in styles/tokens.css. */
@@ -56,7 +57,7 @@ export const SCHEMES: Scheme[] = [
   },
   {
     id: 'cunning-beauty',
-    name: 'Cunning Beauty',
+    name: 'Ube Noir',
     sub: 'vibrant purple on black',
     note: "Handmade theme by Crafted",
     swatches: ['#000000', '#12081e', '#2a1245', '#c77dff', '#e0aaff'],
@@ -75,6 +76,9 @@ export function schemeById(id: SchemeId): Scheme {
 }
 
 function apply(id: SchemeId) {
+  // A preset scheme replaces wallpaper-made theme variables, except while a
+  // Wallpaper Engine wallpaper is the active scheme (it owns the colours).
+  if (!getWallpaperEngineState().current) clearWallpaperThemeOverride()
   const root = document.documentElement
   root.dataset.scheme = id
   const meta = document.querySelector('meta[name="theme-color"]')
@@ -112,7 +116,13 @@ export function subscribeScheme(listener: () => void) {
 }
 
 export function setScheme(id: SchemeId) {
-  if (!isSchemeId(id) || id === current) return
+  if (!isSchemeId(id)) return
+  // Picking a preset scheme goes back to the scheme's own wallpaper.
+  void clearCurrentWallpaper()
+  if (id === current) {
+    apply(id)
+    return
+  }
   current = id
   apply(id)
   try {

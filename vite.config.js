@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 import { commitSha } from './scripts/build-info.mjs'
+import { wallpaperApi } from './scripts/wallpaper-api.mjs'
 
 const isolationHeaders = {
   'Cross-Origin-Opener-Policy': 'unsafe-none',
@@ -14,7 +15,7 @@ const isolationHeaders = {
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   publicDir: fileURLToPath(new URL('./public', import.meta.url)),
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), wallpaperApi()],
   define: { __PLU_COMMIT__: JSON.stringify(commitSha()) },
   resolve: {
     alias: {

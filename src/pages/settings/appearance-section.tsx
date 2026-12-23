@@ -1,11 +1,17 @@
+import { useSyncExternalStore } from 'react'
+import Icon from '@/ui/icon'
 import SchemePicker from '@/ui/scheme-picker'
 import Switch from '@/ui/switch'
 import { schemeById, useScheme } from '@/lib/scheme'
 import { setUiPref, useUiPrefs } from '@/lib/ui-prefs'
+import { pushToast } from '@/lib/toast'
+import { clearCurrentWallpaper, getWallpaperEngineState, subscribeWallpaperEngine } from '@/lib/wallpaper-engine'
 
 export default function AppearanceSection() {
   const prefs = useUiPrefs()
   const scheme = schemeById(useScheme())
+  const engine = useSyncExternalStore(subscribeWallpaperEngine, getWallpaperEngineState, getWallpaperEngineState)
+  const wallpaperTheme = engine.wallpaperUrl ? engine.theme : null
 
   return (
     <>
@@ -15,10 +21,26 @@ export default function AppearanceSection() {
       </div>
 
       <section className="settings-card glass">
-        <h2 className="settings-card__title">Colour scheme</h2>
+        <div className="settings-card__head">
+          <h2 className="settings-card__title">Colour scheme</h2>
+          <button
+            type="button"
+            className="btn btn--outlined settings-card__action"
+            disabled={!wallpaperTheme}
+            title="Disable the Wallpaper Engine wallpaper and use the selected theme"
+            onClick={() => {
+              void clearCurrentWallpaper()
+              pushToast(`Wallpaper Engine wallpaper disabled. Using the ${scheme.name} theme.`, 'palette')
+            }}
+          >
+            <Icon name="palette" />
+            Use theme
+          </button>
+        </div>
         <p className="settings-card__desc">
-          {scheme.name} is active. The scheme sets every surface, text colour, accent and the wallpaper tint behind
-          the shell.
+          {wallpaperTheme
+            ? `Wallpaper Engine wallpaper (${wallpaperTheme.name}) is active. Its colours set every surface, text colour, accent and the wallpaper tint behind the shell.`
+            : `${scheme.name} is active. The scheme sets every surface, text colour, accent and the wallpaper tint behind the shell.`}
         </p>
         <SchemePicker />
       </section>

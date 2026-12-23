@@ -312,6 +312,65 @@
   min-width: 190px;
 }
 
+/* Wallpaper Engine clone popout: same left-bar growth as the More menu, but
+   larger and centred vertically. */
+.side-menu.side-menu--wallpaper {
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 0;
+  padding: 0;
+  border: 3px solid var(--menu-bg);
+  border-left: 0;
+  border-radius: 0 24px 24px 0;
+  background: #222222;
+  animation: side-menu-center-in 340ms var(--ease-out) both;
+}
+/* The joins follow the outer edge of the 3px border and use its colour. */
+.side-menu--wallpaper .join {
+  left: -3px;
+}
+.side-menu--wallpaper .join--tl {
+  top: calc(-3px - var(--fillet));
+}
+.side-menu--wallpaper .join--bl {
+  bottom: calc(-3px - var(--fillet));
+}
+.side-menu.side-menu--wallpaper.is-closing {
+  animation: side-menu-center-out 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes side-menu-center-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(calc(-100% - var(--sidebar-w)));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+}
+@keyframes side-menu-center-out {
+  from {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-50%) translateX(calc(-100% - var(--sidebar-w)));
+  }
+}
+.side-wallpaper__frame {
+  display: block;
+  width: 648px;
+  height: 405px;
+  max-width: calc(100vw - var(--sidebar-w));
+  border: 0;
+  border-radius: 0 21px 21px 0;
+  background: #222222;
+  overflow: hidden;
+}
+/* The sidebar fade into the base colour is drawn inside the clone's own
+   background layer (see public/wallpaper-engine/styles.css), not over the UI. */
+
 .sidebar__spacer {
   flex: 1;
   min-height: 0;
@@ -2867,6 +2926,27 @@
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+/* Title row with a right-aligned action button (for example "Use theme"). */
+.settings-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 3px;
+}
+.settings-card__head .settings-card__title {
+  margin: 0;
+}
+.settings-card__action {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+  gap: 6px;
+  flex: none;
+}
+.settings-card__action .msi {
+  font-size: 16px;
+}
 .settings-card__desc {
   margin: 0 0 14px;
   color: var(--on-surface-variant);
@@ -3999,4 +4079,19 @@
   .launcher__row-label {
     font-size: 15px;
   }
+}
+
+/* Wallpaper Engine scheme slot in the Appearance colour scheme picker. */
+.scheme-card--wallpaper.is-idle {
+  cursor: default;
+  opacity: 0.65;
+}
+.scheme-card--wallpaper.is-idle:hover {
+  transform: none;
+  border-color: transparent;
+}
+.swatch--empty {
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--on-surface-variant) 55%, transparent);
+  box-shadow: none;
 }

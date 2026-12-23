@@ -1,4 +1,4 @@
-/* Wallpaper Engine clone. Four colors only:
+/* Wallpaper Engine clone (embedded copy). Four colors only:
    #ffffff text, #4183f5 options and accents, #3c3c3c highlights and #222222 base.
    Layout for a compact 648 x 405 window: top bar (tabs + search), full-width
    card grid, and a bottom detail bar for the selected wallpaper. */
@@ -29,6 +29,7 @@
   --base: #222222;
   --highlight: #3c3c3c;
   --option: #4183f5;
+  --on-option: #ffffff;
   --text: #ffffff;
   --font-ui: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Montserrat', 'Rubik', system-ui, sans-serif;
@@ -41,7 +42,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html, body { height: 100%; background: #222222; }
 body {
   position: relative;
   margin: 0;
@@ -52,7 +53,7 @@ body {
   font-family: var(--font-ui);
   font-size: 13px;
   color: var(--text);
-  background: var(--base);
+  background: #222222;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -72,25 +73,97 @@ button { cursor: pointer; }
   display: inline-block;
 }
 
+/* Background layer: the sidebar colour fades into the base colour on the left
+   side. It sits behind the UI, so tabs, search, buttons and cards stay crisp
+   and are not covered by the sidebar fade. */
+.page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    var(--sidebar-bg, #222222) 0%,
+    color-mix(in srgb, var(--sidebar-bg, #222222) 50%, transparent) 45%,
+    transparent 100%
+  ) no-repeat 0 0 / 72px 100%;
+}
+
 /* ------------------------------------------------------------------ shell */
 
 /* The whole app is the small window: 648 x 405, centered on the base color. */
 .app {
   position: relative;
+  z-index: 1;
   width: 648px;
   height: 405px;
-  max-width: calc(100vw - 16px);
-  max-height: calc(100vh - 16px);
+  max-width: 100vw;
+  max-height: 100vh;
   flex: none;
   display: flex;
   flex-direction: column;
   padding: 10px;
   gap: 8px;
   overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--base);
-  border: 1px solid var(--highlight);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
 }
+.app.is-minimized { display: none; }
+
+/* Five dots in the bottom-right corner: the theme built from the wallpaper
+   that is set as the page background. */
+.theme-dots {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+}
+.theme-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  animation: theme-dot-in 260ms var(--ease-out) both;
+}
+.theme-dot:nth-child(2) { animation-delay: 40ms; }
+.theme-dot:nth-child(3) { animation-delay: 80ms; }
+.theme-dot:nth-child(4) { animation-delay: 120ms; }
+.theme-dot:nth-child(5) { animation-delay: 160ms; }
+@keyframes theme-dot-in {
+  from { transform: scale(0.2); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.restorebtn {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: var(--highlight);
+  border: 1px solid var(--option);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background 140ms var(--ease);
+}
+.restorebtn:hover { background: var(--option); }
+.restorebtn .msi { font-size: 16px; }
 
 /* ------------------------------------------------------------------ top bar */
 
@@ -101,6 +174,29 @@ button { cursor: pointer; }
   justify-content: space-between;
   gap: 8px;
 }
+.topbar__left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.topbar__right { display: flex; align-items: center; gap: 6px; }
+/* "Use theme": sits to the right of the Discover tab and turns the wallpaper off. */
+.tab--theme {
+  background: var(--base);
+  border: 1px solid var(--option);
+}
+.tab--theme:hover { background: var(--option); color: var(--on-option); }
+.tab--theme:disabled { opacity: 0.5; cursor: default; }
+.winbtn {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--highlight);
+  background: var(--base);
+  color: var(--text);
+  transition: background 140ms var(--ease), border-color 140ms;
+}
+.winbtn .msi { font-size: 16px; }
+.winbtn:hover { background: var(--option); border-color: var(--option); }
 .tabs {
   display: flex;
   gap: 4px;
@@ -126,7 +222,7 @@ button { cursor: pointer; }
 .tab:hover { background: var(--base); }
 .tab.is-active {
   background: var(--option);
-  color: var(--text);
+  color: var(--on-option);
   font-weight: 600;
 }
 .tab.is-active:hover { background: var(--option); }
@@ -233,6 +329,36 @@ button { cursor: pointer; }
 }
 .empty { color: var(--text); text-align: center; padding: 24px 0; margin: 0; font-size: 13px; }
 
+.empty-state {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  padding: 10px;
+}
+.empty-state__icon {
+  font-size: 40px;
+  color: var(--highlight);
+  margin-bottom: 2px;
+}
+.empty-state__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.empty-state__text { margin: 0 0 6px; font-size: 12px; color: var(--text); }
+
+.more-head {
+  margin: 4px 2px 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--highlight);
+}
+
 /* ------------------------------------------------------------------- cards */
 
 .card {
@@ -333,7 +459,7 @@ button { cursor: pointer; }
   place-items: center;
 }
 .row__arrow .msi { font-size: 16px; }
-.row__arrow:hover { background: var(--option); border-color: var(--option); }
+.row__arrow:hover { background: var(--option); border-color: var(--option); color: var(--on-option); }
 .row__arrow--left { left: -4px; }
 .row__arrow--right { right: -4px; }
 .row__actions { display: flex; gap: 6px; margin-top: 4px; }
@@ -419,17 +545,7 @@ button { cursor: pointer; }
   font-size: 10.5px;
   white-space: nowrap;
 }
-.stars { display: flex; gap: 2px; }
-.stars button {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--base);
-  transition: color 120ms, transform 120ms;
-}
-.stars button .msi { font-size: 18px; }
-.stars button:hover { transform: scale(1.12); color: var(--option); }
-.stars button.is-on { color: var(--option); }
+
 
 .detailbar__side {
   display: flex;
@@ -458,7 +574,7 @@ button { cursor: pointer; }
 .btn--primary {
   background: var(--option);
   border-color: var(--option);
-  color: var(--text);
+  color: var(--on-option);
   font-weight: 600;
 }
 .btn--primary:hover { filter: brightness(1.08); }
@@ -483,10 +599,12 @@ button { cursor: pointer; }
   border-radius: var(--radius-pill);
   background: var(--option);
   border: 1px solid var(--option);
-  color: var(--text);
+  color: var(--on-option);
   font-size: 11.5px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 200ms var(--ease), transform 240ms var(--ease-out);
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+.discover-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 12px; text-align: center; }

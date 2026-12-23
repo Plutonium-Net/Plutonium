@@ -65,7 +65,14 @@ export default function Sidebar({
 }) {
   const [tip, setTip] = useState<SideLabel | null>(null)
   const [moreTop, setMoreTop] = useState<number | null>(null)
+  const [wallpaperOpen, setWallpaperOpen] = useState(false)
   const moreMenu = usePresence(moreTop, 240)
+  const wallpaperMenu = usePresence(wallpaperOpen ? true : null, 240)
+  const popupOpen = moreMenu.shown !== null || wallpaperMenu.shown !== null
+  function closePopups() {
+    setMoreTop(null)
+    setWallpaperOpen(false)
+  }
   const music = useSyncExternalStore(subscribeMusicPlayer, getMusicPlayer, getMusicPlayer)
   const track = trackOf(music)
   const { user } = useAccount()
@@ -98,8 +105,9 @@ export default function Sidebar({
   /* The label follows the pointer height anywhere on the sidebar: whichever
      labelled item sits at that height gets the label. */
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
-    /* The page menu covers the sidebar edge, so no hover label shows while it is open. */
-    if (moreMenu.shown !== null) {
+    /* The page menu and the Wallpaper Engine panel cover the sidebar edge,
+       so no hover label shows while either is open. */
+    if (popupOpen) {
       hideTip()
       return
     }
@@ -190,6 +198,7 @@ export default function Sidebar({
           onClick={(event) => {
             const top = event.currentTarget.getBoundingClientRect().top
             hideTip()
+            setWallpaperOpen(false)
             setMoreTop((current) => (current === null ? top : null))
           }}
           aria-label="More pages"
@@ -223,14 +232,33 @@ export default function Sidebar({
         </button>
       )}
 
+      {popupOpen && (
+        <button
+          type="button"
+          className="popup-scrim"
+          aria-label="Close menu"
+          onClick={closePopups}
+        />
+      )}
+
+      {wallpaperMenu.shown !== null && (
+        <div
+          className={`side-menu side-menu--wallpaper${wallpaperMenu.closing ? ' is-closing' : ''}`}
+          role="dialog"
+          aria-label="Wallpaper Engine"
+        >
+          <Join corner="tl" />
+          <Join corner="bl" />
+          <iframe
+            className="side-wallpaper__frame"
+            src="/wallpaper-engine/index.html"
+            title="Wallpaper Engine"
+          />
+        </div>
+      )}
+
       {moreMenu.shown !== null && (
         <>
-          <button
-            type="button"
-            className="popup-scrim"
-            aria-label="Close page menu"
-            onClick={() => setMoreTop(null)}
-          />
           <div
             className={`side-menu side-menu--pages${moreMenu.closing ? ' is-closing' : ''}`}
             style={{ top: Math.max(64, Math.min(moreMenu.shown - 72, window.innerHeight - 300)) }}
@@ -277,6 +305,20 @@ export default function Sidebar({
           ) : (
             <Icon name="person" />
           )}
+        </button>
+        <button
+          type="button"
+          className={`side-btn${wallpaperOpen ? ' is-active' : ''}`}
+          onClick={() => {
+            hideTip()
+            setMoreTop(null)
+            setWallpaperOpen((current) => !current)
+          }}
+          aria-label="Wallpaper"
+          aria-expanded={wallpaperOpen}
+          {...labelProps('Wallpaper')}
+        >
+          <Icon name="wallpaper" />
         </button>
         <button
           type="button"
