@@ -224,24 +224,26 @@ export default function LockScreen({
                 </button>
               )}
 
-              <form className="lock-user__form" onSubmit={unlock}>
-                <label className="field">
-                  <Icon name="lock" />
-                  <input
-                    type="password"
-                    placeholder={pin ? 'Password or PIN' : 'Password'}
-                    value={password}
-                    autoComplete="current-password"
-                    autoFocus
-                    onChange={(event) => setPassword(event.target.value)}
-                  />
-                </label>
-                {error && <div className="lock-user__error">{error}</div>}
-                <button type="submit" className="btn btn--filled btn--block" disabled={busy}>
-                  {busy ? <span className="spinner" /> : <Icon name="lock_open" />}
-                  Unlock
-                </button>
-              </form>
+              {!extensionVerified && (
+                <form className="lock-user__form" onSubmit={unlock}>
+                  <label className="field">
+                    <Icon name="lock" />
+                    <input
+                      type="password"
+                      placeholder={pin ? 'Password or PIN' : 'Password'}
+                      value={password}
+                      autoComplete="current-password"
+                      autoFocus
+                      onChange={(event) => setPassword(event.target.value)}
+                    />
+                  </label>
+                  {error && <div className="lock-user__error">{error}</div>}
+                  <button type="submit" className="btn btn--filled btn--block" disabled={busy}>
+                    {busy ? <span className="spinner" /> : <Icon name="lock_open" />}
+                    Unlock
+                  </button>
+                </form>
+              )}
               <div className="lock-user__or">or verify with</div>
               <div className="lock-user__verify">
                 {VERIFY.map((provider) => (

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wallpaper Engine — Plutonium Theme</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="tabs" role="tablist" aria-label="Wallpaper sources">
+        <button class="tab is-active" data-tab="installed" role="tab" aria-selected="true" type="button">
+          <span class="msi">wallpaper</span>Installed
+        </button>
+        <button class="tab" data-tab="discover" role="tab" aria-selected="false" type="button">
+          <span class="msi">explore</span>Discover
+        </button>
+      </div>
+      <label class="search">
+        <span class="msi">search</span>
+        <input id="searchInput" type="search" placeholder="Search wallpapers" autocomplete="off" />
+      </label>
+    </header>
+
+    <main class="content">
+      <section class="view" id="view-installed" aria-label="Installed wallpapers">
+        <div class="grid" id="gridInstalled"></div>
+        <p class="empty" id="emptyInstalled" hidden>No wallpapers match your search.</p>
+      </section>
+
+      <section class="view" id="view-discover" aria-label="Discover wallpapers" hidden>
+        <div id="discoverRows"></div>
+      </section>
+    </main>
+
+    <section class="detailbar" aria-label="Wallpaper details">
+      <div class="detailbar__preview">
+        <img id="detailPreview" alt="" draggable="false" />
+        <div class="details__fade" aria-hidden="true"></div>
+      </div>
+
+      <div class="detailbar__info">
+        <h2 id="detailTitle">Select a wallpaper</h2>
+        <div class="meta-row" id="detailMeta"></div>
+        <div class="stars" id="stars" role="group" aria-label="Rating">
+          <button type="button" data-star="1"><span class="msi">star</span></button>
+          <button type="button" data-star="2"><span class="msi">star</span></button>
+          <button type="button" data-star="3"><span class="msi">star</span></button>
+          <button type="button" data-star="4"><span class="msi">star</span></button>
+          <button type="button" data-star="5"><span class="msi">star</span></button>
+        </div>
+      </div>
+
+      <div class="detailbar__side">
+        <button class="btn btn--soft btn--block" id="subscribeBtn" type="button"><span class="msi">check</span><span id="subscribeLabel">Subscribed</span></button>
+        <div class="details__confirm">
+          <button class="btn btn--primary" id="okBtn" type="button">OK</button>
+          <button class="btn btn--soft" id="cancelBtn" type="button">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
