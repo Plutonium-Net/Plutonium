@@ -11,6 +11,7 @@ import * as ads from './routes/ads.js';
 import * as music from './routes/music.js';
 import * as soundboard from './routes/soundboard.js';
 import * as lyrics from './routes/lyrics.js';
+import * as wallpaper from './routes/wallpaper.js';
 
 export default {
   async fetch(request, env) {
@@ -71,6 +72,10 @@ export default {
 
       if (path === '/lyrics' || path.startsWith('/lyrics/')) {
         return await lyrics.handle(request, env, url);
+      }
+
+      if (path === '/wallpaper' || path.startsWith('/wallpaper/')) {
+        return await wallpaper.handle(request, env, url, path.slice(10));
       }
 
       return fail('Not found', 404);
