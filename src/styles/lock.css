@@ -252,6 +252,13 @@
   white-space: nowrap;
   max-width: 100%;
 }
+.lock-user__ext {
+  width: 100%;
+  margin-top: 18px;
+}
+.lock-user__ext + .lock-user__form {
+  margin-top: 12px;
+}
 .lock-user__form {
   width: 100%;
   margin-top: 18px;

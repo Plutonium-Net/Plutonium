@@ -12,7 +12,7 @@ import { decryptDriveBytes, encryptDriveBytes } from './crypto'
 import { loadOtherStorageUsage } from './storage'
 
 export const DRIVE_MAX_FILE_BYTES = MAX_FILE_BYTES
-export const DRIVE_QUOTA_BYTES = 500 * 1024 * 1024
+export const DRIVE_QUOTA_BYTES = 256 * 1024 * 1024 * 1024
 
 export type DriveFolder = {
   id: string

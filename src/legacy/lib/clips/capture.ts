@@ -1,4 +1,4 @@
-import { isSignedIn } from '@/lib/cloud-store'
+import { isSignedIn, onAuthChange } from '@/lib/cloud-store'
 import { addClip, type ClipMeta, type ClipSource } from './db'
 import { CLIP_MAX_BYTES, capClipToMaxSize, makeThumbnail } from './media'
 
@@ -6,6 +6,7 @@ const CHANNEL = 'plutonium-clip'
 const HELLO_TIMEOUT = 1500
 const START_TIMEOUT = 15000
 const STOP_TIMEOUT = 60000
+const VERIFY_TIMEOUT = 1500
 
 export type CaptureRect = { x: number; y: number; width: number; height: number }
 
@@ -175,6 +176,44 @@ function loseBridge() {
 let bridgeReady = false
 let helloRequest: Promise<boolean> | null = null
 let resolveHello: ((ok: boolean) => void) | null = null
+let pendingVerify: { requestId: string; resolve: (ok: boolean) => void } | null = null
+let extensionAccount = ''
+
+function sendAccount() {
+  post({ type: 'account', uid: extensionAccount })
+}
+
+// Tell the extension which account is signed in on this site, and clear it on
+// sign out. The extension stores only the uid, per site origin.
+onAuthChange((user) => {
+  extensionAccount = user?.uid ?? ''
+  if (bridgeReady) sendAccount()
+})
+
+export async function verifyAccountViaExtension(uid: string): Promise<boolean> {
+  if (!uid) return false
+  if (!(await hello())) return false
+  if (pendingVerify) {
+    const previous = pendingVerify
+    pendingVerify = null
+    previous.resolve(false)
+  }
+  return new Promise<boolean>((resolve) => {
+    const requestId = `verify-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const timer = window.setTimeout(() => {
+      if (pendingVerify?.requestId === requestId) pendingVerify = null
+      resolve(false)
+    }, VERIFY_TIMEOUT)
+    pendingVerify = {
+      requestId,
+      resolve: (ok) => {
+        window.clearTimeout(timer)
+        resolve(ok)
+      },
+    }
+    post({ type: 'verify-account', requestId, uid })
+  })
+}
 
 let pendingStart: ((result: { ok: boolean; error?: string }) => void) | null = null
 let pendingStop: ((result: StopResult | { error: string }) => void) | null = null
@@ -257,6 +296,7 @@ function handleMessage(event: MessageEvent) {
   if (type === 'ready') {
     bridgeReady = true
     setAvailability('ready')
+    sendAccount()
     resolveHello?.(true)
     return
   }
@@ -264,6 +304,20 @@ function handleMessage(event: MessageEvent) {
     loseBridge()
     pendingStart?.({ ok: false, error: BRIDGE_LOST })
     pendingStop?.({ error: BRIDGE_LOST })
+    if (pendingVerify) {
+      const pending = pendingVerify
+      pendingVerify = null
+      pending.resolve(false)
+    }
+    return
+  }
+  if (type === 'extension-verify') {
+    const requestId = typeof data.requestId === 'string' ? data.requestId : ''
+    if (pendingVerify && pendingVerify.requestId === requestId) {
+      const pending = pendingVerify
+      pendingVerify = null
+      pending.resolve(data.verified === true)
+    }
     return
   }
   if (type === 'started') {

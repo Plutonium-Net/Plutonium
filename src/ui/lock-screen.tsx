@@ -9,6 +9,7 @@ import ProviderLogo from '@/ui/provider-logo'
 import partnerMark from '@/assets/partner-wordmark.png'
 import { useScheme } from '@/lib/scheme'
 import { useLockPin } from '@/lib/lock-pin'
+import { verifyAccountViaExtension } from '@/legacy/lib/clips/capture'
 import { wallpaperSrc, wallpaperVideo } from '@/shell/wallpaper'
 
 const BOOT_MS = 1500
@@ -40,6 +41,7 @@ export default function LockScreen({
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [extensionVerified, setExtensionVerified] = useState(false)
   const leaveTimer = useRef(0)
 
   useEffect(() => {
@@ -60,6 +62,20 @@ export default function LockScreen({
     setPassword('')
     setError(null)
   }, [user?.uid])
+
+  /* With the Plutonium Clip extension installed and this site's account bound
+     to it, the extension confirms the signed-in account on its own. */
+  useEffect(() => {
+    setExtensionVerified(false)
+    if (!user?.uid || !ready) return
+    let cancelled = false
+    void verifyAccountViaExtension(user.uid).then((ok) => {
+      if (!cancelled) setExtensionVerified(ok)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [user?.uid, ready])
 
   useEffect(() => () => window.clearTimeout(leaveTimer.current), [])
 
@@ -195,6 +211,18 @@ export default function LockScreen({
               </div>
               <div className="lock-user__name">{display}</div>
               {user.email && <div className="lock-user__mail">{user.email}</div>}
+
+              {extensionVerified && (
+                <button
+                  type="button"
+                  className="btn btn--filled btn--block lock-user__ext"
+                  disabled={busy}
+                  onClick={leave}
+                >
+                  <Icon name="verified" />
+                  Verified VIA Extension. Proceed
+                </button>
+              )}
 
               <form className="lock-user__form" onSubmit={unlock}>
                 <label className="field">

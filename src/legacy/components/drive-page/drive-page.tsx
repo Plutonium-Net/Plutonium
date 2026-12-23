@@ -1897,7 +1897,7 @@ function DriveHome({ initialQuery = '' }: { initialQuery?: string }) {
                   <CloudIcon />
                 </span>
                 <h3>Chat files are locked</h3>
-                <p>Open chat in Social to unlock your chat keys. Your chat files count toward the 500 MB limit once unlocked.</p>
+                <p>Open chat in Social to unlock your chat keys. Your chat files count toward the {formatBytes(DRIVE_QUOTA_BYTES)} limit once unlocked.</p>
                 <button type="button" className="drive-btn drive-btn--primary" onClick={() => goTo(SECTION_COPY.chat.href)}>
                   open chat
                 </button>
