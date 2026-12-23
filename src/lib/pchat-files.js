@@ -24,6 +24,21 @@ const UPLOAD_ID_RE = /^[a-f0-9]{8,32}$/;
 const PAGE_SIZE = 100;
 const SCAN_PAGES = 100;
 const FULL_SCAN_MISS_MS = 5 * 60_000;
+const MESSAGE_FETCH_TIMEOUT_MS = 10_000;
+const UPSTREAM_TIMEOUT_MS = 20_000;
+
+// Rejects a Discord call that does not answer in time, so the request returns a
+// JSON error before the proxy gives up with an HTML 502.
+function withTimeout(promise, ms, label) {
+    let timer;
+    const timeout = new Promise((_resolve, reject) => {
+        timer = setTimeout(() => {
+            reject(Object.assign(new Error(`${label} timed out after ${ms} ms`), { code: "timeout" }));
+        }, ms);
+        if (typeof timer.unref === "function") timer.unref();
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
 // In-memory shortcut: cache key -> one complete set of message ids. The channel
 // is the source of truth; a miss reads recent history and rebuilds this.
@@ -490,31 +505,43 @@ async function handlePchatFileDownload(req, res, client, fileId) {
 
     let message;
     try {
-        message = await channel.messages.fetch(fileId);
+        message = await withTimeout(channel.messages.fetch(fileId), MESSAGE_FETCH_TIMEOUT_MS, `message fetch ${fileId}`);
     }
     catch (err) {
         if (err?.code === 10008) {
+            console.error(`[pchat-files] Message ${fileId} not found in the file channel.`);
             sendJson(res, 404, { ok: false, error: "not_found", message: "That file does not exist." });
             return;
         }
-        console.error(`[pchat-files] Could not fetch message ${fileId}:`, err?.message ?? err);
+        console.error(`[pchat-files] Could not fetch message ${fileId}:`, err?.code ?? "", err?.message ?? err);
+        if (err?.code === "timeout") {
+            sendJson(res, 504, { ok: false, error: "timeout", message: "Discord did not answer in time. Try again." });
+            return;
+        }
         sendJson(res, 502, { ok: false, error: "delivery_failed", message: "Could not load that file." });
         return;
     }
 
     const attachment = message?.attachments?.first?.();
     if (!attachment?.url) {
+        console.error(`[pchat-files] Message ${fileId} has no attachment.`);
         sendJson(res, 404, { ok: false, error: "not_found", message: "That file does not exist." });
         return;
     }
 
+    const startedAt = Date.now();
     try {
-        const upstream = await fetch(attachment.url, { cache: "no-store" });
+        const upstream = await fetch(attachment.url, {
+            cache: "no-store",
+            signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+        });
         if (!upstream.ok) {
+            console.error(`[pchat-files] Discord returned ${upstream.status} for file ${fileId} (${attachment.name ?? "unknown"}, ${attachment.size ?? "unknown"} bytes).`);
             sendJson(res, 502, { ok: false, error: "delivery_failed", message: "Could not load that file." });
             return;
         }
         const bytes = Buffer.from(await upstream.arrayBuffer());
+        console.log(`[pchat-files] Sent ${bytes.length} bytes for ${fileId} in ${Date.now() - startedAt} ms.`);
         res.writeHead(200, {
             "Content-Type": "application/octet-stream",
             "Content-Length": String(bytes.length),
@@ -525,7 +552,19 @@ async function handlePchatFileDownload(req, res, client, fileId) {
         res.end(bytes);
     }
     catch (err) {
-        console.error(`[pchat-files] Download failed for ${fileId}:`, err?.message ?? err);
+        const timedOut = err?.name === "TimeoutError" || err?.name === "AbortError";
+        console.error(
+            `[pchat-files] Download failed for ${fileId} after ${Date.now() - startedAt} ms (${attachment.name ?? "unknown"}, ${attachment.size ?? "unknown"} bytes):`,
+            timedOut ? `upstream timed out after ${UPSTREAM_TIMEOUT_MS} ms` : `${err?.name ?? "Error"}: ${err?.message ?? err}`,
+        );
+        if (res.headersSent) {
+            res.end();
+            return;
+        }
+        if (timedOut) {
+            sendJson(res, 504, { ok: false, error: "timeout", message: "Discord took too long to send the file. Try again." });
+            return;
+        }
         sendJson(res, 502, { ok: false, error: "delivery_failed", message: "Could not load that file." });
     }
 }
