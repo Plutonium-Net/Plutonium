@@ -70,6 +70,8 @@ async function fetchJson(url, bucket, waitMs) {
   if (!res.ok) {
     const err = new Error('Wallhaven HTTP ' + res.status)
     err.status = res.status
+    const retryAfter = Number(res.headers.get('retry-after'))
+    if (Number.isFinite(retryAfter) && retryAfter > 0) err.retryAfterMs = Math.min(retryAfter, 20) * 1000
     throw err
   }
   return res.json()
@@ -149,14 +151,17 @@ async function wallhavenPage(query, page) {
   if (cached && Date.now() - cached.at < PAGE_TTL_MS) return cached.entry
   let raw = null
   let lastError = null
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  // Wallhaven shares its rate limit with every Cloudflare Worker on the same
+  // egress address, so a 429 can come and go. Wait it out.
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     try {
       raw = await fetchJson(url, PAGE_BUCKET, 65_000)
       break
     } catch (error) {
       lastError = error
       if (error.status === 429) {
-        await new Promise((resolve) => setTimeout(resolve, 2000 + attempt * 2000))
+        const wait = error.retryAfterMs || 1500 + attempt * 2000
+        await new Promise((resolve) => setTimeout(resolve, wait))
         continue
       }
       throw error
