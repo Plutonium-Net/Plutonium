@@ -458,6 +458,43 @@
     return response.json()
   }
 
+  // Wallpaper names are cached by id on the backend. Search does not wait for
+  // unknown names; the client asks for them in small groups after the list is
+  // shown, so Wallhaven detail calls stay inside its rate limit.
+  function namesBase() {
+    const local = location.hostname === '127.0.0.1' || location.hostname === 'localhost'
+    return local ? '/api/wallhaven/names' : 'https://api.plutoniumnet.work/wallpaper/names'
+  }
+
+  async function loadNames(items) {
+    const missing = items
+      .filter((item) => item && item.wallhavenId && item.title === 'Wallhaven #' + item.wallhavenId)
+      .map((item) => item.wallhavenId)
+    const ids = [...new Set(missing)].slice(0, 12)
+    if (!ids.length) return
+    try {
+      const response = await fetch(namesBase() + '?ids=' + encodeURIComponent(ids.join(',')))
+      if (!response.ok) return
+      const data = await response.json()
+      const names = data && data.names ? data.names : {}
+      let changed = false
+      ITEMS.forEach((item) => {
+        const name = names[item.wallhavenId]
+        if (name && item.title === 'Wallhaven #' + item.wallhavenId) {
+          item.title = name
+          changed = true
+        }
+      })
+      if (changed) {
+        renderRows()
+        renderMoreGrid()
+        refreshSelection()
+        renderDetails()
+        updateDetailbar()
+      }
+    } catch (error) { /* names are optional */ }
+  }
+
   async function loadWallhaven(options) {
     const query = options && typeof options.query === 'string' ? options.query : state.query
     const batch = options && options.batch ? options.batch : 1
@@ -503,6 +540,7 @@
       }
       renderDetails()
       updateDetailbar()
+      loadNames(ITEMS.slice(0, 24))
     } catch (error) {
       state.loading = false
       if (!append) {
