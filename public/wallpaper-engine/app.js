@@ -445,18 +445,17 @@
     }
   }
 
-  // The lite downloads run on another host where /api is not available. Fall
-  // back to the main site, which serves the same API with CORS enabled.
+  // Development uses the Vite middleware (/api/wallhaven). Production uses the
+  // Cloudflare Worker at api.plutoniumnet.work (CORS is open).
+  function searchBase() {
+    const local = location.hostname === '127.0.0.1' || location.hostname === 'localhost'
+    return local ? '/api/wallhaven/search' : 'https://api.plutoniumnet.work/wallpaper/search'
+  }
+
   async function fetchWallhavenSearch(params) {
-    const query = '?' + params.toString()
-    try {
-      const response = await fetch('/api/wallhaven/search' + query)
-      const type = response.headers.get('content-type') || ''
-      if (response.ok && type.includes('application/json')) return response.json()
-    } catch (error) { /* try main site */ }
-    const fallback = await fetch('https://plutoniumnet.work/api/wallhaven/search' + query)
-    if (!fallback.ok) throw new Error('HTTP ' + fallback.status)
-    return fallback.json()
+    const response = await fetch(searchBase() + '?' + params.toString())
+    if (!response.ok) throw new Error('HTTP ' + response.status)
+    return response.json()
   }
 
   async function loadWallhaven(options) {

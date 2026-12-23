@@ -193,25 +193,23 @@ export async function clearCurrentWallpaper() {
 
 /* ------------------------------------------------------------ downloads */
 
-const IMAGE_API_FALLBACK = 'https://plutoniumnet.work/api/image'
+// Development uses the Vite middleware (/api/image). Production uses the
+// Cloudflare Worker at api.plutoniumnet.work.
+function imageProxyBase() {
+  const local = location.hostname === '127.0.0.1' || location.hostname === 'localhost'
+  return local ? '/api/image' : 'https://api.plutoniumnet.work/wallpaper/image'
+}
 
 function imageUrl(url: string) {
   if (!/^https?:/i.test(url)) return url
-  return '/api/image?url=' + encodeURIComponent(url)
+  return imageProxyBase() + '?url=' + encodeURIComponent(url)
 }
 
 async function fetchImageBlob(url: string): Promise<Blob> {
-  let res = await fetch(imageUrl(url))
-  let type = res.headers.get('content-type') || ''
-  // Lite downloads run on another host where /api is not served. Use the main
-  // site's proxy as a fallback.
-  if ((!res.ok || !type.startsWith('image/')) && /^https?:/i.test(url)) {
-    res = await fetch(IMAGE_API_FALLBACK + '?url=' + encodeURIComponent(url))
-    type = res.headers.get('content-type') || ''
-  }
+  const res = await fetch(imageUrl(url))
   if (!res.ok) throw new Error('Image download failed: HTTP ' + res.status)
-  // A static host can answer with an HTML page instead of the image. Never
-  // store that in IndexedDB.
+  // Never store anything that is not an image in IndexedDB.
+  const type = res.headers.get('content-type') || ''
   if (!type.startsWith('image/')) throw new Error('Image download returned ' + (type || 'unknown type'))
   const blob = await res.blob()
   if (blob.type && !blob.type.startsWith('image/')) throw new Error('Image download returned ' + blob.type)
