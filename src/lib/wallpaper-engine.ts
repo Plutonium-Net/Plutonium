@@ -202,14 +202,20 @@ function imageUrl(url: string) {
 
 async function fetchImageBlob(url: string): Promise<Blob> {
   let res = await fetch(imageUrl(url))
-  const type = res.headers.get('content-type') || ''
+  let type = res.headers.get('content-type') || ''
   // Lite downloads run on another host where /api is not served. Use the main
   // site's proxy as a fallback.
   if ((!res.ok || !type.startsWith('image/')) && /^https?:/i.test(url)) {
     res = await fetch(IMAGE_API_FALLBACK + '?url=' + encodeURIComponent(url))
+    type = res.headers.get('content-type') || ''
   }
   if (!res.ok) throw new Error('Image download failed: HTTP ' + res.status)
-  return res.blob()
+  // A static host can answer with an HTML page instead of the image. Never
+  // store that in IndexedDB.
+  if (!type.startsWith('image/')) throw new Error('Image download returned ' + (type || 'unknown type'))
+  const blob = await res.blob()
+  if (blob.type && !blob.type.startsWith('image/')) throw new Error('Image download returned ' + blob.type)
+  return blob
 }
 
 /**
@@ -218,10 +224,11 @@ async function fetchImageBlob(url: string): Promise<Blob> {
  */
 async function ensureDownloaded(item: WallpaperRef): Promise<Blob> {
   const existing = await dbGetBlob(item.id)
-  if (existing) {
+  if (existing && existing.type.startsWith('image/')) {
     await dbPutItem(item)
     return existing
   }
+  if (existing) await dbDeleteBlob(item.id)
   const candidates = [item.full, item.preview].filter((url) => typeof url === 'string' && url)
   let lastError: unknown = null
   for (const url of candidates) {
@@ -294,8 +301,14 @@ async function loadLocalState() {
   const installed = normalizeRefList(items)
   update({ installed })
   if (currentRef) {
-    const blob = await dbGetBlob(currentRef.id)
-    if (blob) await activateWallpaper(currentRef, blob)
+    // A saved image can be missing or not a real image (for example an HTML
+    // error page saved before the image proxy worked). ensureDownloaded checks
+    // the type and downloads it again when needed.
+    try {
+      const blob = await ensureDownloaded(currentRef)
+      await activateWallpaper(currentRef, blob)
+    } catch {
+    }
   }
 }
 
