@@ -83,6 +83,36 @@ if (!globalThis.__plutoniumClipBridge) {
     else toPage({ type: 'error', message: error })
   }
 
+  // Account binding: the page tells the extension which account is signed in
+  // on this site, and later asks the extension to confirm that same account on
+  // the lock screen. The background stores the uid per site origin, never the
+  // token or the password.
+  function bindAccount(uid) {
+    if (!alive()) return
+    chrome.runtime
+      .sendMessage({ scope: SCOPE, type: 'account', uid: typeof uid === 'string' ? uid : '' })
+      .catch(() => {})
+  }
+
+  async function verifyAccount(requestId, uid) {
+    if (!alive()) {
+      toPage({ type: 'lost' })
+      return
+    }
+    let verified = false
+    try {
+      const reply = await chrome.runtime.sendMessage({
+        scope: SCOPE,
+        type: 'verify-account',
+        uid: typeof uid === 'string' ? uid : '',
+      })
+      verified = Boolean(reply && reply.ok && reply.verified)
+    } catch {
+      verified = false
+    }
+    toPage({ type: 'extension-verify', requestId, verified })
+  }
+
   window.addEventListener('message', (event) => {
     if (event.source !== window) return
     const data = event.data
@@ -104,6 +134,13 @@ if (!globalThis.__plutoniumClipBridge) {
     }
     if (data.type === 'cancel') {
       tell('cancel', {})
+    }
+    if (data.type === 'account') {
+      bindAccount(data.uid)
+      return
+    }
+    if (data.type === 'verify-account') {
+      void verifyAccount(data.requestId, data.uid)
     }
   })
 

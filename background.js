@@ -9,6 +9,9 @@
 const SCOPE = 'plu-clip'
 const OFFSCREEN_URL = 'offscreen.html'
 const SESSION_KEY = 'clipTabId'
+// Signed-in Plutonium account uid per site origin, so the lock screen can ask
+// this extension to confirm the account without a password.
+const ACCOUNT_KEY = 'plutoAccountByOrigin'
 // How long the offscreen document may take to start listening, and how long the
 // recorder may take to open the tab's stream before we call it a failure.
 const RECORDER_READY_TIMEOUT = 4000
@@ -200,6 +203,48 @@ async function handleCancel() {
   await forgetTab()
 }
 
+function tabOrigin(url) {
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.origin : null
+  } catch {
+    return null
+  }
+}
+
+async function readAccounts() {
+  try {
+    const stored = await chrome.storage.local.get(ACCOUNT_KEY)
+    const map = stored?.[ACCOUNT_KEY]
+    return map && typeof map === 'object' ? map : {}
+  } catch {
+    return {}
+  }
+}
+
+async function handleAccount(uid, url) {
+  const origin = tabOrigin(url)
+  if (!origin) return { ok: false }
+  const accounts = await readAccounts()
+  if (typeof uid === 'string' && uid) {
+    if (accounts[origin] !== uid) {
+      accounts[origin] = uid
+      await chrome.storage.local.set({ [ACCOUNT_KEY]: accounts })
+    }
+  } else if (origin in accounts) {
+    delete accounts[origin]
+    await chrome.storage.local.set({ [ACCOUNT_KEY]: accounts })
+  }
+  return { ok: true }
+}
+
+async function handleVerifyAccount(uid, url) {
+  const origin = tabOrigin(url)
+  if (!origin || typeof uid !== 'string' || !uid) return { ok: false, verified: false }
+  const accounts = await readAccounts()
+  return { ok: true, verified: accounts[origin] === uid }
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.scope !== SCOPE || message.to) return
 
@@ -226,6 +271,20 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     handleCancel()
       .catch(() => {})
       .finally(() => sendResponse({ ok: true }))
+    return true
+  }
+
+  if (message.type === 'account') {
+    handleAccount(message.uid, sender?.tab?.url)
+      .then(sendResponse)
+      .catch(() => sendResponse({ ok: false }))
+    return true
+  }
+
+  if (message.type === 'verify-account') {
+    handleVerifyAccount(message.uid, sender?.tab?.url)
+      .then(sendResponse)
+      .catch(() => sendResponse({ ok: false, verified: false }))
     return true
   }
 

@@ -2,7 +2,7 @@
 
 A Chrome extension that records the part of the Plutonium tab you are actually playing or watching. It captures the tab through `tabCapture`, crops every frame to the rectangle the page asks for, and sends the result back to the page. Chrome's screen picker never appears.
 
-Version 1.4.5, Manifest V3, Chrome 116 or newer.
+Version 1.5.0, Manifest V3, Chrome 116 or newer.
 
 ## Install it
 
