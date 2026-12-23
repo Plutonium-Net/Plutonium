@@ -445,6 +445,20 @@
     }
   }
 
+  // The lite downloads run on another host where /api is not available. Fall
+  // back to the main site, which serves the same API with CORS enabled.
+  async function fetchWallhavenSearch(params) {
+    const query = '?' + params.toString()
+    try {
+      const response = await fetch('/api/wallhaven/search' + query)
+      const type = response.headers.get('content-type') || ''
+      if (response.ok && type.includes('application/json')) return response.json()
+    } catch (error) { /* try main site */ }
+    const fallback = await fetch('https://plutoniumnet.work/api/wallhaven/search' + query)
+    if (!fallback.ok) throw new Error('HTTP ' + fallback.status)
+    return fallback.json()
+  }
+
   async function loadWallhaven(options) {
     const query = options && typeof options.query === 'string' ? options.query : state.query
     const batch = options && options.batch ? options.batch : 1
@@ -464,9 +478,7 @@
     try {
       const params = new URLSearchParams({ batch: String(batch) })
       if (query) params.set('q', query)
-      const response = await fetch('/api/wallhaven/search?' + params.toString())
-      if (!response.ok) throw new Error('HTTP ' + response.status)
-      const data = await response.json()
+      const response = await fetchWallhavenSearch(params)
       const incoming = (data.items || []).map(mapWallhaven)
       if (!append) ITEMS.length = 0
       const added = []

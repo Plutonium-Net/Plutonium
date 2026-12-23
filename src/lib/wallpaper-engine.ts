@@ -193,13 +193,21 @@ export async function clearCurrentWallpaper() {
 
 /* ------------------------------------------------------------ downloads */
 
+const IMAGE_API_FALLBACK = 'https://plutoniumnet.work/api/image'
+
 function imageUrl(url: string) {
   if (!/^https?:/i.test(url)) return url
   return '/api/image?url=' + encodeURIComponent(url)
 }
 
 async function fetchImageBlob(url: string): Promise<Blob> {
-  const res = await fetch(imageUrl(url))
+  let res = await fetch(imageUrl(url))
+  const type = res.headers.get('content-type') || ''
+  // Lite downloads run on another host where /api is not served. Use the main
+  // site's proxy as a fallback.
+  if ((!res.ok || !type.startsWith('image/')) && /^https?:/i.test(url)) {
+    res = await fetch(IMAGE_API_FALLBACK + '?url=' + encodeURIComponent(url))
+  }
   if (!res.ok) throw new Error('Image download failed: HTTP ' + res.status)
   return res.blob()
 }
