@@ -45,6 +45,12 @@ export const SPECIALTY_GAMES: SpecialtyGame[] = [
     cover: '/specialty/sm3.webp',
     url: 'https://sm3.plutoniumnet.work',
   },
+  {
+    id: 'blocks',
+    name: 'Block Torture',
+    cover: '/specialty/blocks.webp',
+    url: 'https://blocks.plutoniumnet.work',
+  },
 ]
 
 // A link can still name a game that has left the list. That link shows the
