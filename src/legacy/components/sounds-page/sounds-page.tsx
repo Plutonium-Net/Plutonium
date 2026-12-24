@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { onAuthChange } from '@/lib/cloud-store'
 import { pushToast } from '@/lib/toast'
-import { usePresenceMap } from '@/legacy/hooks/use-presence'
 import { loadInstants, loadPadTemplate, type InstantSound, type PadTemplate } from '@/legacy/lib/sounds/api'
-import { sendSoundToClient } from '@/legacy/lib/sounds/remote'
+import { sendSoundToClient, subscribeOpenClients } from '@/legacy/lib/sounds/remote'
 import { listFriends, type Friend } from '@/legacy/lib/social/api'
 import './sounds-page.css'
 
@@ -221,8 +220,15 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
   const [targetUid, setTargetUid] = useState('')
   const [sendingName, setSendingName] = useState('')
   const [sendError, setSendError] = useState('')
-  const presence = usePresenceMap(friends.map((friend) => friend.uid))
+  const [openFriends, setOpenFriends] = useState<Set<string>>(new Set())
   const targetFriend = targetUid ? friends.find((friend) => friend.uid === targetUid) ?? null : null
+
+  useEffect(() => {
+    return subscribeOpenClients(
+      friends.map((friend) => friend.uid),
+      setOpenFriends,
+    )
+  }, [friends])
 
   useEffect(() => {
     setQuery(initialQuery)
@@ -252,8 +258,8 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
 
   // A friend who closes their client is no longer a target.
   useEffect(() => {
-    if (targetUid && friends.length > 0 && !presence[targetUid]) setTargetUid('')
-  }, [targetUid, friends, presence])
+    if (targetUid && friends.length > 0 && !openFriends.has(targetUid)) setTargetUid('')
+  }, [targetUid, friends, openFriends])
 
   /*
    * Every pad gets its own clip, so tapping a few in a row layers them, the way
@@ -462,7 +468,7 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
               <span className="sounds-page__target-name">my client</span>
             </button>
             {friends.map((friend) => {
-              const online = Boolean(presence[friend.uid])
+              const online = openFriends.has(friend.uid)
               return (
                 <button
                   key={friend.uid}

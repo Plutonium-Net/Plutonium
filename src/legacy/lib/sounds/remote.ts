@@ -16,6 +16,9 @@ const POLL_MS = 2500
 const PING_TTL_MS = 60_000
 const FRIEND_REFRESH_MS = 5 * 60_000
 const MAX_SEEN = 300
+const OPEN_HEARTBEAT_MS = 15_000
+const OPEN_STALE_MS = 45_000
+const OPEN_POLL_MS = 5_000
 
 export type RemoteSoundPing = {
   id: string
@@ -32,6 +35,92 @@ function listUrl(uid: string, token: string) {
 
 function entryUrl(uid: string, id: string, token: string) {
   return `${WORKER_URL}/rtdb/soundboard_ping/${encodeURIComponent(uid)}/${encodeURIComponent(id)}?auth=${encodeURIComponent(token)}`
+}
+
+function openUrl(uid: string, token: string) {
+  return `${WORKER_URL}/rtdb/soundboard_open/${encodeURIComponent(uid)}?auth=${encodeURIComponent(token)}`
+}
+
+async function writeOpen(uid: string, token: string) {
+  await fetch(openUrl(uid, token), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ at: Date.now() }),
+    cache: 'no-store',
+  }).catch(() => {})
+}
+
+async function clearOpen(uid: string, token: string) {
+  await fetch(openUrl(uid, token), {
+    method: 'DELETE',
+    keepalive: true,
+    cache: 'no-store',
+  }).catch(() => {})
+}
+
+/**
+ * Watches which friends have an open Plutonium client. This does not depend on
+ * the activity-sharing switch.
+ */
+export function subscribeOpenClients(
+  uids: string[],
+  listener: (open: Set<string>) => void,
+): () => void {
+  const list = [...new Set(uids.filter((uid) => typeof uid === 'string' && uid))]
+  let stopped = false
+  let timer: number | null = null
+  let polling = false
+  let last = ''
+
+  async function poll() {
+    if (stopped || polling) return
+    if (!list.length) {
+      if (last !== '') {
+        last = ''
+        listener(new Set())
+      }
+      return
+    }
+    polling = true
+    try {
+      let token: string
+      try {
+        token = await getRtdbToken()
+      } catch {
+        return
+      }
+      if (stopped) return
+      const rows = await Promise.all(
+        list.map(async (uid) => {
+          try {
+            const response = await fetch(openUrl(uid, token), { cache: 'no-store' })
+            if (!response.ok) return [uid, false] as const
+            const body = (await response.json().catch(() => null)) as { at?: unknown } | null
+            const at = typeof body?.at === 'number' && Number.isFinite(body.at) ? body.at : 0
+            return [uid, at > 0 && Date.now() - at <= OPEN_STALE_MS] as const
+          } catch {
+            return [uid, false] as const
+          }
+        }),
+      )
+      if (stopped) return
+      const open = new Set(rows.filter(([, online]) => online).map(([uid]) => uid))
+      const key = [...open].sort().join('\n')
+      if (key === last) return
+      last = key
+      listener(open)
+    } finally {
+      polling = false
+    }
+  }
+
+  void poll()
+  timer = window.setInterval(() => void poll(), OPEN_POLL_MS)
+
+  return () => {
+    stopped = true
+    if (timer !== null) window.clearInterval(timer)
+  }
 }
 
 function parsePing(id: string, raw: unknown): RemoteSoundPing | null {
@@ -125,6 +214,8 @@ export function startSoundboardListener(): () => void {
   let uid = ''
   let polling = false
   let timer: number | null = null
+  let heartbeatTimer: number | null = null
+  let heartbeatToken = ''
   let friendsFor = ''
   let friendsAt = 0
   let friendSet = new Set<string>()
@@ -218,23 +309,62 @@ export function startSoundboardListener(): () => void {
     }
   }
 
+  function stopHeartbeat() {
+    if (heartbeatTimer !== null) {
+      window.clearInterval(heartbeatTimer)
+      heartbeatTimer = null
+    }
+  }
+
+  async function beatOpen(liveUid: string) {
+    if (stopped || liveUid !== uid) return
+    try {
+      heartbeatToken = await getRtdbToken()
+    } catch {
+      return
+    }
+    if (stopped || liveUid !== uid) return
+    await writeOpen(liveUid, heartbeatToken)
+  }
+
+  function startHeartbeat(liveUid: string) {
+    stopHeartbeat()
+    void beatOpen(liveUid)
+    heartbeatTimer = window.setInterval(() => void beatOpen(liveUid), OPEN_HEARTBEAT_MS)
+  }
+
+  function handlePageHide() {
+    if (uid && heartbeatToken) void clearOpen(uid, heartbeatToken)
+  }
+
   const stopAuth = onAuthChange((user) => {
     const nextUid = user?.uid ?? ''
     if (nextUid === uid) return
+    if (uid && heartbeatToken) void clearOpen(uid, heartbeatToken)
     stopPolling()
+    stopHeartbeat()
     uid = nextUid
+    heartbeatToken = ''
     seen.clear()
     friendsFor = ''
     friendsAt = 0
     friendSet = new Set()
-    if (!uid) return
+    if (!uid) {
+      return
+    }
     void poll()
     timer = window.setInterval(() => void poll(), POLL_MS)
+    startHeartbeat(uid)
   })
+
+  window.addEventListener('pagehide', handlePageHide)
 
   return () => {
     stopped = true
     stopAuth()
     stopPolling()
+    stopHeartbeat()
+    window.removeEventListener('pagehide', handlePageHide)
+    if (uid && heartbeatToken) void clearOpen(uid, heartbeatToken)
   }
 }
