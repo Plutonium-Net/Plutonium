@@ -1,0 +1,1870 @@
+/* Home screen widgets and the sidebar widget manager, styled with Material 3:
+   tonal surface roles, the M3 type scale, 8%/10% state layers, pill buttons
+   and chips, and 24dp card containers. */
+
+.home.home--widgets {
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+/* Snap grid: invisible square cells (one cell = a 1x1 widget). Widgets sit on
+   cell coordinates and move between cells when dragged. */
+.widget-grid {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.widget-grid.is-scrollable {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.widget-grid__canvas {
+  position: relative;
+  width: 100%;
+  min-height: 100%;
+}
+.wcell {
+  display: none;
+}
+.wslot {
+  position: absolute;
+  z-index: 1;
+  will-change: transform;
+  transition: transform 180ms var(--ease-out);
+}
+.wslot.is-dragging {
+  z-index: 4;
+  pointer-events: none;
+  transition: none;
+}
+
+/* ------------------------------------------------------------- card */
+
+/* Filled tonal card: surface-container, 24dp corners and level 1 elevation. */
+.wcard {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* Softer, rounder squircle: 30% corner radius with K=1.9. */
+  border-radius: var(--wcard-radius, 42px);
+  corner-shape: squircle;
+  corner-shape: superellipse(var(--wcard-curve, 1.9));
+  background: color-mix(in srgb, var(--surface-container) 92%, transparent);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 2px 6px 2px rgb(0 0 0 / 0.15);
+  color: var(--on-surface);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.25);
+  backdrop-filter: blur(var(--blur)) saturate(1.25);
+  animation: widget-in 280ms var(--ease-out) both;
+}
+.wslot.is-dragging .wcard {
+  box-shadow:
+    0 6px 14px rgb(0 0 0 / 0.34),
+    0 14px 28px 4px rgb(0 0 0 / 0.22);
+}
+[data-blur='off'] .wcard,
+[data-eco='on'] .wcard {
+  background: var(--surface-container);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@keyframes widget-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+}
+
+.wcard__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  height: 44px;
+  padding: 12px 8px 0 16px;
+}
+.wcard__head.is-draggable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.wslot.is-dragging .wcard__head.is-draggable {
+  cursor: grabbing;
+}
+.wcard__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.007em;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard__title .msi {
+  font-size: 18px;
+  color: var(--primary);
+}
+/* Edit controls only exist in edit mode. */
+.wcard__actions {
+  display: inline-flex;
+  gap: 2px;
+}
+.wcard.is-editing {
+  outline: 1.5px solid color-mix(in srgb, var(--primary) 42%, transparent);
+  outline-offset: 1px;
+}
+/* Extra small icon button: 32dp target, full round, 8% hover state layer. */
+.wcard__btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wcard__btn:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  color: var(--on-surface);
+}
+.wcard__btn:active {
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+}
+.wcard__btn:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+}
+.wcard__btn .msi {
+  font-size: 18px;
+}
+.wcard__body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  padding: 4px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.wcard__body > * {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+.wempty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+/* Edit mode toggle on the home screen. */
+.home-edit {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.home-edit > * {
+  pointer-events: auto;
+}
+.home-edit__hint {
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface-container) 92%, transparent);
+  border: 1px solid var(--line, var(--menu-line));
+  box-shadow: var(--shadow-soft);
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.25);
+  backdrop-filter: blur(var(--blur)) saturate(1.25);
+}
+/* Extended FAB style pill for entering edit mode. */
+.home-edit__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 16px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.3),
+    0 4px 10px 2px rgb(0 0 0 / 0.18);
+  transition:
+    background var(--t-fast) var(--ease),
+    border-radius var(--t-fast) var(--ease);
+}
+.home-edit__btn:hover {
+  background: color-mix(in srgb, var(--primary-container) 86%, var(--on-surface));
+}
+.home-edit__btn.is-done {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-radius: var(--radius-pill);
+}
+.home-edit__btn .msi {
+  font-size: 22px;
+}
+.home-edit__btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Test bench hides edit controls because it is not editable. */
+.widget-test .home-edit {
+  display: none;
+}
+
+/* Widget-scoped M3 buttons: filled and tonal roles. */
+.wcard .btn--tonal {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wcard .btn--tonal:hover {
+  background: color-mix(in srgb, var(--secondary-container) 86%, var(--on-surface));
+}
+
+/* ------------------------------------------------------------ clock */
+
+.wclock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+}
+.wclock__hm {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  font-size: 48px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+.wclock__h {
+  color: var(--primary);
+}
+.wclock__side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding-top: 2px;
+}
+.wclock__m {
+  font-size: 0.62em;
+  line-height: 0.85;
+  color: var(--on-surface-variant);
+}
+.wclock__ampm {
+  display: grid;
+  place-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+}
+.wclock__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+}
+.wclock__date {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--on-surface);
+}
+.wclock__greet {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+/* --------------------------------------------------------- calendar */
+
+.wcal {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.wcal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+.wcal__title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+/* XS icon buttons, 32dp, full round. */
+.wcal__nav {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wcal__nav:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  color: var(--on-surface);
+}
+.wcal__nav:active {
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+}
+.wcal__nav .msi {
+  font-size: 18px;
+}
+.wcal__grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  align-content: space-between;
+  text-align: center;
+  row-gap: 1px;
+  min-height: 0;
+}
+.wcal__dow {
+  padding: 2px 0 4px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+.wcal__day {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 auto;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface);
+}
+.wcal__day.is-out {
+  color: color-mix(in srgb, var(--on-surface-variant) 50%, transparent);
+}
+.wcal__day.is-today {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------- weather */
+
+.wweather {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: var(--on-surface);
+  border-radius: 16px;
+}
+.wweather__icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  flex: none;
+}
+.wweather__icon .msi {
+  font-size: 28px;
+}
+.wweather__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
+}
+.wweather__temp {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.wweather__desc,
+.wweather__wind {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------ now playing */
+
+.wmedia {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.wmedia__art {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--surface-high);
+  color: var(--primary);
+}
+.wmedia__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wmedia__art .msi {
+  font-size: 32px;
+}
+.wmedia__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0;
+}
+.wmedia__title {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wmedia__sub {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wmedia__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+/* Small tonal icon buttons and a filled round play button. */
+.wmedia__controls button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wmedia__controls button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+  color: var(--on-surface);
+}
+.wmedia__controls button:active:not(:disabled) {
+  background: color-mix(in srgb, var(--on-surface) 14%, var(--surface-high));
+}
+.wmedia__controls button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.wmedia__controls button.is-main {
+  width: 48px;
+  height: 48px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wmedia__controls button.is-main:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+  color: var(--on-primary);
+}
+.wmedia__controls .msi {
+  font-size: 22px;
+}
+.wmedia__controls button.is-main .msi {
+  font-size: 24px;
+}
+
+/* ----------------------------------------------------------- system */
+
+.wsystem {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 8px;
+}
+.wsystem__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+/* M3 circular progress indicator: 4dp track, round indicator ends. */
+.wsystem__ring {
+  --v: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--primary) calc(var(--v) * 1%),
+    var(--surface-highest) 0
+  );
+}
+.wsystem__ring::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--surface-container);
+}
+.wsystem__ring .msi {
+  position: relative;
+  z-index: 1;
+  font-size: 18px;
+  color: var(--on-surface);
+}
+.wsystem__label {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  color: var(--on-surface-variant);
+}
+.wsystem__value {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------------------------------------------------- profile */
+
+.wprofile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: var(--on-surface);
+  border-radius: 16px;
+}
+.wprofile__avatar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.wprofile__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wprofile__avatar .msi {
+  font-size: 26px;
+}
+.wprofile__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 0;
+}
+.wprofile__name {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wprofile__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wprofile__status .msi {
+  font-size: 14px;
+  color: var(--tertiary);
+}
+.wprofile__chevron {
+  font-size: 20px;
+  color: var(--on-surface-variant);
+  flex: none;
+}
+
+/* ------------------------------------------------------- quick apps */
+
+.wapps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  overflow: hidden;
+}
+.wapps__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 16px;
+  color: var(--on-surface);
+  transition: background var(--t-fast) var(--ease);
+}
+.wapps__item:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wapps__item:active {
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+}
+.wapps__dot {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+/* Cycle M3 tonal roles across the shortcuts. */
+.wapps__item:nth-child(3n + 2) .wapps__dot {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wapps__item:nth-child(3n) .wapps__dot {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.wapps__name {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ----------------------------------------------------------- search */
+
+.wsearch {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  width: 100%;
+}
+/* M3 search bar: pill, surface-container-high, 56dp (48dp inline). */
+.wsearch__box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 8px 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-high);
+  border: 1.5px solid transparent;
+  transition:
+    border-color var(--t-fast) var(--ease),
+    background var(--t-fast) var(--ease);
+}
+.wsearch__box:focus-within {
+  border-color: var(--primary);
+}
+.wsearch__box > .msi {
+  font-size: 22px;
+  color: var(--on-surface-variant);
+}
+.wsearch__box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--on-surface);
+}
+.wsearch__box input::placeholder {
+  color: var(--on-surface-variant);
+}
+.wsearch__go {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  transition:
+    background var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.wsearch__go:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+}
+.wsearch__go:disabled {
+  background: transparent;
+  color: var(--on-surface-variant);
+  opacity: 0.5;
+  cursor: default;
+}
+.wsearch__go .msi {
+  font-size: 19px;
+}
+
+/* --------------------------------------------------------- launcher */
+
+.wlauncher {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+.wlauncher__open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  transition: background var(--t-fast) var(--ease);
+}
+.wlauncher__open:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+}
+.wlauncher__open .msi {
+  font-size: 20px;
+}
+.wlauncher__open .kbd {
+  margin-left: auto;
+  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+  border-color: transparent;
+  color: inherit;
+}
+.wlauncher__icons {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+/* Tonal icon buttons, 40dp. */
+.wlauncher__icon {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wlauncher__icon:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+  color: var(--on-surface);
+}
+.wlauncher__icon:active {
+  background: color-mix(in srgb, var(--on-surface) 14%, var(--surface-high));
+}
+.wlauncher__icon .msi {
+  font-size: 20px;
+}
+
+/* --------------------------------------------------------- presence */
+
+.wpresence {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.wpresence__summary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.wpresence__count {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--primary);
+}
+.wpresence__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wpresence__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+}
+.wpresence__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: var(--radius-pill);
+  color: var(--on-surface);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wpresence__row:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wpresence__avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  overflow: visible;
+  border-radius: var(--radius-pill);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 10px;
+  font-weight: 500;
+}
+.wpresence__avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  object-fit: cover;
+}
+.wpresence__avatar i {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #6ee7a0;
+  border: 2px solid var(--surface-container);
+}
+.wpresence__name {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wpresence__none {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wpresence__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+.wpresence__foot .btn-link {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------------ recent */
+
+.wrecent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+}
+.wrecent__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  border-radius: 12px;
+  color: var(--on-surface);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wrecent__row:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wrecent__row:active {
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+}
+.wrecent__row > .msi {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--surface-high);
+  color: var(--primary);
+  font-size: 17px;
+  flex: none;
+}
+.wrecent__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.wrecent__title {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wrecent__sub {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------- notes */
+
+/* M3 filled text field. */
+.wnotes {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  resize: none;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1.5px solid transparent;
+  outline: 0;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 14px;
+  line-height: 20px;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.wnotes:focus {
+  border-color: var(--primary);
+}
+.wnotes::placeholder {
+  color: var(--on-surface-variant);
+}
+
+/* ------------------------------------------------------------- timer */
+
+.wtimer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.wtimer__time {
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  line-height: 1;
+}
+.wtimer__time.is-done {
+  color: var(--tertiary);
+  animation: pulse-soft 1.2s ease-in-out infinite;
+}
+.wtimer__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+.wtimer__input {
+  width: 58px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  outline: 0;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 14px;
+  text-align: center;
+}
+.wtimer__input:focus {
+  border-color: var(--primary);
+}
+.wtimer__unit {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wtimer__label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wtimer__btn {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------- drive */
+
+.wdrive {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.wdrive__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wdrive__usage {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wdrive__head .btn-link {
+  margin-left: auto;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.wdrive__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+}
+.wdrive__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 6px;
+  border-radius: 12px;
+  color: var(--on-surface);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wdrive__row:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wdrive__row .msi {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 17px;
+  flex: none;
+}
+.wdrive__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wdrive__size {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+/* --------------------------------------------------------- playables */
+
+.wplayables {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.wplayables__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+}
+.wplayables__game {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    background var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.wplayables__game:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wplayables__game:active {
+  background: color-mix(in srgb, var(--on-surface) 14%, var(--surface-high));
+  transform: scale(0.98);
+}
+.wplayables__game .msi {
+  font-size: 19px;
+  color: var(--primary);
+}
+.wplayables__game span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wplayables__invite {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  align-self: flex-start;
+}
+.wplayables__hint {
+  display: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+
+/* ------------------------------------------------------------- cloak */
+
+.wcloak {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+.wcloak__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.wcloak__badge {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.wcloak__badge.is-on {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.wcloak__badge .msi {
+  font-size: 21px;
+}
+.wcloak__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  gap: 0;
+}
+.wcloak__title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcloak__sub {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcloak .switch {
+  transform: scale(0.8);
+  transform-origin: right center;
+  margin-right: -6px;
+}
+.wcloak__link {
+  align-self: flex-start;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+/* --------------------------------------------- size-specific layouts */
+
+/* Landscape 1x2 cards have one square of height, so medium layouts fit the
+   shorter body. */
+.wcard--md .wapps {
+  gap: 4px;
+}
+.wcard--md .wapps__item {
+  gap: 2px;
+  padding: 2px 4px;
+}
+.wcard--md .wapps__dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.wcard--md .wrecent__row:nth-child(n + 4) {
+  display: none;
+}
+.wcard--md .wpresence__list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.wcard--md .wpresence__row {
+  padding: 2px 4px;
+}
+.wcard--md .wpresence__foot {
+  margin-top: 0;
+}
+.wcard--md .wnotes {
+  padding: 8px 10px;
+}
+.wcard--md .wdrive__list {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.wcard--md .wdrive__row {
+  flex: 1 1 100%;
+}
+
+/* 2x3 cards get room for the full controls and a supporting hint. */
+.wcard--lg .wplayables__hint {
+  display: block;
+}
+.wcard--lg .wmedia__art {
+  width: 112px;
+  height: 112px;
+}
+.wcard--lg .wapps {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.wcard--lg .wapps__dot {
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  font-size: 19px;
+}
+.wcard--lg .wapps__name {
+  font-size: 12px;
+}
+.wcard--lg .wcal__day {
+  width: 32px;
+  height: 30px;
+  font-size: 12.5px;
+}
+.wcard--lg .wrecent__row {
+  padding: 7px 8px;
+}
+
+/* Compact 1x1 square versions of the widgets that normally get more room. */
+.wcard--sm .wcard__head {
+  height: 36px;
+  padding: 8px 6px 0 12px;
+}
+.wcard--sm .wcard__title {
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.wcard--sm .wcard__title .msi {
+  font-size: 15px;
+}
+.wcard--sm .wcard__body {
+  padding: 2px 12px 10px;
+}
+.wcard--sm .wclock {
+  gap: 2px;
+}
+.wcard--sm .wclock__hm {
+  font-size: 34px;
+}
+.wcard--sm .wclock__meta {
+  align-items: center;
+  min-width: 0;
+}
+.wcard--sm .wclock__date {
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+}
+.wcard--sm .wclock__greet {
+  font-size: 10px;
+  line-height: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.wcard--sm .wweather {
+  gap: 8px;
+}
+.wcard--sm .wweather__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.wcard--sm .wweather__icon .msi {
+  font-size: 21px;
+}
+.wcard--sm .wweather__temp {
+  font-size: 18px;
+  line-height: 22px;
+}
+.wcard--sm .wweather__wind {
+  display: none;
+}
+.wcard--sm .wmedia {
+  gap: 8px;
+}
+.wcard--sm .wmedia__art {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+}
+.wcard--sm .wmedia__art .msi {
+  font-size: 22px;
+}
+.wcard--sm .wmedia__controls {
+  margin-top: 3px;
+}
+.wcard--sm .wmedia__controls button:not(.is-main) {
+  display: none;
+}
+.wcard--sm .wmedia__controls button.is-main {
+  width: 34px;
+  height: 34px;
+}
+.wcard--sm .wmedia__controls button.is-main .msi {
+  font-size: 19px;
+}
+.wcard--sm .wprofile {
+  gap: 8px;
+}
+.wcard--sm .wprofile__avatar {
+  width: 38px;
+  height: 38px;
+}
+.wcard--sm .wprofile__chevron {
+  display: none;
+}
+.wcard--sm .wapps {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.wcard--sm .wapps__item:nth-child(n + 5) {
+  display: none;
+}
+.wcard--sm .wapps__dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.wcard--sm .wapps__item {
+  gap: 2px;
+  padding: 2px;
+}
+.wcard--sm .wsearch__box {
+  height: 40px;
+  padding: 0 6px 0 12px;
+}
+.wcard--sm .wsearch__box input {
+  font-size: 12px;
+}
+.wcard--sm .wsearch__go {
+  width: 30px;
+  height: 30px;
+}
+.wcard--sm .wlauncher {
+  gap: 6px;
+}
+.wcard--sm .wlauncher__open {
+  height: 34px;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 11px;
+}
+.wcard--sm .wlauncher__open .kbd {
+  display: none;
+}
+.wcard--sm .wlauncher__icon {
+  height: 30px;
+  min-width: 0;
+}
+.wcard--sm .wtimer {
+  gap: 6px;
+}
+.wcard--sm .wtimer__time {
+  font-size: 26px;
+}
+.wcard--sm .wtimer__btn {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.wcard--sm .wtimer__input {
+  height: 32px;
+  width: 46px;
+  font-size: 12px;
+}
+.wcard--sm .wcloak {
+  gap: 4px;
+}
+.wcard--sm .wcloak__link {
+  display: none;
+}
+.wcard--sm .wcloak__badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.wcard--sm .wsystem__ring {
+  width: 34px;
+  height: 34px;
+}
+.wcard--sm .wsystem__ring::before {
+  inset: 3px;
+}
+.wcard--sm .wsystem__ring .msi {
+  font-size: 15px;
+}
+.wcard--sm .wsystem {
+  gap: 4px;
+}
+.wcard--sm .wcal__nav,
+.wcard--md .wcal__nav {
+  width: 22px;
+  height: 22px;
+}
+.wcard--sm .wcal__nav .msi,
+.wcard--md .wcal__nav .msi {
+  font-size: 15px;
+}
+.wcard--sm .wcal__title,
+.wcard--md .wcal__title {
+  font-size: 11px;
+  line-height: 16px;
+}
+.wcard--sm .wcal__dow,
+.wcard--md .wcal__dow {
+  padding: 0 0 1px;
+  font-size: 8px;
+  line-height: 12px;
+}
+.wcard--sm .wcal__day,
+.wcard--md .wcal__day {
+  width: 18px;
+  height: 12px;
+  font-size: 8px;
+  line-height: 12px;
+}
+.wcard--sm .wcal__head,
+.wcard--md .wcal__head {
+  margin-bottom: 2px;
+}
+.wcard--sm .wpresence {
+  gap: 4px;
+}
+.wcard--sm .wpresence__foot {
+  display: none;
+}
+
+/* --------------------------------------------------- widget manager */
+
+.side-menu.side-menu--widgets {
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - var(--sidebar-w) - 24px));
+  min-width: 0;
+  max-height: min(720px, calc(100vh - 72px));
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0 28px 28px 0;
+  animation: widgets-panel-in 320ms var(--ease-out) both;
+}
+.side-menu.side-menu--widgets.is-closing {
+  animation: widgets-panel-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+@keyframes widgets-panel-in {
+  from {
+    opacity: 0;
+    transform: translate(calc(-100% - var(--sidebar-w)), -50%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+@keyframes widgets-panel-out {
+  from {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(-100% - var(--sidebar-w)), -50%);
+  }
+}
+
+.wmanager {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px 18px 14px;
+}
+.wmanager__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wmanager__title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.wmanager__sub {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wmanager__head .icon-btn {
+  margin: -4px -6px 0 0;
+}
+.wmanager__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+.wmanager__clear {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.wmanager__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 4px 4px 2px;
+}
+/* M3 segmented list item. */
+.wmanager__item {
+  flex: none;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface-container) 70%, transparent);
+  transition:
+    background var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease);
+  border: 1px solid transparent;
+}
+.wmanager__item.is-on {
+  background: var(--surface-high);
+  border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+}
+.wmanager__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wmanager__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wmanager__item.is-on .wmanager__icon {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.wmanager__icon .msi {
+  font-size: 22px;
+}
+.wmanager__text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  gap: 0;
+}
+.wmanager__name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.wmanager__desc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wmanager__sizes {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0 52px;
+}
+/* M3 filter chip: 32dp high, 8dp corners unselected, fully round selected. */
+.wchip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    border-color var(--t-fast) var(--ease),
+    border-radius var(--t-fast) var(--ease);
+}
+.wchip:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wchip.is-selected {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  border-color: transparent;
+  border-radius: var(--radius-pill);
+  padding: 0 14px;
+}
+.wchip .msi {
+  font-size: 16px;
+}
+.wchip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------- widget test bench */
+
+.widget-test {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(120% 90% at 18% 0%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 55%),
+    radial-gradient(110% 90% at 90% 100%, color-mix(in srgb, var(--tertiary) 16%, transparent), transparent 55%),
+    var(--bg);
+  overflow: hidden;
+}
+.widget-test__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  flex: none;
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--menu-bg) 88%, transparent);
+  border-bottom: 1px solid var(--menu-line);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.3);
+  backdrop-filter: blur(var(--blur)) saturate(1.3);
+}
+.widget-test__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.widget-test__brand > .msi {
+  font-size: 22px;
+  color: var(--primary);
+}
+.widget-test__group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.widget-test__stage {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+}
+/* Cards cannot change the home layout from the test bench. */
+.widget-test .wcard__actions {
+  display: none;
+}
+/* The bench is not editable, so its cards are not drag handles. */
+.widget-test .wcard__head.is-draggable {
+  cursor: default;
+}
+.widget-test__notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 10;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-highest);
+  color: var(--on-surface);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  box-shadow: var(--shadow-float);
+  animation: widget-in 220ms var(--ease-out) both;
+}
+
+/* Thin screens get fewer grid columns; the board measures and lays them out. */

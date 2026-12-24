@@ -5,17 +5,10 @@
  *   GET /api/wallhaven/names?ids=a,b,c    names for ids (global cache first)
  *   GET /api/image?url=...                Wallhaven image proxy (same origin)
  *
- * Names are cached in one global file (wallpaper-engine-clone/wallhaven-names.json)
- * plus memory. Once a wallpaper id has a name, no other user or request ever
- * fetches its detail from Wallhaven again.
+ * Names are cached in memory only. Once a wallpaper id has a name, no other
+ * request on this server ever fetches its detail from Wallhaven again.
  */
 
-import fs from 'node:fs'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const NAMES_FILE = path.join(ROOT, 'wallpaper-engine-clone', 'wallhaven-names.json')
 const USER_AGENT = 'PlutoniumWallpaperEngine/1.0'
 
 const WH_PER_PAGE = 24
@@ -61,33 +54,6 @@ const DETAIL_BUCKET = new RateBucket(21)
 
 /** @type {Map<string, {name: string, size: string}>} */
 const NAMES = new Map()
-let saveTimer = null
-
-function loadNames() {
-  try {
-    const raw = JSON.parse(fs.readFileSync(NAMES_FILE, 'utf8'))
-    for (const [id, detail] of Object.entries(raw || {})) {
-      if (detail && typeof detail.name === 'string' && detail.name) NAMES.set(id, detail)
-    }
-  } catch {
-  }
-}
-
-function saveNamesSoon() {
-  if (saveTimer) return
-  saveTimer = setTimeout(() => {
-    saveTimer = null
-    try {
-      const out = {}
-      for (const [id, detail] of NAMES) out[id] = detail
-      fs.mkdirSync(path.dirname(NAMES_FILE), { recursive: true })
-      fs.writeFileSync(NAMES_FILE, JSON.stringify(out, null, 0))
-    } catch {
-    }
-  }, 800)
-}
-
-loadNames()
 
 async function fetchJson(url, bucket, waitMs) {
   if (bucket) {
@@ -122,10 +88,7 @@ async function resolveName(wid) {
     const tags = (data.tags || []).map((t) => String(t.name || '').trim()).filter(Boolean)
     const name = tags.slice(0, 2).map((t) => t.charAt(0).toUpperCase() + t.slice(1)).join(', ')
     const detail = { name, size: formatSize(data.file_size || 0) }
-    if (detail.name) {
-      NAMES.set(wid, detail)
-      saveNamesSoon()
-    }
+    if (detail.name) NAMES.set(wid, detail)
     return detail
   } catch {
     return { name: '', size: '' }

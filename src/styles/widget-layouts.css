@@ -1,0 +1,3679 @@
+/* Dedicated layouts for all 16 widgets in each of their three shapes:
+   1x1 (sm), 1x2 (md) and 2x3 (lg). Every block below is scoped to .wcard
+   and imported after widgets.css so it wins over the shared defaults. */
+
+/* ============================================================== 1. CLOCK */
+
+/* 1x1 Clock: compact stacked digits with a weekday/date footer. */
+.wcard .wclock--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wclock__sm-time {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 0.86;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.wcard .wclock__sm-h {
+  font-size: 44px;
+  color: var(--primary);
+}
+.wcard .wclock__sm-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 3px;
+}
+.wcard .wclock__sm-m {
+  font-size: 24px;
+  color: var(--on-surface-variant);
+}
+.wcard .wclock__sm-ampm {
+  padding: 1px 4px;
+  border-radius: 5px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 8px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.wcard .wclock__sm-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.wcard .wclock__sm-foot span:first-child {
+  color: var(--primary);
+}
+
+/* 1x2 Clock: split time on the left, date and day-progress on the right. */
+.wcard .wclock--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 0 2px;
+}
+.wcard .wclock__md-time {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  flex: none;
+}
+.wcard .wclock__md-digits {
+  font-size: 46px;
+  line-height: 0.9;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+.wcard .wclock__md-ampm {
+  margin-top: 2px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.wcard .wclock__md-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  text-align: right;
+}
+.wcard .wclock__md-date {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+.wcard .wclock__md-greet {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.wcard .wclock__md-track {
+  display: block;
+  width: 100%;
+  max-width: 112px;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 99px;
+  background: var(--surface-highest);
+  overflow: hidden;
+}
+.wcard .wclock__md-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+/* 2x3 Clock: large time, weekday block and full-width day progress. */
+.wcard .wclock--lg {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wclock__lg-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex: 1;
+  min-height: 0;
+}
+.wcard .wclock__lg-time {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.wcard .wclock__lg-digits {
+  font-size: 84px;
+  line-height: 0.82;
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+.wcard .wclock__lg-tail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 6px;
+}
+.wcard .wclock__lg-sec {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+.wcard .wclock__lg-ampm {
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.wcard .wclock__lg-date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+}
+.wcard .wclock__lg-weekday {
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.wcard .wclock__lg-full {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+}
+.wcard .wclock__lg-chip {
+  margin-top: 4px;
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.wcard .wclock__lg-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wcard .wclock__lg-caption {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.wcard .wclock__lg-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--surface-highest);
+  overflow: hidden;
+}
+.wcard .wclock__lg-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+.wcard .wclock__lg-pct {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+/* =========================================================== 2. CALENDAR */
+
+/* 1x1 Calendar: today's big date with a three-day strip. */
+.wcard .wcal--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wcal__sm-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.wcard .wcal__sm-head span:first-child {
+  color: var(--primary);
+}
+.wcard .wcal__sm-day {
+  font-size: 46px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+.wcard .wcal__sm-week {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+.wcard .wcal__sm-week span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 24px;
+  padding: 2px 0;
+  border-radius: 8px;
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+.wcard .wcal__sm-week span i {
+  font-style: normal;
+  font-size: 8px;
+  font-weight: 600;
+  opacity: 0.7;
+}
+.wcard .wcal__sm-week span.is-today {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wcard .wcal__sm-week span.is-today i {
+  opacity: 0.9;
+}
+
+/* 1x2 Calendar: a single-week agenda strip with week navigation. */
+.wcard .wcal--md {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wcal__md-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+.wcard .wcal__md-title {
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--on-surface);
+}
+.wcard .wcal__md-nav {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--on-surface-variant);
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wcal__md-nav:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  color: var(--on-surface);
+}
+.wcard .wcal__md-nav .msi {
+  font-size: 16px;
+}
+.wcard .wcal__md-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.wcard .wcal__md-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 0 5px;
+  border-radius: 10px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+}
+.wcard .wcal__md-day i {
+  font-style: normal;
+  font-size: 8px;
+  line-height: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.wcard .wcal__md-day strong {
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.wcard .wcal__md-day.is-today {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wcard .wcal__md-day.is-today i {
+  color: var(--on-primary);
+  opacity: 0.85;
+}
+
+/* 2x3 Calendar: full month grid, pickable days and a Today action. */
+.wcard .wcal--lg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.wcard .wcal__lg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+.wcard .wcal__lg-title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.wcard .wcal__lg-nav {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--on-surface-variant);
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wcal__lg-nav:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  color: var(--on-surface);
+}
+.wcard .wcal__lg-nav .msi {
+  font-size: 18px;
+}
+.wcard .wcal__lg-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  column-gap: 2px;
+}
+.wcard .wcal__lg-dow {
+  padding-bottom: 2px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.wcard .wcal__lg-day {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 32px;
+  height: 100%;
+  max-height: 28px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  line-height: 14px;
+  color: var(--on-surface);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wcard .wcal__lg-day:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wcard .wcal__lg-day.is-out {
+  color: color-mix(in srgb, var(--on-surface-variant) 42%, transparent);
+}
+.wcard .wcal__lg-day.is-today {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+.wcard .wcal__lg-day.is-picked {
+  outline: 1.5px solid var(--primary);
+  outline-offset: -1.5px;
+  font-weight: 600;
+}
+.wcard .wcal__lg-day.is-today.is-picked {
+  outline-color: var(--on-primary);
+}
+.wcard .wcal__lg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+}
+.wcard .wcal__lg-selected {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wcal__lg-today {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  flex: none;
+}
+.wcard .wcal__lg-today:hover {
+  background: color-mix(in srgb, var(--secondary-container) 86%, var(--on-surface));
+}
+
+/* ============================================================ 3. WEATHER */
+
+/* 1x1 Weather: vertical icon, temperature and condition. */
+.wcard .wweather--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  text-align: center;
+  color: var(--on-surface);
+  border-radius: 0;
+}
+.wcard .wweather__sm-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  flex: none;
+}
+.wcard .wweather__sm-icon .msi {
+  font-size: 21px;
+}
+.wcard .wweather__sm-temp {
+  font-size: 24px;
+  line-height: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.wcard .wweather__sm-desc {
+  max-width: 100%;
+  font-size: 10px;
+  line-height: 13px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 1x2 Weather: horizontal icon tile, temperature block, wind and jump arrow. */
+.wcard .wweather--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 2px;
+  text-align: left;
+  color: var(--on-surface);
+  border-radius: 0;
+}
+.wcard .wweather__md-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 15px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.wcard .wweather__md-icon .msi {
+  font-size: 26px;
+}
+.wcard .wweather__md-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wweather__md-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.wcard .wweather__md-temp {
+  font-size: 28px;
+  line-height: 30px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  flex: none;
+}
+.wcard .wweather__md-desc {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wweather__md-wind {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wweather__md-wind .msi {
+  font-size: 13px;
+  color: var(--primary);
+}
+.wcard .wweather__md-arrow {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.wcard .wweather__md-arrow .msi {
+  font-size: 15px;
+}
+
+/* 2x3 Weather: hero temperature with three metric tiles. */
+.wcard .wweather--lg {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 2px 2px 0;
+  text-align: left;
+  color: var(--on-surface);
+  border-radius: 0;
+}
+.wcard .wweather__lg-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+.wcard .wweather__lg-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wcard .wweather__lg-temp {
+  font-size: 62px;
+  line-height: 64px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  color: var(--primary);
+}
+.wcard .wweather__lg-desc {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wweather__lg-icon {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  flex: none;
+  border-radius: 26px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.wcard .wweather__lg-icon .msi {
+  font-size: 50px;
+}
+.wcard .wweather__lg-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: none;
+}
+.wcard .wweather__lg-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: var(--surface-high);
+}
+.wcard .wweather__lg-label {
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.wcard .wweather__lg-value {
+  font-size: 12.5px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ======================================================== 4. NOW PLAYING */
+
+/* 1x1 Now playing: art tile with an overlaid play button and one-line title. */
+.wcard .wmedia--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.wcard .wmedia__sm-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex: none;
+  border-radius: 17px;
+  background: var(--surface-high);
+  color: var(--primary);
+}
+.wcard .wmedia__sm-art img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.wcard .wmedia__sm-art > .msi {
+  font-size: 26px;
+}
+.wcard .wmedia__sm-play {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.3);
+}
+.wcard .wmedia__sm-play .msi {
+  font-size: 17px;
+}
+.wcard .wmedia__sm-title {
+  max-width: 100%;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wmedia__sm-sub {
+  max-width: 100%;
+  font-size: 9.5px;
+  line-height: 12px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 1x2 Now playing: art left, info and media badge, one large play button. */
+.wcard .wmedia--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.wcard .wmedia__md-art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--surface-high);
+  color: var(--primary);
+}
+.wcard .wmedia__md-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wcard .wmedia__md-art .msi {
+  font-size: 28px;
+}
+.wcard .wmedia__md-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wmedia__md-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wmedia__md-sub {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wmedia__md-badge {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 9px;
+  line-height: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wcard .wmedia__md-play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wcard .wmedia__md-play:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+}
+.wcard .wmedia__md-play .msi {
+  font-size: 24px;
+}
+
+/* 2x3 Now playing: large cover, edition badge, full transport and link. */
+.wcard .wmedia--lg {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.wcard .wmedia__lg-art {
+  display: grid;
+  place-items: center;
+  width: 152px;
+  height: 152px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 30px;
+  background: var(--surface-high);
+  color: var(--primary);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.22);
+}
+.wcard .wmedia__lg-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wcard .wmedia__lg-art .msi {
+  font-size: 46px;
+}
+.wcard .wmedia__lg-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wmedia__lg-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.wcard .wmedia__lg-badge .msi {
+  font-size: 13px;
+}
+.wcard .wmedia__lg-title {
+  max-width: 100%;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wmedia__lg-sub {
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wmedia__lg-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.wcard .wmedia__lg-controls button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wcard .wmedia__lg-controls button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+  color: var(--on-surface);
+}
+.wcard .wmedia__lg-controls button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.wcard .wmedia__lg-controls button.is-main {
+  width: 52px;
+  height: 52px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wcard .wmedia__lg-controls button.is-main:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+  color: var(--on-primary);
+}
+.wcard .wmedia__lg-controls button .msi {
+  font-size: 22px;
+}
+.wcard .wmedia__lg-controls button.is-main .msi {
+  font-size: 27px;
+}
+.wcard .wmedia__lg-controls button.wmedia__lg-open {
+  width: auto;
+  height: 36px;
+  margin-left: 4px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.wcard .wmedia__lg-controls button.wmedia__lg-open:hover {
+  background: color-mix(in srgb, var(--secondary-container) 86%, var(--on-surface));
+  color: var(--on-secondary-container);
+}
+
+/* ============================================================= 5. SYSTEM */
+
+/* 1x1 System monitor: three slim rows with icon, label, bar and value. */
+.wcard .wsystem--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wsystem__sm-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.wcard .wsystem__sm-row > .msi {
+  font-size: 15px;
+  color: var(--primary);
+  flex: none;
+}
+.wcard .wsystem__sm-label {
+  width: 38px;
+  flex: none;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wsystem__sm-track {
+  flex: 1;
+  min-width: 8px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--surface-highest);
+  overflow: hidden;
+}
+.wcard .wsystem__sm-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+.wcard .wsystem__sm-val {
+  flex: none;
+  min-width: 26px;
+  text-align: right;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface);
+  white-space: nowrap;
+}
+
+/* 1x2 System monitor: three side-by-side metric tiles with linear bars. */
+.wcard .wsystem--md {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wsystem__md-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 15px;
+  background: var(--surface-high);
+}
+.wcard .wsystem__md-top {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wsystem__md-top .msi {
+  font-size: 14px;
+  color: var(--primary);
+  flex: none;
+}
+.wcard .wsystem__md-value {
+  font-size: 15px;
+  line-height: 19px;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wsystem__md-track {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--surface-highest);
+  overflow: hidden;
+}
+.wcard .wsystem__md-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+}
+
+/* 2x3 System monitor: three ring gauges plus a live-readout footer. */
+.wcard .wsystem--lg {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wsystem__lg-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.wcard .wsystem__lg-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 6px;
+  border-radius: 22px;
+  background: var(--surface-high);
+}
+.wcard .wsystem__lg-ring {
+  --v: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(var(--primary) calc(var(--v) * 1%), var(--surface-highest) 0);
+}
+.wcard .wsystem__lg-ring::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--surface-high);
+}
+.wcard .wsystem__lg-ring .msi {
+  position: relative;
+  z-index: 1;
+  font-size: 26px;
+  color: var(--on-surface);
+}
+.wcard .wsystem__lg-label {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.wcard .wsystem__lg-value {
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wsystem__lg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  font-size: 10.5px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wcard .wsystem__lg-foot .msi {
+  font-size: 15px;
+  color: var(--primary);
+}
+
+/* ============================================================ 6. PROFILE */
+
+/* 1x1 Profile: centered avatar, first name and signed-in dot. */
+.wcard .wprofile--sm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  text-align: center;
+  color: var(--on-surface);
+  border-radius: 0;
+}
+.wcard .wprofile__avatar--sm {
+  width: 46px;
+  height: 46px;
+  font-size: 15px;
+}
+.wcard .wprofile__avatar--sm .msi {
+  font-size: 24px;
+}
+.wcard .wprofile__sm-name {
+  max-width: 100%;
+  font-size: 11.5px;
+  line-height: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wprofile__sm-dot {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--outline-variant);
+}
+.wcard .wprofile__sm-dot.is-on {
+  background: #6ee7a0;
+}
+
+/* 1x2 Profile: horizontal row with avatar, name, status and chevron. */
+.wcard .wprofile--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 2px;
+  text-align: left;
+  color: var(--on-surface);
+  border-radius: 0;
+}
+.wcard .wprofile__avatar--md {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  font-size: 14px;
+}
+.wcard .wprofile__avatar--md .msi {
+  font-size: 23px;
+}
+.wcard .wprofile__md-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wprofile__md-name {
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wprofile__md-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  line-height: 15px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wprofile__md-status .msi {
+  font-size: 13px;
+  color: var(--tertiary);
+  flex: none;
+}
+.wcard .wprofile__md-chevron {
+  margin-left: auto;
+  font-size: 19px;
+  color: var(--on-surface-variant);
+  flex: none;
+}
+
+/* 2x3 Profile: large avatar, name, email, status and settings action. */
+.wcard .wprofile--lg {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  padding: 2px 2px;
+  text-align: left;
+  color: var(--on-surface);
+  border-radius: 0;
+}
+.wcard .wprofile__avatar--lg {
+  width: 68px;
+  height: 68px;
+  flex: none;
+  font-size: 22px;
+}
+.wcard .wprofile__avatar--lg .msi {
+  font-size: 34px;
+}
+.wcard .wprofile__lg-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wprofile__lg-name {
+  font-size: 21px;
+  line-height: 27px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wprofile__lg-email {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wprofile__lg-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wprofile__lg-status .msi {
+  font-size: 15px;
+  color: var(--tertiary);
+  flex: none;
+}
+.wcard .wprofile__lg-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.wcard .wprofile__lg-cta .msi {
+  font-size: 16px;
+}
+
+/* ========================================================= 7. QUICK APPS */
+
+/* 1x1 Quick apps: icon-only 2x2 grid of the first four apps. */
+.wcard .wapps--sm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  align-content: stretch;
+}
+.wcard .wapps__sm-item {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  background: var(--surface-high);
+  transition:
+    background var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.wcard .wapps__sm-item:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wapps__sm-item:active {
+  transform: scale(0.96);
+}
+.wcard .wapps__sm-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.wcard .wapps__sm-item:nth-child(2) .wapps__sm-dot {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wcard .wapps__sm-item:nth-child(3) .wapps__sm-dot {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+
+/* 1x2 Quick apps: four even shortcuts in one horizontal row. */
+.wcard .wapps--md {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wapps__md-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  padding: 3px 2px;
+  border-radius: 14px;
+  color: var(--on-surface);
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wapps__md-item:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wcard .wapps__md-dot {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.wcard .wapps__md-item:nth-child(2) .wapps__md-dot {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wcard .wapps__md-item:nth-child(3) .wapps__md-dot {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.wcard .wapps__md-name {
+  max-width: 100%;
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2x3 Quick apps: eight tonal tiles with name, host and jump arrow. */
+.wcard .wapps--lg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.wcard .wapps__lg-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  min-height: 0;
+  padding: 9px 8px;
+  border-radius: 18px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+  transition:
+    background var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.wcard .wapps__lg-tile:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wapps__lg-tile:active {
+  transform: scale(0.97);
+}
+.wcard .wapps__lg-dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 13px;
+  font-weight: 600;
+}
+.wcard .wapps__lg-tile:nth-child(3n + 2) .wapps__lg-dot {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wcard .wapps__lg-tile:nth-child(3n) .wapps__lg-dot {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.wcard .wapps__lg-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  width: 100%;
+}
+.wcard .wapps__lg-name {
+  font-size: 11.5px;
+  line-height: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wapps__lg-host {
+  font-size: 9px;
+  line-height: 12px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wapps__lg-tile > .msi {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}
+
+/* ============================================================= 8. SEARCH */
+
+/* 1x1 Search: a single pill field with no separate button. */
+.wcard .wsearch--sm {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wsearch__sm-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 99px;
+  background: var(--surface-high);
+  border: 1.5px solid transparent;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.wcard .wsearch__sm-box:focus-within {
+  border-color: var(--primary);
+}
+.wcard .wsearch__sm-box > .msi {
+  font-size: 18px;
+  color: var(--on-surface-variant);
+  flex: none;
+}
+.wcard .wsearch__sm-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 11.5px;
+  color: var(--on-surface);
+}
+.wcard .wsearch__sm-box input::placeholder {
+  color: var(--on-surface-variant);
+}
+
+/* 1x2 Search: full search bar with an arrow submit button. */
+.wcard .wsearch--md {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wsearch__md-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 99px;
+  background: var(--surface-high);
+  border: 1.5px solid transparent;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.wcard .wsearch__md-box:focus-within {
+  border-color: var(--primary);
+}
+.wcard .wsearch__md-box > .msi {
+  font-size: 20px;
+  color: var(--on-surface-variant);
+  flex: none;
+}
+.wcard .wsearch__md-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 12.5px;
+  color: var(--on-surface);
+}
+.wcard .wsearch__md-box input::placeholder {
+  color: var(--on-surface-variant);
+}
+.wcard .wsearch__md-go {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  transition:
+    background var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.wcard .wsearch__md-go:disabled {
+  background: transparent;
+  color: var(--on-surface-variant);
+  opacity: 0.5;
+  cursor: default;
+}
+.wcard .wsearch__md-go .msi {
+  font-size: 18px;
+}
+
+/* 2x3 Search: hero heading, large field, Go button and destination chips. */
+.wcard .wsearch--lg {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wsearch__lg-head {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.wcard .wsearch__lg-title {
+  font-size: 19px;
+  line-height: 25px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.wcard .wsearch__lg-sub {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wcard .wsearch__lg-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.wcard .wsearch__lg-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--surface-high);
+  border: 1.5px solid transparent;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.wcard .wsearch__lg-box:focus-within {
+  border-color: var(--primary);
+}
+.wcard .wsearch__lg-box > .msi {
+  font-size: 22px;
+  color: var(--on-surface-variant);
+  flex: none;
+}
+.wcard .wsearch__lg-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 13px;
+  color: var(--on-surface);
+}
+.wcard .wsearch__lg-box input::placeholder {
+  color: var(--on-surface-variant);
+}
+.wcard .wsearch__lg-go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: none;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  transition:
+    background var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+.wcard .wsearch__lg-go .msi {
+  font-size: 18px;
+}
+.wcard .wsearch__lg-go:disabled {
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  opacity: 0.6;
+  cursor: default;
+}
+.wcard .wsearch__lg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wcard .wsearch__lg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 99px;
+  border: 1px solid var(--outline-variant);
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wsearch__lg-chip:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  color: var(--on-surface);
+}
+.wcard .wsearch__lg-chip .msi {
+  font-size: 15px;
+  color: var(--primary);
+}
+
+/* =========================================================== 9. LAUNCHER */
+
+/* 1x1 Launcher: one large centered tile that opens the launcher. */
+.wcard .wlauncher--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 0;
+  color: var(--on-surface);
+}
+.wcard .wlauncher__sm-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 15px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.wcard .wlauncher__sm-icon .msi {
+  font-size: 25px;
+}
+.wcard .wlauncher__sm-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.wcard .wlauncher__sm-sub {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  font-size: 8.5px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* 1x2 Launcher: open pill plus four tonal surface buttons. */
+.wcard .wlauncher--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wlauncher__md-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wlauncher__md-open:hover {
+  background: color-mix(in srgb, var(--primary) 88%, var(--on-surface));
+}
+.wcard .wlauncher__md-open .msi {
+  font-size: 19px;
+}
+.wcard .wlauncher__md-open .kbd {
+  margin-left: 2px;
+  background: color-mix(in srgb, var(--on-primary) 16%, transparent);
+  border-color: transparent;
+  color: inherit;
+}
+.wcard .wlauncher__md-icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  justify-content: flex-end;
+}
+.wcard .wlauncher__md-icon {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  max-width: 42px;
+  height: 38px;
+  border-radius: 99px;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wcard .wlauncher__md-icon:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+  color: var(--on-surface);
+}
+.wcard .wlauncher__md-icon .msi {
+  font-size: 19px;
+}
+
+/* 2x3 Launcher: wide hero tile with a four-tile surface grid below. */
+.wcard .wlauncher--lg {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wlauncher__lg-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 12px 14px;
+  border-radius: 22px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wlauncher__lg-hero:hover {
+  background: color-mix(in srgb, var(--primary-container) 88%, var(--on-surface));
+}
+.wcard .wlauncher__lg-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--on-primary-container) 14%, transparent);
+}
+.wcard .wlauncher__lg-hero-icon .msi {
+  font-size: 24px;
+}
+.wcard .wlauncher__lg-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wlauncher__lg-hero-title {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.wcard .wlauncher__lg-hero-sub {
+  font-size: 11px;
+  line-height: 15px;
+  opacity: 0.82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wlauncher__lg-kbd {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--on-primary-container) 14%, transparent);
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.wcard .wlauncher__lg-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.wcard .wlauncher__lg-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 18px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+  transition:
+    background var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.wcard .wlauncher__lg-tile:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wlauncher__lg-tile:active {
+  transform: scale(0.97);
+}
+.wcard .wlauncher__lg-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wcard .wlauncher__lg-tile-icon .msi {
+  font-size: 18px;
+}
+.wcard .wlauncher__lg-tile-name {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wlauncher__lg-tile > .msi {
+  position: absolute;
+  top: 9px;
+  right: 8px;
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}
+
+/* =========================================================== 10. PRESENCE */
+
+/* 1x1 Online: big count, online label and an avatar stack. */
+.wcard .wpresence--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wpresence__sm-count {
+  font-size: 40px;
+  line-height: 42px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--primary);
+}
+.wcard .wpresence__sm-label {
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+.wcard .wpresence__sm-stack {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 6px;
+}
+.wcard .wpresence__sm-stack button {
+  display: grid;
+  margin-left: -8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--surface-container);
+}
+.wcard .wpresence__sm-stack button:first-child {
+  margin-left: 0;
+}
+.wcard .wpresence--sm .wpresence__avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 9px;
+}
+.wcard .wpresence--sm .wpresence__avatar i {
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
+}
+.wcard .wpresence__sm-none {
+  margin-top: 6px;
+  font-size: 9.5px;
+  line-height: 13px;
+  color: var(--on-surface-variant);
+}
+
+/* 1x2 Online: summary, online avatar row, requests chip and arrow. */
+.wcard .wpresence--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wpresence__md-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: none;
+}
+.wcard .wpresence__md-count {
+  font-size: 28px;
+  line-height: 28px;
+  font-weight: 500;
+  color: var(--primary);
+}
+.wcard .wpresence__md-label {
+  font-size: 9.5px;
+  line-height: 13px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.wcard .wpresence__md-avatars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.wcard .wpresence__md-avatars button {
+  display: grid;
+  flex: none;
+  border-radius: 50%;
+}
+.wcard .wpresence--md .wpresence__avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 9px;
+}
+.wcard .wpresence--md .wpresence__avatar i {
+  width: 8px;
+  height: 8px;
+  border-width: 1.5px;
+}
+.wcard .wpresence__md-none {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.wcard .wpresence__md-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex: none;
+}
+.wcard .wpresence__md-foot .chip {
+  height: 20px;
+  padding: 0 7px;
+  font-size: 9px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+.wcard .wpresence__md-open {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.wcard .wpresence__md-open .msi {
+  font-size: 15px;
+}
+
+/* 2x3 Online: summary header, two-column friend grid and Open Social. */
+.wcard .wpresence--lg {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.wcard .wpresence__lg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+}
+.wcard .wpresence__lg-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.wcard .wpresence__lg-count {
+  font-size: 30px;
+  line-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--primary);
+}
+.wcard .wpresence__lg-label {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wpresence__lg-head .chip {
+  flex: none;
+}
+.wcard .wpresence__lg-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 6px;
+  align-content: start;
+  overflow: hidden;
+}
+.wcard .wpresence__lg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 15px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wpresence__lg-row:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wpresence--lg .wpresence__avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 10px;
+}
+.wcard .wpresence__lg-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wpresence__lg-tag {
+  flex: none;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.wcard .wpresence__lg-none {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+.wcard .wpresence__lg-foot {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+}
+.wcard .wpresence__lg-btn {
+  height: 34px;
+  padding: 0 14px;
+  gap: 5px;
+  font-size: 12px;
+}
+.wcard .wpresence__lg-btn .msi {
+  font-size: 16px;
+}
+
+/* ============================================================= 11. RECENT */
+
+/* 1x1 Recent: the single latest page with host and jump arrow. */
+.wcard .wrecent--sm {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 0 18px 0 0;
+  text-align: left;
+  color: var(--on-surface);
+  border-radius: 0;
+}
+.wcard .wrecent__sm-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 3px;
+  border-radius: 11px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.wcard .wrecent__sm-icon .msi {
+  font-size: 19px;
+}
+.wcard .wrecent__sm-title {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wrecent__sm-sub {
+  max-width: 100%;
+  font-size: 9.5px;
+  line-height: 13px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wrecent__sm-arrow {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--on-surface-variant);
+}
+
+/* 1x2 Recent: two side-by-side recent page cards. */
+.wcard .wrecent--md {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.wcard .wrecent__md-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wrecent__md-card:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wrecent__md-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 2px;
+  border-radius: 9px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wcard .wrecent__md-icon .msi {
+  font-size: 15px;
+}
+.wcard .wrecent__md-title {
+  max-width: 100%;
+  font-size: 11.5px;
+  line-height: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wrecent__md-sub {
+  max-width: 100%;
+  font-size: 9.5px;
+  line-height: 12px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2x3 Recent: numbered activity list with icons, hosts and jump arrows. */
+.wcard .wrecent--lg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+.wcard .wrecent__lg-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  font-size: 10.5px;
+  line-height: 15px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.wcard .wrecent__lg-head .msi {
+  font-size: 16px;
+  color: var(--primary);
+}
+.wcard .wrecent__lg-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+.wcard .wrecent__lg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 5px 8px;
+  border-radius: 13px;
+  color: var(--on-surface);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wrecent__lg-row:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wcard .wrecent__lg-index {
+  width: 16px;
+  flex: none;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--on-surface-variant);
+}
+.wcard .wrecent__lg-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--surface-high);
+  color: var(--primary);
+}
+.wcard .wrecent__lg-icon .msi {
+  font-size: 16px;
+}
+.wcard .wrecent__lg-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wrecent__lg-title {
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wrecent__lg-sub {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wrecent__lg-go {
+  flex: none;
+  font-size: 16px;
+  color: var(--on-surface-variant);
+  opacity: 0.6;
+}
+
+/* ============================================================== 12. NOTES */
+
+/* 1x1 Notes: minimal sticky field. */
+.wcard .wnoteswrap--sm {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wnotes.wn--sm {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  resize: none;
+  padding: 8px 9px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  outline: 0;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 11.5px;
+  line-height: 16px;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.wcard .wnotes.wn--sm:focus {
+  border-color: var(--primary);
+}
+.wcard .wnotes.wn--sm::placeholder {
+  color: var(--on-surface-variant);
+}
+
+/* 1x2 Notes: single-line note with a character counter footer. */
+.wcard .wnoteswrap--md {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.wcard .wnotes.wn--md {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  padding: 7px 9px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  outline: 0;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 12.5px;
+  line-height: 18px;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.wcard .wnotes.wn--md:focus {
+  border-color: var(--primary);
+}
+.wcard .wnotes.wn--md::placeholder {
+  color: var(--on-surface-variant);
+}
+.wcard .wnotes__md-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  font-size: 9.5px;
+  line-height: 12px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* 2x3 Notes: scratchpad with toolbar, Clear action and saved footer. */
+.wcard .wnoteswrap--lg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.wcard .wnotes__lg-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+}
+.wcard .wnotes__lg-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.wcard .wnotes__lg-title .msi {
+  font-size: 18px;
+  color: var(--primary);
+}
+.wcard .wnotes__lg-clear {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 99px;
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wnotes__lg-clear:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+  color: var(--on-surface);
+}
+.wcard .wnotes__lg-clear:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.wcard .wnotes.wn--lg {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1.5px solid transparent;
+  outline: 0;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 13px;
+  line-height: 20px;
+  transition: border-color var(--t-fast) var(--ease);
+}
+.wcard .wnotes.wn--lg:focus {
+  border-color: var(--primary);
+}
+.wcard .wnotes.wn--lg::placeholder {
+  color: var(--on-surface-variant);
+}
+.wcard .wnotes__lg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: none;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+}
+.wcard .wnotes__lg-saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--primary);
+  font-weight: 500;
+}
+.wcard .wnotes__lg-saved .msi {
+  font-size: 14px;
+}
+
+/* ============================================================== 13. TIMER */
+
+/* 1x1 Timer: big readout with an inline minutes field and round start. */
+.wcard .wtimer--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wtimer__sm-time {
+  font-size: 32px;
+  line-height: 34px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+.wcard .wtimer__sm-time.is-done {
+  color: var(--tertiary);
+  animation: pulse-soft 1.2s ease-in-out infinite;
+}
+.wcard .wtimer__sm-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+}
+.wcard .wtimer__sm-input {
+  width: 40px;
+  height: 30px;
+  padding: 0 4px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  outline: 0;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 11.5px;
+  text-align: center;
+}
+.wcard .wtimer__sm-input:focus {
+  border-color: var(--primary);
+}
+.wcard .wtimer__sm-unit {
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+}
+.wcard .wtimer__sm-start {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.wcard .wtimer__sm-start .msi {
+  font-size: 18px;
+}
+.wcard .wtimer__sm-label {
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+}
+.wcard .wtimer__sm-reset {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+/* 1x2 Timer: time on the left, setup controls stacked on the right. */
+.wcard .wtimer--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wtimer__md-time {
+  flex: none;
+  font-size: 42px;
+  line-height: 44px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+.wcard .wtimer__md-time.is-done {
+  color: var(--tertiary);
+  animation: pulse-soft 1.2s ease-in-out infinite;
+}
+.wcard .wtimer__md-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wtimer__md-label {
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+}
+.wcard .wtimer__md-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  width: 100%;
+}
+.wcard .wtimer__md-input {
+  width: 48px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  outline: 0;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 12.5px;
+  text-align: center;
+}
+.wcard .wtimer__md-input:focus {
+  border-color: var(--primary);
+}
+.wcard .wtimer__md-unit {
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+}
+.wcard .wtimer__md-btn {
+  height: 34px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+/* 2x3 Timer: large countdown with progress, preset chips and +1 minute. */
+.wcard .wtimer--lg {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wtimer__lg-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.wcard .wtimer__lg-time {
+  font-size: 68px;
+  line-height: 66px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+.wcard .wtimer__lg-time.is-done {
+  color: var(--tertiary);
+  animation: pulse-soft 1.2s ease-in-out infinite;
+}
+.wcard .wtimer__lg-status {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wcard .wtimer__lg-track {
+  width: 100%;
+  max-width: 280px;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 99px;
+  background: var(--surface-highest);
+  overflow: hidden;
+}
+.wcard .wtimer__lg-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 400ms linear;
+}
+.wcard .wtimer__lg-setup {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.wcard .wtimer__lg-presets {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wcard .wtimer__lg-chip {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  font-size: 11.5px;
+  line-height: 16px;
+  font-weight: 500;
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+.wcard .wtimer__lg-chip:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wcard .wtimer__lg-chip.is-selected {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  border-color: transparent;
+}
+.wcard .wtimer__lg-custom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.wcard .wtimer__lg-input {
+  width: 56px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  outline: 0;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  font-size: 12.5px;
+  text-align: center;
+}
+.wcard .wtimer__lg-input:focus {
+  border-color: var(--primary);
+}
+.wcard .wtimer__lg-unit {
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wcard .wtimer__lg-btn {
+  height: 34px;
+  padding: 0 16px;
+  gap: 5px;
+  font-size: 12px;
+}
+.wcard .wtimer__lg-btn .msi {
+  font-size: 16px;
+}
+.wcard .wtimer__lg-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ============================================================== 14. DRIVE */
+
+/* 1x1 Drive: folder tile, file count and usage. */
+.wcard .wdrive--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  text-align: center;
+  color: var(--on-surface);
+  border-radius: 0;
+}
+.wcard .wdrive__sm-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 3px;
+  border-radius: 12px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.wcard .wdrive__sm-icon .msi {
+  font-size: 21px;
+}
+.wcard .wdrive__sm-count {
+  font-size: 20px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--on-surface);
+}
+.wcard .wdrive__sm-label {
+  max-width: 100%;
+  font-size: 9.5px;
+  line-height: 13px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 1x2 Drive: summary block with Open action beside the latest file. */
+.wcard .wdrive--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wdrive__md-summary {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding-right: 10px;
+  border-right: 1px solid var(--outline-variant);
+}
+.wcard .wdrive__md-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.wcard .wdrive__md-icon .msi {
+  font-size: 19px;
+}
+.wcard .wdrive__md-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.wcard .wdrive__md-count {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.wcard .wdrive__md-usage {
+  font-size: 9.5px;
+  line-height: 13px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.wcard .wdrive__md-open {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 10.5px;
+  line-height: 16px;
+  font-weight: 500;
+  flex: none;
+}
+.wcard .wdrive__md-latest {
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wdrive__md-file {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 14px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wdrive__md-file:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wdrive__md-file > .msi {
+  font-size: 19px;
+  color: var(--primary);
+  flex: none;
+}
+.wcard .wdrive__md-file-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.wcard .wdrive__md-file-name {
+  font-size: 11.5px;
+  line-height: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wdrive__md-file-size {
+  font-size: 9.5px;
+  line-height: 12px;
+  color: var(--on-surface-variant);
+}
+.wcard .wdrive__md-empty {
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+}
+
+/* 2x3 Drive: folder header with Open Drive and four recent file rows. */
+.wcard .wdrive--lg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.wcard .wdrive__lg-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.wcard .wdrive__lg-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.wcard .wdrive__lg-icon .msi {
+  font-size: 22px;
+}
+.wcard .wdrive__lg-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wdrive__lg-count {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.wcard .wdrive__lg-usage {
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+}
+.wcard .wdrive__lg-open {
+  height: 32px;
+  padding: 0 12px;
+  flex: none;
+  font-size: 11.5px;
+}
+.wcard .wdrive__lg-list {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+.wcard .wdrive__lg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 6px 8px;
+  border-radius: 13px;
+  color: var(--on-surface);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wdrive__lg-row:hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+.wcard .wdrive__lg-row-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wcard .wdrive__lg-row-icon .msi {
+  font-size: 16px;
+}
+.wcard .wdrive__lg-row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wdrive__lg-row-size {
+  flex: none;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+}
+
+/* =========================================================== 15. PLAYABLES */
+
+/* 1x1 Playables: icon-only 2x2 game grid. */
+.wcard .wplayables--sm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  align-content: stretch;
+}
+.wcard .wplayables__sm-game {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  background: var(--surface-high);
+  color: var(--primary);
+  transition:
+    background var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.wcard .wplayables__sm-game:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wplayables__sm-game:active {
+  transform: scale(0.96);
+}
+.wcard .wplayables__sm-game .msi {
+  font-size: 26px;
+}
+
+/* 1x2 Playables: four game tiles in one horizontal row. */
+.wcard .wplayables--md {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wplayables__md-game {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 2px;
+  border-radius: 15px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  transition:
+    background var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.wcard .wplayables__md-game:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wplayables__md-game:active {
+  transform: scale(0.97);
+}
+.wcard .wplayables__md-game .msi {
+  font-size: 23px;
+  color: var(--primary);
+}
+.wcard .wplayables__md-game span {
+  max-width: 100%;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 2x3 Playables: two-by-two game tiles with a wide invite tile. */
+.wcard .wplayables--lg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.wcard .wplayables__lg-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 6px;
+}
+.wcard .wplayables__lg-game {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 7px 9px;
+  border-radius: 16px;
+  background: var(--surface-high);
+  color: var(--on-surface);
+  text-align: left;
+  transition:
+    background var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
+}
+.wcard .wplayables__lg-game:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+}
+.wcard .wplayables__lg-game:active {
+  transform: scale(0.98);
+}
+.wcard .wplayables__lg-game-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 10px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.wcard .wplayables__lg-game-icon .msi {
+  font-size: 18px;
+}
+.wcard .wplayables__lg-game-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wplayables__lg-game-name {
+  font-size: 12.5px;
+  line-height: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wplayables__lg-game-sub {
+  font-size: 9.5px;
+  line-height: 13px;
+  color: var(--on-surface-variant);
+}
+.wcard .wplayables__lg-game > .msi {
+  flex: none;
+  font-size: 16px;
+  color: var(--on-surface-variant);
+}
+.wcard .wplayables__lg-invite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  text-align: left;
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wplayables__lg-invite:hover {
+  background: color-mix(in srgb, var(--primary-container) 88%, var(--on-surface));
+}
+.wcard .wplayables__lg-invite-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--on-primary-container) 14%, transparent);
+}
+.wcard .wplayables__lg-invite-icon .msi {
+  font-size: 18px;
+}
+.wcard .wplayables__lg-invite-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wplayables__lg-invite-title {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.wcard .wplayables__lg-invite-sub {
+  font-size: 10px;
+  line-height: 13px;
+  opacity: 0.82;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wplayables__lg-invite > .msi {
+  flex: none;
+  font-size: 17px;
+}
+
+/* ============================================================== 16. CLOAK */
+
+/* 1x1 Cloak: centered badge, disguise name and compact global switch. */
+.wcard .wcloak--sm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wcloak__sm-badge {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 11px;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.wcard .wcloak__sm-badge.is-on {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.wcard .wcloak__sm-badge .msi {
+  font-size: 19px;
+}
+.wcard .wcloak__sm-title {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 15px;
+  font-weight: 500;
+  color: var(--on-surface);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wcloak__sm-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  line-height: 12px;
+  color: var(--on-surface-variant);
+}
+.wcard .wcloak--sm .switch {
+  transform: scale(0.66);
+  transform-origin: center;
+  margin: 0 -9px;
+}
+
+/* 1x2 Cloak: badge and text on the left, switch and settings icon right. */
+.wcard .wcloak--md {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wcloak__md-badge {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.wcard .wcloak__md-badge.is-on {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.wcard .wcloak__md-badge .msi {
+  font-size: 20px;
+}
+.wcard .wcloak__md-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wcloak__md-title {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wcloak__md-sub {
+  font-size: 10.5px;
+  line-height: 14px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wcloak__md-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.wcard .wcloak--md .switch {
+  transform: scale(0.72);
+  transform-origin: right center;
+  margin-right: -8px;
+}
+.wcard .wcloak__md-open {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+  transition: background var(--t-fast) var(--ease);
+}
+.wcard .wcloak__md-open:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, var(--surface-high));
+  color: var(--on-surface);
+}
+.wcard .wcloak__md-open .msi {
+  font-size: 15px;
+}
+
+/* 2x3 Cloak: hero badge card, description, protection state and settings. */
+.wcard .wcloak--lg {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+}
+.wcard .wcloak__lg-top {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+.wcard .wcloak__lg-badge {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex: none;
+  border-radius: 18px;
+  background: var(--surface-high);
+  color: var(--on-surface-variant);
+}
+.wcard .wcloak__lg-badge.is-on {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+}
+.wcard .wcloak__lg-badge .msi {
+  font-size: 28px;
+}
+.wcard .wcloak__lg-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.wcard .wcloak__lg-eyebrow {
+  font-size: 9.5px;
+  line-height: 12px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--on-surface-variant);
+}
+.wcard .wcloak__lg-title {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wcloak__lg-sub {
+  font-size: 11.5px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wcard .wcloak--lg .switch {
+  transform: scale(0.88);
+  transform-origin: right center;
+  margin-right: -4px;
+}
+.wcard .wcloak__lg-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--on-surface-variant);
+}
+.wcard .wcloak__lg-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wcard .wcloak__lg-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.wcard .wcloak__lg-state.is-on {
+  color: var(--tertiary);
+}
+.wcard .wcloak__lg-state .msi {
+  font-size: 16px;
+}
+.wcard .wcloak__lg-btn {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 12px;
+}

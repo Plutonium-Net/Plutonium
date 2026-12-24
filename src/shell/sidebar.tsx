@@ -8,6 +8,7 @@ import { getMusicPlayer, subscribeMusicPlayer, trackOf } from '@/legacy/lib/musi
 import type { Tab } from './use-tabs'
 import { usePresence } from './use-presence'
 import Join from './join'
+import WidgetManager from '@/widgets/widget-manager'
 
 type PageItem = { id: string; label: string; icon: string; url?: string }
 
@@ -66,13 +67,27 @@ export default function Sidebar({
   const [tip, setTip] = useState<SideLabel | null>(null)
   const [moreTop, setMoreTop] = useState<number | null>(null)
   const [wallpaperOpen, setWallpaperOpen] = useState(false)
+  const [widgetsOpen, setWidgetsOpen] = useState(false)
   const moreMenu = usePresence(moreTop, 240)
   const wallpaperMenu = usePresence(wallpaperOpen ? true : null, 240)
-  const popupOpen = moreMenu.shown !== null || wallpaperMenu.shown !== null
+  const widgetsMenu = usePresence(widgetsOpen ? true : null, 240)
+  const popupOpen = moreMenu.shown !== null || wallpaperMenu.shown !== null || widgetsMenu.shown !== null
   function closePopups() {
     setMoreTop(null)
     setWallpaperOpen(false)
+    setWidgetsOpen(false)
   }
+
+  useEffect(() => {
+    function onOpenWidgets() {
+      hideTip()
+      setMoreTop(null)
+      setWallpaperOpen(false)
+      setWidgetsOpen(true)
+    }
+    window.addEventListener('plu:open-widgets', onOpenWidgets)
+    return () => window.removeEventListener('plu:open-widgets', onOpenWidgets)
+  }, [])
   const music = useSyncExternalStore(subscribeMusicPlayer, getMusicPlayer, getMusicPlayer)
   const track = trackOf(music)
   const { user } = useAccount()
@@ -199,6 +214,7 @@ export default function Sidebar({
             const top = event.currentTarget.getBoundingClientRect().top
             hideTip()
             setWallpaperOpen(false)
+            setWidgetsOpen(false)
             setMoreTop((current) => (current === null ? top : null))
           }}
           aria-label="More pages"
@@ -257,6 +273,18 @@ export default function Sidebar({
         </div>
       )}
 
+      {widgetsMenu.shown !== null && (
+        <div
+          className={`side-menu side-menu--widgets${widgetsMenu.closing ? ' is-closing' : ''}`}
+          role="dialog"
+          aria-label="Widget manager"
+        >
+          <Join corner="tl" />
+          <Join corner="bl" />
+          <WidgetManager onClose={() => setWidgetsOpen(false)} />
+        </div>
+      )}
+
       {moreMenu.shown !== null && (
         <>
           <div
@@ -312,6 +340,7 @@ export default function Sidebar({
           onClick={() => {
             hideTip()
             setMoreTop(null)
+            setWidgetsOpen(false)
             setWallpaperOpen((current) => !current)
           }}
           aria-label="Wallpaper"
@@ -319,6 +348,21 @@ export default function Sidebar({
           {...labelProps('Wallpaper')}
         >
           <Icon name="wallpaper" />
+        </button>
+        <button
+          type="button"
+          className={`side-btn${widgetsOpen ? ' is-active' : ''}`}
+          onClick={() => {
+            hideTip()
+            setMoreTop(null)
+            setWallpaperOpen(false)
+            setWidgetsOpen((current) => !current)
+          }}
+          aria-label="Widgets"
+          aria-expanded={widgetsOpen}
+          {...labelProps('Widgets')}
+        >
+          <Icon name="widgets" />
         </button>
         <button
           type="button"

@@ -649,7 +649,7 @@ export default function App() {
           </div>
         )}
 
-        {windows.length === 0 && <HomePage />}
+        {windows.length === 0 && <HomePage onNavigate={go} onOpenLauncher={openLauncher} />}
 
         {windows.map((tab) => {
           const slot = customRects[tab.id] ?? rects.get(tab.id)
