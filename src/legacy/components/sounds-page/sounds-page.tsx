@@ -256,10 +256,7 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
     }
   }, [])
 
-  // A friend who closes their client is no longer a target.
-  useEffect(() => {
-    if (targetUid && friends.length > 0 && !openFriends.has(targetUid)) setTargetUid('')
-  }, [targetUid, friends, openFriends])
+
 
   /*
    * Every pad gets its own clip, so tapping a few in a row layers them, the way
@@ -474,8 +471,7 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
                   key={friend.uid}
                   type="button"
                   className={`sounds-page__target${targetUid === friend.uid ? ' is-active' : ''}`}
-                  disabled={!online}
-                  title={online ? `Play on @${friend.handle || friend.name}` : `@${friend.handle || friend.name} does not have Plutonium open`}
+                  title={`Play on @${friend.handle || friend.name}${online ? '' : ' (client not detected)'}`}
                   onClick={() => {
                     setTargetUid(friend.uid)
                     setSendError('')
@@ -495,7 +491,7 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
           )}
           {targetFriend ? (
             <p className="sounds-page__hint">
-              Tap a pad to play it on @{targetFriend.handle || targetFriend.name}&apos;s open client.
+              Tap a pad to play it on @{targetFriend.handle || targetFriend.name}&apos;s client.
             </p>
           ) : (
             <p className="sounds-page__hint">Tap a pad to play it here. Pads layer, so a few can run at once.</p>
