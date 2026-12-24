@@ -126,7 +126,7 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign in |
 | `CHIRP_CLIENT_ID`, `CHIRP_CLIENT_SECRET` | Chirp sign in through Chirp Partner Connect |
 | `CHIRP_CALLBACK` | Chirp callback URL, defaults to `<worker origin>/auth/chirp/callback` |
-| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Service account key that mints Firebase custom tokens for Chirp users |
+| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Service account key for Firebase custom tokens (Chirp users) and the Firebase wallpaper name cache |
 | `SITE_URL` | OAuth redirect base |
 | `GROQ_API_KEY` | AI chat, speech and transcription |
 | `HYPERBEAM_API_KEY` | Virtual machine and cloud gaming sessions |

@@ -1,16 +1,19 @@
 import { json, fail, corsHeaders } from '../lib/responses.js';
+import { rtdbGet, rtdbPut } from '../lib/firebase-admin.js';
 
 /*
  * Wallpaper Engine backend for Plutonium.
  *
  *   GET /wallpaper/search?q=&batch=   50 Wallhaven wallpapers per batch
- *   GET /wallpaper/names?ids=a,b,c    wallpaper names (global cache first)
+ *   GET /wallpaper/names?ids=a,b,c    wallpaper names (Firebase cache first)
  *   GET /wallpaper/image?url=...      Wallhaven image proxy
  *
  * Wallhaven does not send CORS headers, so the browser asks this Worker. Names
- * are stored in KV by wallpaper id, so a wallpaper name is fetched from
- * Wallhaven only once for every user. Search and image answers use the edge
- * cache, and a module memory cache keeps the Wallhaven rate budget low.
+ * are cached in Firebase Realtime Database under /wallpaper_names/<id>, so a
+ * wallpaper name is fetched from Wallhaven only once for every user. Users read
+ * the cached names from Firebase first, then only the missing names go to
+ * Wallhaven. Search and image answers use the edge cache, and a module memory
+ * cache keeps the Wallhaven rate budget low.
  */
 
 const USER_AGENT = 'PlutoniumWallpaperEngine/1.0'
@@ -20,9 +23,8 @@ const PAGE_TTL_MS = 300 * 1000
 const MAX_IMAGE_BYTES = 40 * 1024 * 1024
 const IMAGE_TTL_SECONDS = 3600
 const SEARCH_TTL_SECONDS = 300
-const NAME_TTL_SECONDS = 60 * 60 * 24 * 180
-
-const NAMES_KV = (env) => env.PLU_AUTH || env.PLU_RATE_LIMIT || null
+const NAMES_PATH = '/wallpaper_names'
+const NAMES_REFRESH_MS = 60 * 1000
 
 /* ------------------------------------------------------------ rate limits */
 
@@ -60,6 +62,30 @@ const DETAIL_BUCKET = new RateBucket(21)
 
 /** @type {Map<string, {name: string, size: string}>} */
 const NAMES = new Map()
+let namesLoadedAt = 0
+let namesLoad = null
+
+/* One Firebase read fills the local map with every cached name. */
+async function refreshNamesFromFirebase(env) {
+  if (Date.now() - namesLoadedAt < NAMES_REFRESH_MS) return;
+  if (namesLoad) return namesLoad;
+  namesLoad = (async () => {
+    try {
+      const raw = await rtdbGet(env, NAMES_PATH);
+      if (raw && typeof raw === 'object') {
+        for (const [id, detail] of Object.entries(raw)) {
+          if (detail && typeof detail.name === 'string' && detail.name) NAMES.set(id, detail);
+        }
+      }
+    } catch (_) {
+      // Keep the memory cache when Firebase is not reachable.
+    }
+    namesLoadedAt = Date.now();
+  })().finally(() => {
+    namesLoad = null;
+  });
+  return namesLoad;
+}
 
 async function fetchJson(url, bucket, waitMs) {
   if (bucket) {
@@ -82,37 +108,18 @@ function formatSize(bytes) {
   return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
 }
 
-async function readCachedName(env, wid) {
-  const hit = NAMES.get(wid)
-  if (hit) return hit
-  const kv = NAMES_KV(env)
-  if (!kv) return null
-  try {
-    const raw = await kv.get('wallpaper:name:' + wid)
-    if (!raw) return null
-    const detail = JSON.parse(raw)
-    if (detail && typeof detail.name === 'string' && detail.name) {
-      NAMES.set(wid, detail)
-      return detail
-    }
-  } catch (_) {
-  }
-  return null
-}
-
 async function saveCachedName(env, wid, detail) {
   NAMES.set(wid, detail)
-  const kv = NAMES_KV(env)
-  if (!kv) return
   try {
-    await kv.put('wallpaper:name:' + wid, JSON.stringify(detail), { expirationTtl: NAME_TTL_SECONDS })
+    await rtdbPut(env, `${NAMES_PATH}/${wid}`, detail)
   } catch (_) {
   }
 }
 
-/** Name for one Wallhaven id, from the global cache or the detail API. */
+/** Name for one Wallhaven id, from Firebase first, then the detail API. */
 async function resolveName(env, wid) {
-  const cached = await readCachedName(env, wid)
+  await refreshNamesFromFirebase(env)
+  const cached = NAMES.get(wid)
   if (cached) return cached
   try {
     const raw = await fetchJson(
@@ -252,12 +259,11 @@ async function wallhavenSearch(env, query, batch) {
   }
   const offset = start - (firstPage - 1) * WH_PER_PAGE
   const batchItems = rawItems.slice(offset, offset + BATCH_SIZE)
-  // Names come from the global cache only. Unknown names stay blank here and
+  // Names come from the Firebase cache only. Unknown names stay blank here and
   // the client asks /wallpaper/names for them in small groups, so one search
   // does not spend the whole Wallhaven rate budget on 50 detail calls.
-  const details = await mapLimit(batchItems, 6, async (item) => {
-    return (await readCachedName(env, String(item.id))) || { name: '', size: '' }
-  })
+  await refreshNamesFromFirebase(env)
+  const details = batchItems.map((item) => NAMES.get(String(item.id)) || { name: '', size: '' })
   const payload = {
     batch: batchNo,
     lastPage: total ? Math.max(1, Math.ceil(total / BATCH_SIZE)) : Math.min(batchNo, whLastPage),
@@ -317,8 +323,17 @@ export async function handle(request, env, url, path) {
       .map((id) => id.trim())
       .filter((id) => /^[a-z0-9]{6}$/i.test(id))
       .slice(0, 100)
+    // Read the cached names from Firebase first; only the missing ones go to
+    // Wallhaven.
+    await refreshNamesFromFirebase(env)
     const out = {}
-    await mapLimit(ids, 6, async (id) => {
+    const missing = []
+    for (const id of ids) {
+      const hit = NAMES.get(id)
+      if (hit && hit.name) out[id] = hit.name
+      else missing.push(id)
+    }
+    await mapLimit(missing, 6, async (id) => {
       const detail = await resolveName(env, id)
       if (detail.name) out[id] = detail.name
     })
