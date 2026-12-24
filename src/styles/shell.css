@@ -484,6 +484,9 @@
 .side-btn .msi {
   font-size: 18px;
 }
+.side-btn .fa-brands {
+  font-size: 14.4px;
+}
 .side-btn:hover {
   background: color-mix(in srgb, var(--on-surface) 10%, transparent);
   color: var(--on-surface);

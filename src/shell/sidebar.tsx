@@ -38,7 +38,6 @@ type SideLabel = { label: string; top: number; open: boolean }
 export default function Sidebar({
   tabs,
   activeId,
-  slidersOpen,
   accountMenuOpen,
   onSelectTab,
   onAddTab,
@@ -47,12 +46,10 @@ export default function Sidebar({
   onAccountMenu,
   onPower,
   onSettings,
-  onToggleSliders,
   onNavigate,
 }: {
   tabs: Tab[]
   activeId: string | null
-  slidersOpen: boolean
   accountMenuOpen: boolean
   onSelectTab: (id: string) => void
   onAddTab: () => void
@@ -61,7 +58,6 @@ export default function Sidebar({
   onAccountMenu: (anchorTop: number) => void
   onPower: () => void
   onSettings: () => void
-  onToggleSliders: () => void
   onNavigate: (input: string) => void
 }) {
   const [tip, setTip] = useState<SideLabel | null>(null)
@@ -364,15 +360,16 @@ export default function Sidebar({
         >
           <Icon name="widgets" />
         </button>
-        <button
-          type="button"
-          className={`side-btn${slidersOpen ? ' is-active' : ''}`}
-          onClick={onToggleSliders}
-          aria-label="Volume and brightness"
-          {...labelProps('Volume & brightness')}
+        <a
+          className="side-btn"
+          href="https://discord.gg/R3dJ7hpUXX"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Join Discord"
+          {...labelProps('Discord')}
         >
-          <Icon name="volume_up" />
-        </button>
+          <i className="fa-brands fa-discord" aria-hidden="true" />
+        </a>
         <button type="button" className="side-btn" onClick={onSettings} aria-label="Settings" {...labelProps('Settings')}>
           <Icon name="settings" />
         </button>

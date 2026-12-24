@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
     "@x8r/sapphire": "0.1.4",
     "dompurify": "^3.5.2",
     "marked": "^18.4.2",

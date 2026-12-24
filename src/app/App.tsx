@@ -563,7 +563,6 @@ export default function App() {
       <Sidebar
         tabs={windows}
         activeId={activeId}
-        slidersOpen={slidersOpen}
         accountMenuOpen={accountMenuTop !== null}
         onSelectTab={pickTab}
         onAddTab={addNewTab}
@@ -576,7 +575,6 @@ export default function App() {
           setLauncherOpen(false)
           void openWindow('pluto://settings')
         }}
-        onToggleSliders={toggleSliders}
         onNavigate={openFromLauncher}
       />
 
