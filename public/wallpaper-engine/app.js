@@ -458,9 +458,10 @@
     return response.json()
   }
 
-  // Wallpaper names are cached by id on the backend. Search does not wait for
-  // unknown names; the client asks for them in small groups after the list is
-  // shown, so Wallhaven detail calls stay inside its rate limit.
+  // Wallpaper names are cached in Firebase by id. The names endpoint reads the
+  // Firebase cache first, then fetches only the remaining names from Wallhaven.
+  // Search does not wait for unknown names; the client asks for them in small
+  // groups after the list is shown, so Wallhaven detail calls stay in budget.
   function namesBase() {
     const local = location.hostname === '127.0.0.1' || location.hostname === 'localhost'
     return local ? '/api/wallhaven/names' : 'https://api.plutoniumnet.work/wallpaper/names'
@@ -540,7 +541,7 @@
       }
       renderDetails()
       updateDetailbar()
-      loadNames(ITEMS.slice(0, 24))
+      loadNames(append ? added : ITEMS.slice(0, 24))
     } catch (error) {
       state.loading = false
       if (!append) {
