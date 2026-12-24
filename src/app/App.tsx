@@ -33,6 +33,7 @@ import ClipToaster from '@/legacy/components/clip-button/clip-toaster'
 import PchatToast from '@/legacy/components/pchat-toast/pchat-toast'
 import VoiceCall from '@/legacy/components/voice-call/voice-call'
 import { startPresenceTracker } from '@/legacy/lib/presence/tracker'
+import { startSoundboardListener } from '@/legacy/lib/sounds/remote'
 import { useCloak } from '@/legacy/hooks/use-cloak'
 import { applyCloak } from '@/legacy/lib/cloak-disguise'
 import { initExtensions, setExtensionHost } from '@/legacy/lib/extensions/sapphire'
@@ -419,6 +420,8 @@ export default function App() {
   }, [activeId, closePopups, closeTab, navigate])
 
   useEffect(() => startPresenceTracker(), [])
+
+  useEffect(() => startSoundboardListener(), [])
 
   useEffect(() => {
     applyCloak(cloak)

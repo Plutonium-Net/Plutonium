@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { onAuthChange } from '@/lib/cloud-store'
+import { pushToast } from '@/lib/toast'
+import { usePresenceMap } from '@/legacy/hooks/use-presence'
 import { loadInstants, loadPadTemplate, type InstantSound, type PadTemplate } from '@/legacy/lib/sounds/api'
+import { sendSoundToClient } from '@/legacy/lib/sounds/remote'
+import { listFriends, type Friend } from '@/legacy/lib/social/api'
 import './sounds-page.css'
 
 const SEARCH_DELAY = 300
@@ -210,9 +215,45 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
   const [playing, setPlaying] = useState<InstantSound[]>([])
   const players = useRef(new Map<string, HTMLAudioElement>())
 
+  // Friends whose open clients can be targeted, plus who is online right now.
+  const [friends, setFriends] = useState<Friend[]>([])
+  const [signedIn, setSignedIn] = useState(false)
+  const [targetUid, setTargetUid] = useState('')
+  const [sendingName, setSendingName] = useState('')
+  const [sendError, setSendError] = useState('')
+  const presence = usePresenceMap(friends.map((friend) => friend.uid))
+  const targetFriend = targetUid ? friends.find((friend) => friend.uid === targetUid) ?? null : null
+
   useEffect(() => {
     setQuery(initialQuery)
   }, [initialQuery])
+
+  useEffect(() => {
+    let alive = true
+    let requestId = 0
+    const stop = onAuthChange((user) => {
+      const run = ++requestId
+      setSignedIn(Boolean(user))
+      setFriends([])
+      setTargetUid('')
+      setSendError('')
+      if (!user) return
+      listFriends(user.uid)
+        .then((list) => {
+          if (alive && run === requestId) setFriends(list)
+        })
+        .catch(() => {})
+    })
+    return () => {
+      alive = false
+      stop()
+    }
+  }, [])
+
+  // A friend who closes their client is no longer a target.
+  useEffect(() => {
+    if (targetUid && friends.length > 0 && !presence[targetUid]) setTargetUid('')
+  }, [targetUid, friends, presence])
 
   /*
    * Every pad gets its own clip, so tapping a few in a row layers them, the way
@@ -244,6 +285,18 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
       const source = sound.sound
       if (!source) return
 
+      if (targetFriend) {
+        setSendError('')
+        setSendingName(sound.name)
+        sendSoundToClient(targetFriend.uid, { name: sound.name, sound: source })
+          .then(() => pushToast(`Played on @${targetFriend.handle || targetFriend.name}`, 'graphic_eq'))
+          .catch((error: unknown) => {
+            setSendError(error instanceof Error ? error.message : 'Could not send the sound.')
+          })
+          .finally(() => setSendingName(''))
+        return
+      }
+
       const audio = players.current.get(sound.id) ?? new Audio()
       players.current.set(sound.id, audio)
       audio.pause()
@@ -259,7 +312,7 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
         )
         .catch(() => stopClip(sound.id))
     },
-    [stopClip],
+    [stopClip, targetFriend],
   )
 
   // A different board takes the clips that were playing with it.
@@ -396,7 +449,53 @@ export default function SoundsPage({ initialQuery = '' }: { initialQuery?: strin
               all sounds
             </button>
           </nav>
-          <p className="sounds-page__hint">Tap a pad to play it. Pads layer, so a few can run at once.</p>
+          <p className="sounds-page__label sounds-page__label--targets">play on</p>
+          <div className="sounds-page__targets">
+            <button
+              type="button"
+              className={`sounds-page__target${targetUid === '' ? ' is-active' : ''}`}
+              onClick={() => {
+                setTargetUid('')
+                setSendError('')
+              }}
+            >
+              <span className="sounds-page__target-name">my client</span>
+            </button>
+            {friends.map((friend) => {
+              const online = Boolean(presence[friend.uid])
+              return (
+                <button
+                  key={friend.uid}
+                  type="button"
+                  className={`sounds-page__target${targetUid === friend.uid ? ' is-active' : ''}`}
+                  disabled={!online}
+                  title={online ? `Play on @${friend.handle || friend.name}` : `@${friend.handle || friend.name} does not have Plutonium open`}
+                  onClick={() => {
+                    setTargetUid(friend.uid)
+                    setSendError('')
+                  }}
+                >
+                  <span className="sounds-page__target-name">{friend.name || friend.handle}</span>
+                  <span className={`sounds-page__dot${online ? ' is-online' : ''}`} aria-hidden="true" />
+                </button>
+              )
+            })}
+          </div>
+          {!signedIn && (
+            <p className="sounds-page__hint">Sign in to play sounds on an open friend&apos;s client.</p>
+          )}
+          {signedIn && friends.length === 0 && (
+            <p className="sounds-page__hint">Add friends in Social to play sounds on their client.</p>
+          )}
+          {targetFriend ? (
+            <p className="sounds-page__hint">
+              Tap a pad to play it on @{targetFriend.handle || targetFriend.name}&apos;s open client.
+            </p>
+          ) : (
+            <p className="sounds-page__hint">Tap a pad to play it here. Pads layer, so a few can run at once.</p>
+          )}
+          {sendingName && <p className="sounds-page__hint">Sending “{sendingName}”…</p>}
+          {sendError && <p className="sounds-page__error-note">{sendError}</p>}
         </aside>
 
         <main className="sounds-page__main" ref={scrollRef}>

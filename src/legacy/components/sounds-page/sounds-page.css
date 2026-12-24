@@ -519,3 +519,90 @@
     padding: 0 16px;
   }
 }
+
+/* Target picker: my client and friends with an open client. */
+.sounds-page .sounds-page__label--targets {
+  margin-top: 4px;
+}
+
+.sounds-page .sounds-page__targets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 14px;
+}
+
+.sounds-page .sounds-page__target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--plu-muted);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.sounds-page .sounds-page__target:hover:not(:disabled) {
+  color: var(--plu-highlight);
+}
+
+.sounds-page .sounds-page__target.is-active {
+  background: var(--plu-height-2);
+  color: var(--plu-highlight);
+}
+
+.sounds-page .sounds-page__target:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sounds-page .sounds-page__target-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sounds-page .sounds-page__dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--plu-muted);
+  opacity: 0.4;
+}
+
+.sounds-page .sounds-page__dot.is-online {
+  background: #3ddc84;
+  opacity: 1;
+  box-shadow: 0 0 6px color-mix(in srgb, #3ddc84 60%, transparent);
+}
+
+.sounds-page .sounds-page__error-note {
+  margin: 0;
+  padding: 0 12px;
+  color: #ff8a8a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .sounds-page .sounds-page__targets {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .sounds-page .sounds-page__target {
+    height: 32px;
+    padding: 0 10px;
+  }
+}

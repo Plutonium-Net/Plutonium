@@ -1,0 +1,240 @@
+/*
+ * Remote soundboard: plays a clip on an open friend's Plutonium client.
+ *
+ * The sender writes one short ping to RTDB under the friend's uid. Every open
+ * client polls its own list, plays each fresh ping from a friend, then removes
+ * it. It uses the same Worker RTDB gateway and token as presence.
+ */
+import { currentSession, onAuthChange } from '@/lib/cloud-store'
+import { pushToast } from '@/lib/toast'
+import { loadAccount } from '@/legacy/lib/pchat/api'
+import { getRtdbToken } from '@/legacy/lib/presence/api'
+import { listFriendUids } from '@/legacy/lib/social/api'
+
+const WORKER_URL = 'https://api.plutoniumnet.work'
+const POLL_MS = 2500
+const PING_TTL_MS = 60_000
+const FRIEND_REFRESH_MS = 5 * 60_000
+const MAX_SEEN = 300
+
+export type RemoteSoundPing = {
+  id: string
+  from: string
+  fromName: string
+  name: string
+  sound: string
+  at: number
+}
+
+function listUrl(uid: string, token: string) {
+  return `${WORKER_URL}/rtdb/soundboard_ping/${encodeURIComponent(uid)}?auth=${encodeURIComponent(token)}`
+}
+
+function entryUrl(uid: string, id: string, token: string) {
+  return `${WORKER_URL}/rtdb/soundboard_ping/${encodeURIComponent(uid)}/${encodeURIComponent(id)}?auth=${encodeURIComponent(token)}`
+}
+
+function parsePing(id: string, raw: unknown): RemoteSoundPing | null {
+  if (!raw || typeof raw !== 'object') return null
+  const record = raw as Record<string, unknown>
+  const from = typeof record.from === 'string' ? record.from : ''
+  const name = typeof record.name === 'string' ? record.name.slice(0, 120) : ''
+  const sound = typeof record.sound === 'string' ? record.sound : ''
+  const at = typeof record.at === 'number' && Number.isFinite(record.at) ? record.at : 0
+  if (!from || !name || !sound || !at) return null
+  return {
+    id,
+    from,
+    fromName:
+      typeof record.fromName === 'string' && record.fromName.trim()
+        ? record.fromName.trim().slice(0, 80)
+        : 'A friend',
+    name,
+    sound,
+    at,
+  }
+}
+
+/** Sends one sound to the friend's open client. */
+export async function sendSoundToClient(
+  peerUid: string,
+  sound: { name: string; sound: string },
+): Promise<void> {
+  const user = currentSession()
+  if (!user) throw new Error("Sign in to play sounds on a friend's client.")
+  if (!peerUid || peerUid === user.uid) throw new Error('Pick a friend first.')
+  if (!sound.sound) throw new Error('This sound has no audio.')
+
+  const token = await getRtdbToken()
+  const account = await loadAccount(user.uid).catch(() => null)
+  const id = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+  const payload = {
+    from: user.uid,
+    fromName: account?.name || account?.handle || user.displayName || 'A friend',
+    name: sound.name.slice(0, 120),
+    sound: sound.sound,
+    at: Date.now(),
+  }
+
+  const response = await fetch(entryUrl(peerUid, id, token), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  })
+  if (!response.ok) throw new Error(`Could not send the sound (${response.status})`)
+}
+
+/* Autoplay is often blocked before the first click. Pending clips play on the
+ * first gesture in the page instead of being lost. */
+const pendingClips: RemoteSoundPing[] = []
+let gestureBound = false
+
+function playClip(ping: RemoteSoundPing) {
+  let audio: HTMLAudioElement
+  try {
+    audio = new Audio(ping.sound)
+  } catch {
+    return
+  }
+  void audio.play().catch(() => {
+    if (!pendingClips.some((item) => item.id === ping.id)) pendingClips.push(ping)
+    if (gestureBound) return
+    gestureBound = true
+    const flush = () => {
+      window.removeEventListener('pointerdown', flush)
+      window.removeEventListener('keydown', flush)
+      gestureBound = false
+      const queued = pendingClips.splice(0)
+      for (const item of queued) {
+        const next = new Audio(item.sound)
+        void next.play().catch(() => {})
+      }
+    }
+    window.addEventListener('pointerdown', flush, { once: true })
+    window.addEventListener('keydown', flush, { once: true })
+  })
+}
+
+/**
+ * Listens for incoming sound pings on this account and plays them. Mounted
+ * once in the app shell, so any open page can receive a sound.
+ */
+export function startSoundboardListener(): () => void {
+  let stopped = false
+  let uid = ''
+  let polling = false
+  let timer: number | null = null
+  let friendsFor = ''
+  let friendsAt = 0
+  let friendSet = new Set<string>()
+  let friendsRequest: Promise<Set<string>> | null = null
+  const seen = new Set<string>()
+
+  async function loadFriendsFor(targetUid: string): Promise<Set<string>> {
+    if (friendsFor === targetUid && Date.now() - friendsAt < FRIEND_REFRESH_MS) return friendSet
+    if (friendsRequest) return friendsRequest
+    friendsRequest = listFriendUids(targetUid)
+      .then((list) => {
+        const set = new Set(list)
+        if (targetUid === uid) {
+          friendsFor = targetUid
+          friendsAt = Date.now()
+          friendSet = set
+        }
+        return set
+      })
+      .catch(() => friendSet)
+      .finally(() => {
+        friendsRequest = null
+      })
+    return friendsRequest
+  }
+
+  async function removePing(targetUid: string, id: string, token: string) {
+    await fetch(entryUrl(targetUid, id, token), {
+      method: 'DELETE',
+      keepalive: true,
+      cache: 'no-store',
+    }).catch(() => {})
+  }
+
+  async function poll() {
+    if (stopped || polling || !uid) return
+    polling = true
+    const liveUid = uid
+    try {
+      let token: string
+      try {
+        token = await getRtdbToken()
+      } catch {
+        return
+      }
+      if (stopped || liveUid !== uid) return
+
+      const response = await fetch(listUrl(liveUid, token), { cache: 'no-store' })
+      if (!response.ok) return
+      const body = (await response.json().catch(() => null)) as unknown
+      if (stopped || liveUid !== uid) return
+      if (!body || typeof body !== 'object') return
+
+      for (const [key, value] of Object.entries(body as Record<string, unknown>)) {
+        const ping = parsePing(key, value)
+        if (!ping) continue
+        if (seen.has(ping.id)) {
+          void removePing(liveUid, ping.id, token)
+          continue
+        }
+        if (Date.now() - ping.at > PING_TTL_MS || ping.from === liveUid) {
+          seen.add(ping.id)
+          void removePing(liveUid, ping.id, token)
+          continue
+        }
+
+        const friends = await loadFriendsFor(liveUid)
+        if (stopped || liveUid !== uid) return
+        seen.add(ping.id)
+        if (seen.size > MAX_SEEN) {
+          const first = seen.values().next().value
+          if (typeof first === 'string') seen.delete(first)
+        }
+        void removePing(liveUid, ping.id, token)
+
+        if (!friends.has(ping.from)) continue
+        playClip(ping)
+        pushToast(`${ping.fromName} played "${ping.name}" on your client`, 'graphic_eq')
+      }
+    } catch {
+      // The next poll tries again.
+    } finally {
+      polling = false
+    }
+  }
+
+  function stopPolling() {
+    if (timer !== null) {
+      window.clearInterval(timer)
+      timer = null
+    }
+  }
+
+  const stopAuth = onAuthChange((user) => {
+    const nextUid = user?.uid ?? ''
+    if (nextUid === uid) return
+    stopPolling()
+    uid = nextUid
+    seen.clear()
+    friendsFor = ''
+    friendsAt = 0
+    friendSet = new Set()
+    if (!uid) return
+    void poll()
+    timer = window.setInterval(() => void poll(), POLL_MS)
+  })
+
+  return () => {
+    stopped = true
+    stopAuth()
+    stopPolling()
+  }
+}
