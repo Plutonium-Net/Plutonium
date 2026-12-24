@@ -514,7 +514,7 @@
     try {
       const params = new URLSearchParams({ batch: String(batch) })
       if (query) params.set('q', query)
-      const response = await fetchWallhavenSearch(params)
+      const data = await fetchWallhavenSearch(params)
       const incoming = (data.items || []).map(mapWallhaven)
       if (!append) ITEMS.length = 0
       const added = []
