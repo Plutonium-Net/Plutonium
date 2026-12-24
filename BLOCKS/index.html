@@ -460,6 +460,7 @@ body.inBin #count small,body.inBin #saved small{color:var(--worldMuted)}
   </div>
   <div id="levelLabel">레벨 1</div>
   <nav>
+    <button id="backBtn" data-i18n-aria-label="back" aria-label="돌아가기" data-i18n-title="back" title="돌아가기"><svg viewBox="0 0 24 24"><path d="M14.5 6 8.5 12l6 6"/><path d="M9 12h10"/></svg></button>
     <button id="undoBtn" data-i18n-aria-label="undo" aria-label="마지막 배치 되돌리기" data-i18n-title="undo" title="마지막 배치 되돌리기" disabled><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5"/><path d="M4.5 11H14a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
     <button id="redoBtn" data-i18n-aria-label="restart" aria-label="이 판 다시 하기" data-i18n-title="restart" title="이 판 다시 하기" disabled><svg viewBox="0 0 24 24"><path d="M20.5 4.5v5h-5"/><path d="M19.4 14.3A7.8 7.8 0 1 1 17.6 6.2l2.9 3.3"/></svg></button>
     <button id="soundBtn" data-i18n-aria-label="sound" aria-label="소리" data-i18n-title="sound" title="소리"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke-width="1.6"/><path id="waves" d="M15.5 9q2.2 3 0 6M18.5 6.5q4 5.5 0 11"/></svg></button>
@@ -8724,6 +8725,9 @@ function controls() {
   $('#redoBtn').disabled = !(G.mode === 'play' || G.mode === 'dispose') || busy;
   cutUI();
 }
+$('#backBtn').addEventListener('click', () => {
+  try { window.parent.postMessage({ type: 'pluto:back-to-plutonium' }, '*'); } catch (err) {}
+});
 $('#undoBtn').addEventListener('click', () => { SND.unlock(); undo(); });
 $('#helpBtn').addEventListener('click', () => {
   SND.unlock(); if (G.mode !== 'play' || (isFull() && !G.rescue)) return;
