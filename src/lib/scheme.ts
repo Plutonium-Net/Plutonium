@@ -26,7 +26,7 @@ export type Scheme = {
 export const SCHEMES: Scheme[] = [
   {
     id: 'caelestia',
-    name: 'Caelestia',
+    name: 'Celestial Verdigris',
     sub: 'sky blue on deep slate',
     swatches: ['#080f14', '#182126', '#232b31', '#88d1fb', '#c9bfec'],
   },
@@ -38,13 +38,13 @@ export const SCHEMES: Scheme[] = [
   },
   {
     id: 'orange-grey',
-    name: 'Orange Grey',
+    name: 'Smoked Apricot',
     sub: 'orange on warm grey',
     swatches: ['#1c2023', '#2c3135', '#42474c', '#ff9a4d', '#c7b299'],
   },
   {
     id: 'black',
-    name: 'Black',
+    name: 'Dusk Periwinkle',
     sub: 'sky blue on pure black',
     swatches: ['#000000', '#121212', '#2e2e2e', '#7cc4ff', '#d0bcff'],
   },
