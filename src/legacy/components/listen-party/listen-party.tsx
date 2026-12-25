@@ -7,6 +7,10 @@ import {
   clearListenPartyError,
   joinListenParty,
   leaveListenParty,
+  listenPartyCanControl,
+  listenPartyIsAdmin,
+  setListenPartyAdmin,
+  setListenPartyControl,
   startListenParty,
 } from '@/legacy/lib/listen-party'
 import { sendListenInvite } from '@/legacy/lib/pchat/invites'
@@ -42,6 +46,8 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
   const uid = user?.uid ?? ''
   const partyKey = party.meta ? `${party.meta.id}:${party.role ?? ''}` : ''
   const active = Boolean(party.role && party.meta)
+  const isMusicParty = party.meta?.kind === 'music'
+  const canManageParty = party.role === 'host' || (party.role === 'guest' && listenPartyIsAdmin(party))
 
   useEffect(() => {
     function joinPending(invite: ListenPartyInvite | null) {
@@ -202,8 +208,8 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
               {!party.role && (
                 <>
                   <p className="listen-party__copy">
-                    The host controls playback. Everyone in the party hears the same track at the
-                    same time and keeps their own volume.
+                    Everyone in the party hears the same track at the same time and keeps their own
+                    volume. The host can let guests control playback and add songs to the queue.
                   </p>
                   {!user ? (
                     <div className="listen-party__actions">
@@ -258,21 +264,69 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                     </span>
                   </div>
 
+                  {isMusicParty && (
+                    <div className="listen-party__control">
+                      <div className="listen-party__control-copy">
+                        <p className="listen-party__label">who controls the music</p>
+                        <p className="listen-party__note">
+                          {canManageParty
+                            ? 'Guests can play, skip, seek and add songs when control is on.'
+                            : listenPartyCanControl(party)
+                              ? 'You can control playback and add songs to the shared queue.'
+                              : 'Only the host can control playback and add songs.'}
+                        </p>
+                      </div>
+                      {canManageParty && (
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={party.meta.allowControl}
+                          className={`listen-party__toggle${party.meta.allowControl ? ' is-on' : ''}`}
+                          onClick={() => void setListenPartyControl(!party.meta?.allowControl)}
+                        >
+                          <span className="listen-party__toggle-track" aria-hidden="true">
+                            <span />
+                          </span>
+                          {party.meta.allowControl ? 'guests can control' : 'host only'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {party.members.length > 0 && (
                     <div className="listen-party__members">
                       <p className="listen-party__label">listeners ({party.members.length})</p>
                       <div className="listen-party__member-list">
-                        {party.members.map((member) => (
-                          <span key={member.uid} className="listen-party__member">
-                            <ProfileAvatar
-                              photoUrl=""
-                              name={member.name}
-                              handle={member.handle}
-                              size={22}
-                            />
-                            {member.name}
-                          </span>
-                        ))}
+                        {party.members.map((member) => {
+                          const isHost = member.uid === party.meta?.hostUid
+                          return (
+                            <span
+                              key={member.uid}
+                              className={`listen-party__member${member.admin ? ' is-admin' : ''}`}
+                            >
+                              <ProfileAvatar
+                                photoUrl=""
+                                name={member.name}
+                                handle={member.handle}
+                                size={22}
+                              />
+                              <span className="listen-party__member-name">{member.name}</span>
+                              {isHost && <span className="listen-party__badge">host</span>}
+                              {member.admin && !isHost && (
+                                <span className="listen-party__badge">admin</span>
+                              )}
+                              {party.role === 'host' && !isHost && isMusicParty && (
+                                <button
+                                  type="button"
+                                  className="listen-party__member-action"
+                                  onClick={() => void setListenPartyAdmin(member.uid, !member.admin)}
+                                >
+                                  {member.admin ? 'remove admin' : 'make admin'}
+                                </button>
+                              )}
+                            </span>
+                          )
+                        })}
                       </div>
                     </div>
                   )}

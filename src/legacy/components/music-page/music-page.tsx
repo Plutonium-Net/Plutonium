@@ -1,7 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import ListenPartyButton from '@/legacy/components/listen-party/listen-party'
+import MusicPartyView from '@/legacy/components/listen-party/music-party-view'
 import WakeSlider from '@/legacy/components/wake-slider/WakeSlider'
+import { useListenParty } from '@/legacy/hooks/use-listen-party'
 import { useMusicPlayer } from '@/legacy/hooks/use-music-player'
+import {
+  listenPartyCanControl,
+  partyAddTrack,
+  partyCycleRepeat,
+  partyNextTrack,
+  partyPrevTrack,
+  partySeek,
+  partyTogglePlay,
+  partyToggleShuffle,
+} from '@/legacy/lib/listen-party'
 import { useMusicPlaylists } from '@/legacy/hooks/use-music-playlists'
 import { useRadioPlayer } from '@/legacy/hooks/use-radio-player'
 import {
@@ -40,7 +52,7 @@ import {
 } from '@/legacy/lib/music/player'
 import './music-page.css'
 
-type View = 'browse' | 'search' | 'library' | 'radio'
+type View = 'browse' | 'search' | 'library' | 'radio' | 'party'
 
 const RADIO_SERVER_KEY = 'pluto:radio:server'
 
@@ -216,6 +228,14 @@ const ArrowIcon = ({ back }: { back?: boolean }) => (
 const LyricsIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M4 5.4h11.2M4 10.4h16M4 15.4h12.4M4 20.2h7.6" strokeLinecap="round" />
+  </svg>
+)
+
+const PartyIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2" strokeLinecap="round" />
+    <rect x="3.4" y="13.2" width="4.2" height="6.6" rx="1.6" />
+    <rect x="16.4" y="13.2" width="4.2" height="6.6" rx="1.6" />
   </svg>
 )
 
@@ -395,6 +415,9 @@ export default function MusicPage({
   const player = useMusicPlayer()
   const library = useMusicPlaylists()
   const radioPlayer = useRadioPlayer()
+  const party = useListenParty()
+  const inMusicParty = party.role !== null && party.meta?.kind === 'music'
+  const partyControls = !inMusicParty || listenPartyCanControl(party)
   const track = trackOf(player)
   const playing = player.state === 'playing'
   const musicLoading = player.state === 'loading'
@@ -425,6 +448,9 @@ export default function MusicPage({
 
   const [lyricsOpen, setLyricsOpen] = useState(false)
   const [full, setFull] = useState(false)
+  const [scrub, setScrub] = useState<number | null>(null)
+  const [partyNotice, setPartyNotice] = useState('')
+  const partyNoticeTimer = useRef<number | null>(null)
   const [cacheNotice, setCacheNotice] = useState(false)
   const cacheCheckKeyRef = useRef<string | null>(null)
   const cacheNoticeTimer = useRef<number | null>(null)
@@ -538,9 +564,36 @@ export default function MusicPage({
     () => () => {
       if (addedTimer.current !== null) window.clearTimeout(addedTimer.current)
       if (cacheNoticeTimer.current !== null) window.clearTimeout(cacheNoticeTimer.current)
+      if (partyNoticeTimer.current !== null) window.clearTimeout(partyNoticeTimer.current)
     },
     [],
   )
+
+  /* Joining a music party opens the party layout; leaving it returns to browse. */
+  const partyId = party.meta?.id ?? ''
+  const partyRole = party.role
+  useEffect(() => {
+    if (inMusicParty) setView('party')
+    else setView((current) => (current === 'party' ? 'browse' : current))
+  }, [inMusicParty, partyId, partyRole])
+
+  /* A guest drags the scrubber locally, then sends one seek on release. */
+  useEffect(() => {
+    if (scrub === null) return undefined
+    const commit = () => {
+      if (inMusicParty) partySeek(scrub)
+      else seek(scrub)
+      setScrub(null)
+    }
+    window.addEventListener('pointerup', commit)
+    window.addEventListener('touchend', commit)
+    window.addEventListener('keyup', commit)
+    return () => {
+      window.removeEventListener('pointerup', commit)
+      window.removeEventListener('touchend', commit)
+      window.removeEventListener('keyup', commit)
+    }
+  }, [scrub, inMusicParty])
 
   /* Check the backend cache when a track starts loading. A resumed paused
    * song keeps its key in the ref, so it does not check twice. */
@@ -618,7 +671,7 @@ export default function MusicPage({
     const playlist = library.playlists.find((entry) => entry.id === id)
     setActivePlaylist(id)
     setView('library')
-    if (playlist && playlist.tracks.length) playQueue(playlist.tracks)
+    if (playlist && playlist.tracks.length) playList(playlist.tracks)
   }
 
   const submitPlaylist = (event: FormEvent) => {
@@ -673,6 +726,76 @@ export default function MusicPage({
 
   const radioSearchValue = radioMode ? radioQuery : query
 
+  const showPartyNotice = (message: string) => {
+    setPartyNotice(message)
+    if (partyNoticeTimer.current !== null) window.clearTimeout(partyNoticeTimer.current)
+    partyNoticeTimer.current = window.setTimeout(() => setPartyNotice(''), 2200)
+  }
+
+  /* Player actions go through the party when the user is in one. */
+  const onToggle = () => {
+    if (!partyControls) {
+      showPartyNotice('Only the host can control playback right now.')
+      return
+    }
+    if (inMusicParty) {
+      if (!partyTogglePlay()) showPartyNotice('Only the host can control playback right now.')
+    } else {
+      togglePlay()
+    }
+  }
+  const onPrev = () => {
+    if (!partyControls) return
+    if (inMusicParty) partyPrevTrack()
+    else prevTrack()
+  }
+  const onNext = () => {
+    if (!partyControls) return
+    if (inMusicParty) partyNextTrack()
+    else nextTrack()
+  }
+  const onShuffle = () => {
+    if (!partyControls) return
+    if (inMusicParty) partyToggleShuffle()
+    else toggleShuffle()
+  }
+  const onRepeat = () => {
+    if (!partyControls) return
+    if (inMusicParty) partyCycleRepeat()
+    else cycleRepeat()
+  }
+  const onSeekTo = (value: number) => {
+    if (!partyControls) return
+    if (inMusicParty) partySeek(value)
+    else seek(value)
+  }
+  const onScrubChange = (value: number) => {
+    if (inMusicParty && party.role === 'guest') {
+      setScrub(value)
+      return
+    }
+    onSeekTo(value)
+  }
+  const queueTrack = (item: MusicTrack) => {
+    if (inMusicParty) {
+      if (!partyAddTrack(item)) showPartyNotice('Only the host can add songs right now.')
+      else if (party.role === 'guest') showPartyNotice('Added to the shared queue.')
+      return
+    }
+    addToQueue(item)
+  }
+  const playList = (list: MusicTrack[], index = 0) => {
+    if (inMusicParty && party.role !== 'host') {
+      const item = list[index]
+      if (item && !partyAddTrack(item)) showPartyNotice('Only the host can add songs right now.')
+      else if (item) showPartyNotice('Added to the shared queue.')
+      return
+    }
+    playQueue(list, index)
+  }
+  const scrubMax = Math.max(0, Math.floor(player.duration))
+  const scrubValue = Math.min(scrub ?? Math.floor(player.position), Math.max(0, scrubMax))
+
   return (
     <div className="music-page">
       {cacheNotice && (
@@ -680,6 +803,12 @@ export default function MusicPage({
           Your song will take longer to load because it isn&apos;t cached, but don&apos;t worry, it will be cached on the next load.
         </div>
       )}
+      {partyNotice && (
+        <div className="music-page__cache-toast" role="status" aria-live="polite">
+          {partyNotice}
+        </div>
+      )}
+      {view !== 'party' && (
       <div className="music-page__top">
         <label className="music-page__search">
           <span className="music-page__search-icon" aria-hidden="true">
@@ -714,10 +843,21 @@ export default function MusicPage({
           )}
         </label>
       </div>
+      )}
 
       <div className="music-page__body">
         <aside className="music-page__rail-side">
           <nav className="music-page__nav">
+            {inMusicParty && (
+              <button
+                type="button"
+                className={view === 'party' ? 'is-active' : ''}
+                onClick={() => setView('party')}
+              >
+                <PartyIcon />
+                party
+              </button>
+            )}
             <button
               type="button"
               className={view === 'browse' ? 'is-active' : ''}
@@ -874,6 +1014,7 @@ export default function MusicPage({
         </aside>
 
         <main className="music-page__main">
+          {view === 'party' && inMusicParty && <MusicPartyView />}
           {view === 'browse' && (
             <>
               {catalogState === 'error' && (
@@ -883,7 +1024,7 @@ export default function MusicPage({
                 title="popular songs"
                 tracks={popular}
                 currentKey={currentKey}
-                onPlay={(list, index) => playQueue(list, index)}
+                onPlay={(list, index) => playList(list, index)}
                 loading={catalogState === 'loading'}
               />
               <TrackGrid
@@ -891,8 +1032,8 @@ export default function MusicPage({
                 tracks={fresh}
                 currentKey={currentKey}
                 currentIndex={player.index}
-                onPlay={(list, index) => playQueue(list, index)}
-                onQueue={addToQueue}
+                onPlay={(list, index) => playList(list, index)}
+                onQueue={queueTrack}
                 onSave={saveToPlaylist}
                 playlistName={playlist?.name}
                 added={added}
@@ -903,7 +1044,7 @@ export default function MusicPage({
                   title={mood.title}
                   tracks={moods[mood.query] ?? []}
                   currentKey={currentKey}
-                  onPlay={(list, index) => playQueue(list, index)}
+                  onPlay={(list, index) => playList(list, index)}
                   loading={moodsState === 'loading'}
                 />
               ))}
@@ -934,7 +1075,7 @@ export default function MusicPage({
                     const key = trackKey(item)
                     return (
                       <div key={`${key}-${index}`} className={`music-page__track${currentKey === key ? ' is-current' : ''}`}>
-                        <button type="button" className="music-page__track-hit" onClick={() => playQueue(results, index)}>
+                        <button type="button" className="music-page__track-hit" onClick={() => playList(results, index)}>
                           <Art track={item} />
                           <span className="music-page__track-text">
                             <span className="music-page__track-title">{item.title}</span>
@@ -956,7 +1097,7 @@ export default function MusicPage({
                         <button
                           type="button"
                           className="music-page__track-action"
-                          onClick={() => addToQueue(item)}
+                          onClick={() => queueTrack(item)}
                           aria-label={`Add ${item.title} to queue`}
                           title="Add to queue"
                         >
@@ -987,7 +1128,7 @@ export default function MusicPage({
                       className="music-page__section-action"
                       onClick={() => {
                         setActivePlaylist(entry.id)
-                        if (entry.tracks.length) playQueue(entry.tracks)
+                        if (entry.tracks.length) playList(entry.tracks)
                       }}
                       disabled={entry.tracks.length === 0}
                     >
@@ -1005,7 +1146,7 @@ export default function MusicPage({
                             key={`${key}-${index}`}
                             className={`music-page__track${selected?.id === entry.id && player.index === index && currentKey === key ? ' is-current' : ''}`}
                           >
-                            <button type="button" className="music-page__track-hit" onClick={() => playQueue(entry.tracks, index)}>
+                            <button type="button" className="music-page__track-hit" onClick={() => playList(entry.tracks, index)}>
                               <Art track={item} />
                               <span className="music-page__track-text">
                                 <span className="music-page__track-title">{item.title}</span>
@@ -1016,7 +1157,7 @@ export default function MusicPage({
                             <button
                               type="button"
                               className="music-page__track-action"
-                              onClick={() => addToQueue(item)}
+                              onClick={() => queueTrack(item)}
                               aria-label={`Add ${item.title} to queue`}
                               title="Add to queue"
                             >
@@ -1106,7 +1247,7 @@ export default function MusicPage({
           )}
           {track && lyricsState === 'error' && <p className="music-page__note">No lyrics found for this track.</p>}
           {track && lyricsState === 'ready' && lyrics && lyrics.synced.length > 0 && (
-            <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} onSeek={seek} />
+            <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} onSeek={onSeekTo} />
           )}
           {track && lyricsState === 'ready' && lyrics && lyrics.synced.length === 0 && lyrics.plain && (
             <p className="music-page__lyrics-body">{lyrics.plain}</p>
@@ -1151,11 +1292,12 @@ export default function MusicPage({
                 min={0}
                 max={Math.max(1, Math.floor(player.duration))}
                 step={1}
-                value={Math.min(Math.floor(player.position), Math.max(0, Math.floor(player.duration)))}
-                onChange={(event) => seek(Number(event.target.value))}
+                value={scrubValue}
+                onChange={(event) => onScrubChange(Number(event.target.value))}
                 style={{ '--fill': progress } as CSSProperties}
                 aria-label="Seek"
-                disabled={!track}
+                disabled={!track || !partyControls}
+                title={!partyControls ? 'Only the host can control playback' : undefined}
               />
               <span>{clock(player.duration)}</span>
             </div>
@@ -1163,33 +1305,38 @@ export default function MusicPage({
               <button
                 type="button"
                 className={`music-page__control${player.shuffle ? ' is-on' : ''}`}
-                onClick={toggleShuffle}
+                onClick={onShuffle}
                 aria-label="Shuffle"
                 aria-pressed={player.shuffle}
+                disabled={!partyControls}
+                title={!partyControls ? 'Only the host can control playback' : undefined}
               >
                 <ShuffleIcon />
               </button>
-              <button type="button" className="music-page__control" onClick={prevTrack} aria-label="Previous track">
+              <button type="button" className="music-page__control" onClick={onPrev} aria-label="Previous track" disabled={!partyControls}>
                 <PrevIcon />
               </button>
               <button
                 type="button"
                 className={`music-page__play${musicLoading ? ' is-loading' : ''}`}
-                onClick={togglePlay}
+                onClick={onToggle}
                 aria-label={musicLoading ? 'Loading track' : playing ? 'Pause' : 'Play'}
-                disabled={!track}
+                disabled={!track || !partyControls}
+                title={!partyControls ? 'Only the host can control playback' : undefined}
               >
                 {musicLoading ? <img className="music-page__spinner music-page__spinner--sm" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} /> : playing ? <PauseIcon /> : <PlayIcon />}
               </button>
-              <button type="button" className="music-page__control" onClick={nextTrack} aria-label="Next track">
+              <button type="button" className="music-page__control" onClick={onNext} aria-label="Next track" disabled={!partyControls}>
                 <NextIcon />
               </button>
               <button
                 type="button"
                 className={`music-page__control${player.repeat !== 'off' ? ' is-on' : ''}`}
-                onClick={cycleRepeat}
+                onClick={onRepeat}
                 aria-label={`Repeat ${player.repeat}`}
                 aria-pressed={player.repeat !== 'off'}
+                disabled={!partyControls}
+                title={!partyControls ? 'Only the host can control playback' : undefined}
               >
                 <RepeatIcon one={player.repeat === 'one'} />
               </button>
@@ -1206,7 +1353,7 @@ export default function MusicPage({
           )}
             {track && lyricsState === 'error' && <p className="music-page__note">No lyrics found for this track.</p>}
             {track && lyricsState === 'ready' && lyrics && lyrics.synced.length > 0 && (
-              <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} onSeek={seek} />
+              <KaraokeLyrics lines={lyrics.synced} position={player.position} playing={playing} onSeek={onSeekTo} />
             )}
             {track && lyricsState === 'ready' && lyrics && lyrics.synced.length === 0 && lyrics.plain && (
               <p className="music-page__lyrics-body">{lyrics.plain}</p>
@@ -1295,33 +1442,38 @@ export default function MusicPage({
             <button
               type="button"
               className={`music-page__control${player.shuffle ? ' is-on' : ''}`}
-              onClick={toggleShuffle}
+              onClick={onShuffle}
               aria-label="Shuffle"
               aria-pressed={player.shuffle}
+              disabled={!partyControls}
+              title={!partyControls ? 'Only the host can control playback' : undefined}
             >
               <ShuffleIcon />
             </button>
-            <button type="button" className="music-page__control" onClick={prevTrack} aria-label="Previous track">
+            <button type="button" className="music-page__control" onClick={onPrev} aria-label="Previous track" disabled={!partyControls}>
               <PrevIcon />
             </button>
             <button
               type="button"
               className={`music-page__play${musicLoading ? ' is-loading' : ''}`}
-              onClick={togglePlay}
+              onClick={onToggle}
               aria-label={musicLoading ? 'Loading track' : playing ? 'Pause' : 'Play'}
-              disabled={!track}
+              disabled={!track || !partyControls}
+              title={!partyControls ? 'Only the host can control playback' : undefined}
             >
               {musicLoading ? <img className="music-page__spinner music-page__spinner--sm" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} /> : playing ? <PauseIcon /> : <PlayIcon />}
             </button>
-            <button type="button" className="music-page__control" onClick={nextTrack} aria-label="Next track">
+            <button type="button" className="music-page__control" onClick={onNext} aria-label="Next track" disabled={!partyControls}>
               <NextIcon />
             </button>
             <button
               type="button"
               className={`music-page__control${player.repeat !== 'off' ? ' is-on' : ''}`}
-              onClick={cycleRepeat}
+              onClick={onRepeat}
               aria-label={`Repeat ${player.repeat}`}
               aria-pressed={player.repeat !== 'off'}
+              disabled={!partyControls}
+              title={!partyControls ? 'Only the host can control playback' : undefined}
             >
               <RepeatIcon one={player.repeat === 'one'} />
             </button>
@@ -1333,11 +1485,12 @@ export default function MusicPage({
               min={0}
               max={Math.max(1, Math.floor(player.duration))}
               step={1}
-              value={Math.min(Math.floor(player.position), Math.max(0, Math.floor(player.duration)))}
-              onChange={(event) => seek(Number(event.target.value))}
+              value={scrubValue}
+              onChange={(event) => onScrubChange(Number(event.target.value))}
               style={{ '--fill': progress } as CSSProperties}
               aria-label="Seek"
-              disabled={!track}
+              disabled={!track || !partyControls}
+              title={!partyControls ? 'Only the host can control playback' : undefined}
             />
             <span>{clock(player.duration)}</span>
           </div>
