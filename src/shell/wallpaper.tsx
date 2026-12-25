@@ -8,6 +8,11 @@ const WALLPAPERS: Record<string, string> = {
   'orange-grey': '/wallpapers/orange-grey.png',
   black: '/wallpapers/black.png',
   'crimson-blood': '/wallpapers/red.jpg',
+  'verdant-eclipse': '/wallpapers/verdant-eclipse.jpg',
+  'sapphire-void': '/wallpapers/sapphire-void.jpg',
+  'rose-quartz-noir': '/wallpapers/rose-quartz-noir.jpg',
+  'amber-nocturne': '/wallpapers/amber-nocturne.jpg',
+  'argent-teal': '/wallpapers/argent-teal.jpg',
 }
 
 /* Schemes whose wallpaper is a looping video instead of a picture. */

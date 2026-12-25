@@ -13,6 +13,11 @@ export type SchemeId =
   | 'black'
   | 'crimson-blood'
   | 'cunning-beauty'
+  | 'verdant-eclipse'
+  | 'sapphire-void'
+  | 'rose-quartz-noir'
+  | 'amber-nocturne'
+  | 'argent-teal'
 
 export type Scheme = {
   id: SchemeId
@@ -47,6 +52,36 @@ export const SCHEMES: Scheme[] = [
     name: 'Dusk Periwinkle',
     sub: 'sky blue on pure black',
     swatches: ['#000000', '#121212', '#2e2e2e', '#7cc4ff', '#d0bcff'],
+  },
+  {
+    id: 'verdant-eclipse',
+    name: 'Verdant Eclipse',
+    sub: 'emerald on black-green',
+    swatches: ['#040904', '#101f18', '#162a20', '#4fbd97', '#a9f2d8'],
+  },
+  {
+    id: 'sapphire-void',
+    name: 'Sapphire Void',
+    sub: 'cobalt on midnight',
+    swatches: ['#03060e', '#0f2044', '#172d59', '#7aa7e8', '#93b3df'],
+  },
+  {
+    id: 'rose-quartz-noir',
+    name: 'Rose Quartz Noir',
+    sub: 'pink on black',
+    swatches: ['#080004', '#290112', '#360117', '#e56fa3', '#f0a8c4'],
+  },
+  {
+    id: 'amber-nocturne',
+    name: 'Amber Nocturne',
+    sub: 'gold on charcoal',
+    swatches: ['#060504', '#232120', '#2f2c29', '#dcc48e', '#e8d5a8'],
+  },
+  {
+    id: 'argent-teal',
+    name: 'Argent Teal',
+    sub: 'teal on cool grey',
+    swatches: ['#0b0e10', '#1e282a', '#273335', '#62c8d8', '#99e2ee'],
   },
   {
     id: 'crimson-blood',

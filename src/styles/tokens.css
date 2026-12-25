@@ -296,3 +296,178 @@
   --wp-b: #1c0e2e;
   --wp-c: #e0aaff;
 }
+
+/* Verdant Eclipse: jade and teal-green accents matched to its green glass wallpaper. */
+[data-scheme='verdant-eclipse'] {
+  --bg: #040904;
+  --surface-lowest: #040904;
+  --surface-low: #08110c;
+  --surface: #0c1812;
+  --surface-container: #101f18;
+  --surface-high: #162a20;
+  --surface-highest: #1f382c;
+  --on-surface: #d4ebe0;
+  --on-surface-variant: #a3c4b5;
+  --outline: #78a090;
+  --outline-variant: #355247;
+  --primary: #4fbd97;
+  --on-primary: #003828;
+  --primary-container: #0d523d;
+  --on-primary-container: #a9f2d8;
+  --secondary: #9ccbb7;
+  --on-secondary: #0a3728;
+  --secondary-container: #224c3c;
+  --on-secondary-container: #b9ecd7;
+  --tertiary: #7fc6dc;
+  --on-tertiary: #003640;
+  --tertiary-container: #0c4e5d;
+  --on-tertiary-container: #bce9f7;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --scrim: #000000;
+  --wp-a: #3f8f73;
+  --wp-b: #06130a;
+  --wp-c: #a7e3cf;
+}
+
+/* Sapphire Void: steel-blue accents on deep navy surfaces, matched to its blue glass wallpaper. */
+[data-scheme='sapphire-void'] {
+  --bg: #03060e;
+  --surface-lowest: #03060e;
+  --surface-low: #081127;
+  --surface: #0b1733;
+  --surface-container: #0f2044;
+  --surface-high: #172d59;
+  --surface-highest: #213d73;
+  --on-surface: #d8e3ff;
+  --on-surface-variant: #a8badb;
+  --outline: #7e93b8;
+  --outline-variant: #384a6b;
+  --primary: #7aa7e8;
+  --on-primary: #002a58;
+  --primary-container: #14407a;
+  --on-primary-container: #d3e4ff;
+  --secondary: #a9c1e4;
+  --on-secondary: #0d2c52;
+  --secondary-container: #294a72;
+  --on-secondary-container: #d4e3ff;
+  --tertiary: #8fd0f0;
+  --on-tertiary: #003545;
+  --tertiary-container: #0d4d61;
+  --on-tertiary-container: #c4e8f8;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --scrim: #000000;
+  --wp-a: #4f7fd0;
+  --wp-b: #09122a;
+  --wp-c: #93b3df;
+}
+
+/* Rose Quartz Noir: berry-rose accents on deep wine-black surfaces, matched to its crimson glass wallpaper. */
+[data-scheme='rose-quartz-noir'] {
+  --bg: #080004;
+  --surface-lowest: #080004;
+  --surface-low: #14010a;
+  --surface: #1c0210;
+  --surface-container: #290112;
+  --surface-high: #360117;
+  --surface-highest: #46011c;
+  --on-surface: #f7e1e9;
+  --on-surface-variant: #d6b4c0;
+  --outline: #a88090;
+  --outline-variant: #5a3644;
+  --primary: #e56fa3;
+  --on-primary: #4f0028;
+  --primary-container: #7d1045;
+  --on-primary-container: #ffd4e5;
+  --secondary: #ddb1c4;
+  --on-secondary: #442334;
+  --secondary-container: #5d394a;
+  --on-secondary-container: #f9d8e5;
+  --tertiary: #d9b3e0;
+  --on-tertiary: #3e1f4a;
+  --tertiary-container: #573267;
+  --on-tertiary-container: #f2d9ff;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --scrim: #000000;
+  --wp-a: #b81e58;
+  --wp-b: #290112;
+  --wp-c: #e56fa3;
+}
+
+/* Amber Nocturne: champagne gold accents on warm charcoal surfaces, matched to its liquid gold wallpaper. */
+[data-scheme='amber-nocturne'] {
+  --bg: #060504;
+  --surface-lowest: #060504;
+  --surface-low: #100e0c;
+  --surface: #171513;
+  --surface-container: #232120;
+  --surface-high: #2f2c29;
+  --surface-highest: #3e3a35;
+  --on-surface: #f2e9d8;
+  --on-surface-variant: #cfc3ae;
+  --outline: #9a8e7a;
+  --outline-variant: #51483a;
+  --primary: #dcc48e;
+  --on-primary: #3d2e0a;
+  --primary-container: #56451b;
+  --on-primary-container: #f7e3b8;
+  --secondary: #cbb99d;
+  --on-secondary: #382c17;
+  --secondary-container: #4f4228;
+  --on-secondary-container: #ecdcbf;
+  --tertiary: #e5b98f;
+  --on-tertiary: #472400;
+  --tertiary-container: #653700;
+  --on-tertiary-container: #ffdcc2;
+  --error: #ffb4a6;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --scrim: #000000;
+  --wp-a: #b9a97e;
+  --wp-b: #191719;
+  --wp-c: #e8d5a8;
+}
+
+/* Argent Teal: steel-cyan accents on cool grey surfaces, matched to its blue ribbon wallpaper. */
+[data-scheme='argent-teal'] {
+  --bg: #0b0e10;
+  --surface-lowest: #0b0e10;
+  --surface-low: #121819;
+  --surface: #171f20;
+  --surface-container: #1e282a;
+  --surface-high: #273335;
+  --surface-highest: #324144;
+  --on-surface: #d7e5e6;
+  --on-surface-variant: #a8bdbf;
+  --outline: #7d9698;
+  --outline-variant: #3b4e51;
+  --primary: #62c8d8;
+  --on-primary: #00363f;
+  --primary-container: #0e4f5c;
+  --on-primary-container: #b6ecf4;
+  --secondary: #a6c4c8;
+  --on-secondary: #0c343a;
+  --secondary-container: #254a50;
+  --on-secondary-container: #c2e4e8;
+  --tertiary: #b4c5e4;
+  --on-tertiary: #1e3145;
+  --tertiary-container: #34485e;
+  --on-tertiary-container: #d8e4ff;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+  --scrim: #000000;
+  --wp-a: #2f7f95;
+  --wp-b: #1b2228;
+  --wp-c: #99e2ee;
+}
