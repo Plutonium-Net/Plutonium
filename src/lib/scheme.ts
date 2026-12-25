@@ -50,7 +50,7 @@ export const SCHEMES: Scheme[] = [
   },
   {
     id: 'crimson-blood',
-    name: 'Crimson Blood',
+    name: 'Sanguine Obsidian',
     sub: 'blood red on obsidian',
     note: "Handmade theme by mizzery",
     swatches: ['#04010A', '#3E0205', '#A60101', '#6F0203', '#BC0304'],
