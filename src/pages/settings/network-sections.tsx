@@ -1,5 +1,14 @@
+import { useEffect, useState } from 'react'
 import Icon from '@/ui/icon'
 import { useNet } from '@/hooks/use-net'
+import { useMusicServer } from '@/legacy/hooks/use-music-server'
+import {
+  MUSIC_SERVERS,
+  autoSelectMusicServer,
+  probeMusicServers,
+  setMusicServerPreference,
+  type MusicServerPing,
+} from '@/legacy/lib/music/api'
 import { ENGINES, familyFor, type EngineId } from '@/lib/net/engines'
 import { serversFor, type RegionFamily } from '@/lib/net/regions'
 
@@ -16,6 +25,94 @@ function StatusLine({ status, error }: { status: string; error: string | null })
       <span className="status-dot" data-status={status} />
       <span>{error || STATUS_TEXT[status] || status}</span>
     </div>
+  )
+}
+
+const MUSIC_LOGO: Record<string, { location: string; flag: string }> = {
+  'us-east-1': { location: 'Virginia, USA', flag: '/img/flags/us.png' },
+  'us-east-2': { location: 'Ohio, USA', flag: '/img/flags/us.png' },
+  'us-west': { location: 'Oregon, USA', flag: '/img/flags/us.png' },
+  europe: { location: 'Frankfurt, Germany', flag: '/img/flags/eu.png' },
+  asia: { location: 'Singapore', flag: '/img/flags/sg.png' },
+}
+
+function MusicServersCard() {
+  const server = useMusicServer()
+  const [pings, setPings] = useState<Record<string, MusicServerPing>>({})
+  const [probing, setProbing] = useState(false)
+
+  useEffect(() => {
+    void autoSelectMusicServer()
+  }, [])
+
+  const runProbe = async () => {
+    setProbing(true)
+    try {
+      setPings(await probeMusicServers())
+    } finally {
+      setProbing(false)
+    }
+  }
+
+  const active = MUSIC_SERVERS.find((item) => item.id === server.id)
+
+  return (
+    <section className="settings-card glass">
+      <h2 className="settings-card__title">Music servers</h2>
+      <p className="settings-card__desc">
+        The MAPI server that streams music. Auto probes all five and keeps the fastest reachable one.
+      </p>
+      <div className="region-grid">
+        <button
+          type="button"
+          className={`region-card${server.preference === 'auto' ? ' is-active' : ''}`}
+          onClick={() => setMusicServerPreference('auto')}
+        >
+          <img src="/img/flags/cf.png" alt="" draggable={false} />
+          <span style={{ minWidth: 0 }}>
+            <span className="region-card__name" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              Auto
+            </span>
+            <span className="region-card__loc" style={{ display: 'block' }}>
+              Fastest now: {active?.label ?? 'US East 1'}
+            </span>
+          </span>
+          <Icon name="check_circle" fill className="region-card__check" />
+        </button>
+        {MUSIC_SERVERS.map((item) => {
+          const on = server.preference === item.id
+          const meta = MUSIC_LOGO[item.id]
+          const ping = pings[item.id]
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`region-card${on ? ' is-active' : ''}`}
+              onClick={() => setMusicServerPreference(item.id)}
+            >
+              <img src={meta?.flag ?? '/img/flags/cf.png'} alt="" draggable={false} />
+              <span style={{ minWidth: 0 }}>
+                <span className="region-card__name" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  {item.label}
+                  {server.id === item.id && <span className="chip chip--primary" style={{ height: 19, padding: '0 7px', fontSize: 10 }}>live</span>}
+                </span>
+                <span className="region-card__loc" style={{ display: 'block' }}>
+                  {meta?.location ?? item.base}
+                  {ping ? (ping.ok && ping.latency !== null ? ` · ${ping.latency} ms` : ' · down') : ''}
+                </span>
+              </span>
+              <Icon name="check_circle" fill className="region-card__check" />
+            </button>
+          )
+        })}
+      </div>
+      <div className="auth-row" style={{ marginTop: 12 }}>
+        <button type="button" className="btn btn--outlined" onClick={() => void runProbe()} disabled={probing}>
+          <Icon name="speed" />
+          {probing ? 'Probing…' : 'Probe latency'}
+        </button>
+      </div>
+    </section>
   )
 }
 
@@ -37,6 +134,7 @@ export function GlobalServersSection() {
             {engine?.label ?? 'This engine'} opens remote sessions and does not use Wisp relays or Compaxy servers.
           </p>
         </section>
+        <MusicServersCard />
       </>
     )
   }
@@ -91,6 +189,7 @@ export function GlobalServersSection() {
           </button>
         </div>
       </section>
+      <MusicServersCard />
     </>
   )
 }

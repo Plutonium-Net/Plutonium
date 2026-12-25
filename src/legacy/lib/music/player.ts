@@ -1,5 +1,5 @@
 import { claimPlayback, onPlaybackClaim } from '@/legacy/lib/playback-gate'
-import { streamUrl, trackKey, type MusicTrack } from './api'
+import { streamUrl, subscribeMusicServer, trackKey, type MusicTrack } from './api'
 import { attachAnalyser } from './analyser'
 
 export type MusicState = 'idle' | 'loading' | 'playing' | 'paused' | 'error'
@@ -374,6 +374,17 @@ export function syncPartyMusic(target: PartyMusicTarget) {
     publish({ position: desired })
   }
 }
+
+/* A new music server reloads the current stream from the same spot. */
+subscribeMusicServer(() => {
+  const current = trackOf(player)
+  const media = audio
+  if (!current || !media || !media.src) return
+  const wasPlaying = player.state === 'playing' || player.state === 'loading'
+  const position = media.currentTime || player.position
+  resume = { key: trackKey(current), position }
+  load(player.index, wasPlaying)
+})
 
 /* Yields the output to whichever other source claimed it. */
 export function pauseMusic() {

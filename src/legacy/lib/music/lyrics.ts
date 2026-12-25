@@ -1,12 +1,9 @@
-import type { MusicTrack } from './api'
+import { getMusicServerBase, type MusicTrack } from './api'
 
 /*
- * The API asks the lyric services on the site's behalf: SyncLRC for word-timed
- * karaoke LRC and LRCLIB for line-synced and plain text. It answers with both,
- * and this module picks the best of the two.
+ * Lyrics come from the MAPI server, which asks LRCLIB for line-synced and
+ * plain text. The server answers with the LRC text and this module parses it.
  */
-const configured = (import.meta.env.VITE_LYRICS_API as string | undefined)?.trim()
-export const LYRICS_API = (configured || 'https://api.plutoniumnet.work/lyrics').replace(/\/+$/, '')
 
 export type LyricWord = { time: number; text: string }
 
@@ -22,20 +19,10 @@ export type Lyrics = {
   synced: LyricLine[]
 }
 
-type LrclibEntry = {
-  plainLyrics?: string | null
-  syncedLyrics?: string | null
-}
-
-type SynclrcEntry = {
-  karaoke?: string | null
-  synced?: string | null
-  plain?: string | null
-}
-
 type LyricsResponse = {
-  synclrc?: SynclrcEntry | null
-  lrclib?: LrclibEntry | null
+  plain?: string | null
+  synced?: string | null
+  instrumental?: boolean
 }
 
 const LINE_STAMP = /\[(\d{1,2}):(\d{2}(?:\.\d{1,3})?)\]/g
@@ -101,43 +88,8 @@ function parseSynced(raw: string): LyricLine[] {
   return lines.sort((a, b) => a.time - b.time)
 }
 
-function hasWords(lyrics: Lyrics | null): boolean {
-  return Boolean(lyrics?.synced.some((line) => line.words?.length))
-}
-
-function fromLrclib(entry: LrclibEntry | null | undefined): Lyrics | null {
-  if (!entry) return null
-
-  const synced = typeof entry.syncedLyrics === 'string' ? parseSynced(entry.syncedLyrics) : []
-  const plain =
-    typeof entry.plainLyrics === 'string' && entry.plainLyrics.trim()
-      ? entry.plainLyrics.trim()
-      : null
-
-  if (!synced.length && !plain) return null
-  return { plain, synced }
-}
-
-function fromSynclrc(entry: SynclrcEntry | null | undefined): Lyrics | null {
-  if (!entry) return null
-
-  const plain =
-    typeof entry.plain === 'string' && entry.plain.trim() ? entry.plain.trim() : null
-
-  /* Karaoke first: it is the same lines with a tag on every word. */
-  for (const raw of [entry.karaoke, entry.synced]) {
-    if (typeof raw !== 'string' || !raw.trim()) continue
-    const synced = parseSynced(raw)
-    if (synced.length) return { plain, synced }
-  }
-
-  return plain ? { plain, synced: [] } : null
-}
-
 /*
- * One request to the Worker: it asks both services at once and hands back
- * whatever each of them had. Word-timed lines win, then any timed lines, then
- * plain text.
+ * One request to the MAPI server. Timed lines win over plain text.
  */
 export async function fetchLyrics(track: MusicTrack, signal?: AbortSignal): Promise<Lyrics | null> {
   const artist = cleanArtist(track)
@@ -150,18 +102,17 @@ export async function fetchLyrics(track: MusicTrack, signal?: AbortSignal): Prom
 
   let body: LyricsResponse
   try {
-    const response = await fetch(`${LYRICS_API}?${params.toString()}`, { signal })
+    const response = await fetch(`${getMusicServerBase()}/api/music/lyrics?${params.toString()}`, { signal })
     if (!response.ok) return null
     body = (await response.json()) as LyricsResponse
   } catch {
     return null
   }
 
-  const wordSynced = fromSynclrc(body.synclrc)
-  const timed = fromLrclib(body.lrclib)
+  const synced = typeof body.synced === 'string' ? parseSynced(body.synced) : []
+  const plain =
+    typeof body.plain === 'string' && body.plain.trim() ? body.plain.trim() : null
 
-  if (hasWords(wordSynced)) return wordSynced
-  if (timed?.synced.length) return timed
-  if (wordSynced?.synced.length) return wordSynced
-  return wordSynced ?? timed
+  if (!synced.length && !plain) return null
+  return { plain, synced }
 }

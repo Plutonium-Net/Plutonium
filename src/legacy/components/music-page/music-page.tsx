@@ -4,6 +4,7 @@ import MusicPartyView from '@/legacy/components/listen-party/music-party-view'
 import WakeSlider from '@/legacy/components/wake-slider/WakeSlider'
 import { useListenParty } from '@/legacy/hooks/use-listen-party'
 import { useMusicPlayer } from '@/legacy/hooks/use-music-player'
+import { useMusicServer } from '@/legacy/hooks/use-music-server'
 import {
   listenPartyCanControl,
   partyAddTrack,
@@ -27,7 +28,16 @@ import {
 import { playChannel, setVolume as setRadioVolume, toggleMute as toggleRadioMute } from '@/legacy/lib/radio/player'
 import { fetchLyrics, type Lyrics } from '@/legacy/lib/music/lyrics'
 import KaraokeLyrics from './karaoke-lyrics'
-import { artUrl, browseMusic, isTrackCached, searchMusic, trackKey, type MusicTrack } from '@/legacy/lib/music/api'
+import {
+  MUSIC_SERVERS,
+  artUrl,
+  autoSelectMusicServer,
+  browseMusic,
+  searchMusic,
+  setMusicServerPreference,
+  trackKey,
+  type MusicTrack,
+} from '@/legacy/lib/music/api'
 import {
   activePlaylist,
   addToPlaylist,
@@ -79,8 +89,6 @@ function radioShelvesOf(channels: RadioChannel[], genres: RadioGenre[]) {
 /* Each shelf under the front page rows is one search on the music server. */
 const MOODS: { title: string; query: string }[] = [
   { title: 'lofi', query: 'lofi' },
-  { title: 'hip hop', query: 'hip hop' },
-  { title: 'r&b', query: 'rnb' },
   { title: 'electronic', query: 'electronic' },
   { title: 'chill', query: 'chill' },
   { title: 'pop', query: 'pop hits' },
@@ -423,6 +431,7 @@ export default function MusicPage({
   const musicLoading = player.state === 'loading'
   const radioLoading = radioPlayer.state === 'loading'
   const currentKey = track ? trackKey(track) : null
+  const musicServer = useMusicServer()
 
   const [view, setView] = useState<View>(initialView === 'radio' ? 'radio' : initialQuery.trim() ? 'search' : 'browse')
   const [query, setQuery] = useState(initialQuery)
@@ -447,17 +456,16 @@ export default function MusicPage({
   const addedTimer = useRef<number | null>(null)
 
   const [lyricsOpen, setLyricsOpen] = useState(false)
+  const [serverOpen, setServerOpen] = useState(false)
   const [full, setFull] = useState(false)
   const [scrub, setScrub] = useState<number | null>(null)
   const [partyNotice, setPartyNotice] = useState('')
   const partyNoticeTimer = useRef<number | null>(null)
-  const [cacheNotice, setCacheNotice] = useState(false)
-  const cacheCheckKeyRef = useRef<string | null>(null)
-  const cacheNoticeTimer = useRef<number | null>(null)
   const [lyrics, setLyrics] = useState<Lyrics | null>(null)
   const [lyricsState, setLyricsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
 
   const searchRef = useRef<HTMLInputElement>(null)
+  const serverRef = useRef<HTMLDivElement>(null)
   const selected = activePlaylist(library)
 
   useEffect(() => {
@@ -465,6 +473,11 @@ export default function MusicPage({
     setRadioQuery(initialView === 'radio' ? initialQuery : '')
     setView(initialView === 'radio' ? 'radio' : initialQuery.trim() ? 'search' : 'browse')
   }, [initialQuery, initialView])
+
+  /* Pick the fastest music server on load unless the user pinned one. */
+  useEffect(() => {
+    void autoSelectMusicServer()
+  }, [])
 
   /* Radio catalogue loads on the same page, on its own server choice. */
   useEffect(() => {
@@ -505,7 +518,7 @@ export default function MusicPage({
         if (!controller.signal.aborted) setCatalogState('error')
       })
     return () => controller.abort()
-  }, [])
+  }, [musicServer.id])
 
   /* All the mood shelves load together, once. A shelf that fails stays empty. */
   useEffect(() => {
@@ -525,7 +538,7 @@ export default function MusicPage({
     })
 
     return () => controller.abort()
-  }, [])
+  }, [musicServer.id])
 
   /* Searching the pill at the top opens the search view. */
   useEffect(() => {
@@ -558,12 +571,11 @@ export default function MusicPage({
       controller.abort()
       window.clearTimeout(timer)
     }
-  }, [query, view])
+  }, [query, view, musicServer.id])
 
   useEffect(
     () => () => {
       if (addedTimer.current !== null) window.clearTimeout(addedTimer.current)
-      if (cacheNoticeTimer.current !== null) window.clearTimeout(cacheNoticeTimer.current)
       if (partyNoticeTimer.current !== null) window.clearTimeout(partyNoticeTimer.current)
     },
     [],
@@ -595,30 +607,6 @@ export default function MusicPage({
     }
   }, [scrub, inMusicParty])
 
-  /* Check the backend cache when a track starts loading. A resumed paused
-   * song keeps its key in the ref, so it does not check twice. */
-  useEffect(() => {
-    if (!track || player.state !== 'loading') return undefined
-    const key = trackKey(track)
-    if (cacheCheckKeyRef.current === key) return undefined
-    cacheCheckKeyRef.current = key
-    setCacheNotice(false)
-    if (cacheNoticeTimer.current !== null) window.clearTimeout(cacheNoticeTimer.current)
-
-    const controller = new AbortController()
-    let alive = true
-    isTrackCached(track, controller.signal).then((cached) => {
-      if (!alive || cached) return
-      setCacheNotice(true)
-      cacheNoticeTimer.current = window.setTimeout(() => setCacheNotice(false), 5200)
-    })
-
-    return () => {
-      alive = false
-      controller.abort()
-    }
-  }, [track, player.state])
-
   const lyricsKey = track ? trackKey(track) : null
 
   useEffect(() => {
@@ -644,6 +632,23 @@ export default function MusicPage({
 
     return () => controller.abort()
   }, [lyricsKey, lyricsOpen, full])
+
+  /* Clicking outside or pressing Escape closes the server menu. */
+  useEffect(() => {
+    if (!serverOpen) return undefined
+    const onPointerDown = (event: PointerEvent) => {
+      if (!serverRef.current?.contains(event.target as Node)) setServerOpen(false)
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setServerOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [serverOpen])
 
   /* Escape closes the full player. */
   useEffect(() => {
@@ -795,16 +800,13 @@ export default function MusicPage({
   }
   const scrubMax = Math.max(0, Math.floor(player.duration))
   const scrubValue = Math.min(scrub ?? Math.floor(player.position), Math.max(0, scrubMax))
+  const activeMusicServerLabel =
+    MUSIC_SERVERS.find((server) => server.id === musicServer.id)?.label ?? musicServer.id
 
   return (
     <div className="music-page">
-      {cacheNotice && (
-        <div className="music-page__cache-toast" role="status" aria-live="polite">
-          Your song will take longer to load because it isn&apos;t cached, but don&apos;t worry, it will be cached on the next load.
-        </div>
-      )}
       {partyNotice && (
-        <div className="music-page__cache-toast" role="status" aria-live="polite">
+        <div className="music-page__toast" role="status" aria-live="polite">
           {partyNotice}
         </div>
       )}
@@ -842,6 +844,70 @@ export default function MusicPage({
             </button>
           )}
         </label>
+        <div className="music-page__server" ref={serverRef}>
+          <button
+            type="button"
+            className={`music-page__server-button${serverOpen ? ' is-open' : ''}`}
+            aria-haspopup="listbox"
+            aria-expanded={serverOpen}
+            aria-label="Music server"
+            onClick={() => setServerOpen((open) => !open)}
+          >
+            <span className="music-page__server-label">server</span>
+            <span className="music-page__server-value">
+              {musicServer.preference === 'auto'
+                ? `Auto · ${activeMusicServerLabel}`
+                : activeMusicServerLabel}
+            </span>
+            <svg className="music-page__server-chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          {serverOpen && (
+            <div className="music-page__server-menu" role="listbox" aria-label="Music server">
+              <button
+                type="button"
+                role="option"
+                aria-selected={musicServer.preference === 'auto'}
+                className={`music-page__server-option${musicServer.preference === 'auto' ? ' is-active' : ''}`}
+                onClick={() => {
+                  setMusicServerPreference('auto')
+                  setServerOpen(false)
+                }}
+              >
+                <span className="music-page__server-option-text">
+                  <span className="music-page__server-option-label">Auto</span>
+                  <span className="music-page__server-option-note">fastest: {activeMusicServerLabel}</span>
+                </span>
+                {musicServer.preference === 'auto' && <CheckIcon />}
+              </button>
+              {MUSIC_SERVERS.map((server) => {
+                const on = musicServer.preference === server.id
+                return (
+                  <button
+                    key={server.id}
+                    type="button"
+                    role="option"
+                    aria-selected={on}
+                    className={`music-page__server-option${on ? ' is-active' : ''}`}
+                    onClick={() => {
+                      setMusicServerPreference(server.id)
+                      setServerOpen(false)
+                    }}
+                  >
+                    <span className="music-page__server-option-text">
+                      <span className="music-page__server-option-label">{server.label}</span>
+                      {server.id === musicServer.id && (
+                        <span className="music-page__server-option-note">live</span>
+                      )}
+                    </span>
+                    {on && <CheckIcon />}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
       </div>
       )}
 
@@ -1498,7 +1564,6 @@ export default function MusicPage({
 
         <div className="music-page__bar-side">
           <ListenPartyButton media="music" />
-          {track?.source && <span className="music-page__source">{track.source}</span>}
           <button
             type="button"
             className={`music-page__control${lyricsOpen ? ' is-on' : ''}`}
