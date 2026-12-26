@@ -1,0 +1,15 @@
+{
+  "name": "bapi",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Books and manga backend for Plutonium, running on Node",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

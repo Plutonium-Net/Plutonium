@@ -1,0 +1,112 @@
+import { config } from '../config.js'
+import { UpstreamError } from '../http.js'
+import { anilist } from './anilist.js'
+import { anisearch } from './anisearch.js'
+import { jikan } from './jikan.js'
+import { mangadex } from './mangadex.js'
+
+export const PROVIDERS = { mangadex, anilist, jikan, anisearch }
+export const SEARCHABLE = ['mangadex', 'anilist', 'jikan']
+
+export const ATTRIBUTION = {
+  mangadex: 'Chapters, covers and metadata from MangaDex. Credit MangaDex and the scanlation groups. No ads or paid access.',
+  anilist: 'Metadata from AniList.',
+  jikan: 'Metadata from MyAnimeList through Jikan.',
+  anisearch: 'Metadata from aniSearch. Link the aniSearch entry next to any synopsis you show.',
+}
+
+export function providerStatus() {
+  return {
+    mangadex: true,
+    anilist: true,
+    jikan: true,
+    anisearch: true,
+    anisearchToken: Boolean(config.anisearchToken),
+    images: true,
+  }
+}
+
+function interleave(lists) {
+  const out = []
+  const most = Math.max(0, ...lists.map((list) => list.length))
+  for (let index = 0; index < most; index += 1) {
+    for (const list of lists) {
+      if (list[index]) out.push(list[index])
+    }
+  }
+  return out
+}
+
+export async function searchAll(text, { limit = 12, source } = {}) {
+  const query = String(text || '').trim()
+  if (!query) throw new UpstreamError('Missing q', { status: 400 })
+  const name = source ? String(source).toLowerCase() : 'all'
+  if (name !== 'all' && !PROVIDERS[name]) {
+    throw new UpstreamError(`Unknown source "${source}". Use mangadex, anilist, jikan, anisearch or all.`, { status: 400 })
+  }
+
+  if (name === 'anisearch') {
+    if (!/^\d+$/.test(query)) {
+      throw new UpstreamError('aniSearch has no title search. Send a numeric aniSearch ID.', { status: 400 })
+    }
+    const manga = await anisearch.getManga(query)
+    return { items: [manga], total: 1, providers: { anisearch: { ok: true, count: 1 } } }
+  }
+
+  const names = name === 'all' ? SEARCHABLE : [name]
+  const settled = await Promise.allSettled(names.map((key) => PROVIDERS[key].search(query, { limit })))
+  const providers = {}
+  const lists = []
+  names.forEach((key, index) => {
+    const result = settled[index]
+    if (result.status === 'fulfilled') {
+      const items = result.value.items ?? []
+      lists.push(items)
+      providers[key] = { ok: true, count: items.length }
+    } else {
+      providers[key] = { ok: false, error: result.reason?.message || 'failed' }
+    }
+  })
+  const items = interleave(lists)
+  return { items, total: items.length, providers }
+}
+
+export async function getManga(source, id, options = {}) {
+  const name = String(source || '').toLowerCase()
+  const provider = PROVIDERS[name]
+  if (!provider) {
+    throw new UpstreamError(`Unknown source "${source}". Use mangadex, anilist, jikan or anisearch.`, { status: 400 })
+  }
+  if (name === 'mangadex') {
+    const limit = options.limit ?? 30
+    const offset = options.offset ?? 0
+    const [manga, chapters] = await Promise.all([
+      mangadex.getManga(id),
+      mangadex.getChapters(id, { limit, offset, lang: options.lang }),
+    ])
+    return { source: name, manga, chapters }
+  }
+  const manga = await provider.getManga(id, options)
+  return { source: name, manga }
+}
+
+export async function trending({ limit = 12 } = {}) {
+  return anilist.trending({ limit })
+}
+
+export async function pingAll() {
+  const names = Object.keys(PROVIDERS)
+  const settled = await Promise.allSettled(names.map(async (name) => {
+    const started = Date.now()
+    const result = await PROVIDERS[name].ping()
+    return { ok: Boolean(result?.ok), ms: Date.now() - started, ...result }
+  }))
+  const providers = {}
+  names.forEach((name, index) => {
+    const result = settled[index]
+    providers[name] = result.status === 'fulfilled'
+      ? result.value
+      : { ok: false, error: result.reason?.message || 'failed' }
+  })
+  return providers
+}
