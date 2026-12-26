@@ -37,6 +37,8 @@ exports.config = {
     profileGuildId: process.env.PROFILE_GUILD_ID ?? "",
     registerCommands: (process.env.REGISTER_COMMANDS ?? "true").toLowerCase() !== "false",
     announcementsChannelId: process.env.ANNOUNCEMENTS_CHANNEL_ID ?? "1557540713334444032",
+    // Forum channel whose posts are the partner ads shown on the website.
+    partnersForumChannelId: process.env.PARTNERS_FORUM_CHANNEL_ID ?? "",
     announcementsRoleId: process.env.ANNOUNCEMENTS_ROLE_ID ?? "1557541085788639332",
     feedbackChannelId: process.env.FEEDBACK_CHANNEL_ID ?? "1556823271507234866",
     feedbackPingRoleId: process.env.FEEDBACK_PING_ROLE_ID ?? "",

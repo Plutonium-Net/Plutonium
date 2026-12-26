@@ -1,0 +1,180 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.getPartners = getPartners;
+exports.loadPartners = loadPartners;
+const config_1 = require("./config");
+const discord_js_1 = require("discord.js");
+
+// Partners come from one forum channel: every post (thread) in the forum is one
+// partner ad. The channel id is PARTNERS_FORUM_CHANNEL_ID. The starter message
+// of the thread is the ad text, and its links are lifted out the same way the
+// website used to lift them from its markdown files.
+
+const URL_RE = /https?:\/\/[^\s<>()]+/gi;
+const BARE_DISCORD_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite)\/[A-Za-z0-9-]+/i;
+const CACHE_TTL_MS = 60_000;
+const ARCHIVE_PAGE = 100;
+const MAX_ARCHIVE_PAGES = 10;
+const FETCH_BATCH = 5;
+
+// The last good list, kept for one minute so the website and the embed counts do
+// not hammer Discord on every page load.
+let cache = { key: null, at: 0, data: null };
+let inflight = null;
+
+function linksFrom(text) {
+    const links = [];
+    let discord = null;
+    for (const match of text.matchAll(URL_RE)) {
+        const href = match[0].replace(/[.,;:!?]+$/, "");
+        if (BARE_DISCORD_RE.test(href)) {
+            if (!discord)
+                discord = href;
+        }
+        else if (!links.includes(href)) {
+            links.push(href);
+        }
+    }
+    if (!discord) {
+        const bare = text.match(BARE_DISCORD_RE);
+        if (bare)
+            discord = `https://${bare[0]}`;
+    }
+    return { discord, links };
+}
+
+// The starter message as Markdown: the text, then any embed title/description/
+// fields, then image attachments. Discord uses the same Markdown the website
+// renders, so the text is passed through as is.
+function messageMarkdown(message) {
+    if (!message)
+        return "";
+    const parts = [];
+    const content = (message.content ?? "").trim();
+    if (content)
+        parts.push(content);
+    for (const embed of message.embeds ?? []) {
+        if (embed.title?.trim())
+            parts.push(`## ${embed.title.trim()}`);
+        if (embed.description?.trim())
+            parts.push(embed.description.trim());
+        for (const field of embed.fields ?? []) {
+            if (field.name?.trim())
+                parts.push(`**${field.name.trim()}**`);
+            if (field.value?.trim())
+                parts.push(field.value.trim());
+        }
+        if (embed.url && !content.includes(embed.url))
+            parts.push(embed.url);
+    }
+    for (const attachment of message.attachments?.values?.() ?? []) {
+        if (String(attachment.contentType ?? "").startsWith("image/")) {
+            parts.push(`![${attachment.name ?? "image"}](${attachment.url})`);
+        }
+    }
+    return parts.join("\n\n").trim();
+}
+
+function toPartner(thread, message) {
+    const markdown = messageMarkdown(message);
+    if (!markdown)
+        return null;
+    const { discord, links } = linksFrom(markdown);
+    return {
+        id: thread.id,
+        name: thread.name,
+        markdown,
+        discord,
+        links,
+        author: message.author?.username ?? null,
+        threadUrl: thread.url ?? null,
+    };
+}
+
+// Every post in the forum: active threads first, then the archived pages, so old
+// ads stay on the website too.
+async function listThreads(channel) {
+    const threads = new Map();
+    const active = await channel.threads.fetchActive();
+    for (const thread of active.threads.values())
+        threads.set(thread.id, thread);
+    let before;
+    for (let page = 0; page < MAX_ARCHIVE_PAGES; page++) {
+        const fetched = await channel.threads.fetchArchived({
+            limit: ARCHIVE_PAGE,
+            type: "public",
+            ...(before ? { before } : {}),
+        });
+        const list = [...fetched.threads.values()];
+        for (const thread of list)
+            threads.set(thread.id, thread);
+        if (!fetched.hasMore || list.length === 0)
+            break;
+        before = list[list.length - 1].archivedTimestamp;
+        if (!before)
+            break;
+    }
+    return [...threads.values()];
+}
+
+async function loadPartners(client) {
+    const channelId = config_1.config.partnersForumChannelId;
+    if (!channelId)
+        return { ok: false, error: "not_configured" };
+    if (!client?.isReady?.())
+        return { ok: false, error: "starting" };
+    let channel = client.channels.cache.get(channelId);
+    if (!channel) {
+        channel = await client.channels.fetch(channelId).catch((err) => {
+            console.error(`[partners] Could not fetch channel ${channelId}:`, err?.message ?? err);
+            return null;
+        });
+    }
+    if (!channel)
+        return { ok: false, error: "channel_unavailable" };
+    if (channel.type !== discord_js_1.ChannelType.GuildForum)
+        return { ok: false, error: "not_forum" };
+    let threads;
+    try {
+        threads = await listThreads(channel);
+    }
+    catch (err) {
+        console.error("[partners] Could not list forum threads:", err?.message ?? err);
+        return { ok: false, error: "list_failed" };
+    }
+    const partners = [];
+    for (let index = 0; index < threads.length; index += FETCH_BATCH) {
+        // A forum thread has the same id as its starter message.
+        const batch = await Promise.all(threads.slice(index, index + FETCH_BATCH).map(async (thread) => {
+            const message = await channel.messages.fetch(thread.id).catch(() => null);
+            return toPartner(thread, message);
+        }));
+        for (const partner of batch) {
+            if (partner)
+                partners.push(partner);
+        }
+    }
+    partners.sort((a, b) => a.name.localeCompare(b.name));
+    return { ok: true, partners, updatedAt: new Date().toISOString() };
+}
+
+async function getPartners(client) {
+    const key = config_1.config.partnersForumChannelId ?? "";
+    if (cache.data && cache.key === key && Date.now() - cache.at < CACHE_TTL_MS) {
+        return { ...cache.data, cached: true };
+    }
+    if (inflight && inflight.key === key)
+        return inflight.promise;
+    const promise = loadPartners(client)
+        .then((result) => {
+        if (result.ok)
+            cache = { key, at: Date.now(), data: result };
+        return result;
+    })
+        .finally(() => {
+        if (inflight?.promise === promise)
+            inflight = null;
+    });
+    inflight = { key, promise };
+    return promise;
+}

@@ -57,6 +57,7 @@ Commands are gated to one staff role id, checked centrally in the interaction di
 | `GET` | `/online` | Online member counts, cached up to 30 seconds |
 | `GET` | `/feedback/types` | Categories the feedback form offers |
 | `POST` | `/feedback` | Submit a report |
+| `GET` | `/partners` | Partner list built from the forum channel set in `PARTNERS_FORUM_CHANNEL_ID`; needs no key |
 | `POST` | `/pchat/files` | Store an encrypted pChat file; needs a Firebase bearer token or `PCHAT_FILES_API_KEY` |
 | `GET` | `/pchat/files/:id` | Download an encrypted pChat file; needs a Firebase bearer token or `PCHAT_FILES_API_KEY` |
 | `GET` | `/pchat/files/lookup?key=` | Find the newest complete encrypted cache upload for a key; needs a Firebase bearer token or `PCHAT_FILES_API_KEY` |
@@ -120,6 +121,12 @@ The normal routes need a Firebase bearer token. A machine client such as MAPI ca
 
 `POST /pchat/files` also accepts optional cache metadata: `key`, `upload`, `part`, `total` and `type`. With a valid key it names the attachment `mapi_<key>_<upload>_<part>of<total>_<type>.bin` instead of a random pChat name. `GET /pchat/files/lookup?key=<key>` scans the file channel for the newest complete upload of that key and answers `{ "ok": true, "contentType": "...", "parts": ["..."] }`, or `404` when none exists.
 
+### Partners
+
+`GET /partners` reads every thread in the forum channel named by `PARTNERS_FORUM_CHANNEL_ID`: active threads and up to 1000 archived threads. Each thread is one partner. The thread title is the partner name and the starter message is the ad text. Embed titles, descriptions and fields and image attachments are added to the text. The reply is `{ "ok": true, "partners": [...], "updatedAt": "..." }`; each partner carries `id`, `name`, `markdown`, `discord`, `links`, `author` and `threadUrl`. The first Discord invite link becomes `discord`; every other URL becomes an entry in `links`. The list is cached for 60 seconds. `503` means the channel id is not set or the bot is still starting; `502` means the channel is missing, is not a forum channel or could not be read.
+
+The bot needs View Channel and Read Message History in the forum channel. Discord returns message text over the REST API only when the **Message Content** privileged intent is enabled in the Developer Portal, so enable it or the ads will have no text.
+
 ### Verification callback
 
 ```http
@@ -166,6 +173,7 @@ Two background tickers write one entry per tick, which is about 4.3k writes a da
 | `REGISTER_COMMANDS` | `true` | Register slash commands at startup |
 | `ANNOUNCEMENTS_CHANNEL_ID`, `ANNOUNCEMENTS_ROLE_ID` | built in | Announcements panel and the role its buttons hand out |
 | `FEEDBACK_CHANNEL_ID`, `FEEDBACK_PING_ROLE_ID` | built in, unset | Where reports land and who gets pinged |
+| `PARTNERS_FORUM_CHANNEL_ID` | unset | Forum channel whose posts (threads) are the partner ads on the website |
 | `PCHAT_FILES_GUILD_ID`, `PCHAT_FILES_CHANNEL_ID` | unset | Private Discord server and channel for encrypted pChat files |
 | `PCHAT_FILES_API_KEY` | unset | Shared service key accepted as `x-api-key` on the pChat file routes |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CONFIG_URL` | unset, built in | Feedback storage |

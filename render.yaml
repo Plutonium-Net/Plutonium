@@ -31,6 +31,10 @@ services:
         value: "1556823271507234866"
       - key: FEEDBACK_PING_ROLE_ID
         sync: false
+      # Forum channel whose posts are the partner ads shown on the website.
+      # Plain channel id, prompted on apply like the other channel ids.
+      - key: PARTNERS_FORUM_CHANNEL_ID
+        sync: false
       # Private Discord server and channel for encrypted pChat file uploads.
       - key: PCHAT_FILES_GUILD_ID
         sync: false

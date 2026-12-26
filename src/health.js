@@ -42,6 +42,7 @@ const feedback_types_1 = require("./lib/feedback-types");
 const pchat_files_1 = require("./lib/pchat-files");
 const status_1 = require("./lib/status");
 const verification_api_1 = require("./lib/verification-api");
+const partners_1 = require("./lib/partners");
 const ws_1 = require("ws");
 const { apiKeyMatches, providedKey } = require("./lib/api-auth");
 const page_1 = require("./page");
@@ -171,6 +172,37 @@ function startHealthServer(client) {
             const nextIn = snapshot.secondsUntilNextCheck;
             const nextLine = typeof nextIn === "number" ? `next check in ${nextIn}s\n` : "next check pending\n";
             res.end(`${heading}${nextLine}${lines.join("\n")}\n`);
+            return;
+        }
+        if (req.method === "GET" && (url.pathname === "/partners" || url.pathname === "/partners/")) {
+            (0, partners_1.getPartners)(client)
+                .then((result) => {
+                if (!result.ok) {
+                    const status = result.error === "not_configured" || result.error === "starting" ? 503 : 502;
+                    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+                    res.end(JSON.stringify({
+                        ok: false,
+                        error: result.error,
+                        message: result.error === "not_configured"
+                            ? "Partners are not wired up on the bot yet; set PARTNERS_FORUM_CHANNEL_ID."
+                            : result.error === "not_forum"
+                                ? "That channel is not a forum channel."
+                                : "Could not read the partner forum just now.",
+                    }) + "\n");
+                    return;
+                }
+                res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" });
+                res.end(`${JSON.stringify(result)}\n`);
+            })
+                .catch((err) => {
+                console.error("[partners] Unhandled error building the partner list:", err);
+                if (!res.headersSent) {
+                    res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+                    res.end(JSON.stringify({ ok: false, error: "internal", message: "Internal error reading the partner forum." }) + "\n");
+                    return;
+                }
+                res.end();
+            });
             return;
         }
         if (req.method === "GET" && url.pathname === "/feedback/types") {
