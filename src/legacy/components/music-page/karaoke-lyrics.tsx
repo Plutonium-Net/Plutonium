@@ -83,21 +83,15 @@ function charTimes(line: LyricLine | null): number[] {
 
   const chars = Array.from(line.text)
   const times: number[] = []
-  let cursor = 0
 
   words.forEach((word, index) => {
-    if (cursor > 0 && chars[cursor] === ' ') {
-      times.push(word.time)
-      cursor += 1
-    }
-
     const next = words[index + 1]?.time ?? word.time + 0.45
     const span = Math.max(0.12, next - word.time)
+    /* Word text keeps its own spaces, so the letters line up with the line text. */
     const letters = Array.from(word.text)
     letters.forEach((_, letter) => {
       times.push(word.time + (span * letter) / letters.length)
     })
-    cursor += letters.length
   })
 
   return times.length === chars.length ? times : []

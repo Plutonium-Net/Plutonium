@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import Icon from '@/ui/icon'
 import { ADULT_BLOCK_MESSAGE, useAdultAllowed } from '@/lib/adult-content'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
 import {
@@ -24,6 +25,21 @@ const SECTIONS: { kind: MediaKind; label: string }[] = [
   { kind: 'tv', label: 'tv shows' },
   { kind: 'anime', label: 'anime' },
 ]
+
+const MEDIA_KINDS: MediaKind[] = ['movie', 'tv', 'anime']
+
+/* Singular section name used by the wrong-section hint. */
+const SECTION_WORD: Record<MediaKind, string> = {
+  movie: 'movie',
+  tv: 'TV show',
+  anime: 'anime',
+}
+
+function sameTitle(a: string, b: string) {
+  const left = a.trim().toLowerCase().replace(/\s+/g, ' ')
+  const right = b.trim().toLowerCase().replace(/\s+/g, ' ')
+  return Boolean(left) && left === right
+}
 
 const SearchIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -78,6 +94,8 @@ const SECTION_ICON: Record<MediaKind, () => React.JSX.Element> = {
   anime: SparkIcon,
 }
 
+type ExpandedLayout = { cols: number; rows: number; height: number | null }
+
 export default function MediaPage({
   initialKind = 'movie',
   initialQuery = '',
@@ -96,6 +114,7 @@ export default function MediaPage({
   const adultAllowed = useAdultAllowed()
   const [adultNotice, setAdultNotice] = useState(false)
 
+  const [sectionHint, setSectionHint] = useState<MediaKind | null>(null)
   const [preview, setPreview] = useState<MediaDetails | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
   const [season, setSeason] = useState(1)
@@ -104,6 +123,11 @@ export default function MediaPage({
   const [playing, setPlaying] = useState<{ item: MediaDetails; season: number; episode: number } | null>(null)
 
   const sentinelRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const pendingBeforeRef = useRef<Map<string, DOMRect> | null>(null)
+  const selectionRef = useRef(0)
+  const [expandedLayout, setExpandedLayout] = useState<ExpandedLayout | null>(null)
+  const previewKey = preview ? `${preview.kind}-${preview.id}` : ''
 
   useEffect(() => {
     setKind(initialKind)
@@ -140,17 +164,53 @@ export default function MediaPage({
     let alive = true
     setStatus('loading')
     setBusy(true)
+    setSectionHint(null)
     const needle = query.trim()
     const timer = window.setTimeout(
       () => {
-        const load = needle ? searchCatalog(kind, needle, adultAllowed) : loadCatalog(kind, 1, cert, adultAllowed)
-        load
-          .then((list) => {
+        if (!needle) {
+          loadCatalog(kind, 1, cert, adultAllowed)
+            .then((list) => {
+              if (!alive) return
+              setItems(list)
+              setPage(1)
+              setHasMore(list.length > 0)
+              setStatus(list.length ? 'ready' : 'empty')
+            })
+            .catch(() => {
+              if (!alive) return
+              setItems([])
+              setStatus('error')
+            })
+            .finally(() => {
+              if (alive) setBusy(false)
+            })
+          return
+        }
+        searchCatalog(kind, needle, adultAllowed)
+          .then(async (list) => {
             if (!alive) return
             setItems(list)
             setPage(1)
-            setHasMore(!needle && list.length > 0)
+            setHasMore(false)
             setStatus(list.length ? 'ready' : 'empty')
+            /* When nothing here has the exact title, check the other sections
+               so a show searched in movies (and the like) gets a hint. */
+            if (list.some((item) => sameTitle(item.name, needle))) return
+            const otherKinds = MEDIA_KINDS.filter((entry) => entry !== kind)
+            const found = await Promise.all(
+              otherKinds.map(async (other) => ({
+                other,
+                items: await searchCatalog(other, needle, adultAllowed).catch(() => [] as MediaItem[]),
+              })),
+            )
+            if (!alive) return
+            const exact = found.find((entry) =>
+              entry.items.some((item) => sameTitle(item.name, needle)),
+            )
+            const suggestion =
+              exact ?? (list.length === 0 ? found.find((entry) => entry.items.length > 0) : undefined)
+            if (suggestion) setSectionHint(suggestion.other)
           })
           .catch(() => {
             if (!alive) return
@@ -192,7 +252,48 @@ export default function MediaPage({
     return () => observer.disconnect()
   }, [kind, page, hasMore, busy, query, cert, adultAllowed])
 
+  function measureGridLayout(): ExpandedLayout | null {
+    const grid = gridRef.current
+    if (!grid) return null
+    const card = grid.querySelector<HTMLElement>('.media-page__card')
+    const style = getComputedStyle(grid)
+    const columns =
+      style.gridTemplateColumns
+        .split(' ')
+        .filter((track) => Number.parseFloat(track) > 0).length || 3
+    const wide = columns >= 4
+    const rows = wide ? 2 : 1
+    const cols = wide ? 4 : Math.min(3, columns)
+    if (!card) return { cols, rows, height: null }
+    const gap = Number.parseFloat(style.rowGap) || 0
+    const height = card.getBoundingClientRect().height
+    return { cols, rows, height: Math.round(rows === 1 ? height : height * 2 + gap) }
+  }
+
+  function captureGridRects() {
+    const grid = gridRef.current
+    const noMotion =
+      document.documentElement.dataset.motion === 'off' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (!grid || noMotion) {
+      pendingBeforeRef.current = null
+      return
+    }
+    const cards = [...grid.querySelectorAll<HTMLElement>('[data-media-key]')]
+    cards.forEach((el) => el.getAnimations().forEach((animation) => animation.cancel()))
+    const rects = new Map<string, DOMRect>()
+    cards.forEach((el) => {
+      const key = el.dataset.mediaKey
+      if (key) rects.set(key, el.getBoundingClientRect())
+    })
+    pendingBeforeRef.current = rects
+  }
+
   function openPreview(item: MediaItem) {
+    captureGridRects()
+    const layout = measureGridLayout()
+    const token = ++selectionRef.current
+    setExpandedLayout(layout)
     setPreviewBusy(true)
     setSeason(1)
     setEpisode(1)
@@ -200,8 +301,9 @@ export default function MediaPage({
     setPreview({ ...item, cert: '', runtime: '', seasons: [] })
     loadDetails(item)
       .then((details) => {
+        if (token !== selectionRef.current) return
         if (!adultAllowed && isAdultCert(details.cert)) {
-          setPreview(null)
+          closePreview()
           setAdultNotice(true)
           return
         }
@@ -209,8 +311,33 @@ export default function MediaPage({
         const first = details.seasons[0]?.number
         if (first) setSeason(first)
       })
-      .catch(() => setPreview({ ...item, cert: 'NR', runtime: '', seasons: [] }))
-      .finally(() => setPreviewBusy(false))
+      .catch(() => {
+        if (token !== selectionRef.current) return
+        setPreview({ ...item, cert: 'NR', runtime: '', seasons: [] })
+      })
+      .finally(() => {
+        if (token === selectionRef.current) setPreviewBusy(false)
+      })
+  }
+
+  function closePreview() {
+    captureGridRects()
+    selectionRef.current += 1
+    setExpandedLayout(null)
+    setPreview(null)
+    setPreviewBusy(false)
+  }
+
+  function watchPreview() {
+    if (!preview) return
+    if (isAdultCert(preview.cert) && !adultAllowed) {
+      closePreview()
+      setAdultNotice(true)
+      return
+    }
+    void document.documentElement.requestFullscreen?.().catch(() => {})
+    setPlaying({ item: preview, season, episode })
+    closePreview()
   }
 
   useEffect(() => {
@@ -234,11 +361,58 @@ export default function MediaPage({
   useEffect(() => {
     if (!preview) return
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setPreview(null)
+      if (event.key === 'Escape') closePreview()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [preview])
+
+  /* Size the expanded card four cards wide by two rows tall when the grid
+     fits four columns, or three cards wide by one row in a three-column grid. */
+  useEffect(() => {
+    const grid = gridRef.current
+    if (!preview || !grid) {
+      setExpandedLayout(null)
+      return undefined
+    }
+    const root: HTMLDivElement = grid
+    function measure() {
+      setExpandedLayout(measureGridLayout())
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(root)
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewKey])
+
+  /* FLIP animation: move cards from their old grid positions to their new ones. */
+  useLayoutEffect(() => {
+    const before = pendingBeforeRef.current
+    pendingBeforeRef.current = null
+    const grid = gridRef.current
+    if (!before || !grid) return
+    grid.querySelectorAll<HTMLElement>('[data-media-key]').forEach((el) => {
+      const key = el.dataset.mediaKey
+      const oldRect = key ? before.get(key) : undefined
+      if (!oldRect) return
+      const newRect = el.getBoundingClientRect()
+      if (!newRect.width || !newRect.height) return
+      const dx = oldRect.left - newRect.left
+      const dy = oldRect.top - newRect.top
+      const sx = oldRect.width / newRect.width
+      const sy = oldRect.height / newRect.height
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) return
+      el.animate(
+        [
+          { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+          { transformOrigin: 'top left', transform: 'translate(0px, 0px) scale(1, 1)' },
+        ],
+        { duration: 1440, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      )
+    })
+  }, [previewKey])
 
   const adult = useMemo(() => (preview ? isAdultCert(preview.cert) : false), [preview])
   const countLabel = query.trim() ? `${items.length} results` : `${items.length} titles`
@@ -358,10 +532,41 @@ export default function MediaPage({
                   <img className="media-page__spinner" src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
                 </div>
               )}
-              <div className="media-page__grid">
-                {items.map((item) => (
-                  <MediaCard key={`${item.kind}-${item.id}`} item={item} onOpen={() => openPreview(item)} />
-                ))}
+              <div
+                className="media-page__grid"
+                ref={gridRef}
+                style={
+                  preview && expandedLayout
+                    ? ({
+                        '--media-expanded-cols': expandedLayout.cols,
+                        '--media-expanded-rows': expandedLayout.rows,
+                        '--media-expanded-min-height': expandedLayout.height
+                          ? `${expandedLayout.height}px`
+                          : '440px',
+                      } as CSSProperties)
+                    : undefined
+                }
+              >
+                {items.map((item) =>
+                  preview && preview.id === item.id && preview.kind === item.kind ? (
+                    <ExpandedMedia
+                      key={`${item.kind}-${item.id}`}
+                      preview={preview}
+                      adult={adult}
+                      detailsBusy={previewBusy}
+                      singleRow={expandedLayout?.rows === 1}
+                      season={season}
+                      episode={episode}
+                      episodes={episodes}
+                      onSeason={setSeason}
+                      onEpisode={setEpisode}
+                      onWatch={watchPreview}
+                      onClose={closePreview}
+                    />
+                  ) : (
+                    <MediaCard key={`${item.kind}-${item.id}`} item={item} onOpen={() => openPreview(item)} />
+                  ),
+                )}
                 {status === 'loading' &&
                   Array.from({ length: 10 }, (_, index) => <span key={`skeleton-${index}`} className="media-page__skeleton" />)}
               </div>
@@ -372,102 +577,40 @@ export default function MediaPage({
         </main>
       </div>
 
-      {preview && (
-        <div
-          className="media-page__preview"
-          role="dialog"
-          aria-modal="true"
-          aria-label={preview.name}
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setPreview(null)
-          }}
-        >
-          <div className="media-page__sheet">
-            <button
-              type="button"
-              className="media-page__sheet-close"
-              onClick={() => setPreview(null)}
-              aria-label="Close preview"
-            >
-              <CloseIcon />
-            </button>
-
-            <div className="media-page__sheet-media">
-              {posterUrl(preview) ? (
-                <img className="media-page__poster" src={posterUrl(preview) ?? ''} alt="" />
-              ) : (
-                <span className="media-page__poster media-page__poster--empty" />
-              )}
-            </div>
-
-            <div className="media-page__sheet-info">
-              <h2 className="media-page__sheet-title">{preview.name}</h2>
-              <div className="media-page__chips">
-                <span className="media-page__chip">{KIND_LABEL[preview.kind]}</span>
-                {preview.year && preview.year !== 'N/A' && <span className="media-page__chip">{preview.year}</span>}
-                {preview.runtime && <span className="media-page__chip">{preview.runtime}</span>}
-                {preview.rating !== 'N/A' && <span className="media-page__chip">{preview.rating}</span>}
-                {preview.cert && preview.cert !== 'NR' && (
-                  <span className={`media-page__chip${adult ? ' is-adult' : ''}`}>{preview.cert}</span>
-                )}
-              </div>
-
-              <p className="media-page__overview">{preview.overview || 'No description available yet.'}</p>
-
-              {preview.kind !== 'movie' && preview.seasons.length > 0 && (
-                <div className="media-page__pickers">
-                  <label className="media-page__picker">
-                    <span>season</span>
-                    <select value={season} onChange={(event) => setSeason(Number(event.target.value))}>
-                      {preview.seasons.map((option) => (
-                        <option key={option.number} value={option.number}>
-                          {option.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="media-page__picker">
-                    <span>episode</span>
-                    <select value={episode} onChange={(event) => setEpisode(Number(event.target.value))}>
-                      {(episodes.length ? episodes : Array.from({ length: 1 }, (_, index) => ({ number: index + 1, name: 'Episode 1' }))).map(
-                        (option) => (
-                          <option key={option.number} value={option.number}>
-                            {`E${option.number} · ${option.name}`}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  </label>
-                </div>
-              )}
-
-              <div className="media-page__actions">
-                <button
-                  type="button"
-                  className="media-page__watch"
-                  onClick={() => {
-                    if (isAdultCert(preview.cert) && !adultAllowed) {
-                      setPreview(null)
-                      setAdultNotice(true)
-                      return
-                    }
-                    void document.documentElement.requestFullscreen?.().catch(() => {})
-                    setPlaying({ item: preview, season, episode })
-                    setPreview(null)
-                  }}
-                >
-                  <PlayIcon />
-                  watch now
-                </button>
-                {previewBusy && <span className="media-page__hint">loading details…</span>}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {playing && (
         <MediaPlayer item={playing.item} season={playing.season} episode={playing.episode} onClose={() => setPlaying(null)} />
+      )}
+
+      {sectionHint && (
+        <div className="media-page__hint-toast" role="status" aria-live="polite">
+          <Icon name="info" />
+          <p>
+            You're in the {SECTION_WORD[kind]} section. Are you sure you weren't looking up something
+            in the other section?
+          </p>
+          <button
+            type="button"
+            className="media-page__hint-switch"
+            onClick={() => {
+              const next = sectionHint
+              setSectionHint(null)
+              setCert(null)
+              setAdultNotice(false)
+              setKind(next)
+            }}
+          >
+            Switch to {SECTIONS.find((section) => section.kind === sectionHint)?.label}
+          </button>
+          <button
+            type="button"
+            className="media-page__hint-close"
+            aria-label="Dismiss"
+            onClick={() => setSectionHint(null)}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
       )}
     </div>
   )
@@ -478,7 +621,13 @@ function MediaCard({ item, onOpen }: { item: MediaItem; onOpen: () => void }) {
   const src = posterUrl(item)
 
   return (
-    <button type="button" className="media-page__card" onClick={onOpen} title={item.name}>
+    <button
+      type="button"
+      className="media-page__card"
+      data-media-key={`${item.kind}-${item.id}`}
+      onClick={onOpen}
+      title={item.name}
+    >
       <span className="media-page__card-art">
         {src && !broken ? (
           <img
@@ -498,6 +647,115 @@ function MediaCard({ item, onOpen }: { item: MediaItem; onOpen: () => void }) {
       </span>
       <span className="media-page__card-name">{item.name}</span>
     </button>
+  )
+}
+
+function ExpandedMedia({
+  preview,
+  adult,
+  detailsBusy,
+  singleRow,
+  season,
+  episode,
+  episodes,
+  onSeason,
+  onEpisode,
+  onWatch,
+  onClose,
+}: {
+  preview: MediaDetails
+  adult: boolean
+  detailsBusy: boolean
+  singleRow: boolean
+  season: number
+  episode: number
+  episodes: MediaEpisode[]
+  onSeason: (value: number) => void
+  onEpisode: (value: number) => void
+  onWatch: () => void
+  onClose: () => void
+}) {
+  const poster = posterUrl(preview)
+  const episodeOptions = episodes.length
+    ? episodes
+    : Array.from({ length: 1 }, (_, index) => ({ number: index + 1, name: 'Episode 1' }))
+
+  return (
+    <article
+      className={`media-page__expanded${singleRow ? ' is-single-row' : ''}`}
+      role="region"
+      aria-label={preview.name}
+      data-media-key={`${preview.kind}-${preview.id}`}
+    >
+      <div className="media-page__expanded-inner">
+        <button
+          type="button"
+          className="media-page__sheet-close"
+          onClick={onClose}
+          aria-label="Collapse preview"
+        >
+          <Icon name="close" />
+        </button>
+
+        <div className="media-page__expanded-media">
+          {poster ? (
+            <img className="media-page__poster" src={poster} alt="" />
+          ) : (
+            <span className="media-page__poster media-page__poster--empty">
+              <FilmIcon />
+            </span>
+          )}
+        </div>
+
+        <div className="media-page__expanded-info">
+          <h2 className="media-page__expanded-title">{preview.name}</h2>
+          <div className="media-page__chips">
+            <span className="media-page__chip">{KIND_LABEL[preview.kind]}</span>
+            {preview.year && preview.year !== 'N/A' && <span className="media-page__chip">{preview.year}</span>}
+            {preview.runtime && <span className="media-page__chip">{preview.runtime}</span>}
+            {preview.rating !== 'N/A' && <span className="media-page__chip">{preview.rating}</span>}
+            {preview.cert && preview.cert !== 'NR' && (
+              <span className={`media-page__chip${adult ? ' is-adult' : ''}`}>{preview.cert}</span>
+            )}
+          </div>
+
+          <p className="media-page__overview">{preview.overview || 'No description available yet.'}</p>
+
+          {preview.kind !== 'movie' && preview.seasons.length > 0 && (
+            <div className="media-page__pickers">
+              <label className="media-page__picker">
+                <span>season</span>
+                <select value={season} onChange={(event) => onSeason(Number(event.target.value))}>
+                  {preview.seasons.map((option) => (
+                    <option key={option.number} value={option.number}>
+                      {option.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="media-page__picker">
+                <span>episode</span>
+                <select value={episode} onChange={(event) => onEpisode(Number(event.target.value))}>
+                  {episodeOptions.map((option) => (
+                    <option key={option.number} value={option.number}>
+                      {`E${option.number} · ${option.name}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+
+          <div className="media-page__actions">
+            <button type="button" className="media-page__watch" onClick={onWatch}>
+              <PlayIcon />
+              watch now
+            </button>
+            {detailsBusy && <span className="media-page__hint">loading details…</span>}
+          </div>
+        </div>
+      </div>
+    </article>
   )
 }
 
