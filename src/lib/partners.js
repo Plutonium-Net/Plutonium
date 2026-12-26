@@ -25,14 +25,20 @@ let inflight = null;
 function linksFrom(text) {
     const links = [];
     let discord = null;
+    const seen = new Set();
     for (const match of text.matchAll(URL_RE)) {
-        const href = match[0].replace(/[.,;:!?]+$/, "");
+        // Markdown emphasis next to a URL (`**https://...**`) is not part of it.
+        const href = match[0].replace(/[.,;:!?*_~`]+$/, "");
         if (BARE_DISCORD_RE.test(href)) {
             if (!discord)
                 discord = href;
         }
-        else if (!links.includes(href)) {
-            links.push(href);
+        else {
+            const key = href.replace(/\/+$/, "");
+            if (!seen.has(key)) {
+                seen.add(key);
+                links.push(href);
+            }
         }
     }
     if (!discord) {
@@ -51,21 +57,26 @@ function messageMarkdown(message) {
         return "";
     const parts = [];
     const content = (message.content ?? "").trim();
-    if (content)
+    if (content) {
         parts.push(content);
-    for (const embed of message.embeds ?? []) {
-        if (embed.title?.trim())
-            parts.push(`## ${embed.title.trim()}`);
-        if (embed.description?.trim())
-            parts.push(embed.description.trim());
-        for (const field of embed.fields ?? []) {
-            if (field.name?.trim())
-                parts.push(`**${field.name.trim()}**`);
-            if (field.value?.trim())
-                parts.push(field.value.trim());
+    }
+    else {
+        // Link-preview embeds are noise when there is text. With no text they
+        // are the ad, so use what they carry.
+        for (const embed of message.embeds ?? []) {
+            if (embed.title?.trim())
+                parts.push(`## ${embed.title.trim()}`);
+            if (embed.description?.trim())
+                parts.push(embed.description.trim());
+            for (const field of embed.fields ?? []) {
+                if (field.name?.trim())
+                    parts.push(`**${field.name.trim()}**`);
+                if (field.value?.trim())
+                    parts.push(field.value.trim());
+            }
+            if (embed.url)
+                parts.push(embed.url);
         }
-        if (embed.url && !content.includes(embed.url))
-            parts.push(embed.url);
     }
     for (const attachment of message.attachments?.values?.() ?? []) {
         if (String(attachment.contentType ?? "").startsWith("image/")) {
@@ -80,6 +91,10 @@ function toPartner(thread, message) {
     if (!markdown)
         return null;
     const { discord, links } = linksFrom(markdown);
+    // A partner ad must have a server invite. Other forum posts (rules, guides)
+    // are not partners.
+    if (!discord)
+        return null;
     return {
         id: thread.id,
         name: thread.name,
