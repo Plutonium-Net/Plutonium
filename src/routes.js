@@ -68,9 +68,9 @@ const statusPage = `<!doctype html>
   <div id="providers" class="pills"></div>
   <h2>Routes</h2>
   <ul>
-    <li><code>GET /api/books/search?q=&amp;limit=&amp;source=</code> — search manga. <code>source</code>: mangadex, anilist or all</li>
+    <li><code>GET /api/books/search?q=&amp;limit=&amp;source=&amp;adult=</code> — search manga. <code>source</code>: mangadex, anilist or all. <code>adult=only</code> returns adult titles only; leave it out for the safe list</li>
     <li><code>GET /api/books/trending?limit=</code> — trending manga from AniList</li>
-    <li><code>GET /api/books/browse?source=&amp;limit=&amp;page=</code> — popular titles per source (mangadex, anilist or all)</li>
+    <li><code>GET /api/books/browse?source=&amp;limit=&amp;page=&amp;adult=</code> — popular titles per source (mangadex, anilist or all). <code>adult=only</code> returns adult titles only</li>
     <li><code>GET /api/books/manga/:source/:id</code> — details; MangaDex also returns its chapters</li>
     <li><code>GET /api/books/chapter/:id</code> — MangaDex chapter pages with proxy links</li>
     <li><code>GET /api/books/image?u=</code> — image proxy for covers and pages</li>
@@ -144,7 +144,8 @@ export async function handleRequest(req, res) {
     }
     const limit = clampInt(params.get('limit'), { min: 1, max: 25, fallback: 12 })
     const source = trimString(params.get('source'), 20).toLowerCase() || undefined
-    const result = await searchAll(q, { limit, source })
+    const adult = params.get('adult') === 'only' ? 'only' : 'off'
+    const result = await searchAll(q, { limit, source, adult })
     json(res, 200, { query: q, limit, ...result, attribution: ATTRIBUTION })
     return
   }
@@ -153,7 +154,8 @@ export async function handleRequest(req, res) {
     const limit = clampInt(params.get('limit'), { min: 1, max: 25, fallback: 24 })
     const page = clampInt(params.get('page'), { min: 1, max: 1000, fallback: 1 })
     const source = trimString(params.get('source'), 20).toLowerCase() || undefined
-    const result = await browseAll({ source, limit, page })
+    const adult = params.get('adult') === 'only' ? 'only' : 'off'
+    const result = await browseAll({ source, limit, page, adult })
     json(res, 200, { ...result, attribution: ATTRIBUTION })
     return
   }
@@ -177,6 +179,7 @@ export async function handleRequest(req, res) {
       lang: trimString(params.get('lang'), 12) || undefined,
       limit: clampInt(params.get('limit'), { min: 1, max: 100, fallback: 30 }),
       offset: clampInt(params.get('offset'), { min: 0, max: 100000, fallback: 0 }),
+      adult: params.get('adult') === 'only' ? 'only' : 'off',
     }
     const result = await getManga(source, id, options)
     json(res, 200, { ...result, attribution: ATTRIBUTION })

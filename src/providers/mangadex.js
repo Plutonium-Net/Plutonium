@@ -12,6 +12,11 @@ export function isMangaId(value) {
   return UUID_RE.test(String(value || ''))
 }
 
+/* Safe by default. Adult-only requests return erotica and pornographic only. */
+function ratingsFor(adult) {
+  return adult === 'only' ? ['erotica', 'pornographic'] : ['safe', 'suggestive']
+}
+
 export function pickTitle(title = {}, altTitles = []) {
   const titles = title && typeof title === 'object' ? title : {}
   const alts = Array.isArray(altTitles) ? altTitles.filter((alt) => alt && typeof alt === 'object') : []
@@ -137,10 +142,10 @@ async function request(path, params) {
 
 export const mangadex = {
   id: 'mangadex',
-  async search(queryText, { limit = 12, offset = 0, lang } = {}) {
+  async search(queryText, { limit = 12, offset = 0, lang, adult = 'off' } = {}) {
     const text = trimString(queryText, 120)
     if (!text) return { items: [], total: 0 }
-    const key = `mangadex:search:${text}:${limit}:${offset}:${lang || ''}`
+    const key = `mangadex:search:${text}:${limit}:${offset}:${lang || ''}:${adult}`
     return cache.wrap(key, config.ttl.search, async () => {
       const response = await request('/manga', {
         title: text,
@@ -148,7 +153,7 @@ export const mangadex = {
         offset,
         'order[relevance]': 'desc',
         'includes[]': ['cover_art', 'author', 'artist'],
-        'contentRating[]': ['safe', 'suggestive'],
+        'contentRating[]': ratingsFor(adult),
         hasAvailableChapters: 'true',
       })
       const items = (response.data ?? []).map(mapManga)
@@ -156,15 +161,15 @@ export const mangadex = {
     })
   },
 
-  async browse({ limit = 24, offset = 0 } = {}) {
-    const key = `mangadex:browse:${limit}:${offset}`
+  async browse({ limit = 24, offset = 0, adult = 'off' } = {}) {
+    const key = `mangadex:browse:${limit}:${offset}:${adult}`
     return cache.wrap(key, config.ttl.search, async () => {
       const response = await request('/manga', {
         limit,
         offset,
         'order[followedCount]': 'desc',
         'includes[]': ['cover_art', 'author', 'artist'],
-        'contentRating[]': ['safe', 'suggestive'],
+        'contentRating[]': ratingsFor(adult),
         hasAvailableChapters: 'true',
       })
       const items = (response.data ?? []).map(mapManga)
@@ -180,10 +185,10 @@ export const mangadex = {
     })
   },
 
-  async getChapters(id, { limit = 30, offset = 0, lang } = {}) {
+  async getChapters(id, { limit = 30, offset = 0, lang, adult = 'off' } = {}) {
     if (!isMangaId(id)) throw new UpstreamError('MangaDex manga id is not valid', { status: 400 })
     const languages = lang ? [lang] : config.languages
-    const key = `mangadex:chapters:${id}:${limit}:${offset}:${languages.join(',')}`
+    const key = `mangadex:chapters:${id}:${limit}:${offset}:${languages.join(',')}:${adult}`
     return cache.wrap(key, config.ttl.chapters, async () => {
       const response = await request(`/manga/${id}/feed`, {
         limit,
@@ -191,7 +196,7 @@ export const mangadex = {
         'translatedLanguage[]': languages,
         'order[volume]': 'asc',
         'order[chapter]': 'asc',
-        'contentRating[]': ['safe', 'suggestive'],
+        'contentRating[]': ratingsFor(adult),
         'includes[]': ['scanlation_group'],
       })
       const items = (response.data ?? []).map(mapChapter)

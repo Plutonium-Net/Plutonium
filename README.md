@@ -34,10 +34,10 @@ Node does not read `.env` by itself. Set the variables in your shell or process 
 | --- | --- |
 | `GET /` | Status page with live provider state and the route list |
 | `GET /health` | Health JSON with configured sources and cache size |
-| `GET /api/books/search?q=&limit=&source=` | Search manga. `source` is `all` (default), `mangadex`, `anilist` or `anisearch`. `limit` is 1-25, default 12. `source=anisearch` needs a numeric ID as `q`. |
+| `GET /api/books/search?q=&limit=&source=&adult=` | Search manga. `source` is `all` (default), `mangadex`, `anilist` or `anisearch`. `limit` is 1-25, default 12. `source=anisearch` needs a numeric ID as `q`. Add `adult=only` for adult titles only; without it adult titles are filtered out. |
 | `GET /api/books/trending?limit=` | Trending manga from AniList |
-| `GET /api/books/browse?source=&limit=&page=` | Popular titles for one source or `all`. `source`: mangadex, anilist or all. `limit` is 1-25, default 24. `page` is 1-1000, default 1. Each source keeps its own page and total. |
-| `GET /api/books/manga/:source/:id` | Manga details. For `mangadex` this also returns `chapters` (`limit` 1-100, default 30, `offset`, `lang`). |
+| `GET /api/books/browse?source=&limit=&page=&adult=` | Popular titles for one source or `all`. `source`: mangadex, anilist or all. `limit` is 1-25, default 24. `page` is 1-1000, default 1. Each source keeps its own page and total. Add `adult=only` for adult titles only; without it adult titles are filtered out. |
+| `GET /api/books/manga/:source/:id` | Manga details. For `mangadex` this also returns `chapters` (`limit` 1-100, default 30, `offset`, `lang`). Adult titles return 403 unless the request adds `adult=only`. |
 | `GET /api/books/chapter/:id?quality=saver` | MangaDex chapter pages. Each page has its original `url` and a `proxy` link through this server. `quality=saver` (or `dataSaver=1`) uses the smaller images. |
 | `GET /api/books/image?u=` | Image proxy for covers and pages. Only https URLs on allowed hosts are fetched, redirects are checked again, size is capped and only `image/*` answers pass. |
 | `GET /api/books/source` | Configured sources and the attribution lines |

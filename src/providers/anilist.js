@@ -88,10 +88,10 @@ async function graphql(query, variables = {}) {
   return data?.data
 }
 
-const SEARCH = `query ($search: String, $perPage: Int, $page: Int, $sort: [MediaSort]) {
+const SEARCH = `query ($search: String, $perPage: Int, $page: Int, $isAdult: Boolean, $sort: [MediaSort]) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { total currentPage lastPage hasNextPage }
-    media(search: $search, type: MANGA, isAdult: false, sort: $sort) { ${FIELDS} }
+    media(search: $search, type: MANGA, isAdult: $isAdult, sort: $sort) { ${FIELDS} }
   }
 }`
 
@@ -99,9 +99,11 @@ const BY_ID = `query ($id: Int) {
   Media(id: $id, type: MANGA) { ${FIELDS} }
 }`
 
-async function pageOf(query, variables) {
+async function pageOf(query, variables, adult = 'off') {
   const data = await graphql(query, variables)
-  const media = (data?.Page?.media ?? []).filter((entry) => entry && !entry.isAdult)
+  const media = (data?.Page?.media ?? []).filter(
+    (entry) => entry && (adult === 'only' ? entry.isAdult : !entry.isAdult),
+  )
   return {
     items: media.map(mapMedia).filter(Boolean),
     total: Number.isFinite(data?.Page?.pageInfo?.total) ? data.Page.pageInfo.total : media.length,
@@ -110,23 +112,31 @@ async function pageOf(query, variables) {
 
 export const anilist = {
   id: 'anilist',
-  async search(queryText, { limit = 12, page = 1 } = {}) {
+  async search(queryText, { limit = 12, page = 1, adult = 'off' } = {}) {
     const text = trimString(queryText, 120)
     if (!text) return { items: [], total: 0 }
-    return cache.wrap(`anilist:search:${text}:${limit}:${page}`, config.ttl.search, () =>
-      pageOf(SEARCH, { search: text, perPage: limit, page, sort: ['SEARCH_MATCH'] }),
+    return cache.wrap(`anilist:search:${text}:${limit}:${page}:${adult}`, config.ttl.search, () =>
+      pageOf(
+        SEARCH,
+        { search: text, perPage: limit, page, isAdult: adult === 'only', sort: ['SEARCH_MATCH'] },
+        adult,
+      ),
     )
   },
 
   async trending({ limit = 12, page = 1 } = {}) {
     return cache.wrap(`anilist:trending:${limit}:${page}`, config.ttl.search, () =>
-      pageOf(SEARCH, { perPage: limit, page, sort: ['TRENDING_DESC'] }),
+      pageOf(SEARCH, { perPage: limit, page, isAdult: false, sort: ['TRENDING_DESC'] }, 'off'),
     )
   },
 
-  async browse({ limit = 24, page = 1 } = {}) {
-    return cache.wrap(`anilist:browse:${limit}:${page}`, config.ttl.search, () =>
-      pageOf(SEARCH, { perPage: limit, page, sort: ['POPULARITY_DESC'] }),
+  async browse({ limit = 24, page = 1, adult = 'off' } = {}) {
+    return cache.wrap(`anilist:browse:${limit}:${page}:${adult}`, config.ttl.search, () =>
+      pageOf(
+        SEARCH,
+        { perPage: limit, page, isAdult: adult === 'only', sort: ['POPULARITY_DESC'] },
+        adult,
+      ),
     )
   },
 
