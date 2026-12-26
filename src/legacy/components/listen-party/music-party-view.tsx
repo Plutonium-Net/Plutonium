@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import Icon from '@/ui/icon'
+import Switch from '@/ui/switch'
 import { useListenParty } from '@/legacy/hooks/use-listen-party'
 import { useMusicPlayer } from '@/legacy/hooks/use-music-player'
 import {
@@ -83,9 +85,9 @@ export default function MusicPartyView() {
 
   return (
     <div className="party-view">
-      <section className="party-view__hero">
+      <section className="party-view__hero glass">
         <div className="party-view__hero-copy">
-          <p className="party-view__eyebrow">listening party</p>
+          <p className="party-view__eyebrow">Listening party</p>
           <h2>{track?.title || meta?.title || 'Music party'}</h2>
           <p className="party-view__sub">
             {party.role === 'host' ? 'You are hosting' : `Hosted by ${meta?.hostName ?? 'a member'}`}
@@ -94,43 +96,43 @@ export default function MusicPartyView() {
           </p>
         </div>
         {canManage && meta && party.meta?.kind === 'music' && (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={meta.allowControl}
-            className={`party-view__switch${meta.allowControl ? ' is-on' : ''}`}
-            onClick={() => void setListenPartyControl(!meta.allowControl)}
-            title="Let guests play, skip, seek and add songs"
-          >
-            <span className="party-view__switch-track" aria-hidden="true">
-              <span />
-            </span>
-            <span className="party-view__switch-copy">
-              <strong>guest control</strong>
-              <span>{meta.allowControl ? 'on · guests can change the music' : 'off · only you and admins'}</span>
-            </span>
-          </button>
+          <div className="party-view__switch">
+            <div className="party-view__switch-copy">
+              <strong>Guest control</strong>
+              <span>
+                {meta.allowControl ? 'On · guests can change the music' : 'Off · only you and admins'}
+              </span>
+            </div>
+            <Switch
+              label="Let guests play, skip, seek and add songs"
+              checked={meta.allowControl}
+              onChange={(next) => void setListenPartyControl(next)}
+            />
+          </div>
         )}
       </section>
 
       <p className={`party-view__status${canControl ? ' is-allowed' : ''}`}>
-        {canControl
-          ? party.role === 'host'
-            ? 'You control playback and the queue. Invite members from the headphones button in the player bar.'
-            : 'You can play, skip, seek and add songs to the shared queue.'
-          : 'Only the host can change the music. You can still listen and change your own volume.'}
+        <Icon name={canControl ? 'graphic_eq' : 'info'} />
+        <span>
+          {canControl
+            ? party.role === 'host'
+              ? 'You control playback and the queue. Invite members from the headphones button in the player bar.'
+              : 'You can play, skip, seek and add songs to the shared queue.'
+            : 'Only the host can change the music. You can still listen and change your own volume.'}
+        </span>
       </p>
 
       <div className="party-view__grid">
-        <section className="party-view__card party-view__now">
+        <section className="party-view__card party-view__now glass">
           <div className="party-view__art">
             {artwork ? (
               <img src={artwork} alt="" draggable={false} />
             ) : (
-              <span aria-hidden="true">♪</span>
+              <Icon name="music_note" />
             )}
           </div>
-          <p className="party-view__eyebrow">{playing ? 'now playing' : track ? 'paused' : 'waiting'}</p>
+          <p className="party-view__eyebrow">{playing ? 'Now playing' : track ? 'Paused' : 'Waiting'}</p>
           <h3>{track?.title ?? 'Nothing playing'}</h3>
           <p className="party-view__sub">
             {track
@@ -139,9 +141,12 @@ export default function MusicPartyView() {
           </p>
         </section>
 
-        <section className="party-view__card party-view__queue">
+        <section className="party-view__card party-view__queue glass">
           <div className="party-view__card-head">
-            <h3>shared queue</h3>
+            <div className="party-view__card-title">
+              <Icon name="queue_music" />
+              <h3>Shared queue</h3>
+            </div>
             <span className="party-view__count">{player.queue.length}</span>
           </div>
           {player.queue.length === 0 && (
@@ -169,7 +174,9 @@ export default function MusicPartyView() {
                       disabled={!canControl}
                       title={canControl ? `Play ${item.title}` : 'Only the host can change the song'}
                     >
-                      <span className="party-view__queue-index">{current ? '▶' : index + 1}</span>
+                      <span className="party-view__queue-index">
+                        {current ? <Icon name="graphic_eq" /> : index + 1}
+                      </span>
                       <span className="party-view__queue-text">
                         <span className="party-view__queue-title">{item.title}</span>
                         <span className="party-view__queue-artist">{item.artist || 'Unknown artist'}</span>
@@ -183,7 +190,7 @@ export default function MusicPartyView() {
                         aria-label={`Remove ${item.title} from the queue`}
                         title="Remove from queue"
                       >
-                        ×
+                        <Icon name="close" />
                       </button>
                     )}
                   </li>
@@ -193,27 +200,35 @@ export default function MusicPartyView() {
           )}
         </section>
 
-        <section className="party-view__card party-view__add">
+        <section className="party-view__card party-view__add glass">
           <div className="party-view__card-head">
-            <h3>add a song</h3>
+            <div className="party-view__card-title">
+              <Icon name="library_add" />
+              <h3>Add a song</h3>
+            </div>
           </div>
           {!canControl && (
             <p className="party-view__note">
               Only the host can add songs right now. Ask the host for control or to make you an admin.
             </p>
           )}
-          <label className="party-view__search">
-            <span aria-hidden="true">⌕</span>
+          <label className="field party-view__search">
+            <Icon name="search" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="search songs, artists…"
+              placeholder="Search songs, artists…"
               aria-label="Search songs to add"
               spellCheck={false}
             />
             {query.length > 0 && (
-              <button type="button" onClick={() => setQuery('')} aria-label="Clear search">
-                ×
+              <button
+                type="button"
+                className="icon-btn party-view__search-clear"
+                onClick={() => setQuery('')}
+                aria-label="Clear search"
+              >
+                <Icon name="close" />
               </button>
             )}
           </label>
@@ -237,7 +252,8 @@ export default function MusicPartyView() {
                     disabled={!canControl}
                     title={canControl ? 'Add to the shared queue' : 'Only the host can add songs'}
                   >
-                    + add
+                    <Icon name="add" />
+                    Add
                   </button>
                 </li>
               ))}

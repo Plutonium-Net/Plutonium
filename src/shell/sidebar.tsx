@@ -19,6 +19,7 @@ const PAGES: PageItem[] = [
   { id: 'vms', label: 'VMs', icon: 'computer' },
   { id: 'music', label: 'Music', icon: 'music_note' },
   { id: 'media', label: 'Media', icon: 'movie' },
+  { id: 'literature', label: 'Literature', icon: 'menu_book' },
   { id: 'members', label: 'Social', icon: 'group' },
 ]
 

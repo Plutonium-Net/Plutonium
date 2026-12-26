@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Icon from '@/ui/icon'
 import AuthPanel from '@/ui/auth-panel'
+import Switch from '@/ui/switch'
 import { useAccount } from '@/hooks/use-account'
+import { setAdultAllowed, useAdultAllowed } from '@/lib/adult-content'
 import { clearLockPin, isValidPin, saveLockPin, useLockPin } from '@/lib/lock-pin'
 
 function LockPinCard() {
@@ -88,6 +90,35 @@ function LockPinCard() {
   )
 }
 
+function AdultSettingCard() {
+  const { user } = useAccount()
+  const allowed = useAdultAllowed()
+  return (
+    <section className="settings-card glass">
+      <h2 className="settings-card__title">18+ content</h2>
+      <p className="settings-card__desc">
+        Set whether you are 18 or older. This unlocks 18+ literature and media on Plutonium. You can change this only
+        here, in Account settings.
+      </p>
+      <div className="setting-row">
+        <div>
+          <div className="setting-row__title">I am 18 or older</div>
+          <div className="setting-row__desc">
+            {allowed ? '18+ literature and media are unlocked.' : '18+ literature and media are locked.'}{' '}
+            {user
+              ? 'This setting is saved to your account.'
+              : 'Sign in to sync this setting to your account. Otherwise it is saved on this device.'}
+          </div>
+        </div>
+        <div className="setting-row__control">
+          <span className="setting-row__value">{allowed ? 'On' : 'Off'}</span>
+          <Switch label="I am 18 or older" checked={allowed} onChange={setAdultAllowed} />
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function AccountSection() {
   return (
     <>
@@ -102,6 +133,7 @@ export default function AccountSection() {
         </p>
         <AuthPanel />
       </section>
+      <AdultSettingCard />
       <LockPinCard />
     </>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { ADULT_BLOCK_MESSAGE, useAdultAllowed } from '@/lib/adult-content'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
 import {
   KIND_LABEL,
@@ -92,6 +93,8 @@ export default function MediaPage({
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(true)
   const [busy, setBusy] = useState(false)
+  const adultAllowed = useAdultAllowed()
+  const [adultNotice, setAdultNotice] = useState(false)
 
   const [preview, setPreview] = useState<MediaDetails | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
@@ -110,6 +113,16 @@ export default function MediaPage({
   useEffect(() => {
     setQuery(initialQuery)
   }, [initialQuery])
+
+  useEffect(() => {
+    if (adultAllowed) {
+      setAdultNotice(false)
+      return
+    }
+    setCert((current) => (current && isAdultCert(current) ? null : current))
+    setPreview((current) => (current && isAdultCert(current.cert) ? null : current))
+    setPlaying((current) => (current && isAdultCert(current.item.cert) ? null : current))
+  }, [adultAllowed])
 
   usePresenceActivity(
     playing
@@ -130,7 +143,7 @@ export default function MediaPage({
     const needle = query.trim()
     const timer = window.setTimeout(
       () => {
-        const load = needle ? searchCatalog(kind, needle) : loadCatalog(kind, 1, cert)
+        const load = needle ? searchCatalog(kind, needle, adultAllowed) : loadCatalog(kind, 1, cert, adultAllowed)
         load
           .then((list) => {
             if (!alive) return
@@ -154,7 +167,7 @@ export default function MediaPage({
       alive = false
       window.clearTimeout(timer)
     }
-  }, [kind, query, cert])
+  }, [kind, query, cert, adultAllowed])
 
   useEffect(() => {
     if (query.trim() || !hasMore || busy) return
@@ -164,7 +177,7 @@ export default function MediaPage({
       (entries) => {
         if (!entries[0]?.isIntersecting) return
         setBusy(true)
-        loadCatalog(kind, page + 1, cert)
+        loadCatalog(kind, page + 1, cert, adultAllowed)
           .then((next) => {
             setItems((current) => [...current, ...next.filter((item) => !current.some((seen) => seen.id === item.id))])
             setPage((current) => current + 1)
@@ -177,7 +190,7 @@ export default function MediaPage({
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [kind, page, hasMore, busy, query, cert])
+  }, [kind, page, hasMore, busy, query, cert, adultAllowed])
 
   function openPreview(item: MediaItem) {
     setPreviewBusy(true)
@@ -187,6 +200,11 @@ export default function MediaPage({
     setPreview({ ...item, cert: '', runtime: '', seasons: [] })
     loadDetails(item)
       .then((details) => {
+        if (!adultAllowed && isAdultCert(details.cert)) {
+          setPreview(null)
+          setAdultNotice(true)
+          return
+        }
         setPreview(details)
         const first = details.seasons[0]?.number
         if (first) setSeason(first)
@@ -286,7 +304,10 @@ export default function MediaPage({
               <button
                 type="button"
                 className={cert === null ? 'is-active' : ''}
-                onClick={() => setCert(null)}
+                onClick={() => {
+                  setAdultNotice(false)
+                  setCert(null)
+                }}
               >
                 all ages
               </button>
@@ -295,12 +316,25 @@ export default function MediaPage({
                   key={option}
                   type="button"
                   className={cert === option ? 'is-active' : ''}
-                  onClick={() => setCert(option)}
+                  onClick={() => {
+                    if (isAdultCert(option) && !adultAllowed) {
+                      setAdultNotice(true)
+                      return
+                    }
+                    setAdultNotice(false)
+                    setCert(option)
+                  }}
                 >
                   {option}
                 </button>
               ))}
             </div>
+          )}
+
+          {adultNotice && !adultAllowed && (
+            <p className="media-page__note media-page__age-notice" role="alert">
+              {ADULT_BLOCK_MESSAGE}
+            </p>
           )}
 
           {status === 'error' && (
@@ -412,6 +446,11 @@ export default function MediaPage({
                   type="button"
                   className="media-page__watch"
                   onClick={() => {
+                    if (isAdultCert(preview.cert) && !adultAllowed) {
+                      setPreview(null)
+                      setAdultNotice(true)
+                      return
+                    }
                     void document.documentElement.requestFullscreen?.().catch(() => {})
                     setPlaying({ item: preview, season, episode })
                     setPreview(null)

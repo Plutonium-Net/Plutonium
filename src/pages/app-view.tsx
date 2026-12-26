@@ -14,6 +14,7 @@ const PTransferPage = lazy(() => import('@/legacy/components/ptransfer-page/ptra
 const GamesPage = lazy(() => import('@/legacy/components/games-page/games-page'))
 const McPage = lazy(() => import('@/legacy/components/mc-page/mc-page'))
 const MediaPage = lazy(() => import('@/legacy/components/media-page/media-page'))
+const LiteraturePage = lazy(() => import('@/legacy/components/literature-page/literature-page'))
 const MusicPage = lazy(() => import('@/legacy/components/music-page/music-page'))
 const PartnersPage = lazy(() => import('@/legacy/components/partners-page/partners-page'))
 const SoundsPage = lazy(() => import('@/legacy/components/sounds-page/sounds-page'))
@@ -26,6 +27,7 @@ const VmsPage = lazy(() => import('@/legacy/components/vms-page/vms-page'))
 const FEATURE_IDS = new Set([
   'games',
   'media',
+  'literature',
   'cloud-gaming',
   'vms',
   'playables',
@@ -75,6 +77,10 @@ function AppViewInner({ page }: { page: PlutoRoute }) {
     const category = (page.params.get('category') ?? '').toLowerCase()
     const initialKind = category === 'a' || category === 'anime' ? 'anime' : category === 't' || category === 'tv' ? 'tv' : 'movie'
     return <MediaPage initialKind={initialKind} initialQuery={queryOf(page)} />
+  }
+
+  if (page.id === 'literature') {
+    return <LiteraturePage initialQuery={queryOf(page)} />
   }
 
   if (page.id === 'cloud-gaming') {

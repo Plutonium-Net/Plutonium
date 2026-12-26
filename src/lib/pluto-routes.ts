@@ -5,6 +5,7 @@ const PLUTO_PAGES: Record<string, string> = {
   ai: 'AI',
   vms: 'VMs',
   media: 'Media',
+  literature: 'Literature',
   'cloud-gaming': 'Games',
   ptransfer: 'pTransfer',
   clips: 'Clips',

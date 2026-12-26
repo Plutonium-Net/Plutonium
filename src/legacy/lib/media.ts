@@ -3,7 +3,7 @@ const TMDB_BASE = 'https://api.themoviedb.org/3'
 const TMDB_IMAGE = 'https://image.tmdb.org/t/p/w500'
 
 const ANIME_GENRE_ID = 16
-const ADULT_CERTS = new Set(['NC-17', 'TV-MA', 'R18+', 'X', 'XXX', '18', '18A', 'MA', 'MA 15+', 'MA 18+', '18+'])
+const ADULT_CERTS = new Set(['R', 'NC-17', 'TV-MA', 'R18+', 'X', 'XXX', '18', '18A', 'MA', 'MA 15+', 'MA 18+', '18+'])
 
 export type MediaKind = 'movie' | 'tv' | 'anime'
 
@@ -77,26 +77,41 @@ export function posterUrl(item: Pick<MediaItem, 'posterPath'>) {
 }
 
 /* Age filters use TMDB certifications for the US, which both discover routes take. */
-export async function loadCatalog(kind: MediaKind, page: number, cert?: string | null): Promise<MediaItem[]> {
+export async function loadCatalog(
+  kind: MediaKind,
+  page: number,
+  cert?: string | null,
+  adultAllowed = false,
+): Promise<MediaItem[]> {
   const age = cert ? `&certification=${encodeURIComponent(cert)}&certification_country=US` : ''
+  const safeAge = !cert && !adultAllowed
+    ? kind === 'movie'
+      ? '&certification_country=US&certification.lte=PG-13'
+      : '&certification_country=US&certification.lte=TV-14'
+    : ''
   const path =
     kind === 'anime'
-      ? `/discover/tv?with_genres=${ANIME_GENRE_ID}&with_original_language=ja&sort_by=popularity.desc&page=${page}${age}`
+      ? `/discover/tv?with_genres=${ANIME_GENRE_ID}&with_original_language=ja&sort_by=popularity.desc&page=${page}${age || safeAge}`
       : kind === 'tv'
         ? cert
           ? `/discover/tv?sort_by=popularity.desc&page=${page}${age}`
-          : `/tv/popular?page=${page}`
+          : adultAllowed
+            ? `/tv/popular?page=${page}`
+            : `/discover/tv?sort_by=popularity.desc&page=${page}${safeAge}`
         : cert
           ? `/discover/movie?sort_by=popularity.desc&page=${page}${age}`
-          : `/movie/popular?page=${page}`
+          : adultAllowed
+            ? `/movie/popular?page=${page}`
+            : `/discover/movie?sort_by=popularity.desc&page=${page}${safeAge}`
   const data = await tmdb<TmdbPage>(path)
   return (data.results || []).map((raw) => formatItem(raw, kind))
 }
 
-export async function searchCatalog(kind: MediaKind, query: string): Promise<MediaItem[]> {
+export async function searchCatalog(kind: MediaKind, query: string, includeAdult = false): Promise<MediaItem[]> {
   const endpoint = kind === 'movie' ? 'movie' : 'tv'
-  const data = await tmdb<TmdbPage>(`/search/${endpoint}?query=${encodeURIComponent(query)}`)
-  let results = data.results || []
+  const adult = includeAdult ? '&include_adult=true' : ''
+  const data = await tmdb<TmdbPage>(`/search/${endpoint}?query=${encodeURIComponent(query)}${adult}`)
+  let results = (data.results || []).filter((raw) => includeAdult || !raw.adult)
   if (kind === 'anime') results = results.filter((raw) => (raw.genre_ids || []).includes(ANIME_GENRE_ID))
   return results.map((raw) => formatItem(raw, kind))
 }

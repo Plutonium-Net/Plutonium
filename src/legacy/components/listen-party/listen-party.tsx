@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import Icon from '@/ui/icon'
+import Switch from '@/ui/switch'
 import ProfileAvatar from '@/legacy/components/profile-avatar/profile-avatar'
 import { useAccount } from '@/legacy/hooks/use-account'
 import { useListenParty } from '@/legacy/hooks/use-listen-party'
@@ -22,14 +24,6 @@ import {
 } from '@/legacy/lib/social/listen-invite'
 import { listFriends, type Friend } from '@/legacy/lib/social/api'
 import './listen-party.css'
-
-const HeadphonesIcon = () => (
-  <svg viewBox="0 0 24 24" aria-hidden="true">
-    <path d="M4.5 14v-2a7.5 7.5 0 0 1 15 0v2" strokeLinecap="round" />
-    <rect x="3.4" y="13.2" width="4.2" height="6.6" rx="1.6" />
-    <rect x="16.4" y="13.2" width="4.2" height="6.6" rx="1.6" />
-  </svg>
-)
 
 export default function ListenPartyButton({ media }: { media: ListenMediaKind }) {
   const { user } = useAccount()
@@ -169,7 +163,7 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
           setOpen(true)
         }}
       >
-        <HeadphonesIcon />
+        <Icon name="headphones" />
       </button>
 
       {open &&
@@ -187,8 +181,11 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
               onClick={(event) => event.stopPropagation()}
             >
               <div className="listen-party__head">
-                <div>
-                  <h3 id="listen-party-title">listen party</h3>
+                <span className="listen-party__head-icon" aria-hidden="true">
+                  <Icon name="headphones" />
+                </span>
+                <div className="listen-party__head-copy">
+                  <h3 id="listen-party-title">Listen party</h3>
                   <p>
                     {media === 'radio'
                       ? 'Tune members into the same station.'
@@ -197,11 +194,11 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                 </div>
                 <button
                   type="button"
-                  className="listen-party__close"
+                  className="icon-btn listen-party__close"
                   aria-label="Close listen party"
                   onClick={close}
                 >
-                  ×
+                  <Icon name="close" />
                 </button>
               </div>
 
@@ -212,49 +209,64 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                     volume. The host can let guests control playback and add songs to the queue.
                   </p>
                   {!user ? (
-                    <div className="listen-party__actions">
+                    <>
                       <p className="listen-party__note">Sign in to start or join a listen party.</p>
-                      <button
-                        type="button"
-                        className="listen-party__primary"
-                        onClick={() => {
-                          setOpen(false)
-                          window.dispatchEvent(new Event('plu:open-account'))
-                        }}
-                      >
-                        sign in
-                      </button>
-                    </div>
+                      <div className="listen-party__actions">
+                        <button
+                          type="button"
+                          className="btn btn--filled listen-party__wide"
+                          onClick={() => {
+                            setOpen(false)
+                            window.dispatchEvent(new Event('plu:open-account'))
+                          }}
+                        >
+                          <Icon name="login" />
+                          Sign in
+                        </button>
+                      </div>
+                    </>
                   ) : (
                     <div className="listen-party__actions">
                       <button
                         type="button"
-                        className="listen-party__primary"
+                        className="btn btn--filled listen-party__wide"
                         disabled={busy}
                         onClick={() => void start()}
                       >
+                        <Icon name="headphones" />
                         {busy
-                          ? 'starting…'
+                          ? 'Starting…'
                           : media === 'radio'
-                            ? 'start a radio party'
-                            : 'start a music party'}
+                            ? 'Start a radio party'
+                            : 'Start a music party'}
                       </button>
                     </div>
                   )}
-                  {actionError && <p className="listen-party__error">{actionError}</p>}
-                  {party.error && <p className="listen-party__error">{party.error}</p>}
+                  {actionError && (
+                    <p className="listen-party__error" role="alert">
+                      {actionError}
+                    </p>
+                  )}
+                  {party.error && (
+                    <p className="listen-party__error" role="alert">
+                      {party.error}
+                    </p>
+                  )}
                 </>
               )}
 
               {party.role && party.meta && (
                 <>
                   <div className="listen-party__status">
-                    <span className="listen-party__chip">
-                      {party.role === 'host' ? 'hosting' : 'listening'}
-                    </span>
-                    <span className="listen-party__title-text">
-                      {party.meta.title || (party.meta.kind === 'radio' ? 'Radio' : 'Music')}
-                    </span>
+                    <div className="listen-party__status-top">
+                      <span className="listen-party__chip">
+                        <Icon name={party.role === 'host' ? 'star' : 'headphones'} />
+                        {party.role === 'host' ? 'Hosting' : 'Listening'}
+                      </span>
+                      <span className="listen-party__title-text">
+                        {party.meta.title || (party.meta.kind === 'radio' ? 'Radio' : 'Music')}
+                      </span>
+                    </div>
                     <span className="listen-party__host">
                       {party.role === 'host'
                         ? 'You control playback.'
@@ -267,7 +279,7 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                   {isMusicParty && (
                     <div className="listen-party__control">
                       <div className="listen-party__control-copy">
-                        <p className="listen-party__label">who controls the music</p>
+                        <p className="listen-party__label">Who controls the music</p>
                         <p className="listen-party__note">
                           {canManageParty
                             ? 'Guests can play, skip, seek and add songs when control is on.'
@@ -277,25 +289,18 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                         </p>
                       </div>
                       {canManageParty && (
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={party.meta.allowControl}
-                          className={`listen-party__toggle${party.meta.allowControl ? ' is-on' : ''}`}
-                          onClick={() => void setListenPartyControl(!party.meta?.allowControl)}
-                        >
-                          <span className="listen-party__toggle-track" aria-hidden="true">
-                            <span />
-                          </span>
-                          {party.meta.allowControl ? 'guests can control' : 'host only'}
-                        </button>
+                        <Switch
+                          label="Guests can control playback"
+                          checked={party.meta.allowControl}
+                          onChange={(next) => void setListenPartyControl(next)}
+                        />
                       )}
                     </div>
                   )}
 
                   {party.members.length > 0 && (
                     <div className="listen-party__members">
-                      <p className="listen-party__label">listeners ({party.members.length})</p>
+                      <p className="listen-party__label">Listeners ({party.members.length})</p>
                       <div className="listen-party__member-list">
                         {party.members.map((member) => {
                           const isHost = member.uid === party.meta?.hostUid
@@ -308,12 +313,12 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                                 photoUrl=""
                                 name={member.name}
                                 handle={member.handle}
-                                size={22}
+                                size={16}
                               />
                               <span className="listen-party__member-name">{member.name}</span>
-                              {isHost && <span className="listen-party__badge">host</span>}
+                              {isHost && <span className="listen-party__badge">Host</span>}
                               {member.admin && !isHost && (
-                                <span className="listen-party__badge">admin</span>
+                                <span className="listen-party__badge">Admin</span>
                               )}
                               {party.role === 'host' && !isHost && isMusicParty && (
                                 <button
@@ -321,7 +326,7 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                                   className="listen-party__member-action"
                                   onClick={() => void setListenPartyAdmin(member.uid, !member.admin)}
                                 >
-                                  {member.admin ? 'remove admin' : 'make admin'}
+                                  {member.admin ? 'Remove admin' : 'Make admin'}
                                 </button>
                               )}
                             </span>
@@ -333,7 +338,7 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
 
                   {party.role === 'host' && (
                     <div className="listen-party__invite">
-                      <p className="listen-party__label">invite a member</p>
+                      <p className="listen-party__label">Invite a member</p>
                       {friendsState === 'loading' && (
                         <p className="listen-party__note">Loading members…</p>
                       )}
@@ -362,7 +367,7 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                                   photoUrl={friend.photoUrl}
                                   name={friend.name}
                                   handle={friend.handle}
-                                  size={28}
+                                  size={22}
                                 />
                                 <span className="listen-party__friend-copy">
                                   <span className="listen-party__friend-name">
@@ -371,14 +376,19 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                                   <span className="listen-party__friend-handle">@{friend.handle}</span>
                                 </span>
                                 <span className="listen-party__friend-state">
-                                  {sent ? 'invited' : sending ? 'sending…' : 'invite'}
+                                  <Icon name={sent ? 'check' : 'send'} />
+                                  {sent ? 'Invited' : sending ? 'Sending…' : 'Invite'}
                                 </span>
                               </button>
                             )
                           })}
                         </div>
                       )}
-                      {actionError && <p className="listen-party__error">{actionError}</p>}
+                      {actionError && (
+                        <p className="listen-party__error" role="alert">
+                          {actionError}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -386,11 +396,19 @@ export default function ListenPartyButton({ media }: { media: ListenMediaKind })
                     <p className="listen-party__note">Joining the party…</p>
                   )}
 
-                  {party.error && <p className="listen-party__error">{party.error}</p>}
+                  {party.error && (
+                    <p className="listen-party__error" role="alert">
+                      {party.error}
+                    </p>
+                  )}
 
-                  <div className="listen-party__actions">
-                    <button type="button" className="listen-party__ghost" onClick={() => void leave()}>
-                      {party.role === 'host' ? 'end party' : 'leave party'}
+                  <div className="listen-party__actions listen-party__actions--end">
+                    <button
+                      type="button"
+                      className="btn btn--outlined"
+                      onClick={() => void leave()}
+                    >
+                      {party.role === 'host' ? 'End party' : 'Leave party'}
                     </button>
                   </div>
                 </>

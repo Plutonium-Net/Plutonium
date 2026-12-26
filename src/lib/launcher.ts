@@ -55,6 +55,14 @@ export const SURFACES: Surface[] = [
     bullets: ['Film, series and anime catalogue', 'Search and categories', 'Streaming and continue watching'],
   },
   {
+    id: 'literature',
+    title: 'Literature',
+    sub: 'Books and manga from BAPI',
+    icon: 'menu_book',
+    aliases: ['books', 'manga', 'reading', 'novels', 'library'],
+    bullets: ['Trending manga and search across sources', 'Covers, details and chapter lists', 'Five BAPI servers with auto selection'],
+  },
+  {
     id: 'vms',
     title: 'VMs',
     sub: 'Streamed browser desktops',
