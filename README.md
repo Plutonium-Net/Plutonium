@@ -10,7 +10,7 @@ Books and manga backend for Plutonium, running on Node 20 or newer. It has no np
 | AniList (`graphql.anilist.co`) | Manga search, trending list, details | Covers and metadata only, no pages. Free for non-commercial use. |
 | aniSearch (`api.anisearch.com`) | Details by aniSearch ID | Metadata only, no title search. Rejects requests without a user agent. Credit aniSearch and link its entry next to any synopsis. |
 
-Chapters and page images come from MangaDex only. The other three sources give catalogue data (title, cover, description, score, chapters, links).
+Chapters and page images come from MangaDex only. By default chapters in every language are returned; send `lang` to `GET /api/books/manga/mangadex/:id` to keep one language. The other sources give catalogue data (title, cover, description, score, chapters, links).
 
 ## Run
 
@@ -92,7 +92,7 @@ Add more with `IMAGE_HOSTS=host1,host2`. The proxy only accepts https, refuses c
 | `ANILIST_BASE` | `https://graphql.anilist.co` | AniList GraphQL endpoint |
 | `ANISEARCH_BASE` | `https://api.anisearch.com` | aniSearch API base |
 | `ANISEARCH_TOKEN` | empty | Optional aniSearch API token. Without one, aniSearch allows one request per 10 seconds. |
-| `MANGA_LANGUAGES` | `en` | Chapter languages requested from MangaDex |
+| `MANGA_LANGUAGES` | empty (all languages) | Optional comma separated chapter languages requested from MangaDex. Leave empty for every language. |
 | `IMAGE_HOSTS` | empty | Extra allowed image hosts |
 | `IMAGE_MAX_BYTES` | `8388608` | Largest image the proxy will pass |
 | `IMAGE_TIMEOUT_MS` | `20000` | Image fetch timeout |

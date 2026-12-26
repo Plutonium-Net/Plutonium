@@ -24,7 +24,8 @@ export const config = {
   anilistBase: process.env.ANILIST_BASE || 'https://graphql.anilist.co',
   anisearchBase: trimSlash(process.env.ANISEARCH_BASE || 'https://api.anisearch.com'),
   anisearchToken: process.env.ANISEARCH_TOKEN || '',
-  languages: envList(process.env.MANGA_LANGUAGES, ['en']),
+  /* Empty means no language filter: MangaDex chapters in every language. */
+  languages: envList(process.env.MANGA_LANGUAGES, []),
   imageHosts: envList(process.env.IMAGE_HOSTS, []).map((host) => host.toLowerCase()),
   imageMaxBytes: envNumber(process.env.IMAGE_MAX_BYTES, 8 * 1024 * 1024),
   timeouts: {
