@@ -39,7 +39,13 @@ exports.config = {
     announcementsChannelId: process.env.ANNOUNCEMENTS_CHANNEL_ID ?? "1557540713334444032",
     // Forum channel whose posts are the partner ads shown on the website.
     partnersForumChannelId: process.env.PARTNERS_FORUM_CHANNEL_ID ?? "",
+    // One thread id to leave out of the partner list, such as a rules post.
+    partnersExcludeThreadId: (process.env.PARTNERS_EXCLUDE_THREAD_ID ?? "").trim(),
     announcementsRoleId: process.env.ANNOUNCEMENTS_ROLE_ID ?? "1557541085788639332",
+    // Partner ping role panel: its own channel (falls back to the announcements
+    // channel) and the role the buttons and bulk grant hand out.
+    partnerPingChannelId: process.env.PARTNER_PING_CHANNEL_ID ?? process.env.ANNOUNCEMENTS_CHANNEL_ID ?? "1557540713334444032",
+    partnerPingRoleId: process.env.PARTNER_PING_ROLE_ID ?? "",
     feedbackChannelId: process.env.FEEDBACK_CHANNEL_ID ?? "1556823271507234866",
     feedbackPingRoleId: process.env.FEEDBACK_PING_ROLE_ID ?? "",
     // Private Discord server and channel where encrypted pChat files are kept.

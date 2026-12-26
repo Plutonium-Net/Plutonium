@@ -6,6 +6,7 @@ const commands_1 = require("../commands");
 const audit = require("../lib/audit-log");
 const welcome_1 = require("../lib/welcome");
 const announcements_1 = require("../lib/announcements");
+const partner_ping_1 = require("../lib/partner-ping");
 const verification_1 = require("../lib/verification");
 // Every slash command in the bot is restricted to members holding this role.
 // The check lives in the dispatcher rather than in each command so a new
@@ -198,22 +199,27 @@ function registerEventHandlers(client) {
                 }
                 return;
             }
-            if (!announcements_1.isPanelButton(interaction.customId))
+            const panelHandlers = [
+                { is: announcements_1.isPanelButton, handle: announcements_1.handlePanelButton, action: "button.announcements", label: "Announcements" },
+                { is: partner_ping_1.isPanelButton, handle: partner_ping_1.handlePanelButton, action: "button.partnerping", label: "Partner ping" },
+            ];
+            const panel = panelHandlers.find((entry) => entry.is(interaction.customId));
+            if (!panel)
                 return;
             try {
-                await announcements_1.handlePanelButton(interaction);
+                await panel.handle(interaction);
                 audit.logEvent({
                     category: "interaction",
-                    action: "button.announcements",
-                    detail: interaction.customId.endsWith(":add") ? "Announcements role requested" : "Announcements role removal requested",
+                    action: panel.action,
+                    detail: interaction.customId.endsWith(":add") ? `${panel.label} role requested` : `${panel.label} role removal requested`,
                     ...contextOf(interaction),
                 });
             }
             catch (err) {
-                console.error(`[bot] Error handling the announcements panel button (${interaction.customId}):`, err);
+                console.error(`[bot] Error handling the ${panel.label} panel button (${interaction.customId}):`, err);
                 audit.logEvent({
                     category: "interaction",
-                    action: "button.announcements",
+                    action: panel.action,
                     status: "error",
                     detail: errorMessage(err),
                     ...contextOf(interaction),

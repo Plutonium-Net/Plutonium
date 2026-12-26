@@ -157,11 +157,14 @@ async function loadPartners(client) {
         console.error("[partners] Could not list forum threads:", err?.message ?? err);
         return { ok: false, error: "list_failed" };
     }
+    // One post can be left off the website: PARTNERS_EXCLUDE_THREAD_ID.
+    const excludeId = config_1.config.partnersExcludeThreadId;
+    const visible = excludeId ? threads.filter((thread) => thread.id !== excludeId) : threads;
     const partners = [];
-    for (let index = 0; index < threads.length; index += FETCH_BATCH) {
+    for (let index = 0; index < visible.length; index += FETCH_BATCH) {
         // A forum thread has the same id as its starter message. Read it from
         // the thread's own message list: a ForumChannel has no message manager.
-        const batch = await Promise.all(threads.slice(index, index + FETCH_BATCH).map(async (thread) => {
+        const batch = await Promise.all(visible.slice(index, index + FETCH_BATCH).map(async (thread) => {
             try {
                 const message = await thread.messages.fetch(thread.id);
                 return toPartner(thread, message);
@@ -192,7 +195,7 @@ async function safeLoadPartners(client) {
 }
 
 async function getPartners(client) {
-    const key = config_1.config.partnersForumChannelId ?? "";
+    const key = `${config_1.config.partnersForumChannelId ?? ""}:${config_1.config.partnersExcludeThreadId ?? ""}`;
     if (cache.data && cache.key === key && Date.now() - cache.at < CACHE_TTL_MS) {
         return { ...cache.data, cached: true };
     }

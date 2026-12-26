@@ -39,6 +39,7 @@ npm start
 | `/panelchannel` | Set up, repost or disable the verification panel |
 | `/unverified`, `/verified` | Grant the unverified role, or list members who passed |
 | `/announcements` | Post and manage the announcements panel |
+| `/partnerping` | Post the partner ping role panel, or give the partner ping role to everyone (`panel`, `granteveryone`) |
 | `/logs` | Read the bot's activity log, filtered by category or user |
 | `/servers`, `/invite`, `/leave` | List servers, create an invite, leave a server |
 | `/seticon`, `/say`, `/purge`, `/rewelcome` | Branding, messages, cleanup, welcome resend |
@@ -125,6 +126,8 @@ The normal routes need a Firebase bearer token. A machine client such as MAPI ca
 
 `GET /partners` reads every thread in the forum channel named by `PARTNERS_FORUM_CHANNEL_ID`: active threads and up to 1000 archived threads. Each thread is one partner. The thread title is the partner name and the starter message is the ad text. Embed titles, descriptions and fields and image attachments are added to the text. The reply is `{ "ok": true, "partners": [...], "updatedAt": "..." }`; each partner carries `id`, `name`, `markdown`, `discord`, `links`, `author` and `threadUrl`. The first Discord invite link becomes `discord`; every other URL becomes an entry in `links`. The list is cached for 60 seconds. `503` means the channel id is not set or the bot is still starting; `502` means the channel is missing, is not a forum channel or could not be read.
 
+Set `PARTNERS_EXCLUDE_THREAD_ID` to one thread id to skip that post, such as a rules or requirements post. Only posts that carry a Discord invite are listed.
+
 The bot needs View Channel and Read Message History in the forum channel. Discord returns message text over the REST API only when the **Message Content** privileged intent is enabled in the Developer Portal, so enable it or the ads will have no text.
 
 ### Verification callback
@@ -172,8 +175,11 @@ Two background tickers write one entry per tick, which is about 4.3k writes a da
 | `PROFILE_GUILD_ID` | unset | Guild used for member profile lookups |
 | `REGISTER_COMMANDS` | `true` | Register slash commands at startup |
 | `ANNOUNCEMENTS_CHANNEL_ID`, `ANNOUNCEMENTS_ROLE_ID` | built in | Announcements panel and the role its buttons hand out |
+| `PARTNER_PING_CHANNEL_ID` | announcements channel | Where `/partnerping panel` posts the partner ping panel |
+| `PARTNER_PING_ROLE_ID` | unset | Role the partner ping panel and `/partnerping granteveryone` hand out |
 | `FEEDBACK_CHANNEL_ID`, `FEEDBACK_PING_ROLE_ID` | built in, unset | Where reports land and who gets pinged |
 | `PARTNERS_FORUM_CHANNEL_ID` | unset | Forum channel whose posts (threads) are the partner ads on the website |
+| `PARTNERS_EXCLUDE_THREAD_ID` | unset | One thread id to leave off the partner list (optional) |
 | `PCHAT_FILES_GUILD_ID`, `PCHAT_FILES_CHANNEL_ID` | unset | Private Discord server and channel for encrypted pChat files |
 | `PCHAT_FILES_API_KEY` | unset | Shared service key accepted as `x-api-key` on the pChat file routes |
 | `FIREBASE_PROJECT_ID`, `FIREBASE_CONFIG_URL` | unset, built in | Feedback storage |

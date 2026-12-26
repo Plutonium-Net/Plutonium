@@ -12,6 +12,7 @@ const commandModules = {
     testwelcome: require("./testwelcome").default,
     rewelcome: require("./rewelcome").default,
     announcements: require("./announcements").default,
+    partnerping: require("./partnerping").default,
     panelchannel: require("./panelchannel").default,
     unverified: require("./unverified").default,
     verified: require("./verified").default,

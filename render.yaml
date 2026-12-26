@@ -27,6 +27,13 @@ services:
         value: "1557540713334444032"
       - key: ANNOUNCEMENTS_ROLE_ID
         value: "1557541085788639332"
+      # Partner ping role panel: optional channel (falls back to the
+      # announcements channel) and the role the panel hands out.
+      # Plain ids; leave the channel blank to reuse the announcements channel.
+      - key: PARTNER_PING_CHANNEL_ID
+        sync: false
+      - key: PARTNER_PING_ROLE_ID
+        sync: false
       - key: FEEDBACK_CHANNEL_ID
         value: "1556823271507234866"
       - key: FEEDBACK_PING_ROLE_ID
@@ -34,6 +41,9 @@ services:
       # Forum channel whose posts are the partner ads shown on the website.
       # Plain channel id, prompted on apply like the other channel ids.
       - key: PARTNERS_FORUM_CHANNEL_ID
+        sync: false
+      # One thread id to leave off the partner list (optional).
+      - key: PARTNERS_EXCLUDE_THREAD_ID
         sync: false
       # Private Discord server and channel for encrypted pChat file uploads.
       - key: PCHAT_FILES_GUILD_ID
