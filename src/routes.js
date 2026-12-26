@@ -68,9 +68,9 @@ const statusPage = `<!doctype html>
   <div id="providers" class="pills"></div>
   <h2>Routes</h2>
   <ul>
-    <li><code>GET /api/books/search?q=&amp;limit=&amp;source=</code> — search manga. <code>source</code>: mangadex, anilist, jikan or all</li>
+    <li><code>GET /api/books/search?q=&amp;limit=&amp;source=</code> — search manga. <code>source</code>: mangadex, anilist or all</li>
     <li><code>GET /api/books/trending?limit=</code> — trending manga from AniList</li>
-    <li><code>GET /api/books/browse?source=&amp;limit=&amp;page=</code> — popular titles per source (mangadex, anilist, jikan or all)</li>
+    <li><code>GET /api/books/browse?source=&amp;limit=&amp;page=</code> — popular titles per source (mangadex, anilist or all)</li>
     <li><code>GET /api/books/manga/:source/:id</code> — details; MangaDex also returns its chapters</li>
     <li><code>GET /api/books/chapter/:id</code> — MangaDex chapter pages with proxy links</li>
     <li><code>GET /api/books/image?u=</code> — image proxy for covers and pages</li>

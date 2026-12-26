@@ -9,7 +9,6 @@ const throttle = new Throttle(600)
 
 const FIELDS = `
   id
-  idMal
   title { romaji english native }
   description(asHtml: false)
   coverImage { extraLarge large medium }
@@ -63,7 +62,6 @@ export function mapMedia(media) {
     authors: [],
     score: Number.isFinite(media.averageScore) ? media.averageScore : null,
     url: media.siteUrl || `https://anilist.co/manga/${media.id}`,
-    malId: media.idMal ?? null,
     format: media.format ?? null,
     rating: media.isAdult
       ? 'adult'

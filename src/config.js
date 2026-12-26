@@ -22,7 +22,6 @@ export const config = {
   userAgent: process.env.USER_AGENT || 'Plutonium-BAPI/1.0 (+https://plutoniumnet.work)',
   mangadexBase: trimSlash(process.env.MANGADEX_BASE || 'https://api.mangadex.org'),
   anilistBase: process.env.ANILIST_BASE || 'https://graphql.anilist.co',
-  jikanBase: trimSlash(process.env.JIKAN_BASE || 'https://api.jikan.moe/v4'),
   anisearchBase: trimSlash(process.env.ANISEARCH_BASE || 'https://api.anisearch.com'),
   anisearchToken: process.env.ANISEARCH_TOKEN || '',
   languages: envList(process.env.MANGA_LANGUAGES, ['en']),
@@ -30,7 +29,6 @@ export const config = {
   imageMaxBytes: envNumber(process.env.IMAGE_MAX_BYTES, 8 * 1024 * 1024),
   timeouts: {
     provider: envNumber(process.env.PROVIDER_TIMEOUT_MS, 12000),
-    jikan: envNumber(process.env.JIKAN_TIMEOUT_MS, 7000),
     image: envNumber(process.env.IMAGE_TIMEOUT_MS, 20000),
   },
   ttl: {

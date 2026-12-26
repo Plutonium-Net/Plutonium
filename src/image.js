@@ -8,7 +8,6 @@ const DEFAULT_HOSTS = [
   'uploads.mangadex.org',
   'mangadex.network',
   'anilist.co',
-  'myanimelist.net',
   'anisearch.com',
 ]
 const REDIRECTS = new Set([301, 302, 303, 307, 308])

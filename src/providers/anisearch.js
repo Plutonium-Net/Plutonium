@@ -24,7 +24,6 @@ export function mapManga(entry) {
   return {
     id: String(entry.id),
     source: 'anisearch',
-    malId: entry.external_ids?.myanimelist ?? null,
     title: trimString(entry.title, 300) || 'Untitled',
     altTitles: [...new Set([entry.title_native, ...(entry.synonyms ?? [])].map((value) => trimString(value, 300)).filter(Boolean))],
     description: trimString(stripTags(entry.synopsis?.text), 4000) || null,

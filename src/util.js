@@ -19,7 +19,7 @@ export function errorMessage(error) {
 }
 
 /* Runs one task at a time and leaves at least `minIntervalMs` between starts.
-   Upstreams such as MangaDex, Jikan and aniSearch rate limit by request rate,
+   Upstreams such as MangaDex, AniList and aniSearch rate limit by request rate,
    so every call to those hosts goes through one of these. */
 export class Throttle {
   constructor(minIntervalMs = 0) {

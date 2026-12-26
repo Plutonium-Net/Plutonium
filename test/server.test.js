@@ -23,11 +23,11 @@ test('health, source and status page answer without network calls', async () => 
     assert.equal(body.service, 'books')
     assert.equal(body.configured.mangadex, true)
     assert.equal(body.configured.anilist, true)
-    assert.equal(body.configured.jikan, true)
+    assert.equal(body.configured.jikan, undefined)
     assert.equal(body.configured.anisearch, true)
 
     const source = await (await fetch(`${base}/api/books/source`)).json()
-    assert.deepEqual(source.searchable, ['mangadex', 'anilist', 'jikan'])
+    assert.deepEqual(source.searchable, ['mangadex', 'anilist'])
     assert.ok(source.providers.includes('anisearch'))
     assert.ok(source.attribution.mangadex)
 
@@ -46,8 +46,14 @@ test('bad input is rejected with 400 or 403 before any upstream call', async () 
     const unknownSource = await fetch(`${base}/api/books/search?q=frieren&source=nope`)
     assert.equal(unknownSource.status, 400)
 
+    const removedSource = await fetch(`${base}/api/books/search?q=frieren&source=jikan`)
+    assert.equal(removedSource.status, 400)
+
     const unknownBrowse = await fetch(`${base}/api/books/browse?source=nope`)
     assert.equal(unknownBrowse.status, 400)
+
+    const removedBrowse = await fetch(`${base}/api/books/browse?source=jikan`)
+    assert.equal(removedBrowse.status, 400)
 
     const noBrowse = await fetch(`${base}/api/books/browse?source=anisearch`)
     assert.equal(noBrowse.status, 400)

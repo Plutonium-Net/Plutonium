@@ -6,8 +6,9 @@ test('isAllowedImageUrl allows only https hosts on the list', () => {
   assert.equal(isAllowedImageUrl('https://uploads.mangadex.org/covers/abc/cover.jpg'), true)
   assert.equal(isAllowedImageUrl('https://cmdxd98sb0x3yprd.mangadex.network/data/hash/1.png'), true)
   assert.equal(isAllowedImageUrl('https://s4.anilist.co/file/cover.jpg'), true)
-  assert.equal(isAllowedImageUrl('https://cdn.myanimelist.net/images/manga/1.jpg'), true)
   assert.equal(isAllowedImageUrl('https://www.anisearch.com/cover-l.jpg'), true)
+
+  assert.equal(isAllowedImageUrl('https://cdn.myanimelist.net/images/manga/1.jpg'), false)
 
   assert.equal(isAllowedImageUrl('http://uploads.mangadex.org/covers/abc/cover.jpg'), false)
   assert.equal(isAllowedImageUrl('http://127.0.0.1/secret'), false)

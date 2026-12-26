@@ -2,16 +2,14 @@ import { config } from '../config.js'
 import { UpstreamError } from '../http.js'
 import { anilist } from './anilist.js'
 import { anisearch } from './anisearch.js'
-import { jikan } from './jikan.js'
 import { mangadex } from './mangadex.js'
 
-export const PROVIDERS = { mangadex, anilist, jikan, anisearch }
-export const SEARCHABLE = ['mangadex', 'anilist', 'jikan']
+export const PROVIDERS = { mangadex, anilist, anisearch }
+export const SEARCHABLE = ['mangadex', 'anilist']
 
 export const ATTRIBUTION = {
   mangadex: 'Chapters, covers and metadata from MangaDex. Credit MangaDex and the scanlation groups. No ads or paid access.',
   anilist: 'Metadata from AniList.',
-  jikan: 'Metadata from MyAnimeList through Jikan.',
   anisearch: 'Metadata from aniSearch. Link the aniSearch entry next to any synopsis you show.',
 }
 
@@ -19,7 +17,6 @@ export function providerStatus() {
   return {
     mangadex: true,
     anilist: true,
-    jikan: true,
     anisearch: true,
     anisearchToken: Boolean(config.anisearchToken),
     images: true,
@@ -42,7 +39,7 @@ export async function searchAll(text, { limit = 12, source } = {}) {
   if (!query) throw new UpstreamError('Missing q', { status: 400 })
   const name = source ? String(source).toLowerCase() : 'all'
   if (name !== 'all' && !PROVIDERS[name]) {
-    throw new UpstreamError(`Unknown source "${source}". Use mangadex, anilist, jikan, anisearch or all.`, { status: 400 })
+    throw new UpstreamError(`Unknown source "${source}". Use mangadex, anilist, anisearch or all.`, { status: 400 })
   }
 
   if (name === 'anisearch') {
@@ -75,7 +72,7 @@ export async function getManga(source, id, options = {}) {
   const name = String(source || '').toLowerCase()
   const provider = PROVIDERS[name]
   if (!provider) {
-    throw new UpstreamError(`Unknown source "${source}". Use mangadex, anilist, jikan or anisearch.`, { status: 400 })
+    throw new UpstreamError(`Unknown source "${source}". Use mangadex, anilist or anisearch.`, { status: 400 })
   }
   if (name === 'mangadex') {
     const limit = options.limit ?? 30
@@ -94,14 +91,14 @@ export async function trending({ limit = 12 } = {}) {
   return anilist.trending({ limit })
 }
 
-export const BROWSABLE = ['mangadex', 'anilist', 'jikan']
+export const BROWSABLE = ['mangadex', 'anilist']
 
 /* A list of popular titles for one source, or for all browse sources mixed
  * together. Each source carries its own page and total. */
 export async function browseAll({ source, limit = 24, page = 1 } = {}) {
   const name = source ? String(source).toLowerCase() : 'all'
   if (name !== 'all' && !BROWSABLE.includes(name)) {
-    throw new UpstreamError(`Unknown browse source "${source}". Use mangadex, anilist, jikan or all.`, { status: 400 })
+    throw new UpstreamError(`Unknown browse source "${source}". Use mangadex, anilist or all.`, { status: 400 })
   }
 
   const names = name === 'all' ? BROWSABLE : [name]

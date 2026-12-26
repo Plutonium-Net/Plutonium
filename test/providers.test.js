@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import { mapMedia } from '../src/providers/anilist.js'
 import { mapManga as mapAniSearch } from '../src/providers/anisearch.js'
 import { browseAll, searchAll } from '../src/providers/index.js'
-import { mapManga as mapJikan } from '../src/providers/jikan.js'
 import { mapChapter, mapManga as mapMangaDex, pickDescription, pickTitle } from '../src/providers/mangadex.js'
 
 test('MangaDex title picker prefers English, then romaji, then alt titles', () => {
@@ -93,7 +92,6 @@ test('MangaDex chapter maps the scanlation group and page count', () => {
 test('AniList media maps into the shared shape', () => {
   const manga = mapMedia({
     id: 118586,
-    idMal: 126285,
     title: { romaji: 'Sousou no Frieren', english: "Frieren: Beyond Journey’s End", native: '葬送のフリーレン' },
     description: 'A mage walks north.',
     coverImage: { large: 'https://s4.anilist.co/file/cover.jpg' },
@@ -115,47 +113,14 @@ test('AniList media maps into the shared shape', () => {
   assert.equal(manga.chapters, null)
   assert.equal(manga.cover, 'https://s4.anilist.co/file/cover.jpg')
   assert.equal(manga.score, 91)
-  assert.equal(manga.malId, 126285)
   assert.equal(manga.rating, 'safe')
-})
-
-test('Jikan manga maps into the shared shape', () => {
-  const manga = mapJikan({
-    mal_id: 13,
-    title: 'One Piece',
-    title_english: 'One Piece',
-    title_japanese: 'ワンピース',
-    synopsis: 'Pirates.',
-    images: { jpg: { large_image_url: 'https://cdn.myanimelist.net/images/manga/1.jpg' } },
-    chapters: 1174,
-    volumes: 110,
-    status: 'Publishing',
-    published: { prop: { from: { year: 1997 } } },
-    score: 9.22,
-    url: 'https://myanimelist.net/manga/13',
-    genres: [{ name: 'Action' }],
-    themes: [{ name: 'Pirates' }],
-    authors: [{ name: 'Oda, Eiichiro' }],
-    type: 'Manga',
-  })
-  assert.equal(manga.id, '13')
-  assert.equal(manga.source, 'jikan')
-  assert.equal(manga.title, 'One Piece')
-  assert.equal(manga.status, 'ongoing')
-  assert.equal(manga.year, 1997)
-  assert.equal(manga.chapters, 1174)
-  assert.equal(manga.score, 92.2)
-  assert.deepEqual(manga.genres, ['Action', 'Pirates'])
-  assert.deepEqual(manga.authors, ['Oda, Eiichiro'])
-  assert.equal(manga.malId, 13)
-  assert.equal(manga.rating, null)
+  assert.equal(manga.malId, undefined)
 })
 
 test('aniSearch manga maps into the shared shape and strips HTML from synopsis', () => {
   const manga = mapAniSearch({
     id: 724,
     url: 'https://www.anisearch.com/manga/724,one-piece',
-    external_ids: { myanimelist: 13 },
     title: 'One Piece',
     title_native: 'ワンピース',
     status: 'Ongoing',
@@ -178,7 +143,7 @@ test('aniSearch manga maps into the shared shape and strips HTML from synopsis',
   assert.equal(manga.cover, 'https://www.anisearch.com/cover-l.jpg')
   assert.equal(manga.status, 'ongoing')
   assert.equal(manga.score, 86)
-  assert.equal(manga.malId, 13)
+  assert.equal(manga.malId, undefined)
   assert.deepEqual(manga.genres, ['Adventure', 'Comedy'])
   assert.deepEqual(manga.authors, ['Eiichirou ODA'])
   assert.equal(manga.attribution, 'Data from aniSearch.')
@@ -186,11 +151,13 @@ test('aniSearch manga maps into the shared shape and strips HTML from synopsis',
 
 test('searchAll rejects unknown sources and non-numeric aniSearch queries without network calls', async () => {
   await assert.rejects(searchAll('frieren', { source: 'nope' }), (error) => error.status === 400)
+  await assert.rejects(searchAll('frieren', { source: 'jikan' }), (error) => error.status === 400)
   await assert.rejects(searchAll('frieren', { source: 'anisearch' }), /numeric aniSearch ID/)
   await assert.rejects(searchAll('   '), /Missing q/)
 })
 
 test('browseAll rejects unknown sources before any network call', async () => {
   await assert.rejects(browseAll({ source: 'nope' }), (error) => error.status === 400)
+  await assert.rejects(browseAll({ source: 'jikan' }), (error) => error.status === 400)
   await assert.rejects(browseAll({ source: 'anisearch' }), (error) => error.status === 400)
 })
