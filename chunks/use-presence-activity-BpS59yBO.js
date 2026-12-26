@@ -1,0 +1,1 @@
+import{It as e,Lt as t,Xr as n,qr as r,zt as i}from"../app.4e2bb2e.js";var a=n(r(),1);function o(n){let r=a.useId(),o=i(n),s=o?JSON.stringify(o):``;a.useEffect(()=>{t(r,s?JSON.parse(s):null)},[r,s]),a.useEffect(()=>()=>e(r),[r])}export{o as t};
