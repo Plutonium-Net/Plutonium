@@ -144,10 +144,17 @@ async function loadPartners(client) {
     }
     const partners = [];
     for (let index = 0; index < threads.length; index += FETCH_BATCH) {
-        // A forum thread has the same id as its starter message.
+        // A forum thread has the same id as its starter message. Read it from
+        // the thread's own message list: a ForumChannel has no message manager.
         const batch = await Promise.all(threads.slice(index, index + FETCH_BATCH).map(async (thread) => {
-            const message = await channel.messages.fetch(thread.id).catch(() => null);
-            return toPartner(thread, message);
+            try {
+                const message = await thread.messages.fetch(thread.id);
+                return toPartner(thread, message);
+            }
+            catch (err) {
+                console.warn(`[partners] Could not read the starter message of thread ${thread.id}:`, err?.message ?? err);
+                return null;
+            }
         }));
         for (const partner of batch) {
             if (partner)
@@ -158,6 +165,17 @@ async function loadPartners(client) {
     return { ok: true, partners, updatedAt: new Date().toISOString() };
 }
 
+// One failed request must never leave the website without a JSON answer.
+async function safeLoadPartners(client) {
+    try {
+        return await loadPartners(client);
+    }
+    catch (err) {
+        console.error("[partners] Could not build the partner list:", err);
+        return { ok: false, error: "read_failed" };
+    }
+}
+
 async function getPartners(client) {
     const key = config_1.config.partnersForumChannelId ?? "";
     if (cache.data && cache.key === key && Date.now() - cache.at < CACHE_TTL_MS) {
@@ -165,7 +183,7 @@ async function getPartners(client) {
     }
     if (inflight && inflight.key === key)
         return inflight.promise;
-    const promise = loadPartners(client)
+    const promise = safeLoadPartners(client)
         .then((result) => {
         if (result.ok)
             cache = { key, at: Date.now(), data: result };
