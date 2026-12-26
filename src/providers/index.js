@@ -8,12 +8,14 @@ export const PROVIDERS = { mangadex, anilist, anisearch }
 export const SEARCHABLE = ['mangadex', 'anilist']
 
 const ADULT_RATING = /(pornographic|hentai|\badult\b|erotica)/i
+const ADULT_GENRES = /^(hentai|erotica|pornographic)$/i
 
-/* True for adult-only ratings from any source. */
+/* True for adult-only ratings or genres from any source. */
 export function isAdultItem(item) {
   if (!item || typeof item !== 'object') return false
   if (item.isAdult === true) return true
-  return ADULT_RATING.test(String(item.rating || ''))
+  if (ADULT_RATING.test(String(item.rating || ''))) return true
+  return Array.isArray(item.genres) && item.genres.some((genre) => ADULT_GENRES.test(String(genre)))
 }
 
 export const ATTRIBUTION = {

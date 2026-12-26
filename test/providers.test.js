@@ -172,5 +172,8 @@ test('isAdultItem marks adult ratings and lets safe ratings through', () => {
   assert.equal(isAdultItem({ rating: 'suggestive' }), false)
   assert.equal(isAdultItem({ rating: 'mature' }), false)
   assert.equal(isAdultItem({ rating: null }), false)
+  assert.equal(isAdultItem({ genres: ['Hentai'] }), true)
+  assert.equal(isAdultItem({ genres: ['Action', 'Erotica'] }), true)
+  assert.equal(isAdultItem({ genres: ['Action', 'Romance'] }), false)
   assert.equal(isAdultItem(null), false)
 })
