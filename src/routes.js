@@ -3,8 +3,10 @@ import { config } from './config.js'
 import { fetchImage, isAllowedImageUrl, sendImage } from './image.js'
 import {
   ATTRIBUTION,
+  BROWSABLE,
   PROVIDERS,
   SEARCHABLE,
+  browseAll,
   getManga,
   pingAll,
   providerStatus,
@@ -68,6 +70,7 @@ const statusPage = `<!doctype html>
   <ul>
     <li><code>GET /api/books/search?q=&amp;limit=&amp;source=</code> — search manga. <code>source</code>: mangadex, anilist, jikan or all</li>
     <li><code>GET /api/books/trending?limit=</code> — trending manga from AniList</li>
+    <li><code>GET /api/books/browse?source=&amp;limit=&amp;page=</code> — popular titles per source (mangadex, anilist, jikan or all)</li>
     <li><code>GET /api/books/manga/:source/:id</code> — details; MangaDex also returns its chapters</li>
     <li><code>GET /api/books/chapter/:id</code> — MangaDex chapter pages with proxy links</li>
     <li><code>GET /api/books/image?u=</code> — image proxy for covers and pages</li>
@@ -127,6 +130,7 @@ export async function handleRequest(req, res) {
       configured: providerStatus(),
       providers: Object.keys(PROVIDERS),
       searchable: SEARCHABLE,
+      browsable: BROWSABLE,
       attribution: ATTRIBUTION,
     })
     return
@@ -142,6 +146,15 @@ export async function handleRequest(req, res) {
     const source = trimString(params.get('source'), 20).toLowerCase() || undefined
     const result = await searchAll(q, { limit, source })
     json(res, 200, { query: q, limit, ...result, attribution: ATTRIBUTION })
+    return
+  }
+
+  if (path === '/api/books/browse' && method === 'GET') {
+    const limit = clampInt(params.get('limit'), { min: 1, max: 25, fallback: 24 })
+    const page = clampInt(params.get('page'), { min: 1, max: 1000, fallback: 1 })
+    const source = trimString(params.get('source'), 20).toLowerCase() || undefined
+    const result = await browseAll({ source, limit, page })
+    json(res, 200, { ...result, attribution: ATTRIBUTION })
     return
   }
 

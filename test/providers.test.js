@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mapMedia } from '../src/providers/anilist.js'
 import { mapManga as mapAniSearch } from '../src/providers/anisearch.js'
-import { searchAll } from '../src/providers/index.js'
+import { browseAll, searchAll } from '../src/providers/index.js'
 import { mapManga as mapJikan } from '../src/providers/jikan.js'
 import { mapChapter, mapManga as mapMangaDex, pickDescription, pickTitle } from '../src/providers/mangadex.js'
 
@@ -56,6 +56,12 @@ test('MangaDex manga maps relationships into cover and authors', () => {
   assert.deepEqual(manga.genres, ['Adventure', 'Drama'])
   assert.deepEqual(manga.authors, ['Yamada Kanehito', 'Abe Tsukasa'])
   assert.equal(manga.url, 'https://mangadex.org/title/64a93898-3c15-4285-b304-3f23a6d825c6')
+  assert.equal(manga.rating, null)
+})
+
+test('MangaDex content rating is carried as rating', () => {
+  const manga = mapMangaDex({ id: 'x', attributes: { title: { en: 'Test' }, contentRating: 'suggestive' }, relationships: [] })
+  assert.equal(manga.rating, 'suggestive')
 })
 
 test('MangaDex chapter maps the scanlation group and page count', () => {
@@ -110,6 +116,7 @@ test('AniList media maps into the shared shape', () => {
   assert.equal(manga.cover, 'https://s4.anilist.co/file/cover.jpg')
   assert.equal(manga.score, 91)
   assert.equal(manga.malId, 126285)
+  assert.equal(manga.rating, 'safe')
 })
 
 test('Jikan manga maps into the shared shape', () => {
@@ -141,6 +148,7 @@ test('Jikan manga maps into the shared shape', () => {
   assert.deepEqual(manga.genres, ['Action', 'Pirates'])
   assert.deepEqual(manga.authors, ['Oda, Eiichiro'])
   assert.equal(manga.malId, 13)
+  assert.equal(manga.rating, null)
 })
 
 test('aniSearch manga maps into the shared shape and strips HTML from synopsis', () => {
@@ -180,4 +188,9 @@ test('searchAll rejects unknown sources and non-numeric aniSearch queries withou
   await assert.rejects(searchAll('frieren', { source: 'nope' }), (error) => error.status === 400)
   await assert.rejects(searchAll('frieren', { source: 'anisearch' }), /numeric aniSearch ID/)
   await assert.rejects(searchAll('   '), /Missing q/)
+})
+
+test('browseAll rejects unknown sources before any network call', async () => {
+  await assert.rejects(browseAll({ source: 'nope' }), (error) => error.status === 400)
+  await assert.rejects(browseAll({ source: 'anisearch' }), (error) => error.status === 400)
 })

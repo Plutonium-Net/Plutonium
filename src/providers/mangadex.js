@@ -90,6 +90,7 @@ export function mapManga(data) {
     score: null,
     url: `https://mangadex.org/title/${data.id}`,
     originalLanguage: attributes.originalLanguage ?? null,
+    rating: attributes.contentRating ?? null,
   }
 }
 
@@ -146,6 +147,22 @@ export const mangadex = {
         limit,
         offset,
         'order[relevance]': 'desc',
+        'includes[]': ['cover_art', 'author', 'artist'],
+        'contentRating[]': ['safe', 'suggestive'],
+        hasAvailableChapters: 'true',
+      })
+      const items = (response.data ?? []).map(mapManga)
+      return { items, total: Number.isFinite(response.total) ? response.total : items.length }
+    })
+  },
+
+  async browse({ limit = 24, offset = 0 } = {}) {
+    const key = `mangadex:browse:${limit}:${offset}`
+    return cache.wrap(key, config.ttl.search, async () => {
+      const response = await request('/manga', {
+        limit,
+        offset,
+        'order[followedCount]': 'desc',
         'includes[]': ['cover_art', 'author', 'artist'],
         'contentRating[]': ['safe', 'suggestive'],
         hasAvailableChapters: 'true',

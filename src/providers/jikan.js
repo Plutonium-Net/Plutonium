@@ -42,6 +42,7 @@ export function mapManga(data) {
     score: Number.isFinite(data.score) ? data.score * 10 : null,
     url: data.url || `https://myanimelist.net/manga/${data.mal_id}`,
     format: data.type ?? null,
+    rating: trimString(data.rating, 60) || null,
   }
 }
 
@@ -65,6 +66,15 @@ export const jikan = {
     if (!text) return { items: [], total: 0 }
     return cache.wrap(`jikan:search:${text}:${limit}:${page}`, config.ttl.search, async () => {
       const response = await request('/manga', { q: text, limit, page, sfw: 'true' })
+      const items = (response.data ?? []).map(mapManga).filter(Boolean)
+      const total = response.pagination?.items?.total
+      return { items, total: Number.isFinite(total) ? total : items.length }
+    })
+  },
+
+  async browse({ limit = 24, page = 1 } = {}) {
+    return cache.wrap(`jikan:browse:${limit}:${page}`, config.ttl.search, async () => {
+      const response = await request('/top/manga', { limit, page, sfw: 'true' })
       const items = (response.data ?? []).map(mapManga).filter(Boolean)
       const total = response.pagination?.items?.total
       return { items, total: Number.isFinite(total) ? total : items.length }

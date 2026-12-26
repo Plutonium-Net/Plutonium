@@ -94,6 +94,40 @@ export async function trending({ limit = 12 } = {}) {
   return anilist.trending({ limit })
 }
 
+export const BROWSABLE = ['mangadex', 'anilist', 'jikan']
+
+/* A list of popular titles for one source, or for all browse sources mixed
+ * together. Each source carries its own page and total. */
+export async function browseAll({ source, limit = 24, page = 1 } = {}) {
+  const name = source ? String(source).toLowerCase() : 'all'
+  if (name !== 'all' && !BROWSABLE.includes(name)) {
+    throw new UpstreamError(`Unknown browse source "${source}". Use mangadex, anilist, jikan or all.`, { status: 400 })
+  }
+
+  const names = name === 'all' ? BROWSABLE : [name]
+  const settled = await Promise.allSettled(
+    names.map((key) => PROVIDERS[key].browse({ limit, page, offset: (page - 1) * limit })),
+  )
+  const providers = {}
+  const lists = []
+  let hasMore = false
+  names.forEach((key, index) => {
+    const result = settled[index]
+    if (result.status === 'fulfilled') {
+      const items = result.value.items ?? []
+      const total = Number.isFinite(result.value.total) ? result.value.total : items.length
+      lists.push(items)
+      providers[key] = { ok: true, count: items.length, total }
+      if (page * limit < total) hasMore = true
+    } else {
+      providers[key] = { ok: false, error: result.reason?.message || 'failed' }
+    }
+  })
+  const items = name === 'all' ? interleave(lists) : lists[0] ?? []
+  const total = Object.values(providers).reduce((sum, entry) => sum + (entry.total ?? 0), 0)
+  return { source: name, page, limit, items, total, hasMore, providers }
+}
+
 export async function pingAll() {
   const names = Object.keys(PROVIDERS)
   const settled = await Promise.allSettled(names.map(async (name) => {

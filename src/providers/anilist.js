@@ -65,6 +65,11 @@ export function mapMedia(media) {
     url: media.siteUrl || `https://anilist.co/manga/${media.id}`,
     malId: media.idMal ?? null,
     format: media.format ?? null,
+    rating: media.isAdult
+      ? 'adult'
+      : Array.isArray(media.genres) && media.genres.includes('Ecchi')
+        ? 'suggestive'
+        : 'safe',
   }
 }
 
@@ -118,6 +123,12 @@ export const anilist = {
   async trending({ limit = 12, page = 1 } = {}) {
     return cache.wrap(`anilist:trending:${limit}:${page}`, config.ttl.search, () =>
       pageOf(SEARCH, { perPage: limit, page, sort: ['TRENDING_DESC'] }),
+    )
+  },
+
+  async browse({ limit = 24, page = 1 } = {}) {
+    return cache.wrap(`anilist:browse:${limit}:${page}`, config.ttl.search, () =>
+      pageOf(SEARCH, { perPage: limit, page, sort: ['POPULARITY_DESC'] }),
     )
   },
 

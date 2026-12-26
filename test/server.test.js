@@ -46,6 +46,12 @@ test('bad input is rejected with 400 or 403 before any upstream call', async () 
     const unknownSource = await fetch(`${base}/api/books/search?q=frieren&source=nope`)
     assert.equal(unknownSource.status, 400)
 
+    const unknownBrowse = await fetch(`${base}/api/books/browse?source=nope`)
+    assert.equal(unknownBrowse.status, 400)
+
+    const noBrowse = await fetch(`${base}/api/books/browse?source=anisearch`)
+    assert.equal(noBrowse.status, 400)
+
     const badSource = await fetch(`${base}/api/books/manga/nope/123`)
     assert.equal(badSource.status, 400)
 
