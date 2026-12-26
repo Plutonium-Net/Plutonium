@@ -101,7 +101,7 @@ const BY_ID = `query ($id: Int) {
 
 async function pageOf(query, variables) {
   const data = await graphql(query, variables)
-  const media = data?.Page?.media ?? []
+  const media = (data?.Page?.media ?? []).filter((entry) => entry && !entry.isAdult)
   return {
     items: media.map(mapMedia).filter(Boolean),
     total: Number.isFinite(data?.Page?.pageInfo?.total) ? data.Page.pageInfo.total : media.length,

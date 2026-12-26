@@ -7,6 +7,15 @@ import { mangadex } from './mangadex.js'
 export const PROVIDERS = { mangadex, anilist, anisearch }
 export const SEARCHABLE = ['mangadex', 'anilist']
 
+const ADULT_RATING = /(pornographic|hentai|\badult\b|erotica)/i
+
+/* True for adult-only ratings from any source. */
+export function isAdultItem(item) {
+  if (!item || typeof item !== 'object') return false
+  if (item.isAdult === true) return true
+  return ADULT_RATING.test(String(item.rating || ''))
+}
+
 export const ATTRIBUTION = {
   mangadex: 'Chapters, covers and metadata from MangaDex. Credit MangaDex and the scanlation groups. No ads or paid access.',
   anilist: 'Metadata from AniList.',
@@ -57,7 +66,7 @@ export async function searchAll(text, { limit = 12, source } = {}) {
   names.forEach((key, index) => {
     const result = settled[index]
     if (result.status === 'fulfilled') {
-      const items = result.value.items ?? []
+      const items = (result.value.items ?? []).filter((item) => !isAdultItem(item))
       lists.push(items)
       providers[key] = { ok: true, count: items.length }
     } else {
@@ -81,9 +90,11 @@ export async function getManga(source, id, options = {}) {
       mangadex.getManga(id),
       mangadex.getChapters(id, { limit, offset, lang: options.lang }),
     ])
+    if (isAdultItem(manga)) throw new UpstreamError('Adult titles are not available', { status: 403 })
     return { source: name, manga, chapters }
   }
   const manga = await provider.getManga(id, options)
+  if (isAdultItem(manga)) throw new UpstreamError('Adult titles are not available', { status: 403 })
   return { source: name, manga }
 }
 
@@ -111,8 +122,10 @@ export async function browseAll({ source, limit = 24, page = 1 } = {}) {
   names.forEach((key, index) => {
     const result = settled[index]
     if (result.status === 'fulfilled') {
-      const items = result.value.items ?? []
-      const total = Number.isFinite(result.value.total) ? result.value.total : items.length
+      const raw = result.value.items ?? []
+      const items = raw.filter((item) => !isAdultItem(item))
+      const upstreamTotal = Number.isFinite(result.value.total) ? result.value.total : raw.length
+      const total = Math.max(items.length, upstreamTotal - (raw.length - items.length))
       lists.push(items)
       providers[key] = { ok: true, count: items.length, total }
       if (page * limit < total) hasMore = true

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mapMedia } from '../src/providers/anilist.js'
 import { mapManga as mapAniSearch } from '../src/providers/anisearch.js'
-import { browseAll, searchAll } from '../src/providers/index.js'
+import { browseAll, isAdultItem, searchAll } from '../src/providers/index.js'
 import { mapChapter, mapManga as mapMangaDex, pickDescription, pickTitle } from '../src/providers/mangadex.js'
 
 test('MangaDex title picker prefers English, then romaji, then alt titles', () => {
@@ -160,4 +160,17 @@ test('browseAll rejects unknown sources before any network call', async () => {
   await assert.rejects(browseAll({ source: 'nope' }), (error) => error.status === 400)
   await assert.rejects(browseAll({ source: 'jikan' }), (error) => error.status === 400)
   await assert.rejects(browseAll({ source: 'anisearch' }), (error) => error.status === 400)
+})
+
+test('isAdultItem marks adult ratings and lets safe ratings through', () => {
+  assert.equal(isAdultItem({ rating: 'adult' }), true)
+  assert.equal(isAdultItem({ rating: 'pornographic' }), true)
+  assert.equal(isAdultItem({ rating: 'erotica' }), true)
+  assert.equal(isAdultItem({ rating: 'hentai' }), true)
+  assert.equal(isAdultItem({ isAdult: true }), true)
+  assert.equal(isAdultItem({ rating: 'safe' }), false)
+  assert.equal(isAdultItem({ rating: 'suggestive' }), false)
+  assert.equal(isAdultItem({ rating: 'mature' }), false)
+  assert.equal(isAdultItem({ rating: null }), false)
+  assert.equal(isAdultItem(null), false)
 })
