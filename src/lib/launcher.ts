@@ -191,6 +191,14 @@ export const SURFACES: Surface[] = [
     bullets: ['Pastes with code colors and rendered Markdown', 'Unlisted, private, expiry and burn after read', 'Version history with view and restore'],
   },
   {
+    id: 'updates',
+    title: 'Updates',
+    sub: 'Every version of Plutonium and what changed',
+    icon: 'new_releases',
+    aliases: ['updates', 'changelog', 'versions', 'changes', 'release notes', 'whats new'],
+    bullets: ['Every Plutonium version in one list', 'Newest version first', 'What changed in each version'],
+  },
+  {
     id: 'settings',
     title: 'Settings',
     sub: 'Account, appearance, servers, proxy and more',

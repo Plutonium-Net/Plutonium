@@ -48,7 +48,6 @@ export default function Sidebar({
   onCloseTab,
   onHome,
   onAccountMenu,
-  onPower,
   onSettings,
   onNavigate,
 }: {
@@ -60,7 +59,6 @@ export default function Sidebar({
   onCloseTab: (id: string) => void
   onHome: () => void
   onAccountMenu: (anchorTop: number) => void
-  onPower: () => void
   onSettings: () => void
   onNavigate: (input: string) => void
 }) {
@@ -374,17 +372,17 @@ export default function Sidebar({
         >
           <i className="fa-brands fa-discord" aria-hidden="true" />
         </a>
-        <button type="button" className="side-btn" onClick={onSettings} aria-label="Settings" {...labelProps('Settings')}>
-          <Icon name="settings" />
-        </button>
         <button
           type="button"
-          className="side-btn side-btn--power"
-          onClick={() => onPower()}
-          aria-label="Close window"
-          title="Close window"
+          className="side-btn"
+          onClick={() => onNavigate('pluto://updates')}
+          aria-label="Updates"
+          {...labelProps('Updates')}
         >
-          <Icon name="power_settings_new" />
+          <Icon name="new_releases" />
+        </button>
+        <button type="button" className="side-btn" onClick={onSettings} aria-label="Settings" {...labelProps('Settings')}>
+          <Icon name="settings" />
         </button>
       </div>
 

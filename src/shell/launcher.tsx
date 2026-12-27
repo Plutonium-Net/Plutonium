@@ -29,6 +29,7 @@ const LAUNCHER_ORDER = [
   'check-url',
   'links',
   'paste',
+  'updates',
   'settings',
 ]
 
@@ -54,6 +55,7 @@ const SHORT_SUB: Record<string, string> = {
   'check-url': 'See if a link is blocked',
   links: 'Short links on plul.ink',
   paste: 'Share text and code',
+  updates: 'Every version and what changed',
   settings: 'Account, servers and appearance',
 }
 

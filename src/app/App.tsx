@@ -18,6 +18,7 @@ import SettingsPage from '@/pages/settings-page'
 import FeaturePage from '@/pages/feature-page'
 import CheckUrlPage from '@/pages/check-url-page'
 import LinksPage from '@/pages/links-page'
+import UpdatesPage from '@/pages/updates-page'
 
 /* The paste page carries the code highlighter, so it loads on its own chunk. */
 const PastePage = lazy(() => import('@/pages/paste-page'))
@@ -314,12 +315,6 @@ export default function App() {
     }
   }, [fullscreenId, windows])
 
-  /* The power button at the bottom left closes the browser window. */
-  const closeActiveWindow = useCallback(() => {
-    closePopups()
-    window.close()
-  }, [closePopups])
-
   const focusWindow = useCallback((id: string) => {
     if (id !== activeId) selectTab(id)
   }, [activeId, selectTab])
@@ -588,7 +583,6 @@ export default function App() {
         onCloseTab={closeWindow}
         onHome={goHome}
         onAccountMenu={toggleAccountMenu}
-        onPower={closeActiveWindow}
         onSettings={() => {
           closePopups()
           setLauncherOpen(false)
@@ -737,6 +731,8 @@ export default function App() {
                         <CheckUrlPage />
                       ) : tabOwn.id === 'links' ? (
                         <LinksPage />
+                      ) : tabOwn.id === 'updates' ? (
+                        <UpdatesPage />
                       ) : tabOwn.id === 'paste' ? (
                         <Suspense
                           fallback={
