@@ -15,6 +15,8 @@ This Worker holds no Firebase service account. It reaches Firestore through the 
 | `/api/links/<code>` | DELETE | Delete one of the caller's links |
 | `/api/report` | POST | Report a link |
 | `/<code>` | GET | Redirect, or show the warning page |
+| `/p/<id>` | GET | Paste view page (plain text, code colors are in the app) |
+| `/p/<id>/raw` | GET | Paste body as plain text |
 
 ### Create a short link
 
@@ -43,6 +45,10 @@ The result is:
 
 The warning page shows the full target URL as text, a **Continue** button, and a **Report this link** button. The report posts to `/api/report` with `{ "kind": "link", "id": "<code>", "reason": "..." }`, rate limited to 20 reports per hour per IP.
 
+### Paste view
+
+`/p/<id>` shows a paste from the pastebin on the API Worker, over the same `API` service binding. The page is plain black and white: title, id, language, visibility and version, the text in a bordered block, a raw text link and an Open in Plutonium link. Pastes that are private, deleted or unknown show "Paste not found". Expired pastes show "Paste expired". A burn paste is cleared after this read, because the API Worker applies burn on every non-owner read. The `p` code stays reserved for short links.
+
 ### Cleanup
 
 The cron trigger `0 4 * * *` (daily, 04:00 UTC) runs `cleanupExpired`. It finds active links whose `expiresAt` has passed and clears them: `deleted: true`, `target: null`. The code stays reserved.
@@ -63,7 +69,7 @@ The API Worker owns the Firestore access. This Worker calls `/surl/*` on the `AP
 | `FIREBASE_PROJECT_ID` | Token check only. Not a secret; set it as a var or a secret |
 | `SURL_KEY` | Shared secret with the API Worker, sent in `X-Plu-Service` on the `API` binding |
 | `PLU_RATE_LIMIT` | KV binding for per-user and per-IP limits (same namespace as the API Worker) |
-| `API` | Service binding to `plutonium-api` for the `/surl/*` Firestore store |
+| `API` | Service binding to `plutonium-api` for the `/surl/*` Firestore store and the `/paste/*` paste view |
 | `STELENA` | Service binding to `plutonium-api` for Stelena (`POST /ai/chat`) |
 | `STELENA_URL` | Optional HTTP fallback when no binding exists, for example `https://api.plutoniumnet.work` |
 | `STELENA_ENDPOINT` | Chat path on the binding, default `/ai/chat` |

@@ -1,5 +1,6 @@
 import { preflight, fail } from './lib/responses.js';
 import * as links from './lib/links.js';
+import * as paste from './lib/paste.js';
 
 export default {
   async fetch(request, env) {
@@ -17,6 +18,10 @@ export default {
 
       if (path === '/api/report') {
         return await links.handleReport(request, env);
+      }
+
+      if (path === '/p' || path.startsWith('/p/')) {
+        return await paste.handlePaste(request, env, path.slice(2));
       }
 
       return await links.handleRedirect(request, env, path);
