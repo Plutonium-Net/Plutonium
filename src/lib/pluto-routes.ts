@@ -22,6 +22,8 @@ const PLUTO_PAGES: Record<string, string> = {
   mc: 'Plutonium Client',
   partners: 'Partners',
   'check-url': 'Check URL',
+  links: 'Links',
+  paste: 'Paste',
   settings: 'Settings',
 }
 

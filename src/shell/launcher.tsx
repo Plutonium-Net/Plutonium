@@ -27,6 +27,8 @@ const LAUNCHER_ORDER = [
   'specialty',
   'mc',
   'check-url',
+  'links',
+  'paste',
   'settings',
 ]
 
@@ -50,6 +52,8 @@ const SHORT_SUB: Record<string, string> = {
   specialty: 'ROUNDS, Subnautica and more',
   mc: 'Pluto Minecraft client',
   'check-url': 'See if a link is blocked',
+  links: 'Short links on plul.ink',
+  paste: 'Share text and code',
   settings: 'Account, servers and appearance',
 }
 

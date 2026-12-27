@@ -30,6 +30,8 @@ const MENU_PAGES: PageItem[] = [
   { id: 'sounds', label: 'Soundboard', icon: 'graphic_eq' },
   { id: 'ptransfer', label: 'pTransfer', icon: 'swap_horiz' },
   { id: 'check-url', label: 'Check URL', icon: 'travel_explore' },
+  { id: 'links', label: 'Links', icon: 'link' },
+  { id: 'paste', label: 'Paste', icon: 'content_paste' },
   { id: 'partners', label: 'Partners', icon: 'handshake' },
 ]
 

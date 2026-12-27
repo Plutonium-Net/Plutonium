@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import Wallpaper from '@/shell/wallpaper'
 import Visualizer from '@/shell/visualizer'
 import { initWallpaperEngine } from '@/lib/wallpaper-engine'
@@ -17,6 +17,10 @@ import HomePage from '@/pages/home-page'
 import SettingsPage from '@/pages/settings-page'
 import FeaturePage from '@/pages/feature-page'
 import CheckUrlPage from '@/pages/check-url-page'
+import LinksPage from '@/pages/links-page'
+
+/* The paste page carries the code highlighter, so it loads on its own chunk. */
+const PastePage = lazy(() => import('@/pages/paste-page'))
 import WebPage from '@/pages/web-page'
 import AppView, { hasAppPage } from '@/pages/app-view'
 import ToastHost from '@/ui/toasts'
@@ -42,6 +46,12 @@ import '@/legacy/lib/radio/sync'
 import '@/legacy/lib/music/sync'
 
 initWallpaperEngine()
+
+/* Shared paste links use /paste/<id> on the site. */
+function pasteIdFromPath() {
+  const match = /^\/paste\/([a-z0-9_-]{3,6})\/?$/i.exec(window.location.pathname)
+  return match ? match[1].toLowerCase() : ''
+}
 
 export default function App() {
   const { tabs, activeId, addTab, openWindow, selectTab, closeTab, restoreTabs, navigate, back, forward, newTabPage } = useTabs()
@@ -131,6 +141,8 @@ export default function App() {
   useEffect(() => {
     if (deskSync.version === appliedDeskVersion.current) return
     appliedDeskVersion.current = deskSync.version
+    /* A shared paste link owns the first window; do not replace it. */
+    if (pasteIdFromPath()) return
     const saved = deskSync.cloud
     if (!saved) return
     skipDeskSave.current = true
@@ -439,6 +451,12 @@ export default function App() {
     initExtensions()
   }, [])
 
+  /* Shared paste links use /paste/<id> on the site. Open them in a tab. */
+  useEffect(() => {
+    const id = pasteIdFromPath()
+    if (id) void openWindow(`pluto://paste?id=${id}`)
+  }, [openWindow])
+
   const altCombo = useRef(false)
 
   useEffect(() => {
@@ -717,6 +735,18 @@ export default function App() {
                         <SettingsPage initialSection={tabOwn.params.get('section') ?? tabOwn.params.get('q') ?? ''} />
                       ) : tabOwn.id === 'check-url' ? (
                         <CheckUrlPage />
+                      ) : tabOwn.id === 'links' ? (
+                        <LinksPage />
+                      ) : tabOwn.id === 'paste' ? (
+                        <Suspense
+                          fallback={
+                            <div className="app-loading">
+                              <span className="spinner" />
+                            </div>
+                          }
+                        >
+                          <PastePage pasteId={tabOwn.params.get('id') ?? ''} />
+                        </Suspense>
                       ) : (
                         <FeaturePage page={tabOwn} onHome={goHome} onOpenSettings={() => go('pluto://settings')} />
                       )}

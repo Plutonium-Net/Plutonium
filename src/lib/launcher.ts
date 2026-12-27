@@ -175,6 +175,22 @@ export const SURFACES: Surface[] = [
     bullets: ['Scan a link against 45+ content filters', 'Block status and category for each filter', 'Scans use the TGLSC LTSLink API'],
   },
   {
+    id: 'links',
+    title: 'Links',
+    sub: 'Short links on plul.ink',
+    icon: 'link',
+    aliases: ['links', 'short link', 'shorten', 'short url', 'surl', 'plul', 'plul.ink'],
+    bullets: ['Make short links on plul.ink', 'Custom codes of 3 to 6 characters', 'Expiry, warning pages and reports'],
+  },
+  {
+    id: 'paste',
+    title: 'Paste',
+    sub: 'Share text and code with a short link',
+    icon: 'content_paste',
+    aliases: ['paste', 'pastebin', 'pastebin', 'snippet', 'code share', 'text share', 'bin'],
+    bullets: ['Pastes with code colors and rendered Markdown', 'Unlisted, private, expiry and burn after read', 'Version history with view and restore'],
+  },
+  {
     id: 'settings',
     title: 'Settings',
     sub: 'Account, appearance, servers, proxy and more',
