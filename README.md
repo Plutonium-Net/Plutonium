@@ -24,6 +24,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/music/*` | any | Pass-through proxy for the music instance |
 | `/soundboard/*` | GET, HEAD | Sound catalogue, audio, assets and pad markup |
 | `/lyrics` | GET | Word-timed and line-synced lyrics |
+| `/checkurl/*` | GET | Proxy to the TGLSC LTSLink URL scanner |
 
 ### Firebase gateway
 
@@ -96,6 +97,14 @@ When the music source is `lyra`, `lyra.zip` or `https://lyra.zip`, the Worker an
 
 `/soundboard/instants` serves the myinstants catalogue from its public HTML pages with `page`, `take` and `name` parameters. Each HTML page holds 36 sounds, so a `take` of 100 reads the pages that cover that range and returns one list. Search uses the same HTML pages, so it works past page 3. `/soundboard/audio` and `/soundboard/asset` relay the sound files and sprites, and `/soundboard/buttons` returns the pad markup and its stylesheet for a batch of slugs, read in groups of eight. Answers are cached at the edge.
 
+### Check URL
+
+`/checkurl/*` proxies the TGLSC LTSLink API (`https://live.glseries.net/api/v1`) so the browser never holds the TGLSC token. The token comes from `TGLSC_TOKEN`.
+
+`GET /checkurl/check?url=example.com` checks one URL on all filters and returns the upstream JSON (`results` list, `usage`). Add `filter=<key>` to check one filter. `GET /checkurl/filters` lists all filter keys and names and is cached for an hour. Upstream errors keep their status and body (`MISSING_URL`, `INVALID_TLD`, `WEEKLY_LIMIT`, `CHECK_FAILED`, ...). A missing `TGLSC_TOKEN` answers `503` with `NO_TOKEN_CONFIGURED`, a slow upstream answers `504` with `UPSTREAM_TIMEOUT`, and an unreachable upstream answers `502` with `UPSTREAM_ERROR`.
+
+Each URL scanned counts as one request toward the token's weekly limit (2,500 by default, reset every Monday at 00:00 UTC). The burst limit is 10 requests per 5 seconds and the per-minute limit is 60 requests.
+
 ### Lyrics
 
 `GET /lyrics?track=&artist=&album=&duration=` asks SyncLRC for word-timed karaoke LRC and LRCLIB for line-synced and plain text at the same time, and answers with both:
@@ -143,6 +152,7 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `PLU_AUTH` | KV binding that stores linked sign-in providers |
 | `GAME_ROOM` | Durable Object binding for rooms |
 | `PLAYABLES_DEV_AUTH` | Local only: accept `dev:<name>` tokens |
+| `TGLSC_TOKEN` | TGLSC LTSLink API token (`gl_...`) for `/checkurl/*` |
 
 `GET /healthz` reports each group separately, so a missing key shows up as `degraded` with the group named, rather than as a broken page.
 

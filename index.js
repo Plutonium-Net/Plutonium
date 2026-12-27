@@ -12,6 +12,7 @@ import * as music from './routes/music.js';
 import * as soundboard from './routes/soundboard.js';
 import * as lyrics from './routes/lyrics.js';
 import * as wallpaper from './routes/wallpaper.js';
+import * as checkurl from './routes/checkurl.js';
 
 export default {
   async fetch(request, env) {
@@ -78,6 +79,10 @@ export default {
         return await wallpaper.handle(request, env, url, path.slice(10));
       }
 
+      if (path === '/checkurl' || path.startsWith('/checkurl/')) {
+        return await checkurl.handle(request, env, url, path.slice(9) || '/');
+      }
+
       return fail('Not found', 404);
     } catch (err) {
       console.error('[api]', err);
@@ -103,6 +108,7 @@ function healthz(env) {
     { name: 'Rooms',      ok: has('GAME_ROOM') },
         { name: 'Music',       ok: has('MUSIC_ORIGIN') },
     { name: 'Ads',         ok: has('ADMIN_PASSWORD') && (has('AD_BANNER_URL') || has('AD_SOCIAL_URL') || has('AD_POPUNDER_URL') || has('REVENUE_URL')) },
+    { name: 'Check URL',   ok: has('TGLSC_TOKEN') },
   ];
   const ok = components.every(c => c.ok);
 
