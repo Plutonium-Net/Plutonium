@@ -26,6 +26,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/lyrics` | GET | Word-timed and line-synced lyrics |
 | `/checkurl/*` | GET | Proxy to the TGLSC LTSLink URL scanner |
 | `/surl/*` | GET, POST, PATCH | Store for the SURL short link Worker |
+| `/paste/*` | GET, POST, PUT, DELETE | Pastebin |
 
 ### Firebase gateway
 
@@ -119,6 +120,23 @@ Only the two short link collections are reachable: `surl_links` and `surl_report
 | `/surl/list/<collection>?uid=` | GET | Rows where `uid` matches |
 | `/surl/active/<collection>` | GET | Rows where `deleted` is false, for the daily cleanup |
 | `/surl/add/<collection>` | POST | Add a document with a generated id (`{ data }`) |
+
+### Pastebin
+
+`/paste/*` stores pastes in Firestore: `surl_pastes/<id>` holds the metadata and `surl_pastes/<id>/versions/<n>` holds each saved version of the body. Bodies use the service account and follow the same 1 MB document limit; the Worker enforces a 200 KB cap. Signed-in users only; the limit is 60 new pastes per hour per user (`PLU_RATE_LIMIT`, scope `paste-create`). Reports go to `surl_reports` (`kind: paste`), limited to 20 per hour per IP.
+
+| Route | Methods | Purpose |
+| --- | --- | --- |
+| `/paste` | POST | Create a paste (`{ title, content, language, visibility, expiresIn, burn, id }`) |
+| `/paste/mine` | GET | List the caller's active pastes |
+| `/paste/<id>` | GET, PUT, DELETE | View (optional `?v=` for owners), save a new version, delete |
+| `/paste/<id>/raw` | GET | Plain text body |
+| `/paste/<id>/versions` | GET | Version list, owner only |
+| `/paste/<id>/versions/<n>` | GET | One version's content, owner only |
+| `/paste/<id>/restore` | POST | Copy an old version into a new version (`{ version }`) |
+| `/paste/report` | POST | Report a paste |
+
+Ids are 3 to 6 characters (`a-z`, `0-9`, `-`, `_`), custom or random, and are never reused. Visibility is `unlisted` (anyone with the link) or `private` (owner only). Expiry is `never`, `1h`, `1d`, `7d` or `30d`. A paste with `burn: true` is cleared after the first read by anyone other than the owner. Languages are limited to `text`, `json`, `javascript`, `typescript`, `html`, `css`, `markdown`, `python` and `bash`; other values become `text`. The daily cron (`0 4 * * *`) clears expired pastes through `cleanupExpiredPastes`.
 
 ### Lyrics
 
