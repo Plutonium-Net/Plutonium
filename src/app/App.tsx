@@ -16,6 +16,7 @@ import { usePresence } from '@/shell/use-presence'
 import HomePage from '@/pages/home-page'
 import SettingsPage from '@/pages/settings-page'
 import FeaturePage from '@/pages/feature-page'
+import CheckUrlPage from '@/pages/check-url-page'
 import WebPage from '@/pages/web-page'
 import AppView, { hasAppPage } from '@/pages/app-view'
 import ToastHost from '@/ui/toasts'
@@ -714,6 +715,8 @@ export default function App() {
                     <div className="page__inner">
                       {tabOwn.id === 'settings' ? (
                         <SettingsPage initialSection={tabOwn.params.get('section') ?? tabOwn.params.get('q') ?? ''} />
+                      ) : tabOwn.id === 'check-url' ? (
+                        <CheckUrlPage />
                       ) : (
                         <FeaturePage page={tabOwn} onHome={goHome} onOpenSettings={() => go('pluto://settings')} />
                       )}

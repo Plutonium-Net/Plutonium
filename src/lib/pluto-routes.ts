@@ -21,6 +21,7 @@ const PLUTO_PAGES: Record<string, string> = {
   specialty: 'Games',
   mc: 'Plutonium Client',
   partners: 'Partners',
+  'check-url': 'Check URL',
   settings: 'Settings',
 }
 

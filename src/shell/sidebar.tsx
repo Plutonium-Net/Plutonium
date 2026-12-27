@@ -29,6 +29,7 @@ const MENU_PAGES: PageItem[] = [
   { id: 'drive', label: 'Drive', icon: 'folder' },
   { id: 'sounds', label: 'Soundboard', icon: 'graphic_eq' },
   { id: 'ptransfer', label: 'pTransfer', icon: 'swap_horiz' },
+  { id: 'check-url', label: 'Check URL', icon: 'travel_explore' },
   { id: 'partners', label: 'Partners', icon: 'handshake' },
 ]
 

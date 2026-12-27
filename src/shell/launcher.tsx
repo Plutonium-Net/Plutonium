@@ -26,6 +26,7 @@ const LAUNCHER_ORDER = [
   'partners',
   'specialty',
   'mc',
+  'check-url',
   'settings',
 ]
 
@@ -48,6 +49,7 @@ const SHORT_SUB: Record<string, string> = {
   partners: 'People who back Plutonium',
   specialty: 'ROUNDS, Subnautica and more',
   mc: 'Pluto Minecraft client',
+  'check-url': 'See if a link is blocked',
   settings: 'Account, servers and appearance',
 }
 

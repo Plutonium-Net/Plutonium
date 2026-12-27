@@ -167,6 +167,14 @@ export const SURFACES: Surface[] = [
     bullets: ['Pluto Minecraft client in a tab', 'Full viewport mode', 'Close-tab message from the frame'],
   },
   {
+    id: 'check-url',
+    title: 'Check URL',
+    sub: 'See if a link is blocked on school and work filters',
+    icon: 'travel_explore',
+    aliases: ['check url', 'checkurl', 'blocked', 'blockers', 'filters', 'tglsc', 'scan link', 'url checker'],
+    bullets: ['Scan a link against 45+ content filters', 'Block status and category for each filter', 'Scans use the TGLSC LTSLink API'],
+  },
+  {
     id: 'settings',
     title: 'Settings',
     sub: 'Account, appearance, servers, proxy and more',
