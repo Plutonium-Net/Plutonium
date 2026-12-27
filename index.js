@@ -39,15 +39,21 @@ export default {
 function healthz(env) {
   const has = (name) => Boolean(env[name]);
   const components = [
-    { name: 'Links',        ok: Boolean(env.API) && has('SURL_KEY') && has('FIREBASE_PROJECT_ID') },
-    { name: 'Rate limit',   ok: has('PLU_RATE_LIMIT') },
-    { name: 'Stelena',      ok: Boolean(env.STELENA) || has('STELENA_URL') },
+    { name: 'Links',        ok: Boolean(env.API) && has('SURL_KEY') && has('FIREBASE_PROJECT_ID'), missing: missingOf(env, { 'API binding': env.API, SURL_KEY: env.SURL_KEY, FIREBASE_PROJECT_ID: env.FIREBASE_PROJECT_ID }) },
+    { name: 'Rate limit',   ok: has('PLU_RATE_LIMIT'), missing: missingOf(env, { PLU_RATE_LIMIT: env.PLU_RATE_LIMIT }) },
+    { name: 'Stelena',      ok: Boolean(env.STELENA) || has('STELENA_URL'), missing: missingOf(env, { 'STELENA binding or STELENA_URL': env.STELENA || env.STELENA_URL }) },
   ];
   const ok = components.every((c) => c.ok);
   return jsonResponse(
     { status: ok ? 'ok' : 'degraded', service: 'plutonium-surl', time: new Date().toISOString(), components },
     ok ? 200 : 503,
   );
+}
+
+function missingOf(env, entries) {
+  return Object.entries(entries)
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
 }
 
 function jsonResponse(body, status) {
