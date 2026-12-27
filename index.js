@@ -13,6 +13,7 @@ import * as soundboard from './routes/soundboard.js';
 import * as lyrics from './routes/lyrics.js';
 import * as wallpaper from './routes/wallpaper.js';
 import * as checkurl from './routes/checkurl.js';
+import * as surl from './routes/surl.js';
 
 export default {
   async fetch(request, env) {
@@ -83,6 +84,10 @@ export default {
         return await checkurl.handle(request, env, url, path.slice(9) || '/');
       }
 
+      if (path === '/surl' || path.startsWith('/surl/')) {
+        return await surl.handle(request, env, url, path.slice(5) || '/');
+      }
+
       return fail('Not found', 404);
     } catch (err) {
       console.error('[api]', err);
@@ -109,6 +114,7 @@ function healthz(env) {
         { name: 'Music',       ok: has('MUSIC_ORIGIN') },
     { name: 'Ads',         ok: has('ADMIN_PASSWORD') && (has('AD_BANNER_URL') || has('AD_SOCIAL_URL') || has('AD_POPUNDER_URL') || has('REVENUE_URL')) },
     { name: 'Check URL',   ok: has('TGLSC_TOKEN') },
+    { name: 'SURL store',  ok: has('SURL_KEY') && has('FIREBASE_PROJECT_ID') && has('FIREBASE_CLIENT_EMAIL') && has('FIREBASE_PRIVATE_KEY') },
   ];
   const ok = components.every(c => c.ok);
 

@@ -25,6 +25,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/soundboard/*` | GET, HEAD | Sound catalogue, audio, assets and pad markup |
 | `/lyrics` | GET | Word-timed and line-synced lyrics |
 | `/checkurl/*` | GET | Proxy to the TGLSC LTSLink URL scanner |
+| `/surl/*` | GET, POST, PATCH | Store for the SURL short link Worker |
 
 ### Firebase gateway
 
@@ -105,6 +106,20 @@ When the music source is `lyra`, `lyra.zip` or `https://lyra.zip`, the Worker an
 
 Each URL scanned counts as one request toward the token's weekly limit (2,500 by default, reset every Monday at 00:00 UTC). The burst limit is 10 requests per 5 seconds and the per-minute limit is 60 requests.
 
+### SURL store
+
+`/surl/*` is the Firestore store for the SURL Worker on `plul.ink`. The SURL Worker holds no Firebase credentials of its own. It reaches this route over the Workers service binding and sends the shared `SURL_KEY` in the `X-Plu-Service` header. Every request without the key gets `403`, and a missing `SURL_KEY` gets `503`. The service account (`FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY`) does the Firestore work.
+
+Only the two short link collections are reachable: `surl_links` and `surl_reports`.
+
+| Route | Methods | Purpose |
+| --- | --- | --- |
+| `/surl/doc/<collection>/<id>` | GET, PATCH | Read a document, or update the listed fields (`{ data, mask }`) |
+| `/surl/doc/<collection>/<id>/create` | POST | Create the document only when it does not exist (`{ data }`) |
+| `/surl/list/<collection>?uid=` | GET | Rows where `uid` matches |
+| `/surl/active/<collection>` | GET | Rows where `deleted` is false, for the daily cleanup |
+| `/surl/add/<collection>` | POST | Add a document with a generated id (`{ data }`) |
+
 ### Lyrics
 
 `GET /lyrics?track=&artist=&album=&duration=` asks SyncLRC for word-timed karaoke LRC and LRCLIB for line-synced and plain text at the same time, and answers with both:
@@ -153,6 +168,7 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `GAME_ROOM` | Durable Object binding for rooms |
 | `PLAYABLES_DEV_AUTH` | Local only: accept `dev:<name>` tokens |
 | `TGLSC_TOKEN` | TGLSC LTSLink API token (`gl_...`) for `/checkurl/*` |
+| `SURL_KEY` | Shared key that the SURL Worker sends in `X-Plu-Service` for `/surl/*` |
 
 `GET /healthz` reports each group separately, so a missing key shows up as `degraded` with the group named, rather than as a broken page.
 
