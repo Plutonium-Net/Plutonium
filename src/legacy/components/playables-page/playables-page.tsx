@@ -3,6 +3,7 @@ import AdGate from '@/legacy/components/ad-gate/ad-gate'
 import GameTile from '@/legacy/components/games-page/game-tile'
 import { play, useMuted } from '@/legacy/lib/playables/sound'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
+import { useHideCursor } from '@/lib/custom-cursor'
 import {
   normalizePlayablesInvite,
   takePendingPlayablesInvite,
@@ -133,6 +134,7 @@ export default function PlayablesPage({
   }, [onCount, results.length])
 
   const active = PLAYABLES.find((playable) => playable.id === activeId) ?? null
+  useHideCursor(!!active, 'playables')
 
   useEffect(() => {
     if (!launchId || activeId) return

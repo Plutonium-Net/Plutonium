@@ -12,6 +12,7 @@ import { SPECIALTY_GAMES, type SpecialtyGame } from '@/legacy/lib/specialty-game
 import { pinGame } from '@/legacy/lib/pins'
 import { usePins } from '@/legacy/hooks/use-pins'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
+import { useHideCursor } from '@/lib/custom-cursor'
 import type { PresenceActivityInput } from '@/legacy/lib/presence/types'
 import './games-page.css'
 
@@ -62,6 +63,7 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
   const [luminBusy, setLuminBusy] = useState(false)
   const [luminQuery, setLuminQuery] = useState('')
   const [luminPlay, setLuminPlay] = useState<{ game: LuminGame; url: string | null; error: string } | null>(null)
+  useHideCursor(Boolean(playing || luminPlay), 'games')
   const [externalState, setExternalState] = useState<'idle' | 'loading' | 'ready' | 'empty'>('idle')
   const [externalGames, setExternalGames] = useState<Game[]>([])
   const [visibleCount, setVisibleCount] = useState(LAZY_BATCH)

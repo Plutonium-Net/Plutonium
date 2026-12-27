@@ -5,6 +5,7 @@ import Icon from '@/ui/icon'
 import Switch from '@/ui/switch'
 import { useAccount } from '@/hooks/use-account'
 import { pushToast } from '@/lib/toast'
+import { onPageAction } from '@/lib/context-actions'
 import {
   PASTE_EXPIRIES,
   PASTE_LANGUAGES,
@@ -150,6 +151,15 @@ function PasteHome({ user }: { user: ReturnType<typeof useAccount>['user'] }) {
   const [error, setError] = useState('')
   const [pastes, setPastes] = useState<PasteSummary[]>([])
   const [loading, setLoading] = useState(false)
+  const editorRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(
+    () =>
+      onPageAction((id) => {
+        if (id === 'new') editorRef.current?.focus()
+      }),
+    [],
+  )
 
   const refresh = useCallback(async () => {
     if (!user) {
@@ -266,6 +276,7 @@ function PasteHome({ user }: { user: ReturnType<typeof useAccount>['user'] }) {
             </div>
 
             <textarea
+              ref={editorRef}
               className="field-area paste__editor"
               value={content}
               onChange={(event) => setContent(event.target.value)}

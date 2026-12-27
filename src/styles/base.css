@@ -548,3 +548,11 @@ select.field-select {
   animation: none !important;
   opacity: 0.32;
 }
+
+/* Custom theme cursor (Appearance setting, off by default). The class is set
+   only while the cursor is on and no game, video or VM is running. */
+html.plu-cursor,
+html.plu-cursor body,
+html.plu-cursor body * {
+  cursor: var(--plu-cursor), default !important;
+}

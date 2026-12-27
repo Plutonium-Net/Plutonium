@@ -4,6 +4,7 @@ import Visualizer from '@/shell/visualizer'
 import { initWallpaperEngine } from '@/lib/wallpaper-engine'
 import Sidebar from '@/shell/sidebar'
 import SideMenu from '@/shell/side-menu'
+import ContextMenu from '@/shell/context-menu'
 import DeskFrame from '@/shell/desk-frame'
 import Dashboard, { type DashTab } from '@/shell/dashboard'
 import Sliders from '@/shell/sliders'
@@ -33,6 +34,7 @@ import { resolveUrl } from '@/lib/pluto-routes'
 import { isWebUrl } from '@/lib/net/url'
 import { useScheme } from '@/lib/scheme'
 import { useUiPrefs } from '@/lib/ui-prefs'
+import '@/lib/custom-cursor'
 import { saveDesk, useDeskSync } from '@/lib/window-sync'
 import TransferOverlay from '@/legacy/components/transfer-overlay/transfer-overlay'
 import ClipToaster from '@/legacy/components/clip-button/clip-toaster'
@@ -71,6 +73,8 @@ export default function App() {
   const [accountMenuTop, setAccountMenuTop] = useState<number | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
   const [reloadToken, setReloadToken] = useState(0)
+  /* Per-window reload counter for the app pages. */
+  const [pageKeys, setPageKeys] = useState<Record<string, number>>({})
   const [fullscreenId, setFullscreenId] = useState<string | null>(null)
   /* Windows that are playing their close animation before they really close. */
   const [closingIds, setClosingIds] = useState<string[]>([])
@@ -529,6 +533,15 @@ export default function App() {
 
   const activeIsWeb = !!activeTab && isWebUrl(activeTab.url)
 
+  const reloadActivePage = useCallback(() => {
+    if (!activeId) return
+    if (activeIsWeb) {
+      setReloadToken((token) => token + 1)
+      return
+    }
+    setPageKeys((prev) => ({ ...prev, [activeId]: (prev[activeId] ?? 0) + 1 }))
+  }, [activeId, activeIsWeb])
+
   /* Opening a page, a search or New Tab from the desktop (no active tab)
      opens the first window. */
   useEffect(() => {
@@ -615,6 +628,29 @@ export default function App() {
       )}
 
       {slidersOpen && <Sliders />}
+
+      <ContextMenu
+        disabled={locked}
+        page={page}
+        tabUrl={activeTab?.url ?? ''}
+        isWeb={activeIsWeb}
+        canBack={!!activeTab && activeTab.index > 0}
+        canForward={!!activeTab && activeTab.index < activeTab.entries.length - 1}
+        onDashboard={() => toggleDashboard('dashboard')}
+        onLauncher={openLauncher}
+        onNewTab={addNewTab}
+        onBack={() => {
+          if (activeId) back(activeId)
+        }}
+        onForward={() => {
+          if (activeId) forward(activeId)
+        }}
+        onReload={reloadActivePage}
+        onClose={() => {
+          if (activeId) closeWindow(activeId)
+        }}
+        onNavigate={go}
+      />
 
       {accountMenu.shown !== null && (
         <SideMenu
@@ -705,7 +741,7 @@ export default function App() {
                       onNavigate={go}
                     />
                     {tabWebHome ? (
-                      <div className="page page--webhome">
+                      <div className="page page--webhome" key={`web-${pageKeys[tab.id] ?? 0}`}>
                         <WebPage onNavigate={go} />
                       </div>
                     ) : (
@@ -715,7 +751,7 @@ export default function App() {
                 )}
 
                 {tabApp && (
-                  <div className="page page--app">
+                  <div className="page page--app" key={`app-${pageKeys[tab.id] ?? 0}`}>
                     <div className="legacy-app">
                       <AppView page={tabApp} />
                     </div>
@@ -723,7 +759,10 @@ export default function App() {
                 )}
 
                 {tabOwn && (
-                  <div className={`page${tabOwn.id === 'settings' ? ' page--settings' : ''}`}>
+                  <div
+                    className={`page${tabOwn.id === 'settings' ? ' page--settings' : ''}`}
+                    key={`own-${pageKeys[tab.id] ?? 0}`}
+                  >
                     <div className="page__inner">
                       {tabOwn.id === 'settings' ? (
                         <SettingsPage initialSection={tabOwn.params.get('section') ?? tabOwn.params.get('q') ?? ''} />

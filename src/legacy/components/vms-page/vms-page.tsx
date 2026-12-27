@@ -5,6 +5,7 @@ import ProfileAvatar from '@/legacy/components/profile-avatar/profile-avatar'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
 import { openVmChannel, sendVmInvite, type VmChannel } from '@/legacy/lib/pchat/invites'
 import { currentSession, onAuthChange, type CloudUser } from '@/lib/cloud-store'
+import { useHideCursor } from '@/lib/custom-cursor'
 import { listFriends, type Friend } from '@/legacy/lib/social/api'
 import {
   isVmSessionKicked,
@@ -49,6 +50,7 @@ export default function VmsPage({ autostart = false }: { autostart?: boolean }) 
   const hosting = phase === 'active' && Boolean(session) && !guest
   const sharing = Boolean(guest)
   const live = hosting || sharing
+  useHideCursor(live, 'vms')
 
   usePresenceActivity(
     live && guest

@@ -14,6 +14,33 @@ export type Update = {
 /* Newest version first. Add new entries at the top. */
 export const UPDATES: Update[] = [
   {
+    version: 'v4.4',
+    date: 'Dec 27, 2026',
+    sections: [
+      {
+        title: 'Additions',
+        items: [
+          'Added Updates. See every Plutonium version and what changed in it.',
+          'Added a custom cursor: a rounded arrow in your theme colours. It is on by default.',
+          'The custom cursor turns off in games, the Media player, VM sessions and loaded websites.',
+          'Turn the custom cursor off in Settings, Appearance, Effects.',
+          'Added a right-click menu across the whole shell.',
+          'Right-click the desktop for Dashboard and Launcher.',
+          'Right-click a window for actions on that page, and for window controls: Back, Forward, Reload, Copy address and Close window.',
+          'On Updates, right-click jumps to any version. On Settings, right-click jumps to a section.',
+          'Links, Paste and Check URL have their own right-click actions.',
+        ],
+      },
+      {
+        title: 'Changes',
+        items: [
+          'The Updates button now sits above Settings in the sidebar. It replaces the power button that closed the browser window.',
+          'Removed the Performance and Weather tabs from the dashboard menu.',
+        ],
+      },
+    ],
+  },
+  {
     version: 'v4.3',
     date: 'Dec 27, 2026',
     sections: [

@@ -4,6 +4,7 @@ import Switch from '@/ui/switch'
 import { useAccount } from '@/hooks/use-account'
 import { pushToast } from '@/lib/toast'
 import { createLink, deleteLink, listLinks, type ShortLink } from '@/lib/surl'
+import { onPageAction } from '@/lib/context-actions'
 import './links-page.css'
 
 type Expiry = 'never' | '1d' | '7d' | '30d'
@@ -93,6 +94,15 @@ export default function LinksPage() {
   const [links, setLinks] = useState<ShortLink[]>([])
   const [loading, setLoading] = useState(false)
   const [created, setCreated] = useState<ShortLink | null>(null)
+  const urlRef = useRef<HTMLInputElement>(null)
+
+  useEffect(
+    () =>
+      onPageAction((id) => {
+        if (id === 'new') urlRef.current?.focus()
+      }),
+    [],
+  )
 
   const refresh = useCallback(async () => {
     if (!user) {
@@ -194,6 +204,7 @@ export default function LinksPage() {
               <label className="field">
                 <Icon name="public" />
                 <input
+                  ref={urlRef}
                   type="text"
                   value={url}
                   onChange={(event) => setUrl(event.target.value)}

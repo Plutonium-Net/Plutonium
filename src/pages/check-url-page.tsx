@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Icon from '@/ui/icon'
 import { checkUrl, loadFilters, type CheckResult, type FilterInfo } from '@/lib/check-url'
+import { onPageAction } from '@/lib/context-actions'
 import './check-url-page.css'
 
 /* Check URL: type an address and see if school and work content filters block it. */
@@ -10,6 +11,18 @@ export default function CheckUrlPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState<CheckResult | null>(null)
+
+  useEffect(
+    () =>
+      onPageAction((id) => {
+        if (id === 'clear') {
+          setValue('')
+          setResult(null)
+          setError('')
+        }
+      }),
+    [],
+  )
 
   useEffect(() => {
     let alive = true

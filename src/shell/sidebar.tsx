@@ -83,8 +83,18 @@ export default function Sidebar({
       setWallpaperOpen(false)
       setWidgetsOpen(true)
     }
+    function onOpenWallpaper() {
+      hideTip()
+      setMoreTop(null)
+      setWidgetsOpen(false)
+      setWallpaperOpen(true)
+    }
     window.addEventListener('plu:open-widgets', onOpenWidgets)
-    return () => window.removeEventListener('plu:open-widgets', onOpenWidgets)
+    window.addEventListener('plu:open-wallpaper', onOpenWallpaper)
+    return () => {
+      window.removeEventListener('plu:open-widgets', onOpenWidgets)
+      window.removeEventListener('plu:open-wallpaper', onOpenWallpaper)
+    }
   }, [])
   const music = useSyncExternalStore(subscribeMusicPlayer, getMusicPlayer, getMusicPlayer)
   const track = trackOf(music)

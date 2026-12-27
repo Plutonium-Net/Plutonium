@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createClientSyncBridge } from '@/legacy/lib/client-sync'
+import { useHideCursor } from '@/lib/custom-cursor'
 import './mc-page.css'
 
 // The client build this page embeds. Also overridable per visit with
@@ -11,6 +12,7 @@ const BACK_MESSAGE = 'pluto:back-to-plutonium'
 
 export default function McPage({ url = '', onBack }: { url?: string; onBack?: () => void }) {
   const src = url || CLIENT_URL
+  useHideCursor(true, 'mc')
   const frameRef = useRef<HTMLIFrameElement>(null)
   // The page that holds this one decides where Back goes. On its own, the
   // client closes its tab.

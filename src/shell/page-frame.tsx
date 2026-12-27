@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from '@/ui/icon'
 import { useNet } from '@/hooks/use-net'
+import { useHideCursor } from '@/lib/custom-cursor'
 import { encodeUrl, engineLabel, familyFor } from '@/lib/net/engines'
 
 export default function PageFrame({
@@ -18,6 +19,8 @@ export default function PageFrame({
   const family = familyFor(net.engine)
   const remote = net.engine === 'remote'
   const src = remote ? 'about:blank' : encodeUrl(net.engine, url, family ? net.regions[family] : '')
+  /* A loaded proxied page (a site or search results) uses the normal cursor. */
+  useHideCursor(loaded && !remote, 'web')
 
   useEffect(() => {
     setLoaded(false)

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import Icon from '@/ui/icon'
 import { ADULT_BLOCK_MESSAGE, useAdultAllowed } from '@/lib/adult-content'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
+import { useHideCursor } from '@/lib/custom-cursor'
 import { useMediaLibrary } from '@/legacy/hooks/use-media-library'
 import { useWatchParty } from '@/legacy/hooks/use-watch-party'
 import WatchPartyButton from '@/legacy/components/watch-party/watch-party'
@@ -204,6 +205,7 @@ export default function MediaPage({
   const [episode, setEpisode] = useState(1)
   const [episodes, setEpisodes] = useState<MediaEpisode[]>([])
   const [playing, setPlaying] = useState<{ item: MediaDetails; season: number; episode: number } | null>(null)
+  useHideCursor(!!playing, 'media')
   const library = useMediaLibrary()
   const party = useWatchParty()
   const partyItemKey = party.state ? mediaKey(party.state.item) : ''

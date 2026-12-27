@@ -13,12 +13,13 @@ export type UiPrefs = {
   volume: number
   brightness: number
   nightLight: boolean
+  customCursor: boolean
 }
 
 const STORAGE_KEY = 'plu_v4_ui'
 const PREF = 'v4Ui'
 
-const DEFAULTS: UiPrefs = { blur: true, motion: true, eco: false, volume: 65, brightness: 100, nightLight: false }
+const DEFAULTS: UiPrefs = { blur: true, motion: true, eco: false, volume: 65, brightness: 100, nightLight: false, customCursor: true }
 
 function pct(value: unknown, fallback: number) {
   const number = typeof value === 'number' ? value : Number(value)
@@ -35,6 +36,7 @@ function normalize(value: unknown): UiPrefs {
     volume: pct(source.volume, DEFAULTS.volume),
     brightness: pct(source.brightness, DEFAULTS.brightness),
     nightLight: source.nightLight === true,
+    customCursor: source.customCursor !== false,
   }
 }
 

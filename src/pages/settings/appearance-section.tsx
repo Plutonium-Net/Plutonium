@@ -69,6 +69,22 @@ export default function AppearanceSection() {
             <Switch label="UI animations" checked={prefs.motion} onChange={(next) => setUiPref('motion', next)} />
           </div>
         </div>
+        <div className="setting-row">
+          <div>
+            <div className="setting-row__title">Custom cursor</div>
+            <div className="setting-row__desc">
+              A theme-coloured arrow pointer. It turns off in games, video players and VM sessions.
+            </div>
+          </div>
+          <div className="setting-row__control">
+            <span className="setting-row__value">{prefs.customCursor ? 'On' : 'Off'}</span>
+            <Switch
+              label="Custom cursor"
+              checked={prefs.customCursor}
+              onChange={(next) => setUiPref('customCursor', next)}
+            />
+          </div>
+        </div>
       </section>
     </>
   )

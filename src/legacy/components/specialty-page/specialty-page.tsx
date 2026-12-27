@@ -5,6 +5,7 @@ import ProfileAvatar from '@/legacy/components/profile-avatar/profile-avatar'
 import TiltedCard, { TiltedCardLayer } from '@/legacy/components/tilted-card/tilted-card'
 import { currentSession } from '@/lib/cloud-store'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
+import { useHideCursor } from '@/lib/custom-cursor'
 import { sendRoundsInvite } from '@/legacy/lib/pchat/invites'
 import { listFriends, type Friend } from '@/legacy/lib/social/api'
 import { takePendingRoundsInvite, type RoundsInvite } from '@/legacy/lib/social/rounds-invite'
@@ -28,6 +29,7 @@ function openRoute(href: string) {
    client does. Escape only closes the invite dialog, never the game. */
 export default function SpecialtyPage({ launchId = '' }: { launchId?: string }) {
   const active = SPECIALTY_GAMES.find((game) => game.id === launchId) ?? null
+  useHideCursor(!!active, 'specialty')
   usePresenceActivity(active ? { kind: 'specialty-game', id: active.id, title: active.name } : null)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const frameReadyRef = useRef(false)

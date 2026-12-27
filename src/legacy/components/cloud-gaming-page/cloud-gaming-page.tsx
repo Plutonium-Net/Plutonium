@@ -15,6 +15,7 @@ import {
 } from '@/legacy/lib/cgapi'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
 import { getPref, setPref } from '@/lib/prefs'
+import { useHideCursor } from '@/lib/custom-cursor'
 import CloudPlayer from './cloud-player'
 import './cloud-gaming-page.css'
 
@@ -59,6 +60,7 @@ export default function CloudGamingPage({
   const [playingGame, setPlayingGame] = useState<CgGame | null>(null)
   const [gate, setGate] = useState<CgGame | null>(null)
   const [cloudPlaying, setCloudPlaying] = useState(false)
+  useHideCursor(Boolean(playingGame), 'cloud-gaming')
   const [menuOpen, setMenuOpen] = useState(false)
   const autoRegion = useRef(!CG_REGIONS.some((entry) => entry.id === getPref<string>(REGION_KEY)))
   const scrollRef = useRef<HTMLDivElement>(null)
