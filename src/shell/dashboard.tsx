@@ -3,11 +3,9 @@ import Icon from '@/ui/icon'
 import Flower from './flower'
 import Join from './join'
 import RubberSegment from './RubberSegment'
-import { useWeather, weatherIcon } from './weather'
+import { useWeather } from './weather'
 import { useAccount } from '@/hooks/use-account'
 import { useProfilePhoto } from '@/hooks/use-profile-photo'
-import { useNet } from '@/hooks/use-net'
-import { engineLabel, familyFor } from '@/lib/net/engines'
 import { useNow, useSystemStats } from '@/lib/system'
 import { artUrl, trackKey } from '@/legacy/lib/music/api'
 import { fetchLyrics, type Lyrics } from '@/legacy/lib/music/lyrics'
@@ -18,13 +16,11 @@ import { nextTrack, prevTrack, seek, togglePlay, trackOf } from '@/legacy/lib/mu
 import { pauseRadio, playChannel } from '@/legacy/lib/radio/player'
 import '@/legacy/components/music-page/music-page.css'
 
-export type DashTab = 'dashboard' | 'media' | 'performance' | 'weather'
+export type DashTab = 'dashboard' | 'media'
 
 const TABS: { id: DashTab; label: string; icon: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
   { id: 'media', label: 'Media', icon: 'library_music' },
-  { id: 'performance', label: 'Performance', icon: 'monitor_heart' },
-  { id: 'weather', label: 'Weather', icon: 'partly_cloudy_day' },
 ]
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -296,11 +292,8 @@ export default function Dashboard({
   const now = useNow(1000)
   const weather = useWeather()
   const stats = useSystemStats()
-  const net = useNet()
   const { user } = useAccount()
   const { photo: profilePhoto } = useProfilePhoto(user)
-  const family = familyFor(net.engine)
-  const region = family ? net.regions[family] : 'remote'
 
   const [monthOffset, setMonthOffset] = useState(0)
   const shownMonth = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1)
@@ -381,7 +374,7 @@ export default function Dashboard({
         <div className={`dash-body slide-${slideDir.current}`} key={tab}>
           {tab === 'dashboard' && (
             <div className="dash-grid">
-              <button type="button" className="dcard dcard--location" onClick={() => onTab('weather')}>
+              <div className="dcard dcard--location">
                 <span className="dcard__bigicon">
                   <Icon name="location_on" />
                 </span>
@@ -393,7 +386,7 @@ export default function Dashboard({
                     {weather ? `${weather.tempF}°F · ${weather.desc}` : 'Set your location'}
                   </span>
                 </span>
-              </button>
+              </div>
 
               <div className="dcard dcard--profile">
                 <span className="profile-big-avatar">
@@ -477,147 +470,6 @@ export default function Dashboard({
           {tab === 'media' && (
             <div className="media-tab">
               <MediaTab />
-            </div>
-          )}
-
-          {tab === 'performance' && (
-            <div>
-              <div className="panel-grid">
-                <div className="dcard perf-card">
-                  <div className="perf-card__head">
-                    <span className="perf-card__label">
-                      <Icon name="memory" />
-                      Memory
-                    </span>
-                    <span className="chip chip--primary">{stats.memPct !== null ? `${stats.memPct}%` : 'n/a'}</span>
-                  </div>
-                  <div className="perf-card__value">
-                    {stats.memUsedMb !== null ? `${stats.memUsedMb} MB` : 'Not reported'}
-                  </div>
-                  <div className="perf-card__sub">
-                    {stats.memLimitMb !== null ? `of ${stats.memLimitMb} MB heap for this tab` : 'This browser does not expose heap use.'}
-                  </div>
-                </div>
-
-                <div className="dcard perf-card">
-                  <div className="perf-card__head">
-                    <span className="perf-card__label">
-                      <Icon name="developer_board" />
-                      CPU
-                    </span>
-                  </div>
-                  <div className="perf-card__value">{stats.cores ? `${stats.cores} threads` : 'Not reported'}</div>
-                  <div className="perf-card__sub">Logical cores exposed by this device.</div>
-                </div>
-
-                <div className="dcard perf-card">
-                  <div className="perf-card__head">
-                    <span className="perf-card__label">
-                      <Icon name="battery_full" />
-                      Battery
-                    </span>
-                    {stats.batteryCharging && <span className="chip chip--tertiary">charging</span>}
-                  </div>
-                  <div className="perf-card__value">
-                    {stats.batteryPct !== null ? `${stats.batteryPct}%` : 'Not reported'}
-                  </div>
-                  <div className="perf-card__sub">Desktop browsers often hide the battery state.</div>
-                </div>
-
-                <div className="dcard perf-card">
-                  <div className="perf-card__head">
-                    <span className="perf-card__label">
-                      <Icon name="wifi" />
-                      Connection
-                    </span>
-                    <span className="chip chip--primary">{stats.online ? 'Online' : 'Offline'}</span>
-                  </div>
-                  <div className="perf-card__value">{engineLabel(net.engine)}</div>
-                  <div className="perf-card__sub">
-                    Proxy {net.status} · {region}
-                    {net.latency !== null ? ` · ${net.latency} ms` : ''}
-                  </div>
-                </div>
-
-                <div className="dcard perf-card">
-                  <div className="perf-card__head">
-                    <span className="perf-card__label">
-                      <Icon name="schedule" />
-                      Uptime
-                    </span>
-                  </div>
-                  <div className="perf-card__value">up {uptimeMin}m</div>
-                  <div className="perf-card__sub">Time since this v4 shell loaded.</div>
-                </div>
-
-                <div className="dcard perf-card">
-                  <div className="perf-card__head">
-                    <span className="perf-card__label">
-                      <Icon name="palette" />
-                      Shell
-                    </span>
-                  </div>
-                  <div className="perf-card__value">
-                    {document.documentElement.dataset.blur === 'on' ? 'Blur on' : 'Solid surfaces'}
-                  </div>
-                  <div className="perf-card__sub">
-                    Motion {document.documentElement.dataset.motion === 'on' ? 'on' : 'off'} · Eco{' '}
-                    {document.documentElement.dataset.eco === 'on' ? 'on' : 'off'}
-                  </div>
-                </div>
-              </div>
-              <div className="panel-actions">
-                <button type="button" className="btn btn--tonal" onClick={() => onOpenSettings('proxy')}>
-                  <Icon name="travel_explore" />
-                  Proxy engine
-                </button>
-                <button type="button" className="btn btn--outlined" onClick={() => onOpenSettings('server')}>
-                  <Icon name="public" />
-                  Global servers
-                </button>
-                <button type="button" className="btn btn--outlined" onClick={() => onOpenSettings('appearance')}>
-                  <Icon name="palette" />
-                  Appearance
-                </button>
-              </div>
-            </div>
-          )}
-
-          {tab === 'weather' && (
-            <div className="weather-tab">
-              <section className="dcard weather-now">
-                <span className="weather-now__icon">
-                  <Icon name={weatherIcon(weather?.icon)} />
-                </span>
-                <div>
-                  <div className="weather-now__temp">{weather ? `${weather.tempF}°F` : '--'}</div>
-                  <div className="weather-now__desc">
-                    {weather ? `${weather.desc}${weather.city ? ` in ${weather.city}` : ''}` : 'Weather is loading or unavailable.'}
-                  </div>
-                </div>
-              </section>
-              <section className="dcard">
-                <div className="weather-info">
-                  <div className="weather-stat">
-                    <div className="weather-stat__label">Condition</div>
-                    <div className="weather-stat__value">{weather?.desc ?? '--'}</div>
-                  </div>
-                  <div className="weather-stat">
-                    <div className="weather-stat__label">Temperature</div>
-                    <div className="weather-stat__value">{weather ? `${weather.tempF}°F` : '--'}</div>
-                  </div>
-                  <div className="weather-stat">
-                    <div className="weather-stat__label">Location</div>
-                    <div className="weather-stat__value">{weather?.city ?? '--'}</div>
-                  </div>
-                  <div className="weather-stat">
-                    <div className="weather-stat__label">Wind</div>
-                    <div className="weather-stat__value">
-                      {weather && weather.windMph > 0 ? `${weather.windMph} mph ${weather.windDir}` : '--'}
-                    </div>
-                  </div>
-                </div>
-              </section>
             </div>
           )}
         </div>
