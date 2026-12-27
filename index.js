@@ -1,0 +1,67 @@
+import { preflight, fail } from './lib/responses.js';
+import * as links from './lib/links.js';
+
+export default {
+  async fetch(request, env) {
+    if (request.method === 'OPTIONS') return preflight();
+
+    const url  = new URL(request.url);
+    const path = normalizePath(url.pathname);
+
+    try {
+      if (path === '/healthz') return healthz(env);
+
+      if (path === '/api/links' || path.startsWith('/api/links/')) {
+        return await links.handleApi(request, env, path);
+      }
+
+      if (path === '/api/report') {
+        return await links.handleReport(request, env);
+      }
+
+      return await links.handleRedirect(request, env, path);
+    } catch (err) {
+      console.error('[surl]', err);
+      return fail('Internal error', 500);
+    }
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(
+      links.cleanupExpired(env).then(
+        (count) => console.log('[surl] expired links cleaned:', count),
+        (err) => console.error('[surl] cleanup failed:', err),
+      ),
+    );
+  },
+};
+
+function healthz(env) {
+  const has = (name) => Boolean(env[name]);
+  const components = [
+    { name: 'Links',        ok: has('FIREBASE_PROJECT_ID') && has('FIREBASE_CLIENT_EMAIL') && has('FIREBASE_PRIVATE_KEY') },
+    { name: 'Rate limit',   ok: has('PLU_RATE_LIMIT') },
+    { name: 'Stelena',      ok: Boolean(env.STELENA) || has('STELENA_URL') },
+  ];
+  const ok = components.every((c) => c.ok);
+  return jsonResponse(
+    { status: ok ? 'ok' : 'degraded', service: 'plutonium-surl', time: new Date().toISOString(), components },
+    ok ? 200 : 503,
+  );
+}
+
+function jsonResponse(body, status) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'Access-Control-Allow-Origin': '*',
+    },
+  });
+}
+
+function normalizePath(pathname) {
+  const collapsed = String(pathname).replace(/\/{2,}/g, '/').replace(/\/+$/, '');
+  return collapsed || '/';
+}

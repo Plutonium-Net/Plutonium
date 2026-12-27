@@ -1,0 +1,12 @@
+{
+  "name": "plutonium-surl",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker behind plul.ink, the Plutonium short link service",
+  "scripts": {
+    "build": "bun build index.js --outdir=dist --target=bun",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  }
+}

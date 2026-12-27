@@ -1,0 +1,24 @@
+name               = "plutonium-surl"
+main               = "index.js"
+compatibility_date = "2025-07-01"
+
+keep_vars = true
+
+[[routes]]
+pattern   = "plul.ink/*"
+zone_name = "plul.ink"
+
+# Daily cleanup of expired links. Pastes join this job when they move here.
+[triggers]
+crons = ["0 4 * * *"]
+
+# Per-user create limit and per-IP report limit. Same namespace as the API.
+[[kv_namespaces]]
+binding = "PLU_RATE_LIMIT"
+id      = "3f3c1c815b5b4c069bb13afb1d4bbb5a"
+
+# Service binding to the existing API Worker. POST /ai/chat on it is Stelena.
+# The Worker uses this binding to ask for a warning page on every new link.
+[[services]]
+binding = "STELENA"
+service = "plutonium-api"
