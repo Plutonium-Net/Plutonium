@@ -83,3 +83,5 @@ npm install
 npm run dev       # wrangler dev
 npm run deploy    # wrangler deploy
 ```
+
+Deploys from the SURL branch.
