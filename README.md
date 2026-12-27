@@ -2,6 +2,8 @@
 
 The Cloudflare Worker behind `plul.ink`, the Plutonium short link service. It is a single ES module Worker (`index.js`) that dispatches to `lib/` by path. Any response carries `Access-Control-Allow-Origin: *`, so the client on `plutoniumnet.work` can call it from any origin it serves.
 
+This Worker holds no Firebase service account. It reaches Firestore through the `API` service binding to the existing `plutonium-api` Worker (`/surl/*`), which does the Firestore work with the project service account. Both Workers share the `SURL_KEY` secret.
+
 ## Routes
 
 | Route | Methods | Purpose |
@@ -47,7 +49,7 @@ The cron trigger `0 4 * * *` (daily, 04:00 UTC) runs `cleanupExpired`. It finds 
 
 ## Firestore
 
-All access uses the project service account (`FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`) through the Firestore REST API, so security rules stay closed to browsers.
+The API Worker owns the Firestore access. This Worker calls `/surl/*` on the `API` service binding with the `X-Plu-Service` header set to `SURL_KEY`. The API Worker limits that route to the two collections below.
 
 | Collection | Fields |
 | --- | --- |
@@ -58,15 +60,21 @@ All access uses the project service account (`FIREBASE_CLIENT_EMAIL`, `FIREBASE_
 
 | Name | Used for |
 | --- | --- |
-| `FIREBASE_PROJECT_ID` | Token check and Firestore path |
-| `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Service account for Firestore |
+| `FIREBASE_PROJECT_ID` | Token check only. Not a secret; set it as a var or a secret |
+| `SURL_KEY` | Shared secret with the API Worker, sent in `X-Plu-Service` on the `API` binding |
 | `PLU_RATE_LIMIT` | KV binding for per-user and per-IP limits (same namespace as the API Worker) |
-| `STELENA` | Service binding to the existing `plutonium-api` Worker (`POST /ai/chat`) |
+| `API` | Service binding to `plutonium-api` for the `/surl/*` Firestore store |
+| `STELENA` | Service binding to `plutonium-api` for Stelena (`POST /ai/chat`) |
 | `STELENA_URL` | Optional HTTP fallback when no binding exists, for example `https://api.plutoniumnet.work` |
 | `STELENA_ENDPOINT` | Chat path on the binding, default `/ai/chat` |
 | `STELENA_MODEL` | Chat model, default `openai/gpt-oss-20b` |
 
-Set the secrets with `wrangler secret put`. `wrangler.toml` holds the route (`plul.ink/*`), the cron trigger, the KV binding and the service binding.
+Set the secrets with `wrangler secret put` on both Workers:
+
+- On `plutonium-api` (the API branch): `SURL_KEY`, plus the existing `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`.
+- On `plutonium-surl` (this branch): `SURL_KEY` and `FIREBASE_PROJECT_ID`.
+
+`wrangler.toml` holds the route (`plul.ink/*`), the cron trigger, the KV binding and the service bindings.
 
 ## Local development
 

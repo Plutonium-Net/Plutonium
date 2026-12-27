@@ -39,7 +39,7 @@ export default {
 function healthz(env) {
   const has = (name) => Boolean(env[name]);
   const components = [
-    { name: 'Links',        ok: has('FIREBASE_PROJECT_ID') && has('FIREBASE_CLIENT_EMAIL') && has('FIREBASE_PRIVATE_KEY') },
+    { name: 'Links',        ok: Boolean(env.API) && has('SURL_KEY') && has('FIREBASE_PROJECT_ID') },
     { name: 'Rate limit',   ok: has('PLU_RATE_LIMIT') },
     { name: 'Stelena',      ok: Boolean(env.STELENA) || has('STELENA_URL') },
   ];
