@@ -139,10 +139,20 @@ function buildLyrics(lrc: string | null, plain: string | null, duration?: number
   return { plain: cleanPlain, synced }
 }
 
-/* SyncLRC default response carries karaoke, synced and plain variants. */
-async function fetchFromSyncLrc(params: URLSearchParams, duration: number | undefined, signal?: AbortSignal): Promise<Lyrics | null> {
+function timeoutSignal(ms: number): AbortSignal | undefined {
   try {
-    const response = await fetch(`${SYNCLRC_BASE}/lyrics?${params.toString()}`, { signal })
+    return AbortSignal.timeout(ms)
+  } catch {
+    return undefined
+  }
+}
+
+/* SyncLRC default response carries karaoke, synced and plain variants. */
+async function fetchFromSyncLrc(params: URLSearchParams, duration: number | undefined): Promise<Lyrics | null> {
+  try {
+    const response = await fetch(`${SYNCLRC_BASE}/lyrics?${params.toString()}`, {
+      signal: timeoutSignal(9000),
+    })
     if (!response.ok) return null
     const body = (await response.json()) as SyncLrcResponse
     const lrc =
@@ -156,9 +166,11 @@ async function fetchFromSyncLrc(params: URLSearchParams, duration: number | unde
   }
 }
 
-async function fetchFromMapi(params: URLSearchParams, duration: number | undefined, signal?: AbortSignal): Promise<Lyrics | null> {
+async function fetchFromMapi(params: URLSearchParams, duration: number | undefined): Promise<Lyrics | null> {
   try {
-    const response = await fetch(`${getMusicServerBase()}/api/music/lyrics?${params.toString()}`, { signal })
+    const response = await fetch(`${getMusicServerBase()}/api/music/lyrics?${params.toString()}`, {
+      signal: timeoutSignal(9000),
+    })
     if (!response.ok) return null
     const body = (await response.json()) as LyricsResponse
     const lrc = typeof body.synced === 'string' ? body.synced : null
@@ -170,8 +182,9 @@ async function fetchFromMapi(params: URLSearchParams, duration: number | undefin
 }
 
 /*
- * One request to SyncLRC first, then the MAPI server. Timed lines win over
- * plain text, and word timings win over line timings.
+ * One shared request to SyncLRC first, then the MAPI server. Timed lines win
+ * over plain text, and word timings win over line timings. A caller that
+ * closes its view only stops waiting; the shared request still finishes.
  */
 export function fetchLyrics(track: MusicTrack, signal?: AbortSignal): Promise<Lyrics | null> {
   const artist = cleanArtist(track)
@@ -182,22 +195,35 @@ export function fetchLyrics(track: MusicTrack, signal?: AbortSignal): Promise<Ly
   if (track.album) params.set('album', cleanTitle(track.album))
   if (track.duration) params.set('duration', String(Math.round(track.duration)))
   const key = params.toString()
-  const cached = cache.get(key)
-  if (cached) return cached
 
-  const request = (async () => {
-    const found = await fetchFromSyncLrc(params, track.duration, signal)
-    if (found) return found
-    if (signal?.aborted) return null
-    return fetchFromMapi(params, track.duration, signal)
-  })()
+  let request = cache.get(key)
+  if (!request) {
+    request = (async () => {
+      const found = await fetchFromSyncLrc(params, track.duration)
+      if (found) return found
+      return fetchFromMapi(params, track.duration)
+    })()
+    cache.set(key, request)
+    /* Failed requests can be tried again on the next open. */
+    request.then((result) => {
+      if (!result) cache.delete(key)
+    }, () => {
+      cache.delete(key)
+    })
+  }
 
-  cache.set(key, request)
-  /* Failed requests can be tried again on the next open. */
-  request.then((result) => {
-    if (!result) cache.delete(key)
-  }, () => {
-    cache.delete(key)
+  if (!signal) return request
+  return new Promise<Lyrics | null>((resolve) => {
+    const finish = (value: Lyrics | null) => {
+      signal.removeEventListener('abort', onAbort)
+      resolve(value)
+    }
+    const onAbort = () => finish(null)
+    if (signal.aborted) {
+      finish(null)
+      return
+    }
+    signal.addEventListener('abort', onAbort, { once: true })
+    request.then(finish, () => finish(null))
   })
-  return request
 }

@@ -357,6 +357,15 @@
   color: var(--on-surface-variant);
   font-size: 13.5px;
 }
+.partners-page .partners-page__stats {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 13.5px;
+}
+.partners-page .partners-page__stats strong {
+  color: var(--on-surface);
+  font-weight: 600;
+}
 .partners-page .partners-page__empty {
   padding: 28px 20px;
   border: 1px solid var(--menu-line);
@@ -617,17 +626,25 @@
 .partners-page .partner-markdown > :last-child {
   margin-bottom: 0;
 }
+.partners-page .partner-card__name {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.15;
+}
 .partners-page .partner-markdown h1 {
-  margin: 0 0 4px;
+  margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(28px, 3.6vw, 42px);
+  font-size: clamp(19px, 2vw, 23px);
   font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
-  background: linear-gradient(120deg, var(--on-surface) 55%, var(--primary));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--on-surface);
+}
+.partners-page .partner-markdown small {
+  display: block;
+  color: var(--on-surface-variant);
+  font-size: 0.85em;
+  line-height: 1.5;
 }
 .partners-page .partner-markdown h2 {
   margin: 10px 0 2px;
@@ -786,6 +803,105 @@
   background: transparent;
   font-size: 12.5px;
   line-height: 1.55;
+}
+
+/* Discord ANSI code blocks: keep the artwork on a tight monospace grid and
+   colour it the way Discord does. */
+.partners-page .partner-markdown pre.md-ansi-pre {
+  font-size: 12.5px;
+  line-height: 1.15;
+}
+.partners-page .partner-markdown pre.md-ansi-pre code {
+  white-space: pre;
+  font-size: inherit;
+  line-height: inherit;
+}
+.partners-page .partner-markdown .ansi {
+  white-space: inherit;
+}
+.partners-page .partner-markdown .ansi-bold {
+  font-weight: 700;
+}
+.partners-page .partner-markdown .ansi-dim {
+  opacity: 0.65;
+}
+.partners-page .partner-markdown .ansi-italic {
+  font-style: italic;
+}
+.partners-page .partner-markdown .ansi-underline {
+  text-decoration: underline;
+}
+.partners-page .partner-markdown .ansi-fg-black {
+  color: #4e5058;
+}
+.partners-page .partner-markdown .ansi-fg-red {
+  color: #f04747;
+}
+.partners-page .partner-markdown .ansi-fg-green {
+  color: #43b581;
+}
+.partners-page .partner-markdown .ansi-fg-yellow {
+  color: #faa61a;
+}
+.partners-page .partner-markdown .ansi-fg-blue {
+  color: #6b8afd;
+}
+.partners-page .partner-markdown .ansi-fg-magenta {
+  color: #e07be0;
+}
+.partners-page .partner-markdown .ansi-fg-cyan {
+  color: #2ec5f2;
+}
+.partners-page .partner-markdown .ansi-fg-white {
+  color: #e6e7ea;
+}
+.partners-page .partner-markdown .ansi-fg-bright-black {
+  color: #9aa0a6;
+}
+.partners-page .partner-markdown .ansi-fg-bright-red {
+  color: #ff6b6b;
+}
+.partners-page .partner-markdown .ansi-fg-bright-green {
+  color: #57f287;
+}
+.partners-page .partner-markdown .ansi-fg-bright-yellow {
+  color: #fee75c;
+}
+.partners-page .partner-markdown .ansi-fg-bright-blue {
+  color: #8fb1ff;
+}
+.partners-page .partner-markdown .ansi-fg-bright-magenta {
+  color: #ff8fe6;
+}
+.partners-page .partner-markdown .ansi-fg-bright-cyan {
+  color: #67e8f9;
+}
+.partners-page .partner-markdown .ansi-fg-bright-white {
+  color: #ffffff;
+}
+.partners-page .partner-markdown .ansi-bg-black {
+  background: #4e5058;
+}
+.partners-page .partner-markdown .ansi-bg-red {
+  background: #c93b3b;
+}
+.partners-page .partner-markdown .ansi-bg-green {
+  background: #2f7d5b;
+}
+.partners-page .partner-markdown .ansi-bg-yellow {
+  background: #b97a1d;
+}
+.partners-page .partner-markdown .ansi-bg-blue {
+  background: #4a63c7;
+}
+.partners-page .partner-markdown .ansi-bg-magenta {
+  background: #a855a8;
+}
+.partners-page .partner-markdown .ansi-bg-cyan {
+  background: #1a8bab;
+}
+.partners-page .partner-markdown .ansi-bg-white {
+  background: #c4c6cc;
 }
 .partners-page .partner-markdown img {
   max-width: 100%;

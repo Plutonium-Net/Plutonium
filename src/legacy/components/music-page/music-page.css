@@ -991,31 +991,111 @@
 
 /* One box per letter, held inside its word, so the fill never nudges the line
    and a word never breaks in half: only colour and the turn change. */
+/* Like the macOS dock: the sung word is largest and its neighbours step down
+   in size, so the zoom rolls across the line as the song moves. The size is
+   real layout width, so word gaps stay even. The scale is set every frame, and
+   the line height is divided by the scale so the line box never changes.
+   No transition: each frame paints the exact scale, so the wave stays smooth. */
 .music-page__karaoke-line.is-current .is-word {
+  display: inline-block;
   white-space: nowrap;
+  font-size: calc(1em * var(--word-scale, 1));
+  line-height: calc(1.32em / var(--word-scale, 1));
 }
 
 .music-page__karaoke-line.is-current .is-char {
   display: inline-block;
 }
 
-/* Each letter turns over as it is sung, leaving a soft bloom behind it; the
-   newest one holds the bright head of the fill until the next letter lands. */
+/* Each letter fades in with a soft glow as it is sung, in line order, so the
+   fill sweeps left to right across the line; the newest letter holds the
+   bright head of the fill until the next letter lands. */
 .music-page__karaoke-line.is-current .is-sung {
   color: #fff;
   text-shadow: 0 0 0.55rem rgba(255, 255, 255, 0.32);
-  transform-origin: center bottom;
-  backface-visibility: hidden;
-  transition: color 0.2s linear, text-shadow 0.14s ease-out;
-  animation: sung-flip 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: color 0.24s linear, text-shadow 0.28s linear;
+}
+
+.music-page__karaoke-line.is-current .is-char {
+  position: relative;
+}
+
+/* When the dot reaches a syllable point, a faint glow eases in and out under
+   it; a fresh pulse mounts on every hit. Kept subtle and slow so it reads as a
+   soft touch, not a flash. */
+.music-page__karaoke-line.is-current .karaoke-hit-pulse {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(198, 226, 255, 0.12) 45%,
+    rgba(255, 255, 255, 0) 72%
+  );
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: karaoke-hit-pulse 0.7s cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+
+@keyframes karaoke-hit-pulse {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  40% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.22);
+  }
 }
 
 .music-page__karaoke-line.is-current .is-head {
+  position: relative;
   color: #fff;
   text-shadow:
     0 0 0.3rem rgba(255, 255, 255, 0.95),
     0 0 0.85rem rgba(255, 255, 255, 0.7),
     0 0 1.9rem rgba(198, 226, 255, 0.45);
+}
+
+/* Fixed visual rows: a wrapped line keeps its breaks while words zoom, so a
+   word only gets wider in its own row and never moves up or down a line. */
+.music-page__karaoke-line.is-current .karaoke-visual-row {
+  display: block;
+  white-space: nowrap;
+}
+
+/* One karaoke dot sits on top of the line and hops in half-circle arcs from
+   syllable point to syllable point, landing on each point at its hit time.
+   Its position is set every frame by the row, so the hops stay smooth. */
+.music-page__karaoke-line.is-current {
+  position: relative;
+}
+
+.music-page__karaoke-track .karaoke-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0.3em;
+  height: 0.3em;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0.35rem rgba(255, 255, 255, 0.95),
+    0 0 0.85rem rgba(198, 226, 255, 0.75);
+  opacity: 0;
+  font-size: 16px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 0.12s linear;
+  transform: translateX(0) translateX(-50%);
 }
 
 @keyframes karaoke-glow {
@@ -1028,33 +1108,27 @@
   }
 }
 
-/* A flat turn: the letter folds up and out again inside its own box, so the
-   flip never moves it sideways and the word stays evenly spaced. It starts
-   part-way through the turn so the newest letter is never edge-on and missing. */
-@keyframes sung-flip {
-  from {
-    opacity: 0.45;
-    transform: rotateX(-58deg);
-  }
-  to {
-    opacity: 1;
-    transform: rotateX(0deg);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .music-page__karaoke-line.is-current {
     animation: none;
     text-shadow: 0 0 1rem rgba(255, 255, 255, 0.4);
   }
 
-  .music-page__karaoke-line.is-current .is-sung {
-    animation: none;
+  .music-page__karaoke-line.is-current .is-word {
+    --word-scale: 1 !important;
+    font-size: 1em !important;
   }
 
   .music-page__karaoke-line.is-current .is-head {
     text-shadow: 0 0 0.9rem rgba(255, 255, 255, 0.55);
   }
+
+  .music-page__karaoke-line.is-current .karaoke-hit-pulse {
+    animation: none;
+    opacity: 0.18;
+  }
+
+
 }
 
 /* Toast: a small pill above the player bar. */
@@ -2418,4 +2492,15 @@
 /* The spinner SVG is white, so invert it on the accent play button. */
 .music-page .music-page__play .music-page__spinner {
   filter: invert(1);
+}
+
+/* Clear button on the recently played section stays quiet. */
+.music-page .music-page__section-action--ghost {
+  border: 1px solid color-mix(in srgb, var(--on-surface) 18%, transparent);
+  background: transparent;
+  color: var(--on-surface-variant);
+}
+.music-page .music-page__section-action--ghost:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--on-surface) 32%, transparent);
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
 }

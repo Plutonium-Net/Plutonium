@@ -239,7 +239,10 @@ export async function sendListenInvite(input: {
     identity,
     conversation,
     peer,
-    text: `Started a listen party: ${invite.title || (invite.media === 'radio' ? 'Radio' : 'Music')}.`,
+    text:
+      input.media === 'watch'
+        ? `Started a watch party: ${invite.title || 'a title'}.`
+        : `Started a listen party: ${invite.title || (invite.media === 'radio' ? 'Radio' : 'Music')}.`,
     invite,
   })
   return { convId, messageId: id, invite }

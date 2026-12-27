@@ -27,6 +27,7 @@ import {
 } from '@/legacy/lib/radio/api'
 import { playChannel, setVolume as setRadioVolume, toggleMute as toggleRadioMute } from '@/legacy/lib/radio/player'
 import { fetchLyrics, type Lyrics } from '@/legacy/lib/music/lyrics'
+import { clearRecentTracks, useRecentTracks } from '@/legacy/lib/music/history'
 import KaraokeLyrics from './karaoke-lyrics'
 import {
   MUSIC_SERVERS,
@@ -467,6 +468,7 @@ export default function MusicPage({
   const searchRef = useRef<HTMLInputElement>(null)
   const serverRef = useRef<HTMLDivElement>(null)
   const selected = activePlaylist(library)
+  const recentTracks = useRecentTracks()
 
   useEffect(() => {
     setQuery(initialQuery)
@@ -1086,6 +1088,15 @@ export default function MusicPage({
               {catalogState === 'error' && (
                 <p className="music-page__note">The music server is not answering right now.</p>
               )}
+              {recentTracks.length > 0 && (
+                <Shelf
+                  title="recently played"
+                  tracks={recentTracks.slice(0, 12)}
+                  currentKey={currentKey}
+                  onPlay={(list, index) => playList(list, index)}
+                  loading={false}
+                />
+              )}
               <Shelf
                 title="popular songs"
                 tracks={popular}
@@ -1184,6 +1195,66 @@ export default function MusicPage({
               )}
               {library.playlists.length === 0 && library.status !== 'signed-out' && (
                 <p className="music-page__note">No playlists yet. Make one in the side bar.</p>
+              )}
+              {recentTracks.length > 0 && (
+                <section className="music-page__section">
+                  <div className="music-page__section-head">
+                    <h2>recently played</h2>
+                    <button
+                      type="button"
+                      className="music-page__section-action music-page__section-action--ghost"
+                      onClick={() => clearRecentTracks()}
+                    >
+                      clear
+                    </button>
+                  </div>
+                  <div className="music-page__tracks">
+                    {recentTracks.map((item, index) => {
+                      const key = trackKey(item)
+                      return (
+                        <div
+                          key={`${key}-${index}`}
+                          className={`music-page__track${currentKey === key ? ' is-current' : ''}`}
+                        >
+                          <button
+                            type="button"
+                            className="music-page__track-hit"
+                            onClick={() => playList(recentTracks, index)}
+                          >
+                            <Art track={item} />
+                            <span className="music-page__track-text">
+                              <span className="music-page__track-title">{item.title}</span>
+                              <span className="music-page__track-artist">
+                                {item.artist || 'Unknown artist'}
+                              </span>
+                            </span>
+                          </button>
+                          <span className="music-page__track-time">{clock(item.duration)}</span>
+                          {selected && (
+                            <button
+                              type="button"
+                              className={`music-page__track-action${added === key ? ' is-done' : ''}`}
+                              onClick={() => saveToPlaylist(item)}
+                              aria-label={`Add ${item.title} to ${selected.name}`}
+                              title={`Add to ${selected.name}`}
+                            >
+                              {added === key ? <CheckIcon /> : <PlusIcon />}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="music-page__track-action"
+                            onClick={() => queueTrack(item)}
+                            aria-label={`Add ${item.title} to queue`}
+                            title="Add to queue"
+                          >
+                            <PlusIcon />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </section>
               )}
               {library.playlists.map((entry) => (
                 <section className="music-page__section" key={entry.id}>

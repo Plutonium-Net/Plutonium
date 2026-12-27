@@ -1,11 +1,7 @@
-/* Partners come from one markdown file each in public/data/partners/. Vite
-   reads every file at build time, so a new .md shows up with no list to edit. */
-
-const FILES = import.meta.glob('../../../public/data/partners/*.md', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>
+/* Partners on the website come from Stelena: the bot reads the forum channel
+   named by PARTNERS_FORUM_CHANNEL_ID and serves one entry per forum post at
+   GET /partners. Point this at a local bot with VITE_STELENA_API, for example
+   VITE_STELENA_API=http://127.0.0.1:3000. */
 
 export type PartnerSection = {
   title: string
@@ -26,11 +22,6 @@ export type Partner = {
 const URL_RE = /https?:\/\/[^\s<>()]+/gi
 const BARE_DISCORD_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite)\/[A-Za-z0-9-]+/i
 
-function idFromPath(path: string) {
-  const file = path.split('/').pop() ?? path
-  return file.replace(/\.md$/i, '')
-}
-
 function hostOf(href: string) {
   try {
     return new URL(href).hostname.replace(/^www\./, '')
@@ -39,11 +30,10 @@ function hostOf(href: string) {
   }
 }
 
-/* A pasted Discord message: `# name` is the title, `## heading` starts a
-   group, `- ` lines are the items in it, and the other lines are the blurb.
-   Links anywhere are lifted out of the text. */
-function parsePartner(path: string, text: string): Partner {
-  const id = idFromPath(path)
+/* `# name` is the title, `## heading` starts a group, `- ` lines are the items
+   in it, and the other lines are the blurb. Links anywhere are lifted out of
+   the text. */
+function parseAd(text: string) {
   const name: string[] = []
   const prose: string[] = []
   const sections: PartnerSection[] = []
@@ -79,14 +69,19 @@ function parsePartner(path: string, text: string): Partner {
 
   const all = [name.join(' '), ...prose, ...sections.flatMap((entry) => [entry.title, ...entry.items])].join('\n')
   const links: string[] = []
+  const seen = new Set<string>()
   let discord: string | null = null
 
   for (const match of all.matchAll(URL_RE)) {
-    const href = match[0].replace(/[.,;:!?]+$/, '')
+    const href = match[0].replace(/[.,;:!?*_~`]+$/, '')
     if (BARE_DISCORD_RE.test(href)) {
       if (!discord) discord = href
-    } else if (!links.includes(href)) {
-      links.push(href)
+    } else {
+      const key = href.replace(/\/+$/, '')
+      if (!seen.has(key)) {
+        seen.add(key)
+        links.push(href)
+      }
     }
   }
 
@@ -96,13 +91,11 @@ function parsePartner(path: string, text: string): Partner {
   }
 
   return {
-    id,
-    name: name.join(' ') || id,
+    name: name.join(' '),
     blurb: prose.filter((line) => !isOnlyLink(line)).join(' '),
     sections: sections.filter((entry) => entry.items.length > 0),
-    markdown: text,
-    discord,
     links,
+    discord,
   }
 }
 
@@ -111,10 +104,82 @@ function isOnlyLink(line: string) {
   return rest.length === 0
 }
 
-export function loadPartners(): Partner[] {
-  return Object.entries(FILES)
-    .map(([path, text]) => parsePartner(path, text))
-    .filter((partner) => partner.name.length > 0)
+/* Discord thread titles are plain text, but people type Markdown in them.
+   Drop the markers so a title like `**S.V YARD**` shows as `S.V YARD`. */
+export function partnerName(raw: string): string {
+  return raw
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/__([^_]+)__/g, '$1')
+    .replace(/~~([^~]+)~~/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .trim()
+}
+
+/* Discord Markdown on top of what marked supports: `-#` is subtext, and an
+   @everyone ping means nothing on a web page. */
+export function partnerMarkdown(source: string): string {
+  return source
+    .replace(/\r/g, '')
+    .replace(/^[ \t]*@(everyone|here)[ \t]*$/gim, '')
+    .replace(/@(everyone|here)\b/gi, '')
+    .replace(/^[ \t]*-#[ \t]+(.+)$/gm, '<small>$1</small>')
+    .trim()
+}
+
+const STELENA_API = ((import.meta.env.VITE_STELENA_API as string | undefined)?.trim() || 'https://stelena.plutoniumnet.work').replace(/\/+$/, '')
+const PARTNERS_URL = `${STELENA_API}/partners`
+
+type RemotePartner = {
+  id?: string
+  name?: string
+  markdown?: string
+  discord?: string | null
+  links?: string[]
+}
+
+function fromRemote(entry: RemotePartner, index: number): Partner | null {
+  const markdown = typeof entry.markdown === 'string' ? entry.markdown : ''
+  const id = typeof entry.id === 'string' && entry.id ? entry.id : `partner-${index + 1}`
+  const parsed = parseAd(markdown)
+  const rawName = typeof entry.name === 'string' ? partnerName(entry.name) : ''
+  const name = rawName || partnerName(parsed.name) || id
+  if (!markdown && !name) return null
+  const remoteLinks = Array.isArray(entry.links)
+    ? entry.links
+        .filter((href): href is string => typeof href === 'string' && href.length > 0)
+        .map((href) => href.replace(/[.,;:!?*_~`]+$/, ''))
+        .filter((href) => !BARE_DISCORD_RE.test(href))
+    : []
+  const links: string[] = []
+  const seen = new Set<string>()
+  for (const href of remoteLinks.length > 0 ? remoteLinks : parsed.links) {
+    const key = href.replace(/\/+$/, '')
+    if (seen.has(key)) continue
+    seen.add(key)
+    links.push(href)
+  }
+  return {
+    id,
+    name,
+    blurb: parsed.blurb,
+    sections: parsed.sections,
+    markdown,
+    discord: (typeof entry.discord === 'string' && entry.discord) || parsed.discord,
+    links,
+  }
+}
+
+/* The live partner list from Stelena. There is no local copy: if the bot does
+   not answer, the page shows an error. */
+export async function fetchPartners(): Promise<Partner[]> {
+  const response = await fetch(PARTNERS_URL, { headers: { Accept: 'application/json' } })
+  if (!response.ok) throw new Error(`Stelena answered HTTP ${response.status}`)
+  const data = (await response.json()) as { ok?: boolean; partners?: RemotePartner[] }
+  if (!data?.ok || !Array.isArray(data.partners)) throw new Error('Stelena sent a bad partner list')
+  return data.partners
+    .map((entry, index) => fromRemote(entry, index))
+    .filter((partner): partner is Partner => partner !== null)
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 

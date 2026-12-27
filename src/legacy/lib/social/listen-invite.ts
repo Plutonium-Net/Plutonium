@@ -3,7 +3,7 @@
  * message, so the party id never leaves the two people in the DM.
  */
 
-export type ListenMediaKind = 'music' | 'radio'
+export type ListenMediaKind = 'music' | 'radio' | 'watch'
 
 export type ListenPartyInvite = {
   kind: 'listen'
@@ -30,7 +30,10 @@ export function normalizeListenInvite(value: unknown): ListenPartyInvite | null 
   if (invite.kind !== 'listen') return null
   const partyId = text(invite.partyId).trim()
   if (!PARTY_ID_RE.test(partyId)) return null
-  const media = invite.media === 'music' || invite.media === 'radio' ? invite.media : null
+  const media =
+    invite.media === 'music' || invite.media === 'radio' || invite.media === 'watch'
+      ? invite.media
+      : null
   if (!media) return null
   const hostUid = text(invite.hostUid)
   if (!hostUid) return null
@@ -101,7 +104,12 @@ export function acceptListenInvite(invite: ListenPartyInvite): boolean {
   if (!handled) {
     window.dispatchEvent(
       new CustomEvent('plu:navigate', {
-        detail: invite.media === 'radio' ? 'pluto://radio' : 'pluto://music',
+                    detail:
+              invite.media === 'radio'
+                ? 'pluto://radio'
+                : invite.media === 'watch'
+                  ? 'pluto://media'
+                  : 'pluto://music',
       }),
     )
   }

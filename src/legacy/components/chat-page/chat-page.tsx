@@ -816,6 +816,15 @@ function inviteCopy(invite: ChatInvite, mine: boolean, host: string) {
           : `From @${invite.hostHandle || 'member'}`,
       }
     case 'listen':
+      if (invite.media === 'watch') {
+        return {
+          title: mine ? 'Watch party invite sent' : `${host} started a watch party`,
+          sub: mine
+            ? 'They can accept this invite in chat to watch with you.'
+            : `Accept to watch ${invite.title || 'together'} together.`,
+          meta: mine ? 'Watch party' : `Hosted by @${invite.hostHandle || 'member'}`,
+        }
+      }
       return {
         title: mine ? 'Listen party invite sent' : `${host} started a listen party`,
         sub: mine

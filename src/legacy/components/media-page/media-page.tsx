@@ -3,6 +3,21 @@ import { createPortal } from 'react-dom'
 import Icon from '@/ui/icon'
 import { ADULT_BLOCK_MESSAGE, useAdultAllowed } from '@/lib/adult-content'
 import { usePresenceActivity } from '@/legacy/hooks/use-presence-activity'
+import { useMediaLibrary } from '@/legacy/hooks/use-media-library'
+import { useWatchParty } from '@/legacy/hooks/use-watch-party'
+import WatchPartyButton from '@/legacy/components/watch-party/watch-party'
+import {
+  isEpisodeWatched,
+  isInWatchlist,
+  mediaKey,
+  nextEpisode,
+  recordWatch,
+  removeContinue,
+  setEpisodeWatched,
+  toggleWatchlist,
+  type ContinueEntry,
+} from '@/legacy/lib/media-library'
+import { hostSetWatch, hostStartTogether, watchPartyLocalStart } from '@/legacy/lib/watch-party'
 import {
   KIND_LABEL,
   SEARCH_HINT,
@@ -35,11 +50,79 @@ const SECTION_WORD: Record<MediaKind, string> = {
   anime: 'anime',
 }
 
-function sameTitle(a: string, b: string) {
-  const left = a.trim().toLowerCase().replace(/\s+/g, ' ')
-  const right = b.trim().toLowerCase().replace(/\s+/g, ' ')
-  return Boolean(left) && left === right
+const MATCH_MIN = 0.34
+
+function normalizeTitle(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 }
+
+function editDistance(a: string, b: string) {
+  const rows = a.length + 1
+  const cols = b.length + 1
+  let prev = Array.from({ length: cols }, (_, index) => index)
+  for (let i = 1; i < rows; i += 1) {
+    const next = [i]
+    for (let j = 1; j < cols; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      next[j] = Math.min(prev[j] + 1, next[j - 1] + 1, prev[j - 1] + cost)
+    }
+    prev = next
+  }
+  return prev[cols - 1]
+}
+
+function tokenScore(queryToken: string, titleToken: string) {
+  if (queryToken === titleToken) return 1
+  const longest = Math.max(queryToken.length, titleToken.length)
+  if (longest < 3) return 0
+  if (queryToken.length >= 4 && titleToken.startsWith(queryToken)) return 0.9
+  if (titleToken.length >= 4 && queryToken.startsWith(titleToken)) return 0.9
+  if (queryToken.length >= 4 && titleToken.includes(queryToken)) return 0.85
+  if (titleToken.length >= 4 && queryToken.includes(titleToken)) return 0.85
+  if (longest < 4) return 0
+  const similarity = 1 - editDistance(queryToken, titleToken) / longest
+  return similarity >= 0.7 ? similarity : 0
+}
+
+/* Broad fuzzy match, so lowercase, partial or mistyped queries still count.
+   Score is how much of the query matches, scaled by how much of the title
+   the query covers (a short exact title beats a long title that contains it). */
+function titleScore(query: string, title: string) {
+  const q = normalizeTitle(query)
+  const t = normalizeTitle(title)
+  if (!q || !t) return 0
+  if (q === t) return 1
+  const qTokens = q.split(' ')
+  const tTokens = t.split(' ')
+  if (!qTokens.some((token) => token.length >= 3)) return 0
+  const joinedQ = qTokens.join('')
+  const joinedT = tTokens.join('')
+  const joinedMatch = joinedQ.length >= 4 && joinedT.includes(joinedQ)
+  let total = 0
+  for (const qt of qTokens) {
+    let best = joinedMatch ? 1 : 0
+    for (const tt of tTokens) best = Math.max(best, tokenScore(qt, tt))
+    total += best
+  }
+  const coverage = total / qTokens.length
+  const precision = qTokens.length / Math.max(qTokens.length, tTokens.length)
+  return coverage * precision
+}
+
+function bestTitleMatch(items: MediaItem[], query: string) {
+  let best: MediaItem | null = null
+  let score = 0
+  for (const item of items) {
+    const value = titleScore(query, item.name)
+    if (value > score) {
+      score = value
+      best = item
+    }
+  }
+  return { score, item: best }
+}
+
+type SectionHint = { kind: MediaKind; query: string | null }
 
 const SearchIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -114,13 +197,17 @@ export default function MediaPage({
   const adultAllowed = useAdultAllowed()
   const [adultNotice, setAdultNotice] = useState(false)
 
-  const [sectionHint, setSectionHint] = useState<MediaKind | null>(null)
+  const [sectionHint, setSectionHint] = useState<SectionHint | null>(null)
   const [preview, setPreview] = useState<MediaDetails | null>(null)
   const [previewBusy, setPreviewBusy] = useState(false)
   const [season, setSeason] = useState(1)
   const [episode, setEpisode] = useState(1)
   const [episodes, setEpisodes] = useState<MediaEpisode[]>([])
   const [playing, setPlaying] = useState<{ item: MediaDetails; season: number; episode: number } | null>(null)
+  const library = useMediaLibrary()
+  const party = useWatchParty()
+  const partyItemKey = party.state ? mediaKey(party.state.item) : ''
+  const resumeRef = useRef<{ key: string; season: number; episode: number } | null>(null)
 
   const sentinelRef = useRef<HTMLDivElement>(null)
   const gridRef = useRef<HTMLDivElement>(null)
@@ -194,23 +281,42 @@ export default function MediaPage({
             setPage(1)
             setHasMore(false)
             setStatus(list.length ? 'ready' : 'empty')
-            /* When nothing here has the exact title, check the other sections
-               so a show searched in movies (and the like) gets a hint. */
-            if (list.some((item) => sameTitle(item.name, needle))) return
+            /* When this section has no close title match, check the other
+               sections so a slightly wrong search still gets a hint. */
+            const currentScore = bestTitleMatch(list, needle).score
             const otherKinds = MEDIA_KINDS.filter((entry) => entry !== kind)
             const found = await Promise.all(
-              otherKinds.map(async (other) => ({
-                other,
-                items: await searchCatalog(other, needle, adultAllowed).catch(() => [] as MediaItem[]),
-              })),
+              otherKinds.map(async (other) => {
+                const items = await searchCatalog(other, needle, adultAllowed).catch(
+                  () => [] as MediaItem[],
+                )
+                let match = bestTitleMatch(items, needle)
+                /* TMDB search fails on typos. Check the popular catalog too,
+                   then match its titles with the broad fuzzy score. */
+                if (match.score < MATCH_MIN) {
+                  const catalog = await loadCatalog(other, 1, null, adultAllowed).catch(
+                    () => [] as MediaItem[],
+                  )
+                  const catalogMatch = bestTitleMatch(catalog, needle)
+                  if (catalogMatch.score > match.score) match = catalogMatch
+                }
+                return { other, items, score: match.score, item: match.item }
+              }),
             )
             if (!alive) return
-            const exact = found.find((entry) =>
-              entry.items.some((item) => sameTitle(item.name, needle)),
-            )
-            const suggestion =
-              exact ?? (list.length === 0 ? found.find((entry) => entry.items.length > 0) : undefined)
-            if (suggestion) setSectionHint(suggestion.other)
+            const ranked = found.sort((a, b) => b.score - a.score)
+            const top = ranked[0]
+            if (!top) return
+            /* Show the hint when another section has a strong match, even if
+               this section also has results. A missed hint is worse. */
+            const strongOther = top.score >= 0.85
+            const betterHere = top.score >= MATCH_MIN && top.score > currentScore + 0.12
+            const emptyHere = list.length === 0 && top.items.length > 0
+            if (strongOther || betterHere || emptyHere) {
+              const fix =
+                top.item && titleScore(needle, top.item.name) < 0.95 ? top.item.name : null
+              setSectionHint({ kind: top.other, query: fix })
+            }
           })
           .catch(() => {
             if (!alive) return
@@ -289,14 +395,16 @@ export default function MediaPage({
     pendingBeforeRef.current = rects
   }
 
-  function openPreview(item: MediaItem) {
+  function openPreview(item: MediaItem, resume?: { season: number; episode: number }) {
     captureGridRects()
     const layout = measureGridLayout()
     const token = ++selectionRef.current
+    const key = mediaKey(item)
+    resumeRef.current = resume ? { key, season: resume.season, episode: resume.episode } : null
     setExpandedLayout(layout)
     setPreviewBusy(true)
-    setSeason(1)
-    setEpisode(1)
+    setSeason(resume?.season ?? 1)
+    setEpisode(resume?.episode ?? 1)
     setEpisodes([])
     setPreview({ ...item, cert: '', runtime: '', seasons: [] })
     loadDetails(item)
@@ -308,8 +416,22 @@ export default function MediaPage({
           return
         }
         setPreview(details)
-        const first = details.seasons[0]?.number
-        if (first) setSeason(first)
+        const pending = resumeRef.current
+        if (pending && pending.key === key) {
+          const seasonExists =
+            details.kind === 'movie' || details.seasons.some((entry) => entry.number === pending.season)
+          if (seasonExists) {
+            setSeason(pending.season)
+            setEpisode(pending.episode)
+          } else if (details.seasons[0]) {
+            resumeRef.current = null
+            setSeason(details.seasons[0].number)
+            setEpisode(1)
+          }
+        } else {
+          const first = details.seasons[0]?.number
+          if (first) setSeason(first)
+        }
       })
       .catch(() => {
         if (token !== selectionRef.current) return
@@ -323,6 +445,7 @@ export default function MediaPage({
   function closePreview() {
     captureGridRects()
     selectionRef.current += 1
+    resumeRef.current = null
     setExpandedLayout(null)
     setPreview(null)
     setPreviewBusy(false)
@@ -335,9 +458,63 @@ export default function MediaPage({
       setAdultNotice(true)
       return
     }
+    const watchSeason = preview.kind === 'movie' ? 0 : Math.max(1, season)
+    const watchEpisode = preview.kind === 'movie' ? 0 : Math.max(1, episode)
     void document.documentElement.requestFullscreen?.().catch(() => {})
+    recordWatch(preview, watchSeason, watchEpisode, preview.seasons)
+    if (party.role === 'host' && party.state && mediaKey(party.state.item) === mediaKey(preview)) {
+      void hostSetWatch(Math.max(1, watchSeason), Math.max(1, watchEpisode))
+    }
     setPlaying({ item: preview, season, episode })
     closePreview()
+  }
+
+  /* Guests follow the host: the player opens on the shared title and episode. */
+  useEffect(() => {
+    if (party.role !== 'guest' || !party.state) return
+    const shared = party.state.item
+    const sharedSeason = shared.kind === 'movie' ? 0 : Math.max(1, party.state.season)
+    const sharedEpisode = shared.kind === 'movie' ? 0 : Math.max(1, party.state.episode)
+    setPlaying((current) => {
+      if (
+        current &&
+        mediaKey(current.item) === mediaKey(shared) &&
+        current.season === sharedSeason &&
+        current.episode === sharedEpisode
+      ) {
+        return current
+      }
+      const details: MediaDetails = {
+        id: shared.id,
+        kind: shared.kind,
+        name: shared.name,
+        year: shared.year,
+        rating: shared.rating,
+        posterPath: shared.posterPath,
+        overview: shared.overview,
+        cert: shared.cert,
+        runtime: shared.runtime,
+        seasons: shared.seasons ?? [],
+      }
+      return { item: details, season: sharedSeason, episode: sharedEpisode }
+    })
+  }, [party.role, partyItemKey, party.state?.season, party.state?.episode, party.state?.startAt])
+
+  function openContinue(entry: ContinueEntry) {
+    if (entry.item.kind === 'movie' || entry.season <= 0) openPreview(entry.item)
+    else openPreview(entry.item, { season: entry.season, episode: entry.episode })
+  }
+
+  function playNextEpisode() {
+    if (!playing || playing.item.kind === 'movie') return
+    const next = nextEpisode(playing.item.seasons, playing.season, playing.episode)
+    if (!next) return
+    setEpisodeWatched(playing.item, playing.season, playing.episode, true, playing.item.seasons)
+    recordWatch(playing.item, next.season, next.episode, playing.item.seasons)
+    if (party.role === 'host' && party.state && mediaKey(party.state.item) === mediaKey(playing.item)) {
+      void hostSetWatch(next.season, next.episode)
+    }
+    setPlaying({ item: playing.item, season: next.season, episode: next.episode })
   }
 
   useEffect(() => {
@@ -348,7 +525,12 @@ export default function MediaPage({
       .then((list) => {
         if (!alive) return
         setEpisodes(list)
-        setEpisode(1)
+        const pending = resumeRef.current
+        const resumeEpisode =
+          pending && preview && pending.key === mediaKey(preview) && pending.season === season
+            ? pending.episode
+            : 1
+        setEpisode(resumeEpisode)
       })
       .catch(() => {
         if (alive) setEpisodes([])
@@ -417,6 +599,24 @@ export default function MediaPage({
   const adult = useMemo(() => (preview ? isAdultCert(preview.cert) : false), [preview])
   const countLabel = query.trim() ? `${items.length} results` : `${items.length} titles`
   const sectionLabel = SECTIONS.find((section) => section.kind === kind)?.label ?? ''
+  const continueItems = library.continueWatching.filter((entry) => adultAllowed || !isAdultCert(entry.cert ?? ''))
+  const watchlistItems = library.watchlist.filter((entry) => adultAllowed || !isAdultCert(entry.cert ?? ''))
+  const previewInWatchlist = preview ? isInWatchlist(preview, library) : false
+  const previewEpisodeWatched = preview ? isEpisodeWatched(preview, season, episode, library) : false
+  const previewWatchedEpisodes = new Set(
+    preview
+      ? (library.watched[mediaKey(preview)] ?? [])
+          .filter((entry) => entry.season === season)
+          .map((entry) => entry.episode)
+      : [],
+  )
+  const playingNext =
+    playing && playing.item.kind !== 'movie'
+      ? nextEpisode(playing.item.seasons, playing.season, playing.episode)
+      : null
+  const partyInPlayer = Boolean(
+    party.role && party.state && playing && mediaKey(party.state.item) === mediaKey(playing.item),
+  )
 
   return (
     <div className="media-page">
@@ -439,6 +639,9 @@ export default function MediaPage({
             </button>
           )}
         </label>
+        <div className="media-page__party">
+          <WatchPartyButton item={preview} season={Math.max(1, season)} episode={Math.max(1, episode)} />
+        </div>
       </div>
 
       <div className="media-page__body">
@@ -505,6 +708,91 @@ export default function MediaPage({
             </div>
           )}
 
+          {!query.trim() && !cert && (continueItems.length > 0 || watchlistItems.length > 0) && (
+            <div className="media-page__shelves">
+              {continueItems.length > 0 && (
+                <section className="media-page__shelf">
+                  <div className="media-page__shelf-head">
+                    <h3>continue watching</h3>
+                    <span className="media-page__count">{continueItems.length}</span>
+                  </div>
+                  <div className="media-page__shelf-row">
+                    {continueItems.map((entry) => (
+                      <div key={mediaKey(entry.item)} className="media-page__shelf-item">
+                        <button
+                          type="button"
+                          className="media-page__shelf-card"
+                          onClick={() => openContinue(entry)}
+                          title={`Continue ${entry.item.name}`}
+                        >
+                          <span className="media-page__shelf-art">
+                            {posterUrl(entry.item) ? (
+                              <img src={posterUrl(entry.item) ?? ''} alt="" loading="lazy" draggable={false} />
+                            ) : (
+                              <FilmIcon />
+                            )}
+                            {entry.item.kind !== 'movie' && (
+                              <span className="media-page__shelf-tag">
+                                S{entry.season} · E{entry.episode}
+                              </span>
+                            )}
+                          </span>
+                          <span className="media-page__shelf-name">{entry.item.name}</span>
+                          <span className="media-page__shelf-meta">
+                            {entry.item.kind === 'movie'
+                              ? entry.item.year
+                              : `continue episode ${entry.episode}`}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="media-page__shelf-remove"
+                          aria-label={`Remove ${entry.item.name} from continue watching`}
+                          title="Remove"
+                          onClick={() => removeContinue(entry.item)}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+              {watchlistItems.length > 0 && (
+                <section className="media-page__shelf">
+                  <div className="media-page__shelf-head">
+                    <h3>my list</h3>
+                    <span className="media-page__count">{watchlistItems.length}</span>
+                  </div>
+                  <div className="media-page__shelf-row">
+                    {watchlistItems.map((entry) => (
+                      <button
+                        key={mediaKey(entry.item)}
+                        type="button"
+                        className="media-page__shelf-card media-page__shelf-card--plain"
+                        onClick={() => openPreview(entry.item)}
+                        title={entry.item.name}
+                      >
+                        <span className="media-page__shelf-art">
+                          {posterUrl(entry.item) ? (
+                            <img src={posterUrl(entry.item) ?? ''} alt="" loading="lazy" draggable={false} />
+                          ) : (
+                            <FilmIcon />
+                          )}
+                        </span>
+                        <span className="media-page__shelf-name">{entry.item.name}</span>
+                        <span className="media-page__shelf-meta">
+                          {KIND_LABEL[entry.item.kind]}
+                          {entry.item.year && entry.item.year !== 'N/A' ? ` · ${entry.item.year}` : ''}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
           {adultNotice && !adultAllowed && (
             <p className="media-page__note media-page__age-notice" role="alert">
               {ADULT_BLOCK_MESSAGE}
@@ -558,7 +846,19 @@ export default function MediaPage({
                       season={season}
                       episode={episode}
                       episodes={episodes}
-                      onSeason={setSeason}
+                      watchedEpisodes={previewWatchedEpisodes}
+                      watched={previewEpisodeWatched}
+                      inWatchlist={previewInWatchlist}
+                      onToggleWatchlist={() => {
+                        toggleWatchlist(preview)
+                      }}
+                      onToggleWatched={() => {
+                        setEpisodeWatched(preview, season, episode, !previewEpisodeWatched, preview.seasons)
+                      }}
+                      onSeason={(value) => {
+                        resumeRef.current = null
+                        setSeason(value)
+                      }}
                       onEpisode={setEpisode}
                       onWatch={watchPreview}
                       onClose={closePreview}
@@ -579,7 +879,26 @@ export default function MediaPage({
 
 
       {playing && (
-        <MediaPlayer item={playing.item} season={playing.season} episode={playing.episode} onClose={() => setPlaying(null)} />
+        <MediaPlayer
+          item={playing.item}
+          season={playing.season}
+          episode={playing.episode}
+          onClose={() => setPlaying(null)}
+          nextEpisode={playingNext}
+          onNextEpisode={playNextEpisode}
+          party={
+            partyInPlayer && party.role
+              ? {
+                  role: party.role,
+                  members: party.members.length,
+                  localStart: watchPartyLocalStart(party.state),
+                  onStartTogether: () => {
+                    void hostStartTogether(4200).catch(() => {})
+                  },
+                }
+              : null
+          }
+        />
       )}
 
       {sectionHint && (
@@ -597,10 +916,11 @@ export default function MediaPage({
               setSectionHint(null)
               setCert(null)
               setAdultNotice(false)
-              setKind(next)
+              if (next.query) setQuery(next.query)
+              setKind(next.kind)
             }}
           >
-            Switch to {SECTIONS.find((section) => section.kind === sectionHint)?.label}
+            Switch to {SECTIONS.find((section) => section.kind === sectionHint.kind)?.label}
           </button>
           <button
             type="button"
@@ -658,6 +978,11 @@ function ExpandedMedia({
   season,
   episode,
   episodes,
+  watchedEpisodes,
+  watched,
+  inWatchlist,
+  onToggleWatchlist,
+  onToggleWatched,
   onSeason,
   onEpisode,
   onWatch,
@@ -670,6 +995,11 @@ function ExpandedMedia({
   season: number
   episode: number
   episodes: MediaEpisode[]
+  watchedEpisodes: Set<number>
+  watched: boolean
+  inWatchlist: boolean
+  onToggleWatchlist: () => void
+  onToggleWatched: () => void
   onSeason: (value: number) => void
   onEpisode: (value: number) => void
   onWatch: () => void
@@ -738,7 +1068,7 @@ function ExpandedMedia({
                 <select value={episode} onChange={(event) => onEpisode(Number(event.target.value))}>
                   {episodeOptions.map((option) => (
                     <option key={option.number} value={option.number}>
-                      {`E${option.number} · ${option.name}`}
+                      {`${watchedEpisodes.has(option.number) ? '✓ ' : ''}E${option.number} · ${option.name}`}
                     </option>
                   ))}
                 </select>
@@ -751,6 +1081,26 @@ function ExpandedMedia({
               <PlayIcon />
               watch now
             </button>
+            <button
+              type="button"
+              className={`media-page__action${inWatchlist ? ' is-on' : ''}`}
+              onClick={onToggleWatchlist}
+              aria-pressed={inWatchlist}
+            >
+              <Icon name={inWatchlist ? 'bookmark' : 'bookmark_border'} />
+              {inWatchlist ? 'in my list' : 'my list'}
+            </button>
+            {preview.kind !== 'movie' && (
+              <button
+                type="button"
+                className={`media-page__action${watched ? ' is-on' : ''}`}
+                onClick={onToggleWatched}
+                aria-pressed={watched}
+              >
+                <Icon name={watched ? 'check_circle' : 'check'} />
+                {watched ? 'watched' : 'mark watched'}
+              </button>
+            )}
             {detailsBusy && <span className="media-page__hint">loading details…</span>}
           </div>
         </div>
@@ -764,13 +1114,41 @@ function MediaPlayer({
   season,
   episode,
   onClose,
+  nextEpisode,
+  onNextEpisode,
+  party,
 }: {
   item: MediaDetails
   season: number
   episode: number
   onClose: () => void
+  nextEpisode: { season: number; episode: number } | null
+  onNextEpisode: () => void
+  party: {
+    role: 'host' | 'guest'
+    members: number
+    localStart: number | null
+    onStartTogether: () => void
+  } | null
 }) {
   const shellRef = useRef<HTMLDivElement>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const localStart = party?.localStart ?? null
+  const started = !party || (localStart !== null && now >= localStart)
+  const waitingCountdown = Boolean(party && localStart !== null && now < localStart)
+  const remaining =
+    waitingCountdown && localStart !== null ? Math.max(0, Math.ceil((localStart - now) / 1000)) : 0
+
+  useEffect(() => {
+    if (!party || localStart === null || now >= localStart) return undefined
+    const timer = window.setInterval(() => setNow(Date.now()), 120)
+    return () => window.clearInterval(timer)
+  }, [party, localStart, now])
+
+  /* A new start moment or a new episode resets the countdown clock. */
+  useEffect(() => {
+    setNow(Date.now())
+  }, [localStart, season, episode, item.id])
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -788,15 +1166,49 @@ function MediaPlayer({
     else void shellRef.current?.requestFullscreen?.().catch(() => {})
   }
 
+  const src = vidcoreUrl(item, season, episode)
+
   return createPortal(
     <div className="media-player" ref={shellRef}>
-      <iframe
-        className="media-player__frame"
-        src={vidcoreUrl(item, season, episode)}
-        title={item.name}
-        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-        allowFullScreen
-      />
+      {started && (
+        <iframe
+          key={party ? `${src}|${localStart}` : src}
+          className="media-player__frame"
+          src={src}
+          title={item.name}
+          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+          allowFullScreen
+        />
+      )}
+      {party && !started && (
+        <div className="media-player__gate" role="status" aria-live="polite">
+          <div className="media-player__gate-card">
+            <span className="media-player__gate-kicker">
+              watch party · {party.members === 1 ? '1 member' : `${party.members} members`}
+            </span>
+            <h2>{item.name}</h2>
+            <p>{item.kind === 'movie' ? item.year : `S${season} · E${episode}`}</p>
+            {waitingCountdown ? (
+              <>
+                <strong className="media-player__gate-count">{remaining}</strong>
+                <span className="media-player__gate-note">starting together…</span>
+              </>
+            ) : party.role === 'host' ? (
+              <>
+                <span className="media-player__gate-note">
+                  Everyone opens the same title at the same moment.
+                </span>
+                <button type="button" className="media-player__gate-start" onClick={party.onStartTogether}>
+                  <PlayIcon />
+                  start together
+                </button>
+              </>
+            ) : (
+              <span className="media-player__gate-note">Waiting for the host to start…</span>
+            )}
+          </div>
+        </div>
+      )}
       <div className="media-player__dock" role="toolbar" aria-label="Player controls">
         <button type="button" className="media-player__back" onClick={onClose} title="Back to media">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -809,6 +1221,31 @@ function MediaPlayer({
           <span className="media-player__name">{item.name}</span>
           <span className="media-player__sub">{item.kind === 'movie' ? item.year : `S${season} · E${episode}`}</span>
         </div>
+        {party && (
+          <>
+            <span className="media-player__divider" />
+            <span className="media-player__party-chip" title="Watch party">
+              <Icon name="live_tv" />
+              watch party · {party.members}
+            </span>
+          </>
+        )}
+        {nextEpisode && (
+          <>
+            <span className="media-player__divider" />
+            <button
+              type="button"
+              className="media-player__fullscreen media-player__next"
+              title={`Next episode · E${nextEpisode.episode}`}
+              onClick={onNextEpisode}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6.5 13 12l-7 5.5zM17 6v12" />
+              </svg>
+              next · E{nextEpisode.episode}
+            </button>
+          </>
+        )}
         <span className="media-player__divider" />
         <button type="button" className="media-player__fullscreen" title="Fullscreen" onClick={toggleFullscreen}>
           <svg viewBox="0 0 24 24" aria-hidden="true">

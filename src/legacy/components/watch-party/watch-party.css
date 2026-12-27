@@ -1,0 +1,377 @@
+/* Watch party: dialog modeled on the listen party dialog. */
+
+.watch-party__trigger {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--on-surface-variant);
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.watch-party__trigger:hover {
+  background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+  color: var(--on-surface);
+}
+
+.watch-party__trigger.is-on {
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+
+.watch-party__trigger .msi {
+  font-size: 18px;
+}
+
+.watch-party__trigger:focus-visible,
+.watch-party__close:focus-visible,
+.watch-party__friend:focus-visible,
+.watch-party__start:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.watch-party__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--scrim) 62%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: fade-in var(--t-mid) var(--ease);
+}
+
+.watch-party__dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(440px, 100%);
+  max-height: min(680px, calc(100vh - 32px));
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--menu-line);
+  border-radius: 30px;
+  background: var(--menu-bg);
+  color: var(--on-surface);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.5);
+  animation: modal-in 240ms var(--ease-spring);
+}
+
+.watch-party__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.watch-party__head-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.watch-party__head-icon .msi {
+  font-size: 22px;
+}
+
+.watch-party__head-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.watch-party__head h3 {
+  margin: 0 0 2px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.watch-party__head p {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 12.5px;
+}
+
+.watch-party__close {
+  flex: none;
+  margin: -4px -4px 0 0;
+}
+
+.watch-party__copy,
+.watch-party__note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.watch-party__note {
+  font-size: 12.5px;
+}
+
+.watch-party__pick {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-container) 82%, transparent);
+  color: var(--on-surface);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.watch-party__error {
+  margin: 0;
+  color: var(--error);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.watch-party__label {
+  margin: 0 0 8px;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.watch-party__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.watch-party__actions--end {
+  justify-content: flex-end;
+}
+
+.watch-party__wide {
+  flex: 1 1 auto;
+}
+
+.watch-party__status,
+.watch-party__control {
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 36%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-container) 82%, transparent);
+}
+
+.watch-party__status {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+
+.watch-party__status-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.watch-party__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 24px;
+  padding: 0 10px 0 8px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.watch-party__chip .msi {
+  font-size: 14px;
+}
+
+.watch-party__title-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.watch-party__host {
+  color: var(--on-surface-variant);
+  font-size: 12.5px;
+}
+
+.watch-party__control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px;
+}
+
+.watch-party__control-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.watch-party__control .watch-party__label {
+  margin-bottom: 2px;
+}
+
+.watch-party__start {
+  flex: none;
+  min-height: 34px;
+  padding: 0 14px 0 10px;
+  font-size: 12.5px;
+}
+
+.watch-party__members {
+  display: flex;
+  flex-direction: column;
+}
+
+.watch-party__member-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.watch-party__member {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 9px 2px 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface-high) 62%, transparent);
+  color: var(--on-surface-variant);
+  font-size: 12px;
+}
+
+.watch-party__member-name {
+  max-width: 130px;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.watch-party__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--primary) 22%, transparent);
+  color: var(--primary);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 16px;
+}
+
+.watch-party__invite {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.watch-party__friend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.watch-party__friend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 12px 6px 8px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface-container) 72%, transparent);
+  color: var(--on-surface);
+  text-align: left;
+  transition:
+    background var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+
+.watch-party__friend:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--surface-high) 72%, transparent);
+}
+
+.watch-party__friend:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.watch-party__friend.is-sent {
+  opacity: 0.55;
+}
+
+.watch-party__friend-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.watch-party__friend-name {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.watch-party__friend-handle {
+  color: var(--on-surface-variant);
+  font-size: 11.5px;
+}
+
+.watch-party__friend-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 24px;
+  padding: 0 10px 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.watch-party__friend-state .msi {
+  font-size: 14px;
+}
+
+.watch-party__friend.is-sent .watch-party__friend-state {
+  background: transparent;
+  color: var(--on-surface-variant);
+}
+
+.watch-party__friend:hover:not(:disabled) .watch-party__friend-state {
+  background: color-mix(in srgb, var(--primary) 26%, transparent);
+  color: var(--primary);
+}

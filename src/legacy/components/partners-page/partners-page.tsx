@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { loadInvite, loadPartners, linkLabel, type DiscordInvite } from '@/legacy/lib/partners'
+import {
+  fetchPartners,
+  loadInvite,
+  linkLabel,
+  partnerMarkdown,
+  type DiscordInvite,
+  type Partner,
+} from '@/legacy/lib/partners'
 import { renderMarkdown } from '@/legacy/lib/markdown'
 import './partners-page.css'
-
-const PARTNERS = loadPartners()
 
 const DiscordMark = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -15,19 +20,13 @@ const DiscordMark = () => (
   </svg>
 )
 
-function DiscordEmbed({ partner }: { partner: (typeof PARTNERS)[number] }) {
-  const [invite, setInvite] = useState<DiscordInvite | null>(null)
-  const href = partner.discord
+type PartnerEntry = {
+  partner: Partner
+  invite: DiscordInvite | null
+}
 
-  useEffect(() => {
-    let alive = true
-    void loadInvite(href).then((data) => {
-      if (alive) setInvite(data)
-    })
-    return () => {
-      alive = false
-    }
-  }, [href])
+function DiscordEmbed({ partner, invite }: { partner: Partner; invite: DiscordInvite | null }) {
+  const href = partner.discord
 
   if (!href) return null
 
@@ -67,13 +66,57 @@ function DiscordEmbed({ partner }: { partner: (typeof PARTNERS)[number] }) {
   )
 }
 
-/* pluto://partners: one big card for each markdown file in public/data/partners.
-   The whole file is rendered as GitHub-flavoured Markdown. */
+/* pluto://partners: one big card for each partner post in the Stelena forum
+   channel (GET /partners on the bot). The whole ad text is rendered as
+   GitHub-flavoured Markdown. The list is sorted by Discord member count, most
+   members first; partners with no count known go last in name order. */
 export default function PartnersPage() {
-  const partners = useMemo(
-    () => PARTNERS.map((partner) => ({ ...partner, html: renderMarkdown(partner.markdown) })),
-    [],
+  const [entries, setEntries] = useState<PartnerEntry[] | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    fetchPartners()
+      .then(async (list) => {
+        const withInvites = await Promise.all(
+          list.map(async (partner) => ({ partner, invite: await loadInvite(partner.discord) })),
+        )
+        withInvites.sort((a, b) => {
+          const membersA = a.invite?.members ?? -1
+          const membersB = b.invite?.members ?? -1
+          if (membersB !== membersA) return membersB - membersA
+          return a.partner.name.localeCompare(b.partner.name)
+        })
+        if (alive) setEntries(withInvites)
+      })
+      .catch(() => {
+        if (!alive) return
+        setEntries([])
+        setFailed(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const rendered = useMemo(
+    () =>
+      (entries ?? []).map(({ partner, invite }) => ({
+        ...partner,
+        invite,
+        html: renderMarkdown(partnerMarkdown(partner.markdown)),
+      })),
+    [entries],
   )
+
+  /* Count every listed partner, and add up the member counts that loaded. */
+  const stats = useMemo(() => {
+    const list = entries ?? []
+    return {
+      projects: list.length,
+      members: list.reduce((sum, entry) => sum + (entry.invite?.members ?? 0), 0),
+    }
+  }, [entries])
 
   return (
     <div className="partners-page">
@@ -81,17 +124,31 @@ export default function PartnersPage() {
         <header className="partners-page__head">
           <h1 className="partners-page__title">partners</h1>
           <p className="partners-page__lede">Projects that work with Plutonium Network.</p>
+          {entries !== null && !failed && entries.length > 0 && (
+            <p className="partners-page__stats">
+              We are partnered with <strong>{stats.projects.toLocaleString()}</strong>{' '}
+              {stats.projects === 1 ? 'project' : 'projects'} with a total amount of{' '}
+              <strong>{stats.members.toLocaleString()}</strong> members.
+            </p>
+          )}
         </header>
 
-        {PARTNERS.length === 0 && (
-          <p className="partners-page__empty">No partners yet. Add a markdown file to data/partners.</p>
+        {entries === null && <p className="partners-page__empty">Loading partners…</p>}
+
+        {entries !== null && failed && (
+          <p className="partners-page__empty">Could not load partners from Stelena. Try again in a moment.</p>
+        )}
+
+        {entries !== null && !failed && entries.length === 0 && (
+          <p className="partners-page__empty">No partners yet. Add a post to the partner forum on Discord.</p>
         )}
 
         <ul className="partners-page__list">
-          {partners.map((partner) => (
+          {rendered.map((partner) => (
             <li key={partner.id}>
               <article className="partner-card">
                 <div className="partner-card__main">
+                  <h2 className="partner-card__name">{partner.name}</h2>
                   <div className="partner-markdown" dangerouslySetInnerHTML={{ __html: partner.html }} />
 
                   {partner.links.length > 0 && (
@@ -115,7 +172,7 @@ export default function PartnersPage() {
                 </div>
 
                 <aside className="partner-card__side">
-                  <DiscordEmbed partner={partner} />
+                  <DiscordEmbed partner={partner} invite={partner.invite} />
                 </aside>
               </article>
             </li>

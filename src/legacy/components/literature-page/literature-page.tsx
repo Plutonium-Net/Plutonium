@@ -1,6 +1,27 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import Icon from '@/ui/icon'
 import { useBookServer } from '@/legacy/hooks/use-book-server'
+import useLiteratureLibrary from '@/legacy/hooks/use-literature-library'
+import {
+  READER_DIRECTIONS,
+  READER_MODES,
+  READER_WIDTHS,
+  bookLibraryKey,
+  getBookBookmarks,
+  getBookProgress,
+  isBookPageBookmarked,
+  isFavorite,
+  removeBookBookmark,
+  saveBookProgress,
+  toggleBookBookmark,
+  toggleFavorite,
+  updateReaderSettings,
+  type BookProgress,
+  type PageWidth,
+  type ReaderSettings,
+  type ReadingDirection,
+  type ReadingMode,
+} from '@/legacy/lib/books/library'
 import {
   BOOK_SERVERS,
   autoSelectBooksServer,
@@ -80,6 +101,8 @@ type Reader = {
   pages: BookPage[]
   loading: boolean
   error: boolean
+  /* 1-based page to open at when the pages arrive. */
+  startPage: number
 }
 
 function plainText(raw: string | null | undefined): string {
@@ -207,6 +230,9 @@ export default function LiteraturePage({ initialQuery = '' }: { initialQuery?: s
   const [mangaDexMatches, setMangaDexMatches] = useState<BookItem[]>([])
   const [mangaDexBusy, setMangaDexBusy] = useState(false)
   const [reader, setReader] = useState<Reader | null>(null)
+  const library = useLiteratureLibrary()
+  /* A continue-reading request waiting for the book's chapters to load. */
+  const pendingResumeRef = useRef<{ key: string; chapterId: string; page: number } | null>(null)
 
   const searchRef = useRef<HTMLInputElement>(null)
   const serverRef = useRef<HTMLDivElement>(null)
@@ -515,20 +541,55 @@ export default function LiteraturePage({ initialQuery = '' }: { initialQuery?: s
       })
   }
 
-  function openChapter(chapter: BookChapter) {
-    setReader({ chapter, pages: [], loading: true, error: false })
+  function openChapter(chapter: BookChapter, startPage = 1) {
+    const safePage = Math.max(1, Math.trunc(startPage || 1))
+    setReader({ chapter, pages: [], loading: true, error: false, startPage: safePage })
     loadChapterPages(chapter.id)
       .then((result) => {
-        setReader({ chapter, pages: result.pages, loading: false, error: result.pages.length === 0 })
+        setReader({ chapter, pages: result.pages, loading: false, error: result.pages.length === 0, startPage: safePage })
       })
       .catch(() => {
-        setReader({ chapter, pages: [], loading: false, error: true })
+        setReader({ chapter, pages: [], loading: false, error: true, startPage: safePage })
       })
   }
+
+  /* Open a book and jump straight to its saved chapter and page. */
+  function resumeBook(item: BookItem) {
+    const progress = getBookProgress(item, library)
+    if (!progress) return
+    pendingResumeRef.current = {
+      key: bookLibraryKey(item),
+      chapterId: progress.chapter.id,
+      page: progress.page || 1,
+    }
+    if (selected && bookLibraryKey(selected) === bookLibraryKey(item) && chaptersState === 'ready') {
+      const chapter = chapters.find((entry) => entry.id === progress.chapter.id)
+      pendingResumeRef.current = null
+      if (chapter) {
+        openChapter(chapter, progress.page || 1)
+        return
+      }
+      return
+    }
+    openBook(item)
+  }
+
+  /* Resume as soon as the requested book's chapters are ready. */
+  useEffect(() => {
+    const pending = pendingResumeRef.current
+    if (!pending || !selected || chaptersState !== 'ready') return
+    if (pending.key !== bookLibraryKey(selected)) return
+    pendingResumeRef.current = null
+    const chapter = chapters.find((entry) => entry.id === pending.chapterId)
+    if (!chapter) return
+    openChapter(chapter, pending.page)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapters, chaptersState, selected])
 
   function closePreview() {
     captureGridRects()
     selectionRef.current += 1
+    pendingResumeRef.current = null
     setExpandedLayout(null)
     setSelected(null)
     setDetails(null)
@@ -561,6 +622,10 @@ export default function LiteraturePage({ initialQuery = '' }: { initialQuery?: s
   })
   const filteredChapters = chapterLang === 'all' ? chapters : chapters.filter((chapter) => chapter.language === chapterLang)
   const shownChapters = filteredChapters.length ? filteredChapters : chapters
+  const continueEntries = library.progress.filter((entry) => adultAllowed || !isAdultItem(entry.item))
+  const favoriteEntries = library.favorites.filter((entry) => adultAllowed || !isAdultItem(entry.item))
+  const selectedProgress = shown ? getBookProgress(shown, library) : null
+  const selectedFavorite = shown ? isFavorite(shown, library) : false
 
   return (
     <div className="literature-page">
@@ -738,6 +803,86 @@ export default function LiteraturePage({ initialQuery = '' }: { initialQuery?: s
             ))}
           </div>
 
+          {!term && (continueEntries.length > 0 || favoriteEntries.length > 0) && (
+            <div className="literature-page__shelves">
+              {continueEntries.length > 0 && (
+                <section className="literature-page__shelf" aria-label="Continue reading">
+                  <div className="literature-page__shelf-head">
+                    <h3>continue reading</h3>
+                    <span>{continueEntries.length}</span>
+                  </div>
+                  <div className="literature-page__shelf-row">
+                    {continueEntries.map((entry) => (
+                      <div key={bookLibraryKey(entry.item)} className="literature-page__shelf-item">
+                        <button
+                          type="button"
+                          className="literature-page__shelf-card"
+                          onClick={() => resumeBook(entry.item)}
+                          title={`Continue ${entry.item.title}`}
+                        >
+                          <span className="literature-page__shelf-art">
+                            <BookCover item={entry.item} className="literature-page__shelf-cover" />
+                            <span className="literature-page__shelf-bar" aria-hidden="true">
+                              <span
+                                style={{
+                                  width: `${entry.total > 0 ? Math.min(100, Math.round((entry.page / entry.total) * 100)) : 0}%`,
+                                }}
+                              />
+                            </span>
+                          </span>
+                          <span className="literature-page__shelf-name">{entry.item.title}</span>
+                          <span className="literature-page__shelf-meta">
+                            {chapterLabel(entry.chapter)}
+                            {entry.total > 0 ? ` · p. ${entry.page}/${entry.total}` : ''}
+                          </span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {favoriteEntries.length > 0 && (
+                <section className="literature-page__shelf" aria-label="Favorites">
+                  <div className="literature-page__shelf-head">
+                    <h3>favorites</h3>
+                    <span>{favoriteEntries.length}</span>
+                  </div>
+                  <div className="literature-page__shelf-row">
+                    {favoriteEntries.map((entry) => (
+                      <div key={bookLibraryKey(entry.item)} className="literature-page__shelf-item">
+                        <button
+                          type="button"
+                          className="literature-page__shelf-card"
+                          onClick={() => openBook(entry.item)}
+                          title={entry.item.title}
+                        >
+                          <span className="literature-page__shelf-art">
+                            <BookCover item={entry.item} className="literature-page__shelf-cover" />
+                          </span>
+                          <span className="literature-page__shelf-name">{entry.item.title}</span>
+                          <span className="literature-page__shelf-meta">
+                            {entry.item.source}
+                            {entry.item.rating ? ` · ${ratingShort(entry.item.rating)}` : ''}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="literature-page__shelf-remove"
+                          aria-label={`Remove ${entry.item.title} from favorites`}
+                          title="Remove from favorites"
+                          onClick={() => toggleFavorite(entry.item)}
+                        >
+                          <Icon name="close" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+
           {ageBlocked && !adultAllowed && (
             <p className="literature-page__message literature-page__age-notice" role="alert">
               {ADULT_BLOCK_MESSAGE}
@@ -796,6 +941,10 @@ export default function LiteraturePage({ initialQuery = '' }: { initialQuery?: s
                         onOpenChapter={openChapter}
                         onClose={closePreview}
                         singleRow={expandedLayout?.rows === 1}
+                        favorite={selectedFavorite}
+                        progress={selectedProgress}
+                        onToggleFavorite={() => toggleFavorite(details ?? selected)}
+                        onResume={() => resumeBook(details ?? selected)}
                       />
                     )
                   }
@@ -833,74 +982,579 @@ export default function LiteraturePage({ initialQuery = '' }: { initialQuery?: s
         </main>
       </div>
 
-      {reader && (
-        <div className="literature-reader" role="dialog" aria-modal="true" aria-label={chapterLabel(reader.chapter)}>
-          <div className="literature-reader__bar">
-            <button type="button" className="literature-reader__back" onClick={() => setReader(null)}>
-              <Icon name="arrow_back" />
-              back
-            </button>
-            <div className="literature-reader__identity">
-              <span className="literature-reader__title">{shown?.title ?? selected?.title ?? 'Chapter'}</span>
-              <span className="literature-reader__sub">{chapterLabel(reader.chapter)}</span>
-            </div>
-            <div className="literature-reader__nav">
-              {(() => {
-                const index = shownChapters.findIndex((chapter) => chapter.id === reader.chapter.id)
-                const prev = index > 0 ? shownChapters[index - 1] : null
-                const next = index >= 0 && index < shownChapters.length - 1 ? shownChapters[index + 1] : null
-                return (
-                  <>
-                    <button
-                      type="button"
-                      className="literature-reader__step"
-                      disabled={!prev}
-                      onClick={() => prev && openChapter(prev)}
-                    >
-                      <Icon name="chevron_left" />
-                      prev
-                    </button>
-                    <button
-                      type="button"
-                      className="literature-reader__step"
-                      disabled={!next}
-                      onClick={() => next && openChapter(next)}
-                    >
-                      next
-                      <Icon name="chevron_right" />
-                    </button>
-                  </>
-                )
-              })()}
-            </div>
-          </div>
-
-          <div className="literature-reader__scroll">
-            {reader.loading && (
-              <div className="literature-reader__loading">
-                <img src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
-                <span>Loading pages…</span>
-              </div>
-            )}
-            {reader.error && !reader.loading && (
-              <p className="literature-reader__error">Could not load this chapter. Try another chapter.</p>
-            )}
-            {!reader.loading &&
-              !reader.error &&
-              reader.pages.map((page) => (
-                <img
-                  key={`${reader.chapter.id}-${page.index}`}
-                  className="literature-reader__page"
-                  src={page.proxy}
-                  alt={`Page ${page.index}`}
-                  loading="lazy"
-                  draggable={false}
-                />
-              ))}
-          </div>
-        </div>
+      {reader && (details ?? selected) && (
+        <ReaderOverlay
+          item={(details ?? selected)!}
+          chapter={reader.chapter}
+          pages={reader.pages}
+          loading={reader.loading}
+          error={reader.error}
+          startPage={reader.startPage}
+          chapters={shownChapters}
+          onOpenChapter={openChapter}
+          onClose={() => setReader(null)}
+        />
       )}
 
+    </div>
+  )
+}
+
+function ReaderOptionRow({
+  label,
+  options,
+  value,
+  onChange,
+  disabled = false,
+}: {
+  label: string
+  options: { value: string; label: string }[]
+  value: string
+  onChange: (value: string) => void
+  disabled?: boolean
+}) {
+  return (
+    <div className={`literature-reader__setting${disabled ? ' is-disabled' : ''}`}>
+      <span className="literature-reader__setting-label">{label}</span>
+      <div className="literature-reader__segmented" role="group" aria-label={label}>
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={option.value === value ? 'is-active' : ''}
+            aria-pressed={option.value === value}
+            disabled={disabled}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ReaderOverlay({
+  item,
+  chapter,
+  pages,
+  loading,
+  error,
+  startPage,
+  chapters,
+  onOpenChapter,
+  onClose,
+}: {
+  item: BookItem
+  chapter: BookChapter
+  pages: BookPage[]
+  loading: boolean
+  error: boolean
+  startPage: number
+  chapters: BookChapter[]
+  onOpenChapter: (chapter: BookChapter, startPage?: number) => void
+  onClose: () => void
+}) {
+  const library = useLiteratureLibrary()
+  const settings: ReaderSettings = library.settings
+  const [currentPage, setCurrentPage] = useState(Math.max(1, startPage))
+  const [panel, setPanel] = useState<'settings' | 'bookmarks' | null>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const toolsRef = useRef<HTMLDivElement>(null)
+  const pendingScrollRef = useRef<number | null>(null)
+  const frameRef = useRef<number | null>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  const mode: ReadingMode = settings.mode
+  const rtl = settings.direction === 'rtl'
+  const paged = mode !== 'scroll'
+  const modeRef = useRef(mode)
+  modeRef.current = mode
+  const total = pages.length
+  const pageCount = Math.max(1, total)
+  const safePage = Math.min(Math.max(1, currentPage), pageCount)
+  const index = chapters.findIndex((entry) => entry.id === chapter.id)
+  const prevChapter = index > 0 ? chapters[index - 1] : null
+  const nextChapter = index >= 0 && index < chapters.length - 1 ? chapters[index + 1] : null
+  const bookmarks = getBookBookmarks(item, library)
+  const bookmarked = isBookPageBookmarked(item, chapter.id, safePage, library)
+  const label = chapterLabel(chapter)
+
+  const step = mode === 'double' ? 2 : 1
+  const spreadStart = mode === 'double' ? (safePage % 2 === 1 ? safePage : Math.max(1, safePage - 1)) : safePage
+  const spreadPages: BookPage[] = []
+  if (paged && total > 0) {
+    spreadPages.push(pages[spreadStart - 1])
+    if (mode === 'double' && spreadStart < total) spreadPages.push(pages[spreadStart])
+  }
+  const canNextPage = paged && (mode === 'double' ? spreadStart + 1 : spreadStart) < total
+  const canPrevPage = paged && spreadStart > 1
+  const canGoNext = canNextPage || Boolean(nextChapter)
+  const canGoPrev = canPrevPage || Boolean(prevChapter)
+
+  function scrollToPending() {
+    const target = pendingScrollRef.current
+    const root = scrollRef.current
+    if (target === null || !root) return
+    const node = root.querySelector<HTMLElement>(`[data-reader-page="${target}"]`)
+    node?.scrollIntoView({ block: 'start' })
+  }
+
+  /* Start each chapter at the requested page as soon as its pages arrive. */
+  useEffect(() => {
+    if (loading || error || !total) return
+    const next = Math.min(Math.max(1, startPage), total)
+    setCurrentPage(next)
+    if (modeRef.current === 'scroll') {
+      pendingScrollRef.current = next > 1 ? next : null
+      if (next <= 1) scrollRef.current?.scrollTo({ top: 0 })
+    } else {
+      pendingScrollRef.current = null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter.id, loading, error, total, startPage])
+
+  /* Scroll to the saved page once the images around it are in place. */
+  useEffect(() => {
+    if (mode !== 'scroll' || loading || error || !total || pendingScrollRef.current === null) return undefined
+    const first = window.requestAnimationFrame(scrollToPending)
+    const retry = window.setTimeout(scrollToPending, 200)
+    const release = window.setTimeout(() => {
+      pendingScrollRef.current = null
+    }, 1600)
+    return () => {
+      window.cancelAnimationFrame(first)
+      window.clearTimeout(retry)
+      window.clearTimeout(release)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, loading, error, total, chapter.id])
+
+  /* Switching from paged to scroll: show the page you were on. */
+  const prevModeRef = useRef(mode)
+  useEffect(() => {
+    const previous = prevModeRef.current
+    prevModeRef.current = mode
+    if (previous === mode || mode !== 'scroll' || loading || error || !total) return
+    pendingScrollRef.current = null
+    const node = scrollRef.current?.querySelector<HTMLElement>(`[data-reader-page="${safePage}"]`)
+    node?.scrollIntoView({ block: 'start' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, loading, error, total])
+
+  /* Save the reading spot whenever the page settles. */
+  useEffect(() => {
+    if (loading || error || !total) return
+    saveBookProgress(item, chapter, safePage, total)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookLibraryKey(item), chapter.id, safePage, total, loading, error])
+
+  useEffect(
+    () => () => {
+      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current)
+    },
+    [],
+  )
+
+  /* Close the open panel on an outside press. */
+  useEffect(() => {
+    if (!panel) return undefined
+    function onPointerDown(event: PointerEvent) {
+      if (toolsRef.current?.contains(event.target as Node)) return
+      setPanel(null)
+    }
+    window.addEventListener('pointerdown', onPointerDown, true)
+    return () => window.removeEventListener('pointerdown', onPointerDown, true)
+  }, [panel])
+
+  function cancelPending() {
+    pendingScrollRef.current = null
+  }
+
+  function onScroll() {
+    if (paged || pendingScrollRef.current !== null || frameRef.current !== null) return
+    frameRef.current = window.requestAnimationFrame(() => {
+      frameRef.current = null
+      const root = scrollRef.current
+      if (!root) return
+      const nodes = root.querySelectorAll<HTMLElement>('[data-reader-page]')
+      if (!nodes.length) return
+      const box = root.getBoundingClientRect()
+      const focus = box.top + box.height * 0.35
+      let chosen = 1
+      nodes.forEach((node) => {
+        const rect = node.getBoundingClientRect()
+        const page = Number(node.dataset.readerPage) || 1
+        if (rect.top <= focus) chosen = page
+      })
+      setCurrentPage((current) => (current === chosen ? current : chosen))
+    })
+  }
+
+  function goNext() {
+    if (mode === 'scroll') {
+      if (nextChapter) onOpenChapter(nextChapter, 1)
+      return
+    }
+    if (canNextPage) setCurrentPage(spreadStart + step)
+    else if (nextChapter) onOpenChapter(nextChapter, 1)
+  }
+
+  function goPrev() {
+    if (mode === 'scroll') {
+      if (prevChapter) onOpenChapter(prevChapter, 1)
+      return
+    }
+    if (canPrevPage) setCurrentPage(Math.max(1, spreadStart - step))
+    else if (prevChapter) onOpenChapter(prevChapter, 1)
+  }
+
+  function jumpToBookmark(entry: { chapterId: string; page: number }) {
+    if (entry.chapterId === chapter.id) {
+      const target = Math.min(Math.max(1, entry.page), pageCount)
+      setCurrentPage(target)
+      if (mode === 'scroll') {
+        pendingScrollRef.current = target
+        window.requestAnimationFrame(scrollToPending)
+        window.setTimeout(() => {
+          scrollToPending()
+          pendingScrollRef.current = null
+        }, 260)
+      }
+      setPanel(null)
+      return
+    }
+    const targetChapter = chapters.find((entryChapter) => entryChapter.id === entry.chapterId)
+    if (!targetChapter) return
+    setPanel(null)
+    onOpenChapter(targetChapter, entry.page)
+  }
+
+  /* Arrow keys flip pages in paged modes and change chapters while scrolling.
+     The capture listener runs first so Escape closes a panel before the reader. */
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (panel) setPanel(null)
+        else onCloseRef.current()
+        return
+      }
+      const target = event.target as HTMLElement | null
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return
+      }
+      if (panel) return
+      const forwardKey = rtl ? 'ArrowLeft' : 'ArrowRight'
+      const backKey = rtl ? 'ArrowRight' : 'ArrowLeft'
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        if (event.key === forwardKey) goNext()
+        else goPrev()
+      } else if (event.key === 'PageDown') {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        goNext()
+      } else if (event.key === 'PageUp') {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        goPrev()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  })
+
+  return (
+    <div
+      className={`literature-reader${paged ? ' is-paged' : ' is-scroll'} is-${mode}${rtl ? ' is-rtl' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+    >
+      <div className="literature-reader__bar">
+        <button type="button" className="literature-reader__back" onClick={onClose}>
+          <Icon name="arrow_back" />
+          back
+        </button>
+        <div className="literature-reader__identity">
+          <span className="literature-reader__title">{item.title}</span>
+          <span className="literature-reader__sub">
+            {label}
+            {total > 0 ? ` · page ${paged ? spreadStart : safePage} / ${total}` : ''}
+          </span>
+        </div>
+        <div className="literature-reader__nav">
+          <div className="literature-reader__tools" ref={toolsRef}>
+            <button
+              type="button"
+              className={`literature-reader__tool${bookmarked ? ' is-on' : ''}`}
+              aria-label={bookmarked ? 'Remove bookmark from this page' : 'Bookmark this page'}
+              aria-pressed={bookmarked}
+              title={bookmarked ? 'Remove bookmark' : 'Bookmark this page'}
+              disabled={loading || error || !total}
+              onClick={() => {
+                if (!total) return
+                toggleBookBookmark(item, chapter, safePage, label)
+              }}
+            >
+              <Icon name="bookmark" fill={bookmarked} />
+            </button>
+            <button
+              type="button"
+              className={`literature-reader__tool${panel === 'bookmarks' ? ' is-on' : ''}`}
+              aria-label="Bookmarks"
+              aria-expanded={panel === 'bookmarks'}
+              title="Bookmarks"
+              onClick={() => setPanel((current) => (current === 'bookmarks' ? null : 'bookmarks'))}
+            >
+              <Icon name="bookmarks" />
+              {bookmarks.length > 0 && <span className="literature-reader__tool-count">{bookmarks.length}</span>}
+            </button>
+            <button
+              type="button"
+              className={`literature-reader__tool${panel === 'settings' ? ' is-on' : ''}`}
+              aria-label="Reader settings"
+              aria-expanded={panel === 'settings'}
+              title="Reader settings"
+              onClick={() => setPanel((current) => (current === 'settings' ? null : 'settings'))}
+            >
+              <Icon name="tune" />
+            </button>
+
+            {panel === 'bookmarks' && (
+              <div className="literature-reader__panel literature-reader__panel--bookmarks" role="dialog" aria-label="Bookmarks">
+                <div className="literature-reader__panel-head">
+                  <span>bookmarks</span>
+                  <button
+                    type="button"
+                    className="literature-reader__panel-close"
+                    aria-label="Close bookmarks"
+                    onClick={() => setPanel(null)}
+                  >
+                    <Icon name="close" />
+                  </button>
+                </div>
+                {bookmarks.length === 0 && (
+                  <p className="literature-reader__panel-note">
+                    No bookmarks yet. Use the bookmark button to save a page.
+                  </p>
+                )}
+                {bookmarks.length > 0 && (
+                  <div className="literature-reader__bookmark-list">
+                    {bookmarks.map((entry) => {
+                      const known =
+                        entry.chapterId === chapter.id ||
+                        chapters.some((entryChapter) => entryChapter.id === entry.chapterId)
+                      return (
+                        <div key={`${entry.chapterId}:${entry.page}:${entry.at}`} className="literature-reader__bookmark">
+                          <button
+                            type="button"
+                            className="literature-reader__bookmark-hit"
+                            disabled={!known}
+                            onClick={() => jumpToBookmark(entry)}
+                            title={
+                              known
+                                ? `Go to ${entry.chapterLabel || 'chapter'} page ${entry.page}`
+                                : 'This chapter is not in the current list'
+                            }
+                          >
+                            <span className="literature-reader__bookmark-label">
+                              {entry.chapterLabel || 'Chapter'}
+                            </span>
+                            <span className="literature-reader__bookmark-meta">page {entry.page}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="literature-reader__bookmark-remove"
+                            aria-label={`Remove bookmark on page ${entry.page}`}
+                            title="Remove bookmark"
+                            onClick={() => removeBookBookmark(item, entry.chapterId, entry.page, entry.at)}
+                          >
+                            <Icon name="close" />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {panel === 'settings' && (
+              <div className="literature-reader__panel literature-reader__panel--settings" role="dialog" aria-label="Reader settings">
+                <div className="literature-reader__panel-head">
+                  <span>reader settings</span>
+                  <button
+                    type="button"
+                    className="literature-reader__panel-close"
+                    aria-label="Close reader settings"
+                    onClick={() => setPanel(null)}
+                  >
+                    <Icon name="close" />
+                  </button>
+                </div>
+                <ReaderOptionRow
+                  label="layout"
+                  options={READER_MODES}
+                  value={mode}
+                  onChange={(value) => updateReaderSettings({ mode: value as ReadingMode })}
+                />
+                <ReaderOptionRow
+                  label="page width"
+                  options={READER_WIDTHS}
+                  value={settings.width}
+                  disabled={mode !== 'scroll'}
+                  onChange={(value) => updateReaderSettings({ width: value as PageWidth })}
+                />
+                <ReaderOptionRow
+                  label="direction"
+                  options={READER_DIRECTIONS}
+                  value={settings.direction}
+                  onChange={(value) => updateReaderSettings({ direction: value as ReadingDirection })}
+                />
+                <label className="literature-reader__setting literature-reader__brightness">
+                  <span className="literature-reader__setting-label">brightness</span>
+                  <input
+                    type="range"
+                    min={0.4}
+                    max={1}
+                    step={0.05}
+                    value={settings.brightness}
+                    aria-label="Brightness"
+                    onChange={(event) => updateReaderSettings({ brightness: Number(event.target.value) })}
+                  />
+                  <span className="literature-reader__brightness-value">
+                    {Math.round(settings.brightness * 100)}%
+                  </span>
+                </label>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="literature-reader__step"
+            disabled={!prevChapter}
+            onClick={() => prevChapter && onOpenChapter(prevChapter, 1)}
+          >
+            <Icon name="chevron_left" />
+            prev
+          </button>
+          <button
+            type="button"
+            className="literature-reader__step"
+            disabled={!nextChapter}
+            onClick={() => nextChapter && onOpenChapter(nextChapter, 1)}
+          >
+            next
+            <Icon name="chevron_right" />
+          </button>
+        </div>
+      </div>
+
+      {paged && total > 0 && !loading && !error && (
+        <>
+          <button
+            type="button"
+            className="literature-reader__flip literature-reader__flip--left"
+            onClick={rtl ? goNext : goPrev}
+            disabled={rtl ? !canGoNext : !canGoPrev}
+            aria-label={rtl ? 'Next page' : 'Previous page'}
+          >
+            <Icon name={rtl ? 'chevron_right' : 'chevron_left'} />
+          </button>
+          <button
+            type="button"
+            className="literature-reader__flip literature-reader__flip--right"
+            onClick={rtl ? goPrev : goNext}
+            disabled={rtl ? !canGoPrev : !canGoNext}
+            aria-label={rtl ? 'Previous page' : 'Next page'}
+          >
+            <Icon name={rtl ? 'chevron_left' : 'chevron_right'} />
+          </button>
+        </>
+      )}
+
+      <div
+        ref={scrollRef}
+        className={`literature-reader__scroll${paged ? ' is-paged' : ''} is-${mode} width-${settings.width}${rtl ? ' is-rtl' : ''}`}
+        onScroll={paged ? undefined : onScroll}
+        onPointerDown={cancelPending}
+        onWheel={cancelPending}
+        onTouchStart={cancelPending}
+        style={{ '--reader-brightness': settings.brightness } as CSSProperties}
+      >
+        {loading && (
+          <div className="literature-reader__loading">
+            <img src="/spinner.svg" alt="" aria-hidden="true" draggable={false} />
+            <span>Loading pages…</span>
+          </div>
+        )}
+        {error && !loading && (
+          <p className="literature-reader__error">Could not load this chapter. Try another chapter.</p>
+        )}
+        {!loading && !error && total === 0 && (
+          <p className="literature-reader__error">This chapter has no pages.</p>
+        )}
+        {!loading &&
+          !error &&
+          total > 0 &&
+          (mode === 'scroll'
+            ? pages.map((page, position) => {
+                const number = position + 1
+                return (
+                  <div
+                    key={`${chapter.id}-${page.index}-${number}`}
+                    className="literature-reader__page-wrap"
+                    data-reader-page={number}
+                  >
+                    <img
+                      className="literature-reader__page"
+                      src={page.proxy}
+                      alt={`Page ${number}`}
+                      loading={number === 1 || number === startPage || number === safePage ? 'eager' : 'lazy'}
+                      draggable={false}
+                      onLoad={() => {
+                        if (pendingScrollRef.current !== null) scrollToPending()
+                      }}
+                    />
+                    <span className="literature-reader__page-number" aria-hidden="true">
+                      {number}
+                    </span>
+                  </div>
+                )
+              })
+            : spreadPages.map((page, offset) => (
+                <img
+                  key={`${chapter.id}-${page.index}-${spreadStart + offset}`}
+                  className="literature-reader__page"
+                  src={page.proxy}
+                  alt={`Page ${spreadStart + offset}`}
+                  loading="eager"
+                  draggable={false}
+                />
+              )))}
+      </div>
+
+      {paged && total > 0 && !loading && !error && (
+        <div className="literature-reader__pager" aria-live="polite">
+          <span>
+            {spreadStart}
+            {mode === 'double' && spreadStart < total ? `–${Math.min(spreadStart + 1, total)}` : ''} / {total}
+          </span>
+        </div>
+      )}
     </div>
   )
 }
@@ -1062,6 +1716,10 @@ type ExpandedBookProps = {
   chaptersState: 'idle' | 'ready' | 'empty' | 'none' | 'error'
   onOpenChapter: (chapter: BookChapter) => void
   onClose: () => void
+  favorite: boolean
+  progress: BookProgress | null
+  onToggleFavorite: () => void
+  onResume: () => void
 }
 
 function ExpandedBook({
@@ -1082,6 +1740,10 @@ function ExpandedBook({
   chaptersState,
   onOpenChapter,
   onClose,
+  favorite,
+  progress,
+  onToggleFavorite,
+  onResume,
 }: ExpandedBookProps) {
   return (
     <article
@@ -1188,7 +1850,14 @@ function ExpandedBook({
                     className="literature-page__chapter"
                     onClick={() => onOpenChapter(chapter)}
                   >
-                    <span className="literature-page__chapter-title">{chapterLabel(chapter)}</span>
+                    <span className="literature-page__chapter-title">
+                      {chapterLabel(chapter)}
+                      {progress?.chapter.id === chapter.id && (
+                        <span className="literature-page__chapter-resume">
+                          resume{progress.page > 0 ? ` · p. ${progress.page}` : ''}
+                        </span>
+                      )}
+                    </span>
                     <span className="literature-page__chapter-meta">
                       {[
                         chapter.pages ? `${chapter.pages} pages` : '',
@@ -1218,11 +1887,36 @@ function ExpandedBook({
 
           <div className="literature-page__actions">
             {chaptersState === 'ready' && shownChapters[0] && (
-              <button type="button" className="literature-page__read" onClick={() => onOpenChapter(shownChapters[0])}>
-                <Icon name="menu_book" />
-                read first chapter
-              </button>
+              <>
+                {progress && (
+                  <button type="button" className="literature-page__read" onClick={onResume}>
+                    <Icon name="auto_stories" />
+                    continue · {chapterLabel(progress.chapter)}
+                    {progress.total > 0 ? ` · p. ${progress.page}` : ''}
+                  </button>
+                )}
+                {(!progress || progress.chapter.id !== shownChapters[0].id) && (
+                  <button
+                    type="button"
+                    className={`literature-page__read${progress ? ' literature-page__read--ghost' : ''}`}
+                    onClick={() => onOpenChapter(shownChapters[0])}
+                  >
+                    <Icon name="menu_book" />
+                    read first chapter
+                  </button>
+                )}
+              </>
             )}
+            <button
+              type="button"
+              className={`literature-page__favorite${favorite ? ' is-on' : ''}`}
+              aria-pressed={favorite}
+              onClick={onToggleFavorite}
+              title={favorite ? 'Remove from favorites' : 'Add to favorites'}
+            >
+              <Icon name="favorite" fill={favorite} />
+              {favorite ? 'favorited' : 'favorite'}
+            </button>
             {detailsBusy && <span className="literature-page__hint">loading details…</span>}
           </div>
         </div>
