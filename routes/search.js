@@ -2,11 +2,11 @@ import { json, fail } from '../lib/responses.js';
 
 /* Web search. GET /search?q=rust&page=1
  *
- * DuckDuckGo has no web-results API, so this reads the no-JavaScript Lite
- * page (POST to lite.duckduckgo.com/lite/) and pulls out the result rows.
- * Results are cached at the edge for 5 minutes. When DuckDuckGo shows its
- * bot check the route answers 503 with CODE SEARCH_CHALLENGE. */
+ * Uses Exa (POST https://api.exa.ai/search) when EXA_API_KEY is set. Without
+ * the key it falls back to DuckDuckGo Lite, which has no API and can answer
+ * with a captcha (503 SEARCH_CHALLENGE). Answers are cached for 5 minutes. */
 
+const EXA_URL = 'https://api.exa.ai/search';
 const LITE_URL = 'https://lite.duckduckgo.com/lite/';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const PAGE_SIZE = 10;
@@ -64,6 +64,79 @@ function hostOf(url) {
   }
 }
 
+/* ---------- Exa ---------- */
+
+function exaSnippet(item) {
+  const highlights = Array.isArray(item.highlights)
+    ? item.highlights.filter((part) => typeof part === 'string' && part.trim())
+    : [];
+  const raw = highlights.length
+    ? highlights.join(' … ')
+    : typeof item.text === 'string'
+      ? item.text
+      : typeof item.summary === 'string'
+        ? item.summary
+        : '';
+  const text = raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return text.length > 320 ? text.slice(0, 317).trimEnd() + '…' : text;
+}
+
+function exaResults(data) {
+  const list = Array.isArray(data && data.results) ? data.results : [];
+  const results = [];
+  for (const item of list) {
+    if (!item || typeof item !== 'object') continue;
+    const url = typeof item.url === 'string' ? item.url : '';
+    if (!/^https?:\/\//i.test(url)) continue;
+    const title = typeof item.title === 'string' && item.title.trim() ? item.title.trim() : hostOf(url);
+    results.push({ title, url, snippet: exaSnippet(item), site: hostOf(url) });
+  }
+  return results;
+}
+
+async function searchExa(query, page, key) {
+  /* Exa has no page parameter, so ask for everything up to this page and keep
+     only the new rows. numResults tops out at 100. */
+  const wanted = Math.min(100, page * PAGE_SIZE);
+  const res = await fetch(EXA_URL, {
+    method: 'POST',
+    headers: {
+      'x-api-key': key,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      query,
+      type: 'lite',
+      numResults: wanted,
+      contents: { highlights: true },
+    }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const data = await res.json().catch(() => null);
+
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) {
+      return { error: 'Search rejected the API key. Check EXA_API_KEY on the Worker.', code: 'SEARCH_AUTH', status: 503 };
+    }
+    if (res.status === 402) {
+      return { error: 'Search credits ran out. Add credits to the Exa account.', code: 'SEARCH_CREDITS', status: 503 };
+    }
+    if (res.status === 429) {
+      return { error: 'Search is busy. Try again in a moment.', code: 'SEARCH_RATE_LIMIT', status: 429 };
+    }
+    return { error: 'Search failed. Try again in a moment.', code: 'SEARCH_ERROR', status: 502 };
+  }
+
+  const all = exaResults(data);
+  const start = (page - 1) * PAGE_SIZE;
+  const results = all.slice(start, start + PAGE_SIZE);
+  const hasMore = all.length > start + PAGE_SIZE && wanted < 100;
+  return { results, hasMore };
+}
+
+/* ---------- DuckDuckGo Lite fallback ---------- */
+
 /* DuckDuckGo sometimes hands out wrapped links (//duckduckgo.com/l/?uddg=...).
    Unwrap them so the result URL is the real site. */
 function realUrl(raw) {
@@ -114,7 +187,7 @@ function looksLikeChallenge(html, status) {
 
 async function fetchLite(query, page) {
   const offset = (page - 1) * PAGE_SIZE;
-  const body = new URLSearchParams({ q: query, s: String(offset), dc: String(11 + offset), nextParams: '' });
+  const body = new URLSearchParams({ q: query, s: String(offset), dc: String(offset + 1), nextParams: '' });
   const res = await fetch(LITE_URL, {
     method: 'POST',
     redirect: 'follow',
@@ -131,6 +204,31 @@ async function fetchLite(query, page) {
   const html = await res.text();
   return { status: res.status, ok: res.ok, html };
 }
+
+async function searchDuckDuckGo(query, page) {
+  let lite;
+  try {
+    lite = await fetchLite(query, page);
+  } catch (error) {
+    const timeout = error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+    return {
+      error: timeout ? 'Search did not answer in time' : 'Could not reach the search service',
+      code: timeout ? 'SEARCH_TIMEOUT' : 'SEARCH_ERROR',
+      status: timeout ? 504 : 502,
+    };
+  }
+
+  if (!lite.ok || looksLikeChallenge(lite.html, lite.status)) {
+    return { error: 'DuckDuckGo asked for a captcha. Try again in a moment.', code: 'SEARCH_CHALLENGE', status: 503 };
+  }
+
+  const results = parseResults(lite.html);
+  const offset = page * PAGE_SIZE;
+  const hasMore = new RegExp('name=["\']s["\'][^>]*value=["\']' + offset + '["\']').test(lite.html);
+  return { results, hasMore };
+}
+
+/* ---------- Route ---------- */
 
 export async function handle(request, env, url, path) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail('Method not allowed', 405);
@@ -155,30 +253,15 @@ export async function handle(request, env, url, path) {
     }
   }
 
-  let lite;
-  try {
-    lite = await fetchLite(query, page);
-  } catch (error) {
-    const timeout = error && (error.name === 'TimeoutError' || error.name === 'AbortError');
-    return json(
-      { error: timeout ? 'DuckDuckGo did not answer in time' : 'Could not reach DuckDuckGo', code: timeout ? 'SEARCH_TIMEOUT' : 'SEARCH_ERROR' },
-      timeout ? 504 : 502,
-    );
-  }
+  const key = typeof env?.EXA_API_KEY === 'string' ? env.EXA_API_KEY.trim() : '';
+  const answer = key ? await searchExa(query, page, key) : await searchDuckDuckGo(query, page);
 
-  if (!lite.ok || looksLikeChallenge(lite.html, lite.status)) {
-    return json(
-      { error: 'DuckDuckGo asked for a captcha. Try again in a moment.', code: 'SEARCH_CHALLENGE' },
-      503,
-    );
+  if (answer.error) {
+    return json({ error: answer.error, code: answer.code }, answer.status);
   }
-
-  const results = parseResults(lite.html);
-  const offset = page * PAGE_SIZE;
-  const hasMore = new RegExp('name=["\']s["\'][^>]*value=["\']' + offset + '["\']').test(lite.html);
 
   const response = json(
-    { query, page, results, hasMore },
+    { query, page, results: answer.results, hasMore: answer.hasMore },
     200,
     { 'Cache-Control': `public, max-age=${TTL_SECS}, s-maxage=${TTL_SECS}` },
   );

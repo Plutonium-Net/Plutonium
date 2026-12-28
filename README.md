@@ -29,7 +29,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/paste/*` | GET, POST, PUT, DELETE | Pastebin |
 | `/favicon` | GET, HEAD | Website favicon lookup and cache |
 | `/title` | GET, HEAD | Page title lookup and cache |
-| `/search` | GET, HEAD | Web search through DuckDuckGo Lite |
+| `/search` | GET, HEAD | Web search through Exa (DuckDuckGo Lite fallback) |
 
 ### Firebase gateway
 
@@ -153,9 +153,11 @@ The origin is cached at the edge for 7 days, and misses for 1 hour. Only public 
 
 ### Search
 
-`GET /search?q=rust&page=1` returns web results: `{ "query", "page", "results": [{ "title", "url", "snippet", "site" }], "hasMore" }`. DuckDuckGo has no web-results API, so the Worker sends the query to `lite.duckduckgo.com/lite/` (the no-JavaScript page) and reads the result rows. Wrapped links are unwrapped to the real site URL. Pages hold 10 results and `page` runs from 1 to 10. Answers are cached at the edge for 5 minutes.
+`GET /search?q=rust&page=1` returns web results: `{ "query", "page", "results": [{ "title", "url", "snippet", "site" }], "hasMore" }`. Pages hold 10 results and `page` runs from 1 to 10. Answers are cached at the edge for 5 minutes.
 
-When DuckDuckGo shows its bot check, the route answers `503` with `SEARCH_CHALLENGE`. A missing `q` or a query over 256 characters answers `400`. A slow DuckDuckGo answers `504` with `SEARCH_TIMEOUT`.
+With `EXA_API_KEY` set, the route calls `POST https://api.exa.ai/search` with `type: "lite"` and `contents.highlights: true`. `site` is the result URL's host. Exa has no page parameter, so page `n` asks for `n * 10` results (at most 100) and keeps the new rows. `SEARCH_AUTH` (bad key), `SEARCH_CREDITS` (out of credits), `SEARCH_RATE_LIMIT` and `SEARCH_ERROR` cover the Exa failures.
+
+Without `EXA_API_KEY` the route falls back to DuckDuckGo Lite: it posts to `lite.duckduckgo.com/lite/` (the no-JavaScript page) and reads the result rows, unwrapping links to the real site URL. When DuckDuckGo shows its bot check, the route answers `503` with `SEARCH_CHALLENGE`. A missing `q` or a query over 256 characters answers `400`. A slow upstream answers `504` with `SEARCH_TIMEOUT`.
 
 ### Lyrics
 
@@ -205,6 +207,7 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `GAME_ROOM` | Durable Object binding for rooms |
 | `PLAYABLES_DEV_AUTH` | Local only: accept `dev:<name>` tokens |
 | `TGLSC_TOKEN` | TGLSC LTSLink API token (`gl_...`) for `/checkurl/*` |
+| `EXA_API_KEY` | Exa web search key (`x-api-key`) for `/search` |
 | `SURL_KEY` | Shared key that the SURL Worker sends in `X-Plu-Service` for `/surl/*` |
 
 `GET /healthz` reports each group separately, so a missing key shows up as `degraded` with the group named, rather than as a broken page.
