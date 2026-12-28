@@ -29,6 +29,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/paste/*` | GET, POST, PUT, DELETE | Pastebin |
 | `/favicon` | GET, HEAD | Website favicon lookup and cache |
 | `/title` | GET, HEAD | Page title lookup and cache |
+| `/search` | GET, HEAD | Web search through DuckDuckGo Lite |
 
 ### Firebase gateway
 
@@ -149,6 +150,12 @@ The origin is cached at the edge for 7 days, and misses for 1 hour. Only public 
 ### Page title
 
 `GET /title?url=https://example.com/page` reads a page and returns `{ "title": "...", "url": "..." }`. It uses the `<title>` text first, then the `og:title` or `twitter:title` meta tag. HTML entities are decoded, tags are stripped, whitespace is collapsed and the title is capped at 300 characters. Only public hosts work: `localhost`, private IP ranges and IPv6 literals answer `400`. A page with no title answers `404` with `TITLE_NOT_FOUND`. Titles are cached at the edge for 7 days. A bare domain becomes `https://` and its root page.
+
+### Search
+
+`GET /search?q=rust&page=1` returns web results: `{ "query", "page", "results": [{ "title", "url", "snippet", "site" }], "hasMore" }`. DuckDuckGo has no web-results API, so the Worker sends the query to `lite.duckduckgo.com/lite/` (the no-JavaScript page) and reads the result rows. Wrapped links are unwrapped to the real site URL. Pages hold 10 results and `page` runs from 1 to 10. Answers are cached at the edge for 5 minutes.
+
+When DuckDuckGo shows its bot check, the route answers `503` with `SEARCH_CHALLENGE`. A missing `q` or a query over 256 characters answers `400`. A slow DuckDuckGo answers `504` with `SEARCH_TIMEOUT`.
 
 ### Lyrics
 

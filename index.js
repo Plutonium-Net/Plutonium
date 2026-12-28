@@ -17,6 +17,7 @@ import * as surl from './routes/surl.js';
 import * as paste from './routes/paste.js';
 import * as favicon from './routes/favicon.js';
 import * as title from './routes/title.js';
+import * as search from './routes/search.js';
 
 export default {
   async fetch(request, env) {
@@ -101,6 +102,10 @@ export default {
 
       if (path === '/title' || path.startsWith('/title/')) {
         return await title.handle(request, env, url, path.slice(6) || '/');
+      }
+
+      if (path === '/search' || path.startsWith('/search/')) {
+        return await search.handle(request, env, url, path.slice(7) || '/');
       }
 
       return fail('Not found', 404);
