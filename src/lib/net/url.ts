@@ -1,6 +1,19 @@
+import { getUiPrefs } from '@/lib/ui-prefs'
+
 export type NormalizedInput = { url: string; type: 'web' | 'search' }
 
-const SEARCH_URL = 'https://www.duckduckgo.com/search?q='
+export const SEARCH_ENGINES = [
+  { id: 'plutonium', name: 'Plutonium', url: '' },
+  { id: 'duckduckgo', name: 'DuckDuckGo', url: 'https://www.duckduckgo.com/search?q=' },
+  { id: 'google', name: 'Google', url: 'https://www.google.com/search?q=' },
+  { id: 'bing', name: 'Bing', url: 'https://www.bing.com/search?q=' },
+  { id: 'brave', name: 'Brave', url: 'https://search.brave.com/search?q=' },
+  { id: 'ecosia', name: 'Ecosia', url: 'https://www.ecosia.org/search?q=' },
+]
+
+export function engineById(id: string) {
+  return SEARCH_ENGINES.find((engine) => engine.id === id) ?? SEARCH_ENGINES[0]
+}
 
 export function normalizeInput(raw: string): NormalizedInput | null {
   const input = raw.trim()
@@ -14,7 +27,11 @@ export function normalizeInput(raw: string): NormalizedInput | null {
 
   if (input.includes('.') && !/\s/.test(input)) return { url: `https://${input}`, type: 'web' }
 
-  return { url: SEARCH_URL + encodeURIComponent(input), type: 'search' }
+  const engine = engineById(getUiPrefs().searchEngine)
+  if (engine.id === 'plutonium') {
+    return { url: `pluto://search?q=${encodeURIComponent(input)}`, type: 'search' }
+  }
+  return { url: engine.url + encodeURIComponent(input), type: 'search' }
 }
 
 export function titleFor(url: string) {

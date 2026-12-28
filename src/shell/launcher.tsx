@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import Icon from '@/ui/icon'
 import Join from './join'
 import { useHistory } from '@/hooks/use-history'
-import { buildGroups, SURFACES, type LauncherRow } from '@/lib/launcher'
+import { buildGroups, recordLaunch, SURFACES, type LauncherRow } from '@/lib/launcher'
+import { matchSpans } from '@/lib/search/smart-score'
 import { SCHEMES, setScheme } from '@/lib/scheme'
 import { pushToast } from '@/lib/toast'
 import { getUiPrefs, setUiPref } from '@/lib/ui-prefs'
@@ -85,6 +86,25 @@ function homeRows(): LauncherRow[] {
 }
 
 const EMPTY_GROUPS = [{ title: '', rows: homeRows() }]
+
+/* Paints the parts of a label that match the query. */
+function Highlight({ text, query }: { text: string; query: string }) {
+  const spans = matchSpans(text, query)
+  if (!spans.length) return <>{text}</>
+  const parts: ReactNode[] = []
+  let at = 0
+  spans.forEach(([start, end], index) => {
+    if (start > at) parts.push(text.slice(at, start))
+    parts.push(
+      <mark key={index} className="launcher__hit">
+        {text.slice(start, end)}
+      </mark>,
+    )
+    at = end
+  })
+  if (at < text.length) parts.push(text.slice(at))
+  return <>{parts}</>
+}
 
 export default function Launcher({
   closing = false,
@@ -235,6 +255,7 @@ export default function Launcher({
   }, [activeIndex, rows])
 
   function finish(row: LauncherRow) {
+    recordLaunch(row.id)
     if (row.complete !== undefined) {
       setQuery(row.complete)
       inputRef.current?.focus()
@@ -314,8 +335,14 @@ export default function Launcher({
                       <Icon name={row.icon} />
                     </span>
                     <span className="launcher__row-text">
-                      <span className="launcher__row-label">{row.label}</span>
-                      {row.sub && <span className="launcher__row-sub">{row.sub}</span>}
+                      <span className="launcher__row-label">
+                        <Highlight text={row.label} query={trimmed} />
+                      </span>
+                      {row.sub && (
+                        <span className="launcher__row-sub">
+                          <Highlight text={row.sub} query={trimmed} />
+                        </span>
+                      )}
                     </span>
                     <Icon name="chevron_right" />
                   </button>

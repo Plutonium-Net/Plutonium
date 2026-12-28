@@ -1,4 +1,5 @@
 import { getDoc, isSignedIn, onAuthChange, setDoc } from './cloud-store'
+import { fetchPageTitle } from './title'
 
 export type HistoryType = 'web' | 'search'
 
@@ -116,6 +117,7 @@ export function recordVisit(input: { type: HistoryType; title: string; href: str
     head.ts = Date.now()
     emit()
     schedulePush()
+    ensureEntryTitle(head)
     return head
   }
 
@@ -131,7 +133,50 @@ export function recordVisit(input: { type: HistoryType; title: string; href: str
   entries = [entry, ...entries].slice(0, MAX_ENTRIES)
   emit()
   schedulePush()
+  ensureEntryTitle(entry)
   return entry
+}
+
+const titleQueue = new Set<string>()
+const titleTried = new Set<string>()
+
+function hostTitleFor(href: string) {
+  try {
+    return new URL(href).hostname.replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
+/* Fetches the real page title for a web entry whose title is only its host
+   name, then saves it to every matching entry so recent lists show the page
+   name. Runs once per address per session. */
+export function ensureEntryTitle(entry: HistoryEntry) {
+  if (!entry || entry.type !== 'web' || !/^https?:\/\//i.test(entry.href)) return
+  const host = hostTitleFor(entry.href)
+  if (!host || entry.title !== host) return
+  if (titleQueue.has(entry.href) || titleTried.has(entry.href)) return
+  titleQueue.add(entry.href)
+  titleTried.add(entry.href)
+  void fetchPageTitle(entry.href)
+    .then((title) => {
+      if (!title) return
+      const next = title.slice(0, 300)
+      let changed = false
+      entries = entries.map((item) => {
+        if (item.type === 'web' && item.href === entry.href && item.title === host) {
+          changed = true
+          return { ...item, title: next }
+        }
+        return item
+      })
+      if (!changed) return
+      emit()
+      schedulePush()
+    })
+    .finally(() => {
+      titleQueue.delete(entry.href)
+    })
 }
 
 export function removeEntry(id: string) {

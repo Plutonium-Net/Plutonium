@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
 import Icon from '@/ui/icon'
 import { iconForUrl } from '@/lib/launcher'
+import { faviconUrl } from '@/lib/favicon'
 import { useAccount } from '@/hooks/use-account'
 import ProfileAvatar from '@/legacy/components/profile-avatar/profile-avatar'
 import { loadAccount } from '@/legacy/lib/pchat/api'
@@ -38,6 +39,29 @@ const MENU_PAGES: PageItem[] = [
 /* The hover label that pops out of the sidebar beside the hovered item. It
    stays mounted so it slides to the next item and swaps the name. */
 type SideLabel = { label: string; top: number; open: boolean }
+
+/* Real site icon for web tabs. Falls back to the page icon until the
+   favicon service answers or when the site has no icon. */
+function TabFavicon({ url }: { url: string }) {
+  const src = faviconUrl(url)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    setFailed(false)
+  }, [src])
+  if (url === 'pluto://web') return <Icon name="search" />
+  if (!src || failed) return <Icon name={iconForUrl(url)} />
+  return (
+    <img
+      className="side-tab__favicon"
+      src={src}
+      alt=""
+      width={18}
+      height={18}
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  )
+}
 
 export default function Sidebar({
   tabs,
@@ -180,7 +204,7 @@ export default function Sidebar({
               aria-label={tab.title}
               title={tab.title}
             >
-              <Icon name={iconForUrl(tab.url)} />
+              <TabFavicon url={tab.url} />
             </button>
             <button
               type="button"

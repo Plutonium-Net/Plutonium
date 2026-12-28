@@ -210,6 +210,51 @@ export const SURFACES: Surface[] = [
 
 export const SURFACE_BY_ID = new Map(SURFACES.map((surface) => [surface.id, surface]))
 
+/* What the user opened most and last, so common apps float up in search. */
+const RECENT_KEY = 'plu_launcher_recent'
+type RecentEntry = { id: string; count: number }
+let recentCache: RecentEntry[] | null = null
+
+function loadRecent(): RecentEntry[] {
+  if (recentCache) return recentCache
+  try {
+    const raw = localStorage.getItem(RECENT_KEY)
+    const parsed: unknown = raw ? JSON.parse(raw) : []
+    recentCache = Array.isArray(parsed)
+      ? parsed
+          .filter((item): item is RecentEntry => !!item && typeof item.id === 'string')
+          .map((item) => ({ id: item.id, count: typeof item.count === 'number' ? item.count : 1 }))
+      : []
+  } catch {
+    recentCache = []
+  }
+  return recentCache
+}
+
+export function recordLaunch(id: string) {
+  const list = loadRecent()
+  const found = list.find((entry) => entry.id === id)
+  if (found) {
+    found.count += 1
+    list.splice(list.indexOf(found), 1)
+    list.unshift(found)
+  } else {
+    list.unshift({ id, count: 1 })
+  }
+  if (list.length > 24) list.length = 24
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list))
+  } catch {
+  }
+}
+
+function recentBoost(id: string) {
+  const list = loadRecent()
+  const index = list.findIndex((entry) => entry.id === id)
+  if (index < 0 || index >= 12) return 0
+  return 16 - index * 1.3 + Math.min(list[index].count - 1, 5) * 1.2
+}
+
 export function surfaceFor(id: string): Surface | undefined {
   if (id === 'friends') return SURFACE_BY_ID.get('members')
   if (id === 'social') return SURFACE_BY_ID.get('chat')
@@ -284,6 +329,10 @@ function rankSurfaces(query: string) {
   return SURFACES.map((surface) => {
     let best = Math.max(matchScore(surface.title, query, true), matchScore(surface.id, query, true) * 0.96)
     for (const alias of surface.aliases) best = Math.max(best, matchScore(alias, query, true) * 0.9)
+    // Text that describes the app counts too, but ranks below the name.
+    best = Math.max(best, matchScore(surface.sub, query, false) * 0.58)
+    for (const line of surface.bullets) best = Math.max(best, matchScore(line, query, false) * 0.46)
+    if (best > 0) best += recentBoost(`surface-${surface.id}`)
     return { surface, score: best }
   })
     .filter((entry) => entry.score > 0)
@@ -335,12 +384,15 @@ export function buildGroups(
   if (trimmed.startsWith('/')) {
     const actionQuery = trimmed.slice(1).trim()
     const rows = actionQuery
-      ? actions
-          .map((action) => ({
-            action,
-            score: Math.max(matchScore(action.label, actionQuery, true), matchScore(action.sub ?? '', actionQuery, true) * 0.7),
-          }))
-          .filter((item) => item.score > 0)
+                ? actions
+              .map((action) => {
+                const base = Math.max(
+                  matchScore(action.label, actionQuery, true),
+                  matchScore(action.sub ?? '', actionQuery, false) * 0.7,
+                )
+                return { action, score: base > 0 ? base + recentBoost(action.id) : 0 }
+              })
+              .filter((item) => item.score > 0)
           .sort((a, b) => b.score - a.score)
           .map((item) => item.action)
       : actions
@@ -367,7 +419,7 @@ export function buildGroups(
   }
 
   if (!url) {
-    const surfaces = rankSurfaces(trimmed).slice(0, 5).map((entry) => surfaceRow(entry.surface))
+    const surfaces = rankSurfaces(trimmed).slice(0, 6).map((entry) => surfaceRow(entry.surface))
     if (surfaces.length) groups.push({ title: 'Apps', rows: surfaces })
   }
 

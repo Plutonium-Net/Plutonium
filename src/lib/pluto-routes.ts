@@ -25,6 +25,7 @@ const PLUTO_PAGES: Record<string, string> = {
   links: 'Links',
   paste: 'Paste',
   updates: 'Updates',
+  search: 'Search',
   settings: 'Settings',
 }
 

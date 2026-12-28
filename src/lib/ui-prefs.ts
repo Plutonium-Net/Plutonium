@@ -14,12 +14,22 @@ export type UiPrefs = {
   brightness: number
   nightLight: boolean
   customCursor: boolean
+  searchEngine: string
 }
 
 const STORAGE_KEY = 'plu_v4_ui'
 const PREF = 'v4Ui'
 
-const DEFAULTS: UiPrefs = { blur: true, motion: true, eco: false, volume: 65, brightness: 100, nightLight: false, customCursor: true }
+const DEFAULTS: UiPrefs = {
+  blur: true,
+  motion: true,
+  eco: false,
+  volume: 65,
+  brightness: 100,
+  nightLight: false,
+  customCursor: true,
+  searchEngine: 'plutonium',
+}
 
 function pct(value: unknown, fallback: number) {
   const number = typeof value === 'number' ? value : Number(value)
@@ -37,6 +47,7 @@ function normalize(value: unknown): UiPrefs {
     brightness: pct(source.brightness, DEFAULTS.brightness),
     nightLight: source.nightLight === true,
     customCursor: source.customCursor !== false,
+    searchEngine: typeof source.searchEngine === 'string' && source.searchEngine ? source.searchEngine : DEFAULTS.searchEngine,
   }
 }
 

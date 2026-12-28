@@ -5,6 +5,7 @@ import { initWallpaperEngine } from '@/lib/wallpaper-engine'
 import Sidebar from '@/shell/sidebar'
 import SideMenu from '@/shell/side-menu'
 import ContextMenu from '@/shell/context-menu'
+import WebTabBar from '@/shell/web-tab-bar'
 import DeskFrame from '@/shell/desk-frame'
 import Dashboard, { type DashTab } from '@/shell/dashboard'
 import Sliders from '@/shell/sliders'
@@ -20,6 +21,7 @@ import FeaturePage from '@/pages/feature-page'
 import CheckUrlPage from '@/pages/check-url-page'
 import LinksPage from '@/pages/links-page'
 import UpdatesPage from '@/pages/updates-page'
+import SearchPage from '@/pages/search-page'
 
 /* The paste page carries the code highlighter, so it loads on its own chunk. */
 const PastePage = lazy(() => import('@/pages/paste-page'))
@@ -57,7 +59,23 @@ function pasteIdFromPath() {
 }
 
 export default function App() {
-  const { tabs, activeId, addTab, openWindow, selectTab, closeTab, restoreTabs, navigate, back, forward, newTabPage } = useTabs()
+  const {
+    tabs,
+    activeId,
+    addTab,
+    openWindow,
+    selectTab,
+    closeTab,
+    restoreTabs,
+    navigate,
+    back,
+    forward,
+    newTabPage,
+    addWebTab,
+    selectWebTab,
+    closeWebTab,
+    moveWebTab,
+  } = useTabs()
   const deskSync = useDeskSync()
   const net = useNet()
   useScheme()
@@ -638,7 +656,10 @@ export default function App() {
         canForward={!!activeTab && activeTab.index < activeTab.entries.length - 1}
         onDashboard={() => toggleDashboard('dashboard')}
         onLauncher={openLauncher}
-        onNewTab={addNewTab}
+        onNewTab={() => {
+          if (activeIsWeb && activeId) addWebTab(activeId)
+          else addNewTab()
+        }}
         onBack={() => {
           if (activeId) back(activeId)
         }}
@@ -704,7 +725,8 @@ export default function App() {
           const tabPage = resolveUrl(tab.url)
           const tabWebHome = tab.url === 'pluto://web'
           const tabApp = tabPage && hasAppPage(tabPage.id) ? tabPage : null
-          const tabOwn = tabPage && !tabApp && !tabWebHome ? tabPage : null
+          const tabSearch = tabPage && tabPage.id === 'search' ? tabPage : null
+          const tabOwn = tabPage && !tabApp && !tabWebHome && !tabSearch ? tabPage : null
           const focused = tab.id === activeId
           const moving = gesture?.id === tab.id
           const isFull = fullscreenId === tab.id
@@ -728,24 +750,39 @@ export default function App() {
                 onDragStart={(event) => startGesture(tab.id, slot, event, 'move')}
                 onResizeStart={(event) => startGesture(tab.id, slot, event, 'resize')}
               >
-                {(isWebUrl(tab.url) || tabWebHome) && (
+                {(isWebUrl(tab.url) || tabWebHome || tabSearch) && (
                   <>
-                    <AddressBar
-                      url={tabWebHome ? '' : tab.url}
-                      placeholder={tabWebHome ? 'Search or type an address' : undefined}
-                      canBack={tab.index > 0}
-                      canForward={tab.index < tab.entries.length - 1}
-                      onBack={() => back(tab.id)}
-                      onForward={() => forward(tab.id)}
-                      onReload={() => setReloadToken((token) => token + 1)}
-                      onNavigate={go}
-                    />
+                    {tab.webTabs && tab.webTabs.length > 0 && (
+                      <WebTabBar
+                        tabs={tab.webTabs}
+                        activeId={tab.webActiveId}
+                        onSelect={(webId) => selectWebTab(tab.id, webId)}
+                        onClose={(webId) => closeWebTab(tab.id, webId)}
+                        onNew={() => addWebTab(tab.id)}
+                        onReorder={(from, to) => moveWebTab(tab.id, from, to)}
+                      />
+                    )}
+                    {!tabWebHome && !tabSearch && (
+                      <AddressBar
+                        url={tab.url}
+                        canBack={tab.index > 0}
+                        canForward={tab.index < tab.entries.length - 1}
+                        onBack={() => back(tab.id)}
+                        onForward={() => forward(tab.id)}
+                        onReload={() => setReloadToken((token) => token + 1)}
+                        onNavigate={go}
+                      />
+                    )}
                     {tabWebHome ? (
                       <div className="page page--webhome" key={`web-${pageKeys[tab.id] ?? 0}`}>
                         <WebPage onNavigate={go} />
                       </div>
+                    ) : tabSearch ? (
+                      <div className="page page--search" key={`search-${tab.url}`}>
+                        <SearchPage query={tabSearch.params.get('q') ?? ''} onNavigate={go} />
+                      </div>
                     ) : (
-                      <PageFrame url={tab.url} title={tab.title} reloadToken={reloadToken} />
+                      <PageFrame key={tab.url} url={tab.url} title={tab.title} reloadToken={reloadToken} />
                     )}
                   </>
                 )}
