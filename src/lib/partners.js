@@ -12,15 +12,9 @@ const discord_js_1 = require("discord.js");
 
 const URL_RE = /https?:\/\/[^\s<>()]+/gi;
 const BARE_DISCORD_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite)\/[A-Za-z0-9-]+/i;
-const CACHE_TTL_MS = 60_000;
 const ARCHIVE_PAGE = 100;
 const MAX_ARCHIVE_PAGES = 10;
 const FETCH_BATCH = 5;
-
-// The last good list, kept for one minute so the website and the embed counts do
-// not hammer Discord on every page load.
-let cache = { key: null, at: 0, data: null };
-let inflight = null;
 
 function linksFrom(text) {
     const links = [];
@@ -194,23 +188,7 @@ async function safeLoadPartners(client) {
     }
 }
 
+// No cache: every request reads the partner forum from Discord again.
 async function getPartners(client) {
-    const key = `${config_1.config.partnersForumChannelId ?? ""}:${config_1.config.partnersExcludeThreadId ?? ""}`;
-    if (cache.data && cache.key === key && Date.now() - cache.at < CACHE_TTL_MS) {
-        return { ...cache.data, cached: true };
-    }
-    if (inflight && inflight.key === key)
-        return inflight.promise;
-    const promise = safeLoadPartners(client)
-        .then((result) => {
-        if (result.ok)
-            cache = { key, at: Date.now(), data: result };
-        return result;
-    })
-        .finally(() => {
-        if (inflight?.promise === promise)
-            inflight = null;
-    });
-    inflight = { key, promise };
-    return promise;
+    return safeLoadPartners(client);
 }

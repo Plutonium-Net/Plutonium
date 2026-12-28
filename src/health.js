@@ -191,7 +191,7 @@ function startHealthServer(client) {
                     }) + "\n");
                     return;
                 }
-                res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=60" });
+                res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
                 res.end(`${JSON.stringify(result)}\n`);
             })
                 .catch((err) => {
