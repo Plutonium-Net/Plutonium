@@ -27,6 +27,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/checkurl/*` | GET | Proxy to the TGLSC LTSLink URL scanner |
 | `/surl/*` | GET, POST, PATCH | Store for the SURL short link Worker |
 | `/paste/*` | GET, POST, PUT, DELETE | Pastebin |
+| `/favicon` | GET, HEAD | Website favicon lookup and cache |
 
 ### Firebase gateway
 
@@ -137,6 +138,12 @@ Only the two short link collections are reachable: `surl_links` and `surl_report
 | `/paste/report` | POST | Report a paste |
 
 Ids are 3 to 6 characters (`a-z`, `0-9`, `-`, `_`), custom or random, and are never reused. Visibility is `unlisted` (anyone with the link) or `private` (owner only). Expiry is `never`, `1h`, `1d`, `7d` or `30d`. A paste with `burn: true` is cleared after the first read by anyone other than the owner. Languages are limited to `text`, `json`, `javascript`, `typescript`, `html`, `css`, `markdown`, `python` and `bash`; other values become `text`. The daily cron (`0 4 * * *`) clears expired pastes through `cleanupExpiredPastes`.
+
+### Favicon
+
+`GET /favicon?url=example.com` returns the website's icon as image bytes, with `Access-Control-Allow-Origin: *` so the client can use it in an `<img>` tag. The Worker reads the site's HTML and picks the best `<link rel="icon">` (apple-touch-icon and larger `sizes` first, data URLs included), then falls back to `/favicon.ico`. It answers with the real image type, checked from the image bytes, and caps icons at 512 KB. A site with no usable icon gets a plain globe SVG.
+
+The origin is cached at the edge for 7 days, and misses for 1 hour. Only public hosts work: `localhost`, private IP ranges and IPv6 literals answer `400`. `url` may be a domain or a full URL; only its origin is used. `domain` works as an alias for `url`.
 
 ### Lyrics
 
