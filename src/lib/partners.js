@@ -12,9 +12,49 @@ const discord_js_1 = require("discord.js");
 
 const URL_RE = /https?:\/\/[^\s<>()]+/gi;
 const BARE_DISCORD_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite)\/[A-Za-z0-9-]+/i;
+const INVITE_CODE_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite)\/([A-Za-z0-9-]+)/i;
 const ARCHIVE_PAGE = 100;
 const MAX_ARCHIVE_PAGES = 10;
 const FETCH_BATCH = 5;
+
+// Live invite details for one partner server: name, icon and member counts.
+// The bot reads these with its own token and Discord's REST rate limiter, so
+// the website gets the counts for every partner in the same answer.
+function inviteCode(href) {
+    if (!href)
+        return null;
+    return href.match(INVITE_CODE_RE)?.[1] ?? null;
+}
+
+function toInvite(data, code) {
+    const guild = data?.guild;
+    const icon = guild?.id && guild.icon
+        ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${guild.icon.startsWith("a_") ? "gif" : "png"}?size=160`
+        : null;
+    return {
+        code,
+        name: guild?.name ?? null,
+        icon,
+        members: typeof data?.approximate_member_count === "number" ? data.approximate_member_count : null,
+        online: typeof data?.approximate_presence_count === "number" ? data.approximate_presence_count : null,
+    };
+}
+
+async function loadInvite(client, href) {
+    const code = inviteCode(href);
+    if (!code)
+        return null;
+    try {
+        const data = await client.rest.get(discord_js_1.Routes.invite(code), {
+            query: new URLSearchParams({ with_counts: "true" }),
+        });
+        return toInvite(data, code);
+    }
+    catch (err) {
+        console.warn(`[partners] Could not read invite ${code}:`, err?.message ?? err);
+        return null;
+    }
+}
 
 function linksFrom(text) {
     const links = [];
@@ -172,6 +212,13 @@ async function loadPartners(client) {
             if (partner)
                 partners.push(partner);
         }
+    }
+    // Attach the invite details to every partner, so the member totals on the
+    // website include all partners once the list has loaded.
+    for (let index = 0; index < partners.length; index += FETCH_BATCH) {
+        await Promise.all(partners.slice(index, index + FETCH_BATCH).map(async (partner) => {
+            partner.invite = await loadInvite(client, partner.discord);
+        }));
     }
     partners.sort((a, b) => a.name.localeCompare(b.name));
     return { ok: true, partners, updatedAt: new Date().toISOString() };
