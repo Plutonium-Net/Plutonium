@@ -16,6 +16,7 @@ import * as checkurl from './routes/checkurl.js';
 import * as surl from './routes/surl.js';
 import * as paste from './routes/paste.js';
 import * as favicon from './routes/favicon.js';
+import * as title from './routes/title.js';
 
 export default {
   async fetch(request, env) {
@@ -96,6 +97,10 @@ export default {
 
       if (path === '/favicon' || path.startsWith('/favicon/')) {
         return await favicon.handle(request, env, url, path.slice(8) || '/');
+      }
+
+      if (path === '/title' || path.startsWith('/title/')) {
+        return await title.handle(request, env, url, path.slice(6) || '/');
       }
 
       return fail('Not found', 404);

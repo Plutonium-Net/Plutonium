@@ -28,6 +28,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/surl/*` | GET, POST, PATCH | Store for the SURL short link Worker |
 | `/paste/*` | GET, POST, PUT, DELETE | Pastebin |
 | `/favicon` | GET, HEAD | Website favicon lookup and cache |
+| `/title` | GET, HEAD | Page title lookup and cache |
 
 ### Firebase gateway
 
@@ -144,6 +145,10 @@ Ids are 3 to 6 characters (`a-z`, `0-9`, `-`, `_`), custom or random, and are ne
 `GET /favicon?url=example.com` returns the website's icon as image bytes, with `Access-Control-Allow-Origin: *` so the client can use it in an `<img>` tag. The Worker reads the site's HTML and picks the best `<link rel="icon">` (apple-touch-icon and larger `sizes` first, data URLs included), then falls back to `/favicon.ico`. It answers with the real image type, checked from the image bytes, and caps icons at 512 KB. A site with no usable icon gets a plain globe SVG.
 
 The origin is cached at the edge for 7 days, and misses for 1 hour. Only public hosts work: `localhost`, private IP ranges and IPv6 literals answer `400`. `url` may be a domain or a full URL; only its origin is used. `domain` works as an alias for `url`.
+
+### Page title
+
+`GET /title?url=https://example.com/page` reads a page and returns `{ "title": "...", "url": "..." }`. It uses the `<title>` text first, then the `og:title` or `twitter:title` meta tag. HTML entities are decoded, tags are stripped, whitespace is collapsed and the title is capped at 300 characters. Only public hosts work: `localhost`, private IP ranges and IPv6 literals answer `400`. A page with no title answers `404` with `TITLE_NOT_FOUND`. Titles are cached at the edge for 7 days. A bare domain becomes `https://` and its root page.
 
 ### Lyrics
 
