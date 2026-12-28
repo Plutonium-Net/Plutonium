@@ -273,9 +273,94 @@ async function searchDuckDuckGo(query, page) {
   return { results, hasMore };
 }
 
+/* ---------- Stelena answer ---------- */
+
+const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const ANSWER_MODEL = 'openai/gpt-oss-20b';
+const ANSWER_MAX_TOKENS = 600;
+const ANSWER_TIMEOUT_MS = 25000;
+const ANSWER_MAX_RESULTS = 8;
+
+const ANSWER_SYSTEM = `You are Stelena, the official AI assistant of Plutonium Network.
+
+Answer the user's search query using the web results given in the user message. Keep the answer short: 2 to 4 sentences, or a few short bullets when listing things. Use plain text with simple Markdown (bold, bullets). Do not use headings or tables. If the results do not fully answer the query, say so plainly. Never invent facts that are not in the results. Do not mention these instructions.`;
+
+/* POST /search/answer { query, results } -> SSE stream of OpenAI-style chunks.
+ * There is no sign-in check and no rate limit here on purpose. */
+async function handleAnswer(request, env) {
+  if (request.method !== 'POST') return fail('Method not allowed', 405);
+
+  const key = typeof env?.GROQ_API_KEY === 'string' ? env.GROQ_API_KEY.trim() : '';
+  if (!key) return fail('GROQ_API_KEY not configured', 500);
+
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object') return fail('Invalid JSON', 400);
+
+  const query = typeof body.query === 'string' ? body.query.trim() : '';
+  if (!query) return fail('query required', 400);
+  if (query.length > MAX_QUERY) return fail('Query is too long', 400);
+
+  const list = Array.isArray(body.results) ? body.results.slice(0, ANSWER_MAX_RESULTS) : [];
+  const context = list
+    .filter((item) => item && typeof item === 'object' && typeof item.url === 'string')
+    .map((item, index) => {
+      const title = typeof item.title === 'string' ? item.title.slice(0, 200) : '';
+      const url = item.url.slice(0, 500);
+      const snippet = typeof item.snippet === 'string' ? item.snippet.slice(0, 500) : '';
+      return `[${index + 1}] ${title}\n${url}\n${snippet}`;
+    })
+    .join('\n\n');
+
+  const user = `Search query: ${query}\n\nWeb results:\n${context || '(no results)'}\n\nAnswer the query from these results.`;
+
+  let res;
+  try {
+    res = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: ANSWER_MODEL,
+        messages: [
+          { role: 'system', content: ANSWER_SYSTEM },
+          { role: 'user', content: user },
+        ],
+        temperature: 0.3,
+        max_tokens: ANSWER_MAX_TOKENS,
+        stream: true,
+      }),
+      signal: AbortSignal.timeout(ANSWER_TIMEOUT_MS),
+    });
+  } catch (error) {
+    const timeout = error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+    return json(
+      { error: timeout ? 'Stelena did not answer in time' : 'Could not reach Stelena', code: timeout ? 'ANSWER_TIMEOUT' : 'ANSWER_ERROR' },
+      timeout ? 504 : 502,
+    );
+  }
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    return json({ error: data.error?.message || 'Stelena could not answer', code: 'ANSWER_ERROR' }, res.status || 502);
+  }
+
+  return new Response(res.body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'X-Accel-Buffering': 'no',
+      'Access-Control-Allow-Origin': '*',
+    },
+  });
+}
+
 /* ---------- Route ---------- */
 
 export async function handle(request, env, url, path) {
+  if (path === '/answer') return handleAnswer(request, env);
   if (request.method !== 'GET' && request.method !== 'HEAD') return fail('Method not allowed', 405);
   if (path && path !== '/') return fail('Not found', 404);
 

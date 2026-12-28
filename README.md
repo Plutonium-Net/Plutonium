@@ -159,6 +159,8 @@ With `EXA_API_KEY` set, the route calls `POST https://api.exa.ai/search` with `t
 
 Without `EXA_API_KEY` the route falls back to DuckDuckGo Lite: it posts to `lite.duckduckgo.com/lite/` (the no-JavaScript page) and reads the result rows, unwrapping links to the real site URL. When DuckDuckGo shows its bot check, the route answers `503` with `SEARCH_CHALLENGE`. A missing `q` or a query over 256 characters answers `400`. A slow upstream answers `504` with `SEARCH_TIMEOUT`.
 
+`POST /search/answer` with `{ "query": "...", "results": [{ "title", "url", "snippet" }] }` streams a short Stelena answer grounded in those results. It calls Groq (`openai/gpt-oss-20b`) with `GROQ_API_KEY` and returns OpenAI-style SSE chunks (`data: {...}`). It has no sign-in check and no rate limit. Up to 8 results are used as context, the query is capped at 256 characters, and errors use `ANSWER_ERROR` or `ANSWER_TIMEOUT`.
+
 ### Lyrics
 
 `GET /lyrics?track=&artist=&album=&duration=` asks SyncLRC for word-timed karaoke LRC and LRCLIB for line-synced and plain text at the same time, and answers with both:
