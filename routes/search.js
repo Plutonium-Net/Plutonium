@@ -86,6 +86,14 @@ function plainSnippet(raw) {
   text = text.replace(/\s+/g, ' ').trim();
   text = text.replace(/^[\s·,;:-]+/, '').replace(/[\s·,;:-]+$/, '');
 
+  /* Table rows turn into a long "cell · cell · cell" chain. Keep the prose
+     before it when there is enough of it. */
+  const cells = (text.match(/ · /g) || []).length;
+  const firstCell = text.indexOf(' · ');
+  if (cells >= 3 && firstCell > 40) {
+    text = text.slice(0, firstCell).replace(/[\s·,;:-]+$/, '');
+  }
+
   if (text.length > 220) {
     const slice = text.slice(0, 220);
     const stop = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
