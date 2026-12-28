@@ -66,6 +66,39 @@ function hostOf(url) {
 
 /* ---------- Exa ---------- */
 
+/* Exa highlights come from page text saved as Markdown, so they can hold
+   headings, tables, links and bold markers. Turn them into plain prose. */
+function plainSnippet(raw) {
+  let text = String(raw || '');
+  text = text.replace(/<[^>]*>/g, ' ');
+  text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
+  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, url) => {
+    const name = String(label || '').trim();
+    return name && name !== url ? name : '';
+  });
+  text = text.replace(/(^|\s)#{1,6}\s*/g, '$1');
+  text = text.replace(/\*\*|__|`/g, '');
+  text = text.replace(/(^|\s)[*_]([^*_]+?)[*_](\s|$)/g, '$1$2$3');
+  text = text.replace(/\s*\|\s*/g, ' · ');
+  text = text.replace(/\s-{2,}\s/g, ' ');
+  text = text.replace(/https?:\/\/\S+/g, '');
+  text = text.replace(/(\s*·\s*){2,}/g, ' · ');
+  text = text.replace(/\s+/g, ' ').trim();
+  text = text.replace(/^[\s·,;:-]+/, '').replace(/[\s·,;:-]+$/, '');
+
+  if (text.length > 220) {
+    const slice = text.slice(0, 220);
+    const stop = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
+    if (stop > 80) {
+      text = slice.slice(0, stop + 1);
+    } else {
+      const space = slice.lastIndexOf(' ');
+      text = slice.slice(0, space > 0 ? space : 220).trimEnd() + '…';
+    }
+  }
+  return text.replace(/[\s·,;:-]+$/, '');
+}
+
 function exaSnippet(item) {
   const highlights = Array.isArray(item.highlights)
     ? item.highlights.filter((part) => typeof part === 'string' && part.trim())
@@ -77,8 +110,7 @@ function exaSnippet(item) {
       : typeof item.summary === 'string'
         ? item.summary
         : '';
-  const text = raw.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-  return text.length > 320 ? text.slice(0, 317).trimEnd() + '…' : text;
+  return plainSnippet(raw);
 }
 
 function exaResults(data) {
