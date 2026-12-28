@@ -17,6 +17,7 @@ export type Partner = {
   markdown: string
   discord: string | null
   links: string[]
+  invite: DiscordInvite | null
 }
 
 const URL_RE = /https?:\/\/[^\s<>()]+/gi
@@ -136,6 +137,19 @@ type RemotePartner = {
   markdown?: string
   discord?: string | null
   links?: string[]
+  invite?: DiscordInvite | null
+}
+
+function toInvite(value: RemotePartner['invite'], fallbackCode: string): DiscordInvite | null {
+  if (!value || typeof value !== 'object') return null
+  const code = typeof value.code === 'string' && value.code ? value.code : fallbackCode
+  return {
+    code,
+    name: typeof value.name === 'string' ? value.name : null,
+    icon: typeof value.icon === 'string' ? value.icon : null,
+    members: typeof value.members === 'number' ? value.members : null,
+    online: typeof value.online === 'number' ? value.online : null,
+  }
 }
 
 function fromRemote(entry: RemotePartner, index: number): Partner | null {
@@ -144,6 +158,7 @@ function fromRemote(entry: RemotePartner, index: number): Partner | null {
   const parsed = parseAd(markdown)
   const rawName = typeof entry.name === 'string' ? partnerName(entry.name) : ''
   const name = rawName || partnerName(parsed.name) || id
+  const inviteCode = ((typeof entry.discord === 'string' ? entry.discord : '') || parsed.discord || '').match(INVITE_CODE_RE)?.[1] ?? ''
   if (!markdown && !name) return null
   const remoteLinks = Array.isArray(entry.links)
     ? entry.links
@@ -167,6 +182,7 @@ function fromRemote(entry: RemotePartner, index: number): Partner | null {
     markdown,
     discord: (typeof entry.discord === 'string' && entry.discord) || parsed.discord,
     links,
+    invite: toInvite(entry.invite, inviteCode),
   }
 }
 
@@ -196,51 +212,4 @@ export type DiscordInvite = {
   online: number | null
 }
 
-type InviteJson = {
-  guild?: { id?: string; name?: string; icon?: string | null }
-  approximate_member_count?: number
-  approximate_presence_count?: number
-}
-
 const INVITE_CODE_RE = /(?:discord\.gg|discord(?:app)?\.com\/invite)\/([A-Za-z0-9-]+)/i
-const INVITE_API = 'https://discord.com/api/v10/invites'
-
-const inviteCache = new Map<string, Promise<DiscordInvite | null>>()
-
-function inviteCode(href: string) {
-  return href.match(INVITE_CODE_RE)?.[1] ?? null
-}
-
-function toInvite(data: InviteJson, code: string): DiscordInvite {
-  const guild = data.guild
-  const icon =
-    guild?.id && guild.icon
-      ? `https://cdn.discordapp.com/icons/${guild.id}/${guild.icon}.${guild.icon.startsWith('a_') ? 'gif' : 'png'}?size=160`
-      : null
-
-  return {
-    code,
-    name: guild?.name ?? null,
-    icon,
-    members: typeof data.approximate_member_count === 'number' ? data.approximate_member_count : null,
-    online: typeof data.approximate_presence_count === 'number' ? data.approximate_presence_count : null,
-  }
-}
-
-export function loadInvite(href: string | null): Promise<DiscordInvite | null> {
-  const code = href ? inviteCode(href) : null
-  if (!code) return Promise.resolve(null)
-
-  const cached = inviteCache.get(code)
-  if (cached) return cached
-
-  const job = fetch(`${INVITE_API}/${code}?with_counts=true&with_expiration=true`, {
-    headers: { Accept: 'application/json' },
-  })
-    .then((response) => (response.ok ? (response.json() as Promise<InviteJson>) : null))
-    .then((data) => (data ? toInvite(data, code) : null))
-    .catch(() => null)
-
-  inviteCache.set(code, job)
-  return job
-}

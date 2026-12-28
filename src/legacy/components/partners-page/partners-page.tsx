@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   fetchPartners,
-  loadInvite,
   linkLabel,
   partnerMarkdown,
   type DiscordInvite,
@@ -77,10 +76,10 @@ export default function PartnersPage() {
   useEffect(() => {
     let alive = true
     fetchPartners()
-      .then(async (list) => {
-        const withInvites = await Promise.all(
-          list.map(async (partner) => ({ partner, invite: await loadInvite(partner.discord) })),
-        )
+      .then((list) => {
+        // Stelena sends the invite details with every partner, so all member
+        // counts are there as soon as the list has loaded.
+        const withInvites = list.map((partner) => ({ partner, invite: partner.invite }))
         withInvites.sort((a, b) => {
           const membersA = a.invite?.members ?? -1
           const membersB = b.invite?.members ?? -1
@@ -109,7 +108,7 @@ export default function PartnersPage() {
     [entries],
   )
 
-  /* Count every listed partner, and add up the member counts that loaded. */
+  /* Count every listed partner and add up the members of all of them. */
   const stats = useMemo(() => {
     const list = entries ?? []
     return {
