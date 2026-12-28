@@ -155,7 +155,7 @@ The origin is cached at the edge for 7 days, and misses for 1 hour. Only public 
 
 `GET /search?q=rust&page=1` returns web results: `{ "query", "page", "results": [{ "title", "url", "snippet", "site" }], "hasMore" }`. Pages hold 10 results and `page` runs from 1 to 10. Answers are cached at the edge for 5 minutes.
 
-With `EXA_API_KEY` set, the route calls `POST https://api.exa.ai/search` with `type: "lite"` and `contents.highlights: true`. `site` is the result URL's host. Exa has no page parameter, so page `n` asks for `n * 10` results (at most 100) and keeps the new rows. `SEARCH_AUTH` (bad key), `SEARCH_CREDITS` (out of credits), `SEARCH_RATE_LIMIT` and `SEARCH_ERROR` cover the Exa failures.
+With `EXA_API_KEY` set, the route calls `POST https://api.exa.ai/search` with `type: "lite"` and `contents.highlights: true`. `site` is the result URL's host. Exa has no page parameter, so page `n` asks for `n * 10` results (at most 100) and keeps the new rows. When Exa fails (bad key, out of credits, rate limit, outage), the route tries DuckDuckGo Lite so search still works; the error body keeps Exa's `reason` (its error tag) and `upstream` message when both fail. `SEARCH_AUTH`, `SEARCH_CREDITS`, `SEARCH_RATE_LIMIT` and `SEARCH_ERROR` cover the Exa failures.
 
 Without `EXA_API_KEY` the route falls back to DuckDuckGo Lite: it posts to `lite.duckduckgo.com/lite/` (the no-JavaScript page) and reads the result rows, unwrapping links to the real site URL. When DuckDuckGo shows its bot check, the route answers `503` with `SEARCH_CHALLENGE`. A missing `q` or a query over 256 characters answers `400`. A slow upstream answers `504` with `SEARCH_TIMEOUT`.
 

@@ -116,16 +116,21 @@ async function searchExa(query, page, key) {
   const data = await res.json().catch(() => null);
 
   if (!res.ok) {
+    const tag = data && typeof data.tag === 'string' ? data.tag : '';
+    const upstream = data && typeof data.error === 'string' ? data.error : '';
     if (res.status === 401 || res.status === 403) {
-      return { error: 'Search rejected the API key. Check EXA_API_KEY on the Worker.', code: 'SEARCH_AUTH', status: 503 };
+      return { error: 'Exa rejected the API key. Check EXA_API_KEY on the Worker.', code: 'SEARCH_AUTH', status: 503, tag, upstream };
     }
     if (res.status === 402) {
-      return { error: 'Search credits ran out. Add credits to the Exa account.', code: 'SEARCH_CREDITS', status: 503 };
+      let message = 'Exa has no credits left. Open dashboard.exa.ai/billing to finish verification or add credits.';
+      if (tag === 'API_KEY_BUDGET_EXCEEDED') message = 'This Exa API key reached its budget. Raise the key budget in the Exa dashboard.';
+      else if (tag === 'TEAM_BUDGET_EXCEEDED') message = 'The Exa team reached its budget. Raise the team budget in the Exa dashboard.';
+      return { error: message, code: 'SEARCH_CREDITS', status: 503, tag, upstream };
     }
     if (res.status === 429) {
-      return { error: 'Search is busy. Try again in a moment.', code: 'SEARCH_RATE_LIMIT', status: 429 };
+      return { error: 'Search is busy. Try again in a moment.', code: 'SEARCH_RATE_LIMIT', status: 429, tag, upstream };
     }
-    return { error: 'Search failed. Try again in a moment.', code: 'SEARCH_ERROR', status: 502 };
+    return { error: 'Search failed. Try again in a moment.', code: 'SEARCH_ERROR', status: 502, tag, upstream };
   }
 
   const all = exaResults(data);
@@ -254,10 +259,24 @@ export async function handle(request, env, url, path) {
   }
 
   const key = typeof env?.EXA_API_KEY === 'string' ? env.EXA_API_KEY.trim() : '';
-  const answer = key ? await searchExa(query, page, key) : await searchDuckDuckGo(query, page);
+  let answer;
+  if (key) {
+    answer = await searchExa(query, page, key);
+    /* If Exa cannot answer (no credits, bad key, outage), try DuckDuckGo so the
+       search page still works. Keep the Exa error when both fail. */
+    if (answer.error) {
+      const fallback = await searchDuckDuckGo(query, page);
+      if (!fallback.error) answer = fallback;
+    }
+  } else {
+    answer = await searchDuckDuckGo(query, page);
+  }
 
   if (answer.error) {
-    return json({ error: answer.error, code: answer.code }, answer.status);
+    const body = { error: answer.error, code: answer.code };
+    if (answer.tag) body.reason = answer.tag;
+    if (answer.upstream) body.upstream = answer.upstream;
+    return json(body, answer.status);
   }
 
   const response = json(
