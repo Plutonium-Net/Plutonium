@@ -1,5 +1,6 @@
 import { currentSession, getAuthHeader, getPathDoc, isSignedIn, onAuthChange, setPathDoc } from '@/lib/cloud-store'
 import { getPref, loadPrefs, setPref } from '@/lib/prefs'
+import { markAdminVerified } from '@/legacy/lib/admin'
 
 // Every ad script is proxied by the API, and the API says which slots exist and
 // how long the play screen lasts. Nothing here touches the ad network directly,
@@ -241,10 +242,12 @@ export async function turnAdsOff(password: string) {
   const data = (await res.json().catch(() => ({}))) as { error?: string; unlocked?: boolean; saved?: boolean }
   if (!res.ok || !data.unlocked) throw new Error(data.error || 'That admin password is not correct')
 
+  const user = currentSession()
   if (data.saved === false) {
-    const user = currentSession()
     if (user) await setPathDoc(prefsPath(user.uid), { adsDisabled: true }).catch(() => {})
   }
+  // The API accepted the admin password, so this client is verified as admin.
+  if (user) markAdminVerified(user.uid)
   applyDisabled(true)
 }
 

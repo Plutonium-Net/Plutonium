@@ -103,6 +103,14 @@ export const SURFACES: Surface[] = [
     bullets: ['myinstants catalogue', 'Layering playback', 'Endless grid and search'],
   },
   {
+    id: 'screens',
+    title: 'Admin screens',
+    sub: 'Show one image on a friend’s open client',
+    icon: 'slideshow',
+    aliases: ['admin screens', 'screen', 'show image', 'display image'],
+    bullets: ['Full screen image on a friend’s client', 'Verified admin password only', 'The friend can disable it'],
+  },
+  {
     id: 'chat',
     title: 'Chat',
     sub: 'Encrypted one-to-one messages',

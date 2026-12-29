@@ -44,8 +44,10 @@ import TransferOverlay from '@/legacy/components/transfer-overlay/transfer-overl
 import ClipToaster from '@/legacy/components/clip-button/clip-toaster'
 import PchatToast from '@/legacy/components/pchat-toast/pchat-toast'
 import VoiceCall from '@/legacy/components/voice-call/voice-call'
+import ScreenOverlay from '@/legacy/components/screen-overlay/screen-overlay'
 import { startPresenceTracker } from '@/legacy/lib/presence/tracker'
 import { startSoundboardListener } from '@/legacy/lib/sounds/remote'
+import { startScreenListener } from '@/legacy/lib/screens/remote'
 import { useCloak } from '@/legacy/hooks/use-cloak'
 import { applyCloak } from '@/legacy/lib/cloak-disguise'
 import { initExtensions, setExtensionHost } from '@/legacy/lib/extensions/sapphire'
@@ -456,6 +458,8 @@ export default function App() {
 
   useEffect(() => startSoundboardListener(), [])
 
+  useEffect(() => startScreenListener(), [])
+
   useEffect(() => {
     applyCloak(cloak)
   }, [cloak.tab, cloak.global, cloak.target])
@@ -851,6 +855,7 @@ export default function App() {
       <ClipToaster />
       <PchatToast hidden={page?.id === 'chat'} />
       <VoiceCall />
+      <ScreenOverlay />
 
       {dim > 0 && <div className="brightness-dim" style={{ opacity: dim }} aria-hidden="true" />}
       {prefs.nightLight && <div className="night-light" aria-hidden="true" />}
