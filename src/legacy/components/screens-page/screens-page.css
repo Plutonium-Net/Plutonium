@@ -1,0 +1,192 @@
+/* Admin screens page. Simple panels that match the settings look. */
+.screens-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 22px 28px;
+  overflow: auto;
+  height: 100%;
+  color: var(--plu-highlight);
+}
+
+.screens-page__head h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 650;
+}
+
+.screens-page__head p,
+.screens-page__muted {
+  margin: 0;
+  color: var(--plu-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.screens-page__note {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+}
+
+.screens-page__note--ok {
+  background: rgba(80, 180, 120, 0.16);
+  color: #8fe0b0;
+}
+
+.screens-page__note--error {
+  background: rgba(220, 90, 90, 0.16);
+  color: #ff9c9c;
+}
+
+.screens-page__verify,
+.screens-page__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--plu-height-1);
+  border-radius: 14px;
+  background: var(--plu-height-1);
+}
+
+.screens-page__body {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 640px) {
+  .screens-page__body {
+    grid-template-columns: 1fr;
+  }
+}
+
+.screens-page__label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--plu-muted);
+}
+
+.screens-page__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.screens-page__input {
+  flex: 1 1 220px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--plu-height-2, var(--plu-height-1));
+  border-radius: 10px;
+  background: var(--surface-low, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.screens-page__input:focus {
+  border-color: var(--plu-muted);
+}
+
+.screens-page__file {
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--plu-muted);
+}
+
+.screens-page__button {
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--plu-highlight);
+  color: var(--surface, #111);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.screens-page__button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.screens-page__friends {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.screens-page__friend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.screens-page__friend:hover {
+  background: var(--plu-height-2, rgba(255, 255, 255, 0.06));
+}
+
+.screens-page__friend.is-active {
+  background: var(--plu-height-2, rgba(255, 255, 255, 0.1));
+  font-weight: 600;
+}
+
+.screens-page__friend-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screens-page__dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--plu-muted);
+  opacity: 0.4;
+}
+
+.screens-page__dot.is-online {
+  background: #54d68a;
+  opacity: 1;
+}
+
+.screens-page__preview {
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  max-height: 260px;
+  display: grid;
+  place-items: center;
+}
+
+.screens-page__preview img {
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  display: block;
+}

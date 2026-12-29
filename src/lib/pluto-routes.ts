@@ -13,6 +13,7 @@ const PLUTO_PAGES: Record<string, string> = {
   radio: 'Radio',
   music: 'Music',
   sounds: 'Sounds',
+  screens: 'Admin screens',
   social: 'Social',
   chat: 'Chat',
   friends: 'Social',

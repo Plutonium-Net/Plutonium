@@ -18,6 +18,7 @@ const LiteraturePage = lazy(() => import('@/legacy/components/literature-page/li
 const MusicPage = lazy(() => import('@/legacy/components/music-page/music-page'))
 const PartnersPage = lazy(() => import('@/legacy/components/partners-page/partners-page'))
 const SoundsPage = lazy(() => import('@/legacy/components/sounds-page/sounds-page'))
+const ScreensPage = lazy(() => import('@/legacy/components/screens-page/screens-page'))
 const SpecialtyPage = lazy(() => import('@/legacy/components/specialty-page/specialty-page'))
 const VmsPage = lazy(() => import('@/legacy/components/vms-page/vms-page'))
 
@@ -40,6 +41,7 @@ const FEATURE_IDS = new Set([
   'radio',
   'music',
   'sounds',
+  'screens',
   'chat',
   'friends',
   'members',
@@ -141,6 +143,10 @@ function AppViewInner({ page }: { page: PlutoRoute }) {
 
   if (page.id === 'sounds') {
     return <SoundsPage initialQuery={queryOf(page)} />
+  }
+
+  if (page.id === 'screens') {
+    return <ScreensPage />
   }
 
   if (page.id === 'chat' || page.id === 'friends' || page.id === 'members' || page.id === 'phone' || page.id === 'social') {
