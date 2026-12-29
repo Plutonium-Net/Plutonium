@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { motion } from 'motion/react'
 import Icon from '@/ui/icon'
 import Flower from './flower'
 import Join from './join'
@@ -13,6 +14,7 @@ import { useMusicPlayer } from '@/legacy/hooks/use-music-player'
 import { useRadioPlayer } from '@/legacy/hooks/use-radio-player'
 import KaraokeLyrics from '@/legacy/components/music-page/karaoke-lyrics'
 import { nextTrack, prevTrack, seek, togglePlay, trackOf } from '@/legacy/lib/music/player'
+import { popProps } from './pop-motion'
 import { pauseRadio, playChannel } from '@/legacy/lib/radio/player'
 import '@/legacy/components/music-page/music-page.css'
 
@@ -346,7 +348,16 @@ export default function Dashboard({
   return (
     <>
       <button type="button" className="popup-scrim" aria-label="Close dashboard" onClick={onClose} />
-      <section className={`dashboard${closing ? ' is-closing' : ''}`} role="dialog" aria-label="Dashboard">
+      <motion.section
+        className={`dashboard${closing ? ' is-closing' : ''}`}
+        role="dialog"
+        aria-label="Dashboard"
+        {...popProps(
+          closing,
+          { opacity: 0, x: '-50%', y: '-72%', scale: 0.8 },
+          { opacity: 1, x: '-50%', y: '0%', scale: 1 },
+        )}
+      >
         <Join corner="br" className="join--shoulder-l" />
         <Join corner="bl" className="join--shoulder-r" />
         <div className="dash-tabs">
@@ -473,7 +484,7 @@ export default function Dashboard({
             </div>
           )}
         </div>
-      </section>
+      </motion.section>
     </>
   )
 }

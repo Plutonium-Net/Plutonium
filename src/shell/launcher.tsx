@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { motion } from 'motion/react'
 import Icon from '@/ui/icon'
 import Join from './join'
 import { useHistory } from '@/hooks/use-history'
@@ -7,6 +8,7 @@ import { matchSpans } from '@/lib/search/smart-score'
 import { SCHEMES, setScheme } from '@/lib/scheme'
 import { pushToast } from '@/lib/toast'
 import { getUiPrefs, setUiPref } from '@/lib/ui-prefs'
+import { popProps } from './pop-motion'
 
 const LAUNCHER_ORDER = [
   'games',
@@ -58,6 +60,20 @@ const SHORT_SUB: Record<string, string> = {
   paste: 'Share text and code',
   updates: 'Every version and what changed',
   settings: 'Account, servers and appearance',
+}
+
+/* Bento sizes for the home tiles. The rest stay as small square tiles. */
+const BENTO_SIZE: Record<string, 'wide' | 'tall' | 'large'> = {
+  web: 'wide',
+  'surface-games': 'large',
+  'surface-ai': 'wide',
+  'surface-music': 'tall',
+  'surface-media': 'wide',
+  'surface-playables': 'tall',
+  'surface-vms': 'wide',
+  'surface-drive': 'tall',
+  'surface-specialty': 'wide',
+  'surface-settings': 'wide',
 }
 
 function homeRows(): LauncherRow[] {
@@ -251,7 +267,7 @@ export default function Launcher({
   }, [query])
 
   useEffect(() => {
-    listRef.current?.querySelector<HTMLElement>('.launcher__row.is-active')?.scrollIntoView({ block: 'nearest' })
+    listRef.current?.querySelector<HTMLElement>('.launcher__tile.is-active')?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex, rows])
 
   function finish(row: LauncherRow) {
@@ -306,7 +322,16 @@ export default function Launcher({
 
   return (
     <>
-      <section className={`launcher${closing ? ' is-closing' : ''}`} role="dialog" aria-label="Launcher">
+      <motion.section
+        className={`launcher${closing ? ' is-closing' : ''}`}
+        role="dialog"
+        aria-label="Launcher"
+        {...popProps(
+          closing,
+          { opacity: 0, x: '-50%', y: '85%', scale: 0.8 },
+          { opacity: 1, x: '-50%', y: '0%', scale: 1 },
+        )}
+      >
         <Join corner="tr" className="join--shoulder-bl" />
         <Join corner="tl" className="join--shoulder-br" />
         <div className="launcher__body" ref={listRef}>
@@ -318,33 +343,33 @@ export default function Launcher({
           )}
 
           {groups.map((group, groupIndex) => (
-            <div key={`${group.title}-${groupIndex}`}>
+            <div key={`${group.title}-${groupIndex}`} className="launcher__group">
               {group.title && <div className="launcher__group-title">{group.title}</div>}
               {group.rows.map((row) => {
                 cursor += 1
                 const index = cursor
+                const size = BENTO_SIZE[row.id]
                 return (
                   <button
                     key={row.id}
                     type="button"
-                    className={`launcher__row${index === activeIndex ? ' is-active' : ''}`}
+                    className={`launcher__tile${size ? ` is-${size}` : ''}${index === activeIndex ? ' is-active' : ''}`}
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => finish(row)}
                   >
-                    <span className="launcher__row-icon">
+                    <span className="launcher__tile-icon">
                       <Icon name={row.icon} />
                     </span>
-                    <span className="launcher__row-text">
-                      <span className="launcher__row-label">
+                    <span className="launcher__tile-text">
+                      <span className="launcher__tile-label">
                         <Highlight text={row.label} query={trimmed} />
                       </span>
                       {row.sub && (
-                        <span className="launcher__row-sub">
+                        <span className="launcher__tile-sub">
                           <Highlight text={row.sub} query={trimmed} />
                         </span>
                       )}
                     </span>
-                    <Icon name="chevron_right" />
                   </button>
                 )
               })}
@@ -374,7 +399,7 @@ export default function Launcher({
             </button>
           )}
         </div>
-      </section>
+      </motion.section>
     </>
   )
 }

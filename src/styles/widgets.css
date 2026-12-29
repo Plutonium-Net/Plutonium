@@ -1608,39 +1608,19 @@
   min-width: 0;
   max-height: min(720px, calc(100vh - 72px));
   padding: 0;
-  overflow: hidden;
-  border-radius: 0 28px 28px 0;
-  animation: widgets-panel-in 320ms var(--ease-out) both;
-}
-.side-menu.side-menu--widgets.is-closing {
-  animation: widgets-panel-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-@keyframes widgets-panel-in {
-  from {
-    opacity: 0;
-    transform: translate(calc(-100% - var(--sidebar-w)), -50%);
-  }
-  to {
-    opacity: 1;
-    transform: translate(0, -50%);
-  }
-}
-@keyframes widgets-panel-out {
-  from {
-    opacity: 1;
-    transform: translate(0, -50%);
-  }
-  to {
-    opacity: 0;
-    transform: translate(calc(-100% - var(--sidebar-w)), -50%);
-  }
+  /* Joins sit outside the panel, so the panel itself must not clip them. */
+  overflow: visible;
+  border-radius: 0 var(--fillet) var(--fillet) 0;
 }
 
 .wmanager {
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-height: 0;
   padding: 20px 18px 14px;
+  overflow: hidden;
+  border-radius: 0 var(--fillet) var(--fillet) 0;
 }
 .wmanager__head {
   display: flex;

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { motion } from 'motion/react'
 import Icon from '@/ui/icon'
+import { calmMotion } from '@/shell/pop-motion'
 import type { SnapPosition } from './win-geom'
 
 const SNAP_OPTIONS: { id: SnapPosition; label: string }[] = [
@@ -54,6 +56,7 @@ export default function WindowFrame({
   title,
   icon,
   fullscreen,
+  focused = true,
   onClose,
   onSnap,
   onFullscreen,
@@ -64,6 +67,7 @@ export default function WindowFrame({
   title: string
   icon?: string
   fullscreen?: boolean
+  focused?: boolean
   onClose: () => void
   onSnap?: (position: SnapPosition) => void
   onFullscreen?: () => void
@@ -97,7 +101,15 @@ export default function WindowFrame({
   }
 
   return (
-    <section className={`win${fullscreen ? ' is-fullscreen' : ''}`} aria-label={title}>
+    <motion.section
+      className={`win${fullscreen ? ' is-fullscreen' : ''}`}
+      aria-label={title}
+      initial={false}
+      animate={{ scale: fullscreen || focused ? 1 : 0.985 }}
+      transition={
+        calmMotion() ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 30, mass: 0.6 }
+      }
+    >
       <header
         className="win__bar"
         onPointerDown={(event) => {
@@ -177,6 +189,6 @@ export default function WindowFrame({
         </button>
       )}
       {onResizeStart && <div className="win__resize" onPointerDown={onResizeStart} aria-hidden="true" />}
-    </section>
+    </motion.section>
   )
 }

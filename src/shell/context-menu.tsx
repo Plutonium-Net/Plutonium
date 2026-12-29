@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import Icon from '@/ui/icon'
+import { calmMotion, popItem, popTransition } from './pop-motion'
 import { buildPageGroups, type ContextGroup } from '@/lib/context-actions'
 import type { PlutoRoute } from '@/lib/pluto-routes'
 import './context-menu.css'
@@ -106,6 +108,7 @@ export default function ContextMenu({
     })
   }
 
+  let itemIndex = 0
   let count = 0
   let titles = 0
   for (const group of groups) {
@@ -123,41 +126,57 @@ export default function ContextMenu({
 
   return (
     <>
-      <button
-        type="button"
-        className="popup-scrim context-menu__scrim"
-        aria-label="Close menu"
-        onClick={close}
-        onContextMenu={(event) => {
-          event.preventDefault()
-          close()
-        }}
-      />
-      <div
+      {pos && (
+        <button
+          type="button"
+          className="popup-scrim context-menu__scrim"
+          aria-label="Close menu"
+          onClick={close}
+          onContextMenu={(event) => {
+            event.preventDefault()
+            close()
+          }}
+        />
+      )}
+      <AnimatePresence>
+        {pos && (
+      <motion.div
+        key="context-menu"
         className="context-menu"
         role="menu"
         aria-label={pos.kind === 'desktop' ? 'Desktop menu' : 'Page menu'}
         style={{ left, top }}
         onContextMenu={(event) => event.preventDefault()}
+        initial={calmMotion() ? false : { opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.8, transition: popTransition(true) }}
+        transition={popTransition(false)}
       >
         {groups.map((group, index) => (
           <div key={group.title ?? index} className="context-menu__group">
             {group.title && <div className="context-menu__title">{group.title}</div>}
-            {group.items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`context-menu__item${item.danger ? ' is-danger' : ''}`}
-                role="menuitem"
-                onClick={() => run(item.run)}
-              >
-                <Icon name={item.icon} />
-                {item.label}
-              </button>
-            ))}
+            {group.items.map((item) => {
+              const index = itemIndex
+              itemIndex += 1
+              return (
+                <motion.button
+                  key={item.id}
+                  type="button"
+                  className={`context-menu__item${item.danger ? ' is-danger' : ''}`}
+                  role="menuitem"
+                  {...popItem(index)}
+                  onClick={() => run(item.run)}
+                >
+                  <Icon name={item.icon} />
+                  {item.label}
+                </motion.button>
+              )
+            })}
           </div>
         ))}
-      </div>
+      </motion.div>
+        )}
+      </AnimatePresence>
     </>
   )
 }

@@ -30,6 +30,8 @@ import AppView, { hasAppPage } from '@/pages/app-view'
 import ToastHost from '@/ui/toasts'
 import LockScreen from '@/ui/lock-screen'
 import WindowFrame from '@/app/window-frame'
+import { motion } from 'motion/react'
+import { windowMotion } from '@/shell/pop-motion'
 import { WIN_MIN_H, WIN_MIN_W, WIN_PAD, snapRect, windowRects, type Slot, type SnapPosition, type ThreeLayout } from '@/app/win-geom'
 import { useNet } from '@/hooks/use-net'
 import { resolveUrl } from '@/lib/pluto-routes'
@@ -110,9 +112,10 @@ export default function App() {
   }, [])
   useEffect(() => () => window.clearTimeout(enterTimer.current), [])
 
-  const dashboard = usePresence(dashboardTab, 280)
-  const accountMenu = usePresence(accountMenuTop, 240)
-  const launcher = usePresence(launcherOpen ? true : null, 280)
+  const dashboard = usePresence(dashboardTab, 480)
+  const accountMenu = usePresence(accountMenuTop, 480)
+  const launcher = usePresence(launcherOpen ? true : null, 480)
+  const sliders = usePresence(slidersOpen ? true : null, 480)
 
   const activeTab = tabs.find((tab) => tab.id === activeId)
   const page = activeTab ? resolveUrl(activeTab.url) : null
@@ -289,7 +292,7 @@ export default function App() {
         closeTimers.current.delete(id)
         setClosingIds((prev) => prev.filter((item) => item !== id))
         closeTab(id)
-      }, 220)
+      }, 340)
       closeTimers.current.set(id, timer)
     },
     [closePopups, closeTab],
@@ -612,7 +615,6 @@ export default function App() {
         onSelectTab={pickTab}
         onAddTab={addNewTab}
         onCloseTab={closeWindow}
-        onHome={goHome}
         onAccountMenu={toggleAccountMenu}
         onSettings={() => {
           closePopups()
@@ -645,7 +647,7 @@ export default function App() {
         />
       )}
 
-      {slidersOpen && <Sliders />}
+      {sliders.shown !== null && <Sliders closing={sliders.closing} />}
 
       <ContextMenu
         disabled={locked}
@@ -732,10 +734,11 @@ export default function App() {
           const isFull = fullscreenId === tab.id
           const closing = closingIds.includes(tab.id)
           return (
-            <div
+            <motion.div
               key={tab.id}
               className={`win-slot${focused ? ' is-focused' : ''}${moving ? ' is-gesture' : ''}${isFull ? ' is-fullscreen' : ''}${closing ? ' is-closing' : ''}`}
               style={{ left: slot.x, top: slot.y, width: slot.w, height: slot.h }}
+              {...windowMotion(closing)}
               onPointerDownCapture={(event) => {
                 if (event.target instanceof Element && event.target.closest('.win__close')) return
                 focusWindow(tab.id)
@@ -744,6 +747,7 @@ export default function App() {
               <WindowFrame
                 title={tab.title}
                 fullscreen={isFull}
+                focused={focused}
                 onClose={() => closeWindow(tab.id)}
                 onSnap={(position) => snapWindow(tab.id, position)}
                 onFullscreen={() => toggleFullscreen(tab.id)}
@@ -826,7 +830,7 @@ export default function App() {
                   </div>
                 )}
               </WindowFrame>
-            </div>
+            </motion.div>
           )
         })}
       </main>

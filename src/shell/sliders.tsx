@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react'
+import { motion } from 'motion/react'
 import Icon from '@/ui/icon'
 import Join from './join'
 import { getUiPrefs, setUiPref, useUiPrefs } from '@/lib/ui-prefs'
 import { setMusicVolume } from '@/legacy/lib/music/player'
 import { setVolume as setRadioVolume } from '@/legacy/lib/radio/player'
+import { popProps } from './pop-motion'
 
 /* The shell volume drives the music and radio players as well. */
 function applyVolume(value: number) {
@@ -99,10 +101,18 @@ function VerticalSlider({
   )
 }
 
-export default function Sliders() {
+export default function Sliders({ closing = false }: { closing?: boolean }) {
   const prefs = useUiPrefs()
   return (
-    <aside className="sliders" aria-label="Volume and brightness">
+    <motion.aside
+      className={`sliders${closing ? ' is-closing' : ''}`}
+      aria-label="Volume and brightness"
+      {...popProps(
+        closing,
+        { opacity: 0, x: 72, y: '-50%', scale: 0.86 },
+        { opacity: 1, x: 0, y: '-50%', scale: 1 },
+      )}
+    >
       <Join corner="tr" />
       <Join corner="br" />
       <VerticalSlider
@@ -130,6 +140,6 @@ export default function Sliders() {
       >
         <Icon name="nightlight" />
       </button>
-    </aside>
+    </motion.aside>
   )
 }

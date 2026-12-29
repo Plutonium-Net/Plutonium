@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from 'react'
+import { motion } from 'motion/react'
 import Icon from '@/ui/icon'
 import { iconForUrl } from '@/lib/launcher'
 import { faviconUrl } from '@/lib/favicon'
@@ -10,6 +11,7 @@ import type { Tab } from './use-tabs'
 import { usePresence } from './use-presence'
 import Join from './join'
 import WidgetManager from '@/widgets/widget-manager'
+import { calmMotion, popItem, popProps } from './pop-motion'
 
 type PageItem = { id: string; label: string; icon: string; url?: string }
 
@@ -70,7 +72,6 @@ export default function Sidebar({
   onSelectTab,
   onAddTab,
   onCloseTab,
-  onHome,
   onAccountMenu,
   onSettings,
   onNavigate,
@@ -81,7 +82,6 @@ export default function Sidebar({
   onSelectTab: (id: string) => void
   onAddTab: () => void
   onCloseTab: (id: string) => void
-  onHome: () => void
   onAccountMenu: (anchorTop: number) => void
   onSettings: () => void
   onNavigate: (input: string) => void
@@ -90,14 +90,21 @@ export default function Sidebar({
   const [moreTop, setMoreTop] = useState<number | null>(null)
   const [wallpaperOpen, setWallpaperOpen] = useState(false)
   const [widgetsOpen, setWidgetsOpen] = useState(false)
-  const moreMenu = usePresence(moreTop, 240)
-  const wallpaperMenu = usePresence(wallpaperOpen ? true : null, 240)
-  const widgetsMenu = usePresence(widgetsOpen ? true : null, 240)
-  const popupOpen = moreMenu.shown !== null || wallpaperMenu.shown !== null || widgetsMenu.shown !== null
+  const [logoOpen, setLogoOpen] = useState(false)
+  const moreMenu = usePresence(moreTop, 480)
+  const wallpaperMenu = usePresence(wallpaperOpen ? true : null, 480)
+  const widgetsMenu = usePresence(widgetsOpen ? true : null, 480)
+  const logoMenu = usePresence(logoOpen ? true : null, 480)
+  const popupOpen =
+    moreMenu.shown !== null ||
+    wallpaperMenu.shown !== null ||
+    widgetsMenu.shown !== null ||
+    logoMenu.shown !== null
   function closePopups() {
     setMoreTop(null)
     setWallpaperOpen(false)
     setWidgetsOpen(false)
+    setLogoOpen(false)
   }
 
   useEffect(() => {
@@ -105,12 +112,14 @@ export default function Sidebar({
       hideTip()
       setMoreTop(null)
       setWallpaperOpen(false)
+      setLogoOpen(false)
       setWidgetsOpen(true)
     }
     function onOpenWallpaper() {
       hideTip()
       setMoreTop(null)
       setWidgetsOpen(false)
+      setLogoOpen(false)
       setWallpaperOpen(true)
     }
     window.addEventListener('plu:open-widgets', onOpenWidgets)
@@ -181,6 +190,16 @@ export default function Sidebar({
     )
   }
 
+  const activeTabUrl = tabs.find((tab) => tab.id === activeId)?.url ?? ''
+  /* Pages squish a little on press and grow a little on hover. */
+  const tapProps = calmMotion()
+    ? {}
+    : {
+        whileTap: { scale: 0.84 },
+        whileHover: { scale: 1.06 },
+        transition: { type: 'spring' as const, stiffness: 520, damping: 18, mass: 0.5 },
+      }
+
   return (
     <nav
       className="sidebar"
@@ -188,10 +207,6 @@ export default function Sidebar({
       onPointerMove={onPointerMove}
       onPointerLeave={hideTip}
     >
-      <button type="button" className="sidebar__logo" onClick={onHome} aria-label="Plutonium home" title="Plutonium">
-        <img src="/icon-white.png" alt="" width={26} height={26} draggable={false} />
-      </button>
-
       <div className="sidebar__tabs" role="tablist" aria-label="Open tabs">
         {tabs.map((tab) => (
           <div key={tab.id} className={`side-tab${tab.id === activeId ? ' is-active' : ''}`}>
@@ -227,19 +242,25 @@ export default function Sidebar({
       <span className="sidebar__rule" aria-hidden="true" />
 
       <nav className="sidebar__pages" aria-label="Pages">
-        {PAGES.map((page) => (
-          <button
-            key={page.id}
-            type="button"
-            className="side-page"
-            onClick={() => onNavigate(page.url ?? `pluto://${page.id}`)}
-            aria-label={page.label}
-            {...labelProps(page.label)}
-          >
-            <Icon name={page.icon} />
-          </button>
-        ))}
-        <button
+        {PAGES.map((page) => {
+          const url = page.url ?? `pluto://${page.id}`
+          const active = activeTabUrl === url || activeTabUrl.startsWith(`${url}?`)
+          return (
+            <motion.button
+              key={page.id}
+              type="button"
+              className={`side-page${active ? ' is-active' : ''}`}
+              onClick={() => onNavigate(url)}
+              aria-label={page.label}
+              aria-current={active ? 'page' : undefined}
+              {...tapProps}
+              {...labelProps(page.label)}
+            >
+              <Icon name={page.icon} />
+            </motion.button>
+          )
+        })}
+        <motion.button
           type="button"
           className={`side-page${moreTop !== null ? ' is-active' : ''}`}
           onClick={(event) => {
@@ -247,14 +268,16 @@ export default function Sidebar({
             hideTip()
             setWallpaperOpen(false)
             setWidgetsOpen(false)
+            setLogoOpen(false)
             setMoreTop((current) => (current === null ? top : null))
           }}
           aria-label="More pages"
           aria-expanded={moreTop !== null}
+          {...tapProps}
           {...labelProps('More')}
         >
           <Icon name="menu" />
-        </button>
+        </motion.button>
       </nav>
 
       <span className="sidebar__spacer" />
@@ -290,10 +313,15 @@ export default function Sidebar({
       )}
 
       {wallpaperMenu.shown !== null && (
-        <div
+        <motion.div
           className={`side-menu side-menu--wallpaper${wallpaperMenu.closing ? ' is-closing' : ''}`}
           role="dialog"
           aria-label="Wallpaper Engine"
+          {...popProps(
+            wallpaperMenu.closing,
+            { opacity: 0, x: 0, y: '-50%', scale: 0.86 },
+            { opacity: 1, x: 0, y: '-50%', scale: 1 },
+          )}
         >
           <Join corner="tl" />
           <Join corner="bl" />
@@ -302,37 +330,48 @@ export default function Sidebar({
             src="/wallpaper-engine/index.html"
             title="Wallpaper Engine"
           />
-        </div>
+        </motion.div>
       )}
 
       {widgetsMenu.shown !== null && (
-        <div
+        <motion.div
           className={`side-menu side-menu--widgets${widgetsMenu.closing ? ' is-closing' : ''}`}
           role="dialog"
           aria-label="Widget manager"
+          {...popProps(
+            widgetsMenu.closing,
+            { opacity: 0, x: 0, y: '-50%', scale: 0.86 },
+            { opacity: 1, x: 0, y: '-50%', scale: 1 },
+          )}
         >
           <Join corner="tl" />
           <Join corner="bl" />
           <WidgetManager onClose={() => setWidgetsOpen(false)} />
-        </div>
+        </motion.div>
       )}
 
       {moreMenu.shown !== null && (
         <>
-          <div
+          <motion.div
             className={`side-menu side-menu--pages${moreMenu.closing ? ' is-closing' : ''}`}
             style={{ top: Math.max(64, Math.min(moreMenu.shown - 72, window.innerHeight - 300)) }}
             role="menu"
             aria-label="More pages"
+            {...popProps(
+              moreMenu.closing,
+              { opacity: 0, x: 0, scale: 0.84 },
+              { opacity: 1, x: 0, scale: 1 },
+            )}
           >
             <Join corner="tl" />
             <Join corner="bl" />
-            {MENU_PAGES.map((page) => (
-              <button
+            {MENU_PAGES.map((page, index) => (
+              <motion.button
                 key={page.id}
                 type="button"
                 className="side-menu__item"
                 role="menuitem"
+                {...popItem(index)}
                 onClick={() => {
                   setMoreTop(null)
                   onNavigate(page.url ?? `pluto://${page.id}`)
@@ -340,10 +379,96 @@ export default function Sidebar({
               >
                 <Icon name={page.icon} />
                 {page.label}
-              </button>
+              </motion.button>
             ))}
-          </div>
+          </motion.div>
         </>
+      )}
+
+      {logoMenu.shown !== null && (
+        <motion.div
+          className={`side-menu side-menu--corner${logoMenu.closing ? ' is-closing' : ''}`}
+          role="menu"
+          aria-label="Secondary menu"
+          {...popProps(
+            logoMenu.closing,
+            { opacity: 0, x: 0, y: 0, scale: 0.84 },
+            { opacity: 1, x: 0, y: 0, scale: 1 },
+          )}
+        >
+          <Join corner="tl" />
+          <Join corner="tl" className="join--shoulder-br" />
+          <motion.button
+            type="button"
+            className="side-menu__item"
+            role="menuitem"
+            {...popItem(0)}
+            onClick={() => {
+              hideTip()
+              setLogoOpen(false)
+              setMoreTop(null)
+              setWidgetsOpen(false)
+              setWallpaperOpen(true)
+            }}
+          >
+            <Icon name="wallpaper" />
+            Wallpaper
+          </motion.button>
+          <motion.button
+            type="button"
+            className="side-menu__item"
+            role="menuitem"
+            {...popItem(1)}
+            onClick={() => {
+              hideTip()
+              setLogoOpen(false)
+              setMoreTop(null)
+              setWallpaperOpen(false)
+              setWidgetsOpen(true)
+            }}
+          >
+            <Icon name="widgets" />
+            Widgets
+          </motion.button>
+          <motion.a
+            className="side-menu__item"
+            role="menuitem"
+            href="https://discord.gg/R3dJ7hpUXX"
+            target="_blank"
+            rel="noopener noreferrer"
+            {...popItem(2)}
+            onClick={() => setLogoOpen(false)}
+          >
+            <i className="fa-brands fa-discord" aria-hidden="true" />
+            Discord
+          </motion.a>
+          <motion.button
+            type="button"
+            className="side-menu__item"
+            role="menuitem"
+            {...popItem(3)}
+            onClick={() => {
+              setLogoOpen(false)
+              onNavigate('pluto://updates')
+            }}
+          >
+            <Icon name="new_releases" />
+            Updates
+          </motion.button>
+          <motion.button
+            type="button"
+            className="side-menu__item"
+            role="menuitem"
+            {...popItem(4)}
+            onClick={() => {
+              setLogoOpen(false)
+              onSettings()
+            }}
+          >
+            <Icon name="settings" />
+            Settings
+          </motion.button>
+        </motion.div>
       )}
 
       <div className="sidebar__actions">
@@ -368,62 +493,39 @@ export default function Sidebar({
         </button>
         <button
           type="button"
-          className={`side-btn${wallpaperOpen ? ' is-active' : ''}`}
-          onClick={() => {
-            hideTip()
-            setMoreTop(null)
-            setWidgetsOpen(false)
-            setWallpaperOpen((current) => !current)
-          }}
-          aria-label="Wallpaper"
-          aria-expanded={wallpaperOpen}
-          {...labelProps('Wallpaper')}
-        >
-          <Icon name="wallpaper" />
-        </button>
-        <button
-          type="button"
-          className={`side-btn${widgetsOpen ? ' is-active' : ''}`}
+          className={`side-btn side-logo${logoOpen ? ' is-active' : ''}`}
           onClick={() => {
             hideTip()
             setMoreTop(null)
             setWallpaperOpen(false)
-            setWidgetsOpen((current) => !current)
+            setWidgetsOpen(false)
+            setLogoOpen((current) => !current)
           }}
-          aria-label="Widgets"
-          aria-expanded={widgetsOpen}
-          {...labelProps('Widgets')}
+          aria-label="Plutonium menu"
+          aria-expanded={logoOpen}
         >
-          <Icon name="widgets" />
-        </button>
-        <a
-          className="side-btn"
-          href="https://discord.gg/R3dJ7hpUXX"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Join Discord"
-          {...labelProps('Discord')}
-        >
-          <i className="fa-brands fa-discord" aria-hidden="true" />
-        </a>
-        <button
-          type="button"
-          className="side-btn"
-          onClick={() => onNavigate('pluto://updates')}
-          aria-label="Updates"
-          {...labelProps('Updates')}
-        >
-          <Icon name="new_releases" />
-        </button>
-        <button type="button" className="side-btn" onClick={onSettings} aria-label="Settings" {...labelProps('Settings')}>
-          <Icon name="settings" />
+          <img src="/icon-white.png" alt="" width={26} height={26} draggable={false} />
         </button>
       </div>
 
-      <div
+      <motion.div
         className={`side-label${tip?.open ? ' is-open' : ''}`}
-        style={{ top: tip ? tip.top : 0 }}
         aria-hidden="true"
+        initial={false}
+        animate={{
+          top: tip ? tip.top : 0,
+          opacity: tip?.open ? 1 : 0,
+          x: 0,
+          y: '-50%',
+        }}
+        transition={
+          calmMotion()
+            ? { duration: 0 }
+            : {
+                top: { type: 'spring', stiffness: 520, damping: 30, mass: 0.7 },
+                opacity: { duration: 0.14 },
+              }
+        }
       >
         <Join corner="tl" className="side-label__join" />
         <Join corner="bl" className="side-label__join" />
@@ -432,7 +534,7 @@ export default function Sidebar({
             {tip.label}
           </span>
         )}
-      </div>
+      </motion.div>
     </nav>
   )
 }

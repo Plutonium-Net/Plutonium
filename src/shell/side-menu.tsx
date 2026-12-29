@@ -1,5 +1,7 @@
+import { motion } from 'motion/react'
 import Icon from '@/ui/icon'
 import Join from './join'
+import { popItem, popProps } from './pop-motion'
 import { useAccount } from '@/hooks/use-account'
 import { pushToast } from '@/lib/toast'
 
@@ -24,7 +26,17 @@ export default function SideMenu({
   return (
     <>
       <button type="button" className="popup-scrim" aria-label="Close account menu" onClick={onClose} />
-      <div className={`side-menu${closing ? ' is-closing' : ''}`} style={{ top }} role="menu" aria-label="Account menu">
+      <motion.div
+        className={`side-menu${closing ? ' is-closing' : ''}`}
+        style={{ top }}
+        role="menu"
+        aria-label="Account menu"
+        {...popProps(
+          closing,
+          { opacity: 0, x: 0, scale: 0.84 },
+          { opacity: 1, x: 0, scale: 1 },
+        )}
+      >
         <Join corner="tl" />
         <Join corner="bl" />
         <div className="side-menu__name">{display}</div>
@@ -32,10 +44,11 @@ export default function SideMenu({
         <div className="side-menu__rule" />
         {user ? (
           <>
-            <button
+            <motion.button
               type="button"
               className="side-menu__item"
               role="menuitem"
+              {...popItem(0)}
               onClick={() => {
                 onClose()
                 onOpenSettings('account')
@@ -43,11 +56,12 @@ export default function SideMenu({
             >
               <Icon name="manage_accounts" />
               Account settings
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
               className="side-menu__item"
               role="menuitem"
+              {...popItem(1)}
               onClick={() => {
                 onClose()
                 onOpenSettings('appearance')
@@ -55,11 +69,12 @@ export default function SideMenu({
             >
               <Icon name="palette" />
               Appearance
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
               className="side-menu__item side-menu__item--danger"
               role="menuitem"
+              {...popItem(2)}
               onClick={() => {
                 signOut()
                 pushToast('Signed out', 'logout')
@@ -68,14 +83,15 @@ export default function SideMenu({
             >
               <Icon name="logout" />
               Sign out
-            </button>
+            </motion.button>
           </>
         ) : (
           <>
-            <button
+            <motion.button
               type="button"
               className="side-menu__item"
               role="menuitem"
+              {...popItem(0)}
               onClick={() => {
                 onClose()
                 onSignIn()
@@ -83,11 +99,12 @@ export default function SideMenu({
             >
               <Icon name="login" />
               Sign in
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
               className="side-menu__item"
               role="menuitem"
+              {...popItem(1)}
               onClick={() => {
                 onClose()
                 onOpenSettings('account')
@@ -95,11 +112,12 @@ export default function SideMenu({
             >
               <Icon name="manage_accounts" />
               Account settings
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
               className="side-menu__item"
               role="menuitem"
+              {...popItem(2)}
               onClick={() => {
                 onClose()
                 onOpenSettings('appearance')
@@ -107,10 +125,10 @@ export default function SideMenu({
             >
               <Icon name="palette" />
               Appearance
-            </button>
+            </motion.button>
           </>
         )}
-      </div>
+      </motion.div>
     </>
   )
 }

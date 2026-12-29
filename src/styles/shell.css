@@ -140,26 +140,6 @@
   padding: 14px 0 12px;
 }
 
-.sidebar__logo {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  filter: drop-shadow(0 0 10px color-mix(in srgb, #fff 35%, transparent));
-  transition: transform var(--t-mid) var(--ease-spring);
-  flex: none;
-}
-.sidebar__logo img {
-  display: block;
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
-}
-.sidebar__logo:hover {
-  transform: scale(1.08);
-}
-
 .sidebar__tabs {
   display: flex;
   flex-direction: column;
@@ -295,8 +275,7 @@
   color: color-mix(in srgb, var(--on-surface-variant) 88%, transparent);
   transition:
     background var(--t-fast) var(--ease),
-    color var(--t-fast) var(--ease),
-    transform var(--t-fast) var(--ease);
+    color var(--t-fast) var(--ease);
 }
 .side-page .msi {
   font-size: 18px;
@@ -305,12 +284,27 @@
   background: color-mix(in srgb, var(--on-surface) 10%, transparent);
   color: var(--on-surface);
 }
-.side-page:active {
-  transform: scale(0.92);
-}
 .side-page.is-active {
   background: var(--primary-container);
   color: var(--on-primary-container);
+}
+/* The active page icon pops in with a small bounce. */
+.side-page.is-active .msi {
+  animation: side-page-pop 320ms var(--ease-spring);
+}
+@keyframes side-page-pop {
+  0% {
+    transform: scale(0.72);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+[data-eco='on'] .side-page.is-active .msi {
+  animation: none;
 }
 
 /* The Clips to Partners menu that opens from the hamburger button. */
@@ -328,9 +322,8 @@
   padding: 0;
   border: 3px solid var(--menu-bg);
   border-left: 0;
-  border-radius: 0 24px 24px 0;
+  border-radius: 0 var(--fillet) var(--fillet) 0;
   background: #222222;
-  animation: side-menu-center-in 340ms var(--ease-out) both;
 }
 /* The joins follow the outer edge of the 3px border and use its colour. */
 .side-menu--wallpaper .join {
@@ -342,36 +335,13 @@
 .side-menu--wallpaper .join--bl {
   bottom: calc(-3px - var(--fillet));
 }
-.side-menu.side-menu--wallpaper.is-closing {
-  animation: side-menu-center-out 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-@keyframes side-menu-center-in {
-  from {
-    opacity: 0;
-    transform: translateY(-50%) translateX(calc(-100% - var(--sidebar-w)));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(-50%) translateX(0);
-  }
-}
-@keyframes side-menu-center-out {
-  from {
-    opacity: 1;
-    transform: translateY(-50%) translateX(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-50%) translateX(calc(-100% - var(--sidebar-w)));
-  }
-}
 .side-wallpaper__frame {
   display: block;
   width: 648px;
   height: 405px;
   max-width: calc(100vw - var(--sidebar-w));
   border: 0;
-  border-radius: 0 21px 21px 0;
+  border-radius: 0 calc(var(--fillet) - 3px) calc(var(--fillet) - 3px) 0;
   background: #222222;
   overflow: hidden;
 }
@@ -506,6 +476,36 @@
   color: var(--on-primary-container);
 }
 
+/* Plutonium logo at the bottom of the sidebar. */
+.side-logo {
+  margin-top: 14px;
+  flex: none;
+}
+.side-logo img {
+  display: block;
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, #fff 30%, transparent));
+  transition: transform var(--t-fast) var(--ease);
+}
+.side-logo:hover img {
+  transform: scale(1.1);
+}
+
+/* Logo menu: grows out of the bottom-left corner. It is attached to the
+   sidebar on its left edge and to the bottom frame on its bottom edge. */
+.side-menu.side-menu--corner {
+  left: var(--sidebar-w);
+  bottom: var(--frame-w);
+  min-width: 190px;
+  padding: 10px 18px;
+  border-radius: 0 24px 0 0;
+  /* The shadow stays to the right so it does not tint the sidebar. */
+  box-shadow: 46px -24px 36px -10px rgb(0 0 0 / 0.5);
+  transform-origin: left bottom;
+}
+
 /* Signed-in account button shows the user's profile picture. */
 .side-account {
   padding: 0;
@@ -542,7 +542,8 @@
   height: 38px;
   padding: 0 16px 0 14px;
   border-radius: 0 20px 20px 0;
-  background: var(--menu-bg);
+  /* Same token as the body, so the label always matches the sidebar. */
+  background: var(--frame);
   color: var(--on-surface);
   font-family: var(--font-display);
   font-size: 12.5px;
@@ -550,23 +551,15 @@
   letter-spacing: 0.01em;
   white-space: nowrap;
   pointer-events: none;
-  transform: translate(-10px, -50%);
-  opacity: 0;
-  transition:
-    top 300ms var(--ease-out),
-    transform 200ms var(--ease-out),
-    opacity 140ms var(--ease);
-}
-.side-label.is-open {
   transform: translate(0, -50%);
-  opacity: 1;
+  opacity: 0;
 }
 /* The join size matches the 20px corners of the label, so the curve meets the
    rounded edge with no step. */
 .side-label .side-label__join {
   width: 20px;
   height: 20px;
-  fill: var(--menu-bg);
+  fill: var(--frame);
   opacity: 0;
   transition: opacity 140ms var(--ease);
 }
@@ -654,8 +647,8 @@
   border-radius: 34px 34px 0 0;
   background: var(--menu-bg);
   box-shadow: 0 -24px 70px rgb(0 0 0 / 0.5);
-  animation: launcher-up 320ms var(--ease-out) both;
   transform-origin: bottom center;
+  container-type: inline-size;
 }
 /* Fills the gap below the panel when the spring overshoots. It extends over
    the bottom frame, which has the same colour, so it is hidden at rest. */
@@ -670,37 +663,27 @@
   pointer-events: none;
 }
 .launcher.is-closing {
-  animation: launcher-down 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
 }
-@keyframes launcher-up {
-  from {
-    opacity: 0;
-    transform: translate(-50%, calc(100% + var(--frame-w))) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-}
-@keyframes launcher-down {
-  from {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-50%, calc(100% + var(--frame-w))) scale(0.98);
-  }
-}
+/* Bento box: small tiles fill the grid, with wide, tall and large tiles mixed in. */
 .launcher__body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   padding: 2px 2px 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(112px, auto);
+  grid-auto-flow: dense;
+  gap: 10px;
+  align-content: start;
+}
+.launcher__group {
+  display: contents;
 }
 .launcher__group-title {
-  padding: 10px 16px 6px;
+  grid-column: 1 / -1;
+  padding: 8px 4px 2px;
   font-family: var(--font-display);
   font-size: 10.5px;
   font-weight: 700;
@@ -708,71 +691,149 @@
   text-transform: uppercase;
   color: var(--on-surface-variant);
 }
-.launcher__row {
+.launcher__tile {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 15px;
-  width: 100%;
-  min-height: 62px;
-  padding: 9px 16px;
-  border-radius: 18px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 13px;
+  border-radius: 22px;
+  background: var(--menu-card);
   color: var(--on-surface);
   text-align: left;
-  transition: background var(--t-fast) var(--ease);
+  overflow: hidden;
+  transition:
+    background var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease),
+    transform var(--t-fast) var(--ease);
 }
-.launcher__row.is-active {
-  background: var(--menu-card);
+.launcher__tile:hover {
+  background: color-mix(in srgb, var(--menu-card) 68%, var(--surface-high));
 }
-.launcher__row-icon {
+.launcher__tile.is-active {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--primary) 60%, transparent);
+}
+.launcher__tile-icon {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
   color: var(--primary);
   flex: none;
+  transition:
+    background var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
 }
-.launcher__row-icon .msi {
-  font-size: 26px;
+.launcher__tile-icon .msi {
+  font-size: 20px;
 }
-.launcher__row-text {
-  flex: 1;
+.launcher__tile.is-active .launcher__tile-icon {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.launcher__tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
   min-width: 0;
 }
-.launcher__row-label {
+.launcher__tile-label {
   display: block;
   font-family: var(--font-display);
-  font-size: 14.5px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  line-height: 1.3;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.launcher__row-sub {
-  display: block;
-  margin-top: 1px;
-  font-size: 12.5px;
-  color: var(--on-surface-variant);
+.launcher__tile-sub {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--on-surface-variant);
+}
+.launcher__tile.is-active .launcher__tile-sub {
+  color: color-mix(in srgb, var(--on-primary-container) 82%, transparent);
+}
+.launcher__tile.is-wide {
+  grid-column: span 2;
+}
+.launcher__tile.is-tall {
+  grid-row: span 2;
+}
+.launcher__tile.is-large {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+/* Bigger tiles carry a bigger icon and text. */
+.launcher__tile.is-wide,
+.launcher__tile.is-large {
+  padding: 14px 15px;
+}
+.launcher__tile.is-wide .launcher__tile-label {
+  font-size: 13.5px;
+}
+.launcher__tile.is-wide .launcher__tile-sub {
+  -webkit-line-clamp: 1;
+  font-size: 11.5px;
+}
+.launcher__tile.is-tall {
+  justify-content: flex-start;
+  gap: 14px;
+}
+.launcher__tile.is-tall .launcher__tile-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+.launcher__tile.is-tall .launcher__tile-icon .msi {
+  font-size: 25px;
+}
+.launcher__tile.is-large .launcher__tile-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+}
+.launcher__tile.is-large .launcher__tile-icon .msi {
+  font-size: 28px;
+}
+.launcher__tile.is-large .launcher__tile-label {
+  font-size: 16px;
+}
+.launcher__tile.is-large .launcher__tile-sub {
+  -webkit-line-clamp: 2;
+  font-size: 12px;
+}
+@container (max-width: 560px) {
+  .launcher__body {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 420px) {
+  .launcher__body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .launcher__hit {
   background: none;
-  color: var(--primary);
+  color: inherit;
   font-weight: inherit;
 }
-.launcher__row > .msi {
-  font-size: 19px;
-  color: var(--primary);
-  opacity: 0;
-  transition: opacity var(--t-fast);
-}
-.launcher__row.is-active > .msi {
-  opacity: 0.9;
-}
 .launcher__empty {
+  grid-column: 1 / -1;
   padding: 34px 16px;
   text-align: center;
   color: var(--on-surface-variant);
@@ -891,7 +952,6 @@
   padding: 8px 22px 24px;
   background: var(--menu-bg);
   box-shadow: 0 30px 70px rgb(0 0 0 / 0.5);
-  animation: dash-in 320ms var(--ease-out) both;
   transform-origin: top center;
   container-type: inline-size;
 }
@@ -908,28 +968,7 @@
   pointer-events: none;
 }
 .dashboard.is-closing {
-  animation: dash-out 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
-}
-@keyframes dash-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, calc(-100% - var(--frame-w))) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-}
-@keyframes dash-out {
-  from {
-    opacity: 1;
-    transform: translate(-50%, 0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translate(-50%, calc(-100% - var(--frame-w))) scale(0.98);
-  }
 }
 
 .dash-tabs {
@@ -1845,6 +1884,7 @@
   right: 0;
   top: 50%;
   transform: translateY(-50%);
+  transform-origin: right center;
   z-index: 47;
   display: flex;
   flex-direction: column;
@@ -1853,7 +1893,9 @@
   border-radius: 26px 0 0 26px;
   background: var(--menu-bg);
   box-shadow: -18px 24px 56px rgb(0 0 0 / 0.5);
-  animation: slide-left 240ms var(--ease-out);
+}
+.sliders.is-closing {
+  pointer-events: none;
 }
 /* Fills the gap between the right frame and the panel when the spring
    overshoots. It sits over the dark frame strip, so it is hidden at rest. */
@@ -1867,12 +1909,6 @@
   background: var(--menu-bg);
   pointer-events: none;
 }
-@keyframes slide-left {
-  from {
-    opacity: 0;
-    transform: translateY(-50%) translateX(48px);
-  }
-}
 /* A sidebar-attached menu: grows out of the left bar with curved joins. */
 .side-menu {
   position: fixed;
@@ -1882,46 +1918,12 @@
   padding: 16px 18px 12px;
   border-radius: 0 24px 24px 0;
   background: var(--menu-bg);
-  box-shadow: 20px 26px 54px rgb(0 0 0 / 0.5);
-  animation: side-menu-in 300ms var(--ease-out) both;
+  /* The shadow stays to the right so it does not tint the sidebar. */
+  box-shadow: 46px 24px 36px -10px rgb(0 0 0 / 0.5);
   transform-origin: left center;
 }
-/* Fills the gap between the sidebar and the panel when the spring overshoots.
-   It sits over the dark sidebar strip and offscreen area, so it is hidden at
-   rest. */
-.side-menu::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 100%;
-  width: 180px;
-  background: var(--menu-bg);
-  pointer-events: none;
-}
 .side-menu.is-closing {
-  animation: side-menu-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
-}
-@keyframes side-menu-in {
-  from {
-    opacity: 0;
-    transform: translateX(calc(-100% - var(--sidebar-w)));
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-@keyframes side-menu-out {
-  from {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateX(calc(-100% - var(--sidebar-w)));
-  }
 }
 .side-menu__name {
   font-size: 19px;
@@ -1964,6 +1966,16 @@
 .side-menu__item .msi {
   font-size: 19px;
   color: var(--primary);
+}
+.side-menu__item .fa-brands {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  font-size: 16px;
+  color: var(--primary);
+}
+.side-menu__item {
+  text-decoration: none;
 }
 .side-menu__item--danger .msi {
   color: var(--error);
@@ -2157,7 +2169,6 @@
     top 300ms var(--ease),
     width 300ms var(--ease),
     height 300ms var(--ease);
-  animation: win-in 280ms var(--ease);
 }
 .win-slot.is-gesture {
   transition: none;
@@ -2165,19 +2176,6 @@
 .win-slot.is-closing {
   z-index: 1;
   pointer-events: none;
-  animation: win-out 220ms cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-@keyframes win-in {
-  from {
-    opacity: 0;
-    transform: scale(0.965);
-  }
-}
-@keyframes win-out {
-  to {
-    opacity: 0;
-    transform: scale(0.93) translateY(10px);
-  }
 }
 .win {
   position: relative;
@@ -4659,11 +4657,13 @@
   .sliders {
     padding: 12px 11px 12px 10px;
   }
-  .launcher__row {
-    min-height: 56px;
+  .launcher__body {
+    grid-auto-rows: minmax(88px, auto);
+    gap: 8px;
   }
-  .launcher__row-label {
-    font-size: 15px;
+  .launcher__tile {
+    border-radius: 18px;
+    padding: 11px 12px;
   }
 }
 
