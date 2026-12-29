@@ -14,6 +14,21 @@ export type Update = {
 /* Newest version first. Add new entries at the top. */
 export const UPDATES: Update[] = [
   {
+    version: 'v4.4.1',
+    date: 'Dec 29, 2026',
+    summary: 'A new update is live. Here is what changed.',
+    sections: [
+      {
+        title: 'New: Soundboard settings',
+        items: [
+          'Added Soundboard settings. Turn off your friends connecting to your client and playing random sounds.',
+          'Go to Settings > Soundboard.',
+          'Reload the site to get the update. Happy unblocking!',
+        ],
+      },
+    ],
+  },
+  {
     version: 'v4.4',
     date: 'Dec 27, 2026',
     sections: [
