@@ -10,6 +10,7 @@ import { pushToast } from '@/lib/toast'
 import { loadAccount } from '@/legacy/lib/pchat/api'
 import { getRtdbToken } from '@/legacy/lib/presence/api'
 import { listFriendUids } from '@/legacy/lib/social/api'
+import { isBlockRemoteSounds } from '@/lib/soundboard-prefs'
 
 const WORKER_URL = 'https://api.plutoniumnet.work'
 const POLL_MS = 2500
@@ -19,6 +20,8 @@ const MAX_SEEN = 300
 const OPEN_HEARTBEAT_MS = 15_000
 const OPEN_STALE_MS = 45_000
 const OPEN_POLL_MS = 5_000
+export const ACCESS_DENIED_SOUND =
+  'https://api.plutoniumnet.work/soundboard/asset?u=%2Fmedia%2Fsounds%2Faccess-denied_Is238Ly.mp3'
 
 export type RemoteSoundPing = {
   id: string
@@ -27,6 +30,7 @@ export type RemoteSoundPing = {
   name: string
   sound: string
   at: number
+  denied: boolean
 }
 
 function listUrl(uid: string, token: string) {
@@ -141,6 +145,7 @@ function parsePing(id: string, raw: unknown): RemoteSoundPing | null {
     name,
     sound,
     at,
+    denied: record.denied === true,
   }
 }
 
@@ -174,20 +179,41 @@ export async function sendSoundToClient(
   if (!response.ok) throw new Error(`Could not send the sound (${response.status})`)
 }
 
+/** Answers a blocked sound with ACCESS DENIED, sent to the friend's client. */
+async function sendAccessDenied(peerUid: string, senderUid: string, senderName: string, token: string) {
+  const id = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+  const payload = {
+    from: senderUid,
+    fromName: senderName,
+    name: 'ACCESS DENIED',
+    sound: ACCESS_DENIED_SOUND,
+    at: Date.now(),
+    denied: true,
+  }
+  await fetch(entryUrl(peerUid, id, token), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    cache: 'no-store',
+  }).catch(() => {})
+}
+
 /* Autoplay is often blocked before the first click. Pending clips play on the
  * first gesture in the page instead of being lost. */
-const pendingClips: RemoteSoundPing[] = []
+const pendingClips: { ping: RemoteSoundPing; volume: number }[] = []
 let gestureBound = false
 
-function playClip(ping: RemoteSoundPing) {
+function playClip(ping: RemoteSoundPing, volume = 1) {
+  const level = Math.min(1, Math.max(0, volume))
   let audio: HTMLAudioElement
   try {
     audio = new Audio(ping.sound)
   } catch {
     return
   }
+  audio.volume = level
   void audio.play().catch(() => {
-    if (!pendingClips.some((item) => item.id === ping.id)) pendingClips.push(ping)
+    if (!pendingClips.some((item) => item.ping.id === ping.id)) pendingClips.push({ ping, volume: level })
     if (gestureBound) return
     gestureBound = true
     const flush = () => {
@@ -196,7 +222,8 @@ function playClip(ping: RemoteSoundPing) {
       gestureBound = false
       const queued = pendingClips.splice(0)
       for (const item of queued) {
-        const next = new Audio(item.sound)
+        const next = new Audio(item.ping.sound)
+        next.volume = item.volume
         void next.play().catch(() => {})
       }
     }
@@ -216,6 +243,7 @@ export function startSoundboardListener(): () => void {
   let timer: number | null = null
   let heartbeatTimer: number | null = null
   let heartbeatToken = ''
+  let selfName = 'A friend'
   let friendsFor = ''
   let friendsAt = 0
   let friendSet = new Set<string>()
@@ -292,6 +320,16 @@ export function startSoundboardListener(): () => void {
         void removePing(liveUid, ping.id, token)
 
         if (!friends.has(ping.from)) continue
+        if (ping.denied) {
+          // A friend blocked this sound. Tell this sender ACCESS DENIED at full volume.
+          playClip(ping, 1)
+          pushToast(`ACCESS DENIED — ${ping.fromName} turned off soundboard sounds.`, 'block')
+          continue
+        }
+        if (isBlockRemoteSounds()) {
+          void sendAccessDenied(ping.from, liveUid, selfName, token)
+          continue
+        }
         playClip(ping)
         pushToast(`${ping.fromName} played "${ping.name}" on your client`, 'graphic_eq')
       }
@@ -345,6 +383,7 @@ export function startSoundboardListener(): () => void {
     stopHeartbeat()
     uid = nextUid
     heartbeatToken = ''
+    selfName = user?.displayName || 'A friend'
     seen.clear()
     friendsFor = ''
     friendsAt = 0
@@ -352,6 +391,12 @@ export function startSoundboardListener(): () => void {
     if (!uid) {
       return
     }
+    const liveUid = uid
+    void loadAccount(liveUid)
+      .then((account) => {
+        if (liveUid === uid) selfName = account?.name || account?.handle || selfName
+      })
+      .catch(() => {})
     void poll()
     timer = window.setInterval(() => void poll(), POLL_MS)
     startHeartbeat(uid)
