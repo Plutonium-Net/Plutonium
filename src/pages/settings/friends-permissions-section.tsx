@@ -2,6 +2,7 @@ import Switch from '@/ui/switch'
 import { useAccount } from '@/hooks/use-account'
 import {
   setBlockRemoteImages,
+  setBlockRemoteReload,
   setBlockRemoteSounds,
   useFriendsPermissions,
 } from '@/lib/friends-permissions'
@@ -68,6 +69,35 @@ export default function FriendsPermissionsSection() {
               label="No sending images from friends"
               checked={permissions.blockImages}
               onChange={setBlockRemoteImages}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-card glass">
+        <h2 className="settings-card__title">Remote reload</h2>
+        <p className="settings-card__desc">
+          People with the admin password can reload every open Plutonium client signed in with your account. Turn this
+          on to stop them.
+        </p>
+        <div className="setting-row">
+          <div>
+            <div className="setting-row__title">No remote reload</div>
+            <div className="setting-row__desc">
+              {permissions.blockReload
+                ? 'Your open client ignores reload signals from other people.'
+                : 'People with the admin password can reload your open Plutonium client.'}{' '}
+              {user
+                ? 'This setting is saved to your account.'
+                : 'Sign in to sync this setting to your account. Otherwise it is saved on this device.'}
+            </div>
+          </div>
+          <div className="setting-row__control">
+            <span className="setting-row__value">{permissions.blockReload ? 'On' : 'Off'}</span>
+            <Switch
+              label="No remote reload of my client"
+              checked={permissions.blockReload}
+              onChange={setBlockRemoteReload}
             />
           </div>
         </div>

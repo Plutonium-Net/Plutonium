@@ -2,8 +2,11 @@
  * Remote reload: an admin sends a reload signal to one account through the
  * Worker (/admin/reload). Every open client signed in with that user ID polls
  * its own signal in RTDB and reloads its page when the signal id changes.
+ *
+ * Users can turn this off in Settings > Friends permissions.
  */
 import { onAuthChange } from '@/lib/cloud-store'
+import { isBlockRemoteReload } from '@/lib/friends-permissions'
 import { getRtdbToken } from '@/legacy/lib/presence/api'
 
 const WORKER_URL = 'https://api.plutoniumnet.work'
@@ -50,6 +53,7 @@ export function startReloadListener(): () => void {
       }
       if (id === lastId) return
       lastId = id
+      if (isBlockRemoteReload()) return
       window.location.reload()
     } catch {
       // The next poll tries again.

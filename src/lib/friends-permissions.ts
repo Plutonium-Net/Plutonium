@@ -9,6 +9,7 @@ import { getPref, loadPrefs, setPref } from './prefs'
 export type FriendsPermissions = {
   blockSounds: boolean
   blockImages: boolean
+  blockReload: boolean
 }
 
 const STORAGE_KEY = 'plu_v4_friends_permissions'
@@ -16,13 +17,14 @@ const OLD_SOUNDS_KEY = 'plu_v4_block_sounds'
 const PREF = 'v4FriendsPermissions'
 const OLD_SOUNDS_PREF = 'v4BlockRemoteSounds'
 
-const DEFAULTS: FriendsPermissions = { blockSounds: false, blockImages: false }
+const DEFAULTS: FriendsPermissions = { blockSounds: false, blockImages: false, blockReload: false }
 
 function normalize(value: unknown): FriendsPermissions {
   const source = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
   return {
     blockSounds: source.blockSounds === true,
     blockImages: source.blockImages === true,
+    blockReload: source.blockReload === true,
   }
 }
 
@@ -30,7 +32,11 @@ function readLocal(): FriendsPermissions {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) return normalize(JSON.parse(raw))
-    return { blockSounds: localStorage.getItem(OLD_SOUNDS_KEY) === '1', blockImages: false }
+    return {
+      blockSounds: localStorage.getItem(OLD_SOUNDS_KEY) === '1',
+      blockImages: false,
+      blockReload: false,
+    }
   } catch {
     return { ...DEFAULTS }
   }
@@ -51,7 +57,12 @@ function emit() {
 }
 
 function adopt(next: FriendsPermissions) {
-  if (next.blockSounds === state.blockSounds && next.blockImages === state.blockImages) return
+  if (
+    next.blockSounds === state.blockSounds &&
+    next.blockImages === state.blockImages &&
+    next.blockReload === state.blockReload
+  )
+    return
   state = next
   saveLocal(state)
   emit()
@@ -80,6 +91,10 @@ export function isBlockRemoteImages() {
   return state.blockImages
 }
 
+export function isBlockRemoteReload() {
+  return state.blockReload
+}
+
 export function setBlockRemoteSounds(value: boolean) {
   if (state.blockSounds === value) return
   state = { ...state, blockSounds: value }
@@ -91,6 +106,14 @@ export function setBlockRemoteSounds(value: boolean) {
 export function setBlockRemoteImages(value: boolean) {
   if (state.blockImages === value) return
   state = { ...state, blockImages: value }
+  saveLocal(state)
+  emit()
+  if (isSignedIn()) setPref(PREF, state)
+}
+
+export function setBlockRemoteReload(value: boolean) {
+  if (state.blockReload === value) return
+  state = { ...state, blockReload: value }
   saveLocal(state)
   emit()
   if (isSignedIn()) setPref(PREF, state)
