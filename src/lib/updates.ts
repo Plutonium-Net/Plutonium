@@ -14,6 +14,21 @@ export type Update = {
 /* Newest version first. Add new entries at the top. */
 export const UPDATES: Update[] = [
   {
+    version: 'v4.4.2',
+    date: 'Dec 29, 2026',
+    summary: 'A new update is live. Here is what changed.',
+    sections: [
+      {
+        title: 'New: No remote reload',
+        items: [
+          'Added No remote reload to Friends permissions. Turn it on to stop other people from reloading your open Plutonium client.',
+          'Go to Settings > Friends permissions.',
+          'Reload the site to get the update.',
+        ],
+      },
+    ],
+  },
+  {
     version: 'v4.4.1',
     date: 'Dec 29, 2026',
     summary: 'A new update is live. Here is what changed.',
