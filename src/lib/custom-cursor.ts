@@ -88,7 +88,12 @@ function paint() {
 function update() {
   if (typeof document === 'undefined') return
   const styles = getComputedStyle(document.documentElement)
-  const primary = styles.getPropertyValue('--primary').trim() || '#88d1fb'
+  /* --cursor-color lets a scheme pick its own arrow colour; most schemes
+     leave it unset and use the primary colour. */
+  const primary =
+    styles.getPropertyValue('--cursor-color').trim() ||
+    styles.getPropertyValue('--primary').trim() ||
+    '#88d1fb'
   const outline = styles.getPropertyValue('--on-surface').trim() || '#ffffff'
   const soft = mixHex(primary, '#ffffff', 0.2) ?? primary
   cursorNormal = buildCursor(soft, primary, outline, false)
