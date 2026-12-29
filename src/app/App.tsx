@@ -48,6 +48,7 @@ import ScreenOverlay from '@/legacy/components/screen-overlay/screen-overlay'
 import { startPresenceTracker } from '@/legacy/lib/presence/tracker'
 import { startSoundboardListener } from '@/legacy/lib/sounds/remote'
 import { startScreenListener } from '@/legacy/lib/screens/remote'
+import { startReloadListener } from '@/legacy/lib/remote-reload'
 import { useCloak } from '@/legacy/hooks/use-cloak'
 import { applyCloak } from '@/legacy/lib/cloak-disguise'
 import { initExtensions, setExtensionHost } from '@/legacy/lib/extensions/sapphire'
@@ -459,6 +460,8 @@ export default function App() {
   useEffect(() => startSoundboardListener(), [])
 
   useEffect(() => startScreenListener(), [])
+
+  useEffect(() => startReloadListener(), [])
 
   useEffect(() => {
     applyCloak(cloak)
