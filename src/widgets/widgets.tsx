@@ -15,6 +15,7 @@ import { useHistory } from '@/hooks/use-history'
 import { useWeather, weatherIcon } from '@/shell/weather'
 import { useNow, useSystemStats, greetingFor } from '@/lib/system'
 import { loadApps, type AppEntry } from '@/lib/apps'
+import { faviconUrl } from '@/lib/favicon'
 import { SURFACES } from '@/lib/launcher'
 import { pushToast } from '@/lib/toast'
 import {
@@ -563,6 +564,32 @@ function ProfileWidget({ size, onNavigate }: { size: WidgetSize; onNavigate: (in
 
 /* --------------------------------------------------------- quick apps */
 
+/* Site icon from the favicon service, with the app's first letter as fallback
+   until the service answers or when the site has no icon. */
+function AppFavicon({ app, className }: { app: AppEntry; className: string }) {
+  const src = faviconUrl(app.url)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    setFailed(false)
+  }, [src])
+  const hasIcon = !!src && !failed
+  return (
+    <span className={`${className}${hasIcon ? ' is-favicon' : ''}`}>
+      {hasIcon ? (
+        <img
+          className="wapps__favicon"
+          src={src}
+          alt=""
+          draggable={false}
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        app.name.trim().charAt(0).toUpperCase()
+      )}
+    </span>
+  )
+}
+
 function QuickAppsWidget({ size, onNavigate }: { size: WidgetSize; onNavigate: (input: string) => void }) {
   const [apps, setApps] = useState<AppEntry[]>([])
   useEffect(() => {
@@ -585,7 +612,7 @@ function QuickAppsWidget({ size, onNavigate }: { size: WidgetSize; onNavigate: (
       <div className="wapps wapps--sm">
         {apps.slice(0, 4).map((app) => (
           <button key={app.id} type="button" className="wapps__sm-item" onClick={() => onNavigate(app.url)} title={app.name} aria-label={app.name}>
-            <span className="wapps__sm-dot">{app.name.trim().charAt(0).toUpperCase()}</span>
+            <AppFavicon app={app} className="wapps__sm-dot" />
           </button>
         ))}
       </div>
@@ -597,8 +624,7 @@ function QuickAppsWidget({ size, onNavigate }: { size: WidgetSize; onNavigate: (
       <div className="wapps wapps--md">
         {apps.slice(0, 4).map((app) => (
           <button key={app.id} type="button" className="wapps__md-item" onClick={() => onNavigate(app.url)} title={app.name}>
-            <span className="wapps__md-dot">{app.name.trim().charAt(0).toUpperCase()}</span>
-            <span className="wapps__md-name">{app.name}</span>
+            <AppFavicon app={app} className="wapps__md-dot" />
           </button>
         ))}
       </div>
@@ -609,7 +635,7 @@ function QuickAppsWidget({ size, onNavigate }: { size: WidgetSize; onNavigate: (
     <div className="wapps wapps--lg">
       {apps.map((app) => (
         <button key={app.id} type="button" className="wapps__lg-tile" onClick={() => onNavigate(app.url)} title={app.name}>
-          <span className="wapps__lg-dot">{app.name.trim().charAt(0).toUpperCase()}</span>
+          <AppFavicon app={app} className="wapps__lg-dot" />
           <span className="wapps__lg-text">
             <span className="wapps__lg-name">{app.name}</span>
             <span className="wapps__lg-host">{hostOf(app.url)}</span>

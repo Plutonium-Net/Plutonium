@@ -1424,6 +1424,13 @@
 /* ========================================================= 7. QUICK APPS */
 
 /* 1x1 Quick apps: icon-only 2x2 grid of the first four apps. */
+.wcard .wapps__favicon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: contain;
+}
 .wcard .wapps--sm {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1609,6 +1616,41 @@
   right: 8px;
   font-size: 14px;
   color: var(--on-surface-variant);
+}
+/* Sites with a real icon drop the tonal badge, so the icon fills the tile.
+   These rules sit after the tonal colour rules so they win on equal weight. */
+.wcard .wapps__sm-item .wapps__sm-dot.is-favicon {
+  width: 66%;
+  height: 66%;
+  border-radius: 12px;
+  background: transparent;
+}
+.wcard .wapps__md-item .wapps__md-dot.is-favicon {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  background: transparent;
+}
+.wcard .wapps__lg-tile .wapps__lg-dot.is-favicon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: transparent;
+}
+/* 1x1 items with a real icon have no box behind them, just a hover tint. */
+.wcard .wapps__sm-item:has(.wapps__sm-dot.is-favicon) {
+  background: transparent;
+}
+.wcard .wapps__sm-item:has(.wapps__sm-dot.is-favicon):hover {
+  background: color-mix(in srgb, var(--on-surface) 8%, transparent);
+}
+/* Tiles with a real icon centre the icon, name and host. */
+.wcard .wapps__lg-tile:has(.wapps__lg-dot.is-favicon) {
+  align-items: center;
+  text-align: center;
+}
+.wcard .wapps__lg-tile:has(.wapps__lg-dot.is-favicon) .wapps__lg-text {
+  align-items: center;
 }
 
 /* ============================================================= 8. SEARCH */
