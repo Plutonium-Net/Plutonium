@@ -13,6 +13,8 @@ import { getAdminVerified } from '@/legacy/lib/admin'
 import { loadAccount } from '@/legacy/lib/pchat/api'
 import { getRtdbToken } from '@/legacy/lib/presence/api'
 import { listFriendUids } from '@/legacy/lib/social/api'
+import { isBlockRemoteImages, subscribeFriendsPermissions } from '@/lib/friends-permissions'
+import { fetchOpenFlags } from '@/legacy/lib/sounds/remote'
 
 const WORKER_URL = 'https://api.plutoniumnet.work'
 const POLL_MS = 2500
@@ -125,6 +127,10 @@ export async function sendScreenToClient(
   if (!friends.includes(peerUid)) throw new Error('You can only send screens to friends.')
 
   const token = await getRtdbToken()
+  const flags = await fetchOpenFlags(peerUid, token)
+  if (flags.imagesBlocked) {
+    throw new Error('ACCESS DENIED — this friend turned off images from friends.')
+  }
   const account = await loadAccount(user.uid).catch(() => null)
   const id = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
   const payload = {
@@ -273,6 +279,7 @@ export function startScreenListener(): () => void {
         void removePing(liveUid, ping.id, token)
 
         if (!friends.has(ping.from)) continue
+        if (isBlockRemoteImages()) continue
         showScreen(ping)
         pushToast(`${ping.fromName} displayed an image on your screen`, 'image')
       }
@@ -290,6 +297,10 @@ export function startScreenListener(): () => void {
     }
   }
 
+  const stopPermissions = subscribeFriendsPermissions(() => {
+    if (isBlockRemoteImages()) dismissScreen()
+  })
+
   const stopAuth = onAuthChange((user) => {
     const nextUid = user?.uid ?? ''
     if (nextUid === uid) return
@@ -306,6 +317,7 @@ export function startScreenListener(): () => void {
 
   return () => {
     stopped = true
+    stopPermissions()
     stopAuth()
     stopPolling()
   }

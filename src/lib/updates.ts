@@ -19,10 +19,11 @@ export const UPDATES: Update[] = [
     summary: 'A new update is live. Here is what changed.',
     sections: [
       {
-        title: 'New: Soundboard settings',
+        title: 'New: Friends permissions',
         items: [
-          'Added Soundboard settings. Turn off your friends connecting to your client and playing random sounds.',
-          'Go to Settings > Soundboard.',
+          'Added Friends permissions. Turn off your friends connecting to your client and playing random sounds.',
+          'You can also turn off full-screen images from friends.',
+          'Go to Settings > Friends permissions.',
           'Reload the site to get the update. Happy unblocking!',
         ],
       },

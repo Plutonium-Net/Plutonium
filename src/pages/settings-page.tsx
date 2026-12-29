@@ -3,7 +3,7 @@ import Icon from '@/ui/icon'
 import AppearanceSection from './settings/appearance-section'
 import AccountSection from './settings/account-section'
 import { GlobalServersSection, ProxyEngineSection } from './settings/network-sections'
-import SoundboardSection from './settings/soundboard-section'
+import FriendsPermissionsSection from './settings/friends-permissions-section'
 import {
   AdsSection,
   CloakingSection,
@@ -20,7 +20,7 @@ type SectionId =
   | 'server'
   | 'proxy'
   | 'extensions'
-  | 'soundboard'
+  | 'friends'
   | 'eco'
   | 'ads'
   | 'cloaking'
@@ -36,7 +36,7 @@ const SECTIONS: SectionDef[] = [
   { id: 'server', label: 'global server config', icon: 'public', group: 'system' },
   { id: 'proxy', label: 'proxy engine', icon: 'travel_explore', group: 'system' },
   { id: 'extensions', label: 'extensions', icon: 'extension', group: 'system' },
-  { id: 'soundboard', label: 'soundboard', icon: 'graphic_eq', group: 'system' },
+  { id: 'friends', label: 'friends permissions', icon: 'security', group: 'system' },
   { id: 'eco', label: 'eco mode', icon: 'eco', group: 'system' },
   { id: 'ads', label: 'ads', icon: 'ads_click', group: 'system' },
   { id: 'cloaking', label: 'cloaking', icon: 'visibility_off', group: 'system' },
@@ -68,7 +68,7 @@ export default function SettingsPage({ initialSection = '' }: { initialSection?:
     if (active === 'server') return <GlobalServersSection />
     if (active === 'proxy') return <ProxyEngineSection />
     if (active === 'extensions') return <ExtensionsSection />
-    if (active === 'soundboard') return <SoundboardSection />
+    if (active === 'friends') return <FriendsPermissionsSection />
     if (active === 'eco') return <EcoSection />
     if (active === 'ads') return <AdsSection />
     if (active === 'cloaking') return <CloakingSection />

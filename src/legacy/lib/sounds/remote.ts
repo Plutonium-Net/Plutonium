@@ -10,7 +10,7 @@ import { pushToast } from '@/lib/toast'
 import { loadAccount } from '@/legacy/lib/pchat/api'
 import { getRtdbToken } from '@/legacy/lib/presence/api'
 import { listFriendUids } from '@/legacy/lib/social/api'
-import { isBlockRemoteSounds } from '@/lib/soundboard-prefs'
+import { isBlockRemoteImages, isBlockRemoteSounds, subscribeFriendsPermissions } from '@/lib/friends-permissions'
 
 const WORKER_URL = 'https://api.plutoniumnet.work'
 const POLL_MS = 2500
@@ -49,9 +49,37 @@ async function writeOpen(uid: string, token: string) {
   await fetch(openUrl(uid, token), {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ at: Date.now() }),
+    body: JSON.stringify({
+      at: Date.now(),
+      blocked: isBlockRemoteSounds(),
+      imagesBlocked: isBlockRemoteImages(),
+    }),
     cache: 'no-store',
   }).catch(() => {})
+}
+
+/** Reads the open client record of a friend: online state and block flags. */
+export async function fetchOpenFlags(
+  uid: string,
+  token: string,
+): Promise<{ open: boolean; blocked: boolean; imagesBlocked: boolean }> {
+  try {
+    const response = await fetch(openUrl(uid, token), { cache: 'no-store' })
+    if (!response.ok) return { open: false, blocked: false, imagesBlocked: false }
+    const body = (await response.json().catch(() => null)) as {
+      at?: unknown
+      blocked?: unknown
+      imagesBlocked?: unknown
+    } | null
+    const at = typeof body?.at === 'number' && Number.isFinite(body.at) ? body.at : 0
+    return {
+      open: at > 0 && Date.now() - at <= OPEN_STALE_MS,
+      blocked: body?.blocked === true,
+      imagesBlocked: body?.imagesBlocked === true,
+    }
+  } catch {
+    return { open: false, blocked: false, imagesBlocked: false }
+  }
 }
 
 async function clearOpen(uid: string, token: string) {
@@ -160,6 +188,12 @@ export async function sendSoundToClient(
   if (!sound.sound) throw new Error('This sound has no audio.')
 
   const token = await getRtdbToken()
+  const flags = await fetchOpenFlags(peerUid, token)
+  if (flags.blocked) {
+    playAccessDenied(1)
+    pushToast('ACCESS DENIED — this friend turned off soundboard sounds.', 'block')
+    throw new Error('ACCESS DENIED')
+  }
   const account = await loadAccount(user.uid).catch(() => null)
   const id = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
   const payload = {
@@ -202,6 +236,22 @@ async function sendAccessDenied(peerUid: string, senderUid: string, senderName: 
  * first gesture in the page instead of being lost. */
 const pendingClips: { ping: RemoteSoundPing; volume: number }[] = []
 let gestureBound = false
+
+/** Plays the ACCESS DENIED soundbite on this client at full volume. */
+export function playAccessDenied(volume = 1) {
+  playClip(
+    {
+      id: `access_denied_${Date.now()}`,
+      from: '',
+      fromName: '',
+      name: 'ACCESS DENIED',
+      sound: ACCESS_DENIED_SOUND,
+      at: Date.now(),
+      denied: true,
+    },
+    volume,
+  )
+}
 
 function playClip(ping: RemoteSoundPing, volume = 1) {
   const level = Math.min(1, Math.max(0, volume))
@@ -375,6 +425,10 @@ export function startSoundboardListener(): () => void {
     if (uid && heartbeatToken) void clearOpen(uid, heartbeatToken)
   }
 
+  const stopPermissions = subscribeFriendsPermissions(() => {
+    if (uid) void beatOpen(uid)
+  })
+
   const stopAuth = onAuthChange((user) => {
     const nextUid = user?.uid ?? ''
     if (nextUid === uid) return
@@ -406,6 +460,7 @@ export function startSoundboardListener(): () => void {
 
   return () => {
     stopped = true
+    stopPermissions()
     stopAuth()
     stopPolling()
     stopHeartbeat()
