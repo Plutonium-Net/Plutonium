@@ -18,6 +18,7 @@ import * as paste from './routes/paste.js';
 import * as favicon from './routes/favicon.js';
 import * as title from './routes/title.js';
 import * as search from './routes/search.js';
+import * as admin from './routes/admin.js';
 
 export default {
   async fetch(request, env) {
@@ -106,6 +107,10 @@ export default {
 
       if (path === '/search' || path.startsWith('/search/')) {
         return await search.handle(request, env, url, path.slice(7) || '/');
+      }
+
+      if (path === '/admin' || path.startsWith('/admin/')) {
+        return await admin.handle(request, env, url, path.slice(6) || '/');
       }
 
       return fail('Not found', 404);

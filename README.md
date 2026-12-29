@@ -30,6 +30,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/favicon` | GET, HEAD | Website favicon lookup and cache |
 | `/title` | GET, HEAD | Page title lookup and cache |
 | `/search` | GET, HEAD | Web search through Exa (DuckDuckGo Lite fallback) |
+| `/admin/reload` | GET, HEAD | Reload every open client signed in with one user ID |
 
 ### Firebase gateway
 
@@ -160,6 +161,10 @@ With `EXA_API_KEY` set, the route calls `POST https://api.exa.ai/search` with `t
 Without `EXA_API_KEY` the route falls back to DuckDuckGo Lite: it posts to `lite.duckduckgo.com/lite/` (the no-JavaScript page) and reads the result rows, unwrapping links to the real site URL. When DuckDuckGo shows its bot check, the route answers `503` with `SEARCH_CHALLENGE`. A missing `q` or a query over 256 characters answers `400`. A slow upstream answers `504` with `SEARCH_TIMEOUT`.
 
 `POST /search/answer` with `{ "query": "...", "results": [{ "title", "url", "snippet" }] }` streams a short Stelena answer grounded in those results. It calls Groq (`openai/gpt-oss-20b`) with `GROQ_API_KEY` and returns OpenAI-style SSE chunks (`data: {...}`). It has no sign-in check and no rate limit. Up to 8 results are used as context, the query is capped at 256 characters, and errors use `ANSWER_ERROR` or `ANSWER_TIMEOUT`.
+
+### Admin reload
+
+`GET /admin/reload?password=<ADMIN_PASSWORD>&uid=<user id>` makes every open client signed in with that user ID reload its page. `admin_password` and `user_id` work as parameter aliases. The Worker checks the password with `ADMIN_PASSWORD` in constant time, then writes one fresh signal to RTDB at `reload_signal/<uid>`. Every open client of that user polls its own signal and reloads when the signal id changes. A wrong password answers `403`, and a missing or invalid user ID answers `400`. Visiting `/admin/reload` with no query string shows a small form with the same fields.
 
 ### Lyrics
 
