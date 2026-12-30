@@ -67,6 +67,146 @@
   animation: none;
 }
 
+/* Background lyrics: the sung line painted on the wallpaper while music plays.
+   Same bounds as the wallpaper, above it and the visualizer, below the stage. */
+.bg-lyrics {
+  position: fixed;
+  top: var(--frame-w);
+  right: var(--frame-w);
+  bottom: var(--frame-w);
+  left: var(--sidebar-w);
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0 clamp(24px, 6vw, 120px) clamp(96px, 18vh, 180px);
+  border-radius: var(--win-r);
+  pointer-events: none;
+  user-select: none;
+  text-align: center;
+  font-family: var(--font-display);
+  animation: bg-lyrics-in 0.9s var(--ease) both;
+}
+/* Soft dark pool under the words so they read over any wallpaper. */
+.bg-lyrics::before {
+  content: '';
+  position: absolute;
+  inset: 18% 0 0 0;
+  z-index: -1;
+  background: radial-gradient(
+    62% 78% at 50% 92%,
+    color-mix(in srgb, var(--scrim) 55%, transparent),
+    transparent 74%
+  );
+}
+.bg-lyrics__stack {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(7.5px, 1.35vh, 16.5px);
+  max-width: min(100%, 825px);
+}
+.bg-lyrics__line {
+  margin: 0;
+  text-wrap: balance;
+  transition:
+    opacity 0.5s var(--ease),
+    transform 0.5s var(--ease);
+}
+.bg-lyrics__line.is-prev,
+.bg-lyrics__line.is-next {
+  max-width: 82%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(0.71rem, 1.275vw, 1.16rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: color-mix(in srgb, var(--on-surface) 60%, transparent);
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.45);
+}
+.bg-lyrics__line.is-prev {
+  opacity: 0.4;
+}
+.bg-lyrics__line.is-next {
+  opacity: 0.62;
+}
+.bg-lyrics__line.is-current {
+  font-size: clamp(1.425rem, 3.45vw, 3.15rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  text-shadow: 0 4px 28px rgb(0 0 0 / 0.5);
+  animation: bg-lyrics-line-in 0.9s ease both;
+}
+.bg-lyrics__char {
+  color: color-mix(
+    in srgb,
+    var(--primary) calc(var(--fill, 0) * 100%),
+    color-mix(in srgb, var(--on-surface) 52%, transparent)
+  );
+}
+/* Top row: holds the line that just ended. The slot keeps its height so the
+   rows below stay put when that line blows away as dust. */
+.bg-lyrics__top {
+  width: 100%;
+  height: 1.2em;
+  font-size: clamp(0.71rem, 1.275vw, 1.16rem);
+  line-height: 1.2;
+}
+/* Canvas layer for the dust: real text pixels drift up and fade behind the
+   lyric rows. */
+.bg-lyrics__dust {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+[data-motion='off'] .bg-lyrics__dust,
+[data-eco='on'] .bg-lyrics__dust {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-lyrics__dust {
+    display: none;
+  }
+}
+@keyframes bg-lyrics-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes bg-lyrics-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-motion='off'] .bg-lyrics,
+[data-motion='off'] .bg-lyrics__line,
+[data-eco='on'] .bg-lyrics,
+[data-eco='on'] .bg-lyrics__line {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-lyrics,
+  .bg-lyrics__line {
+    animation: none;
+    transition: none;
+  }
+}
+
 /* -------------------------------------------------------- outer frame */
 
 .desk-handle {

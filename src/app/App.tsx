@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import Wallpaper from '@/shell/wallpaper'
 import Visualizer from '@/shell/visualizer'
+import BackgroundLyrics from '@/shell/background-lyrics'
 import { initWallpaperEngine } from '@/lib/wallpaper-engine'
 import Sidebar from '@/shell/sidebar'
 import SideMenu from '@/shell/side-menu'
@@ -605,6 +606,7 @@ export default function App() {
     <>
       <Wallpaper />
       <Visualizer />
+      <BackgroundLyrics />
 
       <DeskFrame
         dashboardOpen={dashboardTab !== null}
