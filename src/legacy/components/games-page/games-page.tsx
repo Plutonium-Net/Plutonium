@@ -4,6 +4,7 @@ import ClipButton from '@/legacy/components/clip-button/clip-button'
 import GamePlayer from '@/legacy/components/game-player/game-player'
 import CloudGamingPage from '@/legacy/components/cloud-gaming-page/cloud-gaming-page'
 import PlayablesPage from '@/legacy/components/playables-page/playables-page'
+import PartyGamesPage from '@/legacy/components/party-games-page/party-games-page'
 import GameTile from '@/legacy/components/games-page/game-tile'
 import { imageUrl, loadGames, searchGames, type Game } from '@/legacy/lib/games'
 import { bootLumin, luminImage, luminPlayUrl, luminSearch, type LuminGame } from '@/legacy/lib/lumin'
@@ -16,7 +17,7 @@ import { useHideCursor } from '@/lib/custom-cursor'
 import type { PresenceActivityInput } from '@/legacy/lib/presence/types'
 import './games-page.css'
 
-export type GameSection = 'specialty' | 'browser' | 'cloud' | 'playables'
+export type GameSection = 'specialty' | 'browser' | 'cloud' | 'playables' | 'multiplayer'
 
 function gameCount(count: number) {
   return `${count} ${count === 1 ? 'game' : 'games'}`
@@ -27,6 +28,7 @@ const SECTIONS: { id: GameSection; label: string }[] = [
   { id: 'specialty', label: 'Specialty' },
   { id: 'cloud', label: 'Cloud' },
   { id: 'playables', label: 'Playables' },
+  { id: 'multiplayer', label: 'Multiplayer' },
 ]
 
 type Props = {
@@ -53,6 +55,7 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
   const pinnedIds = useMemo(() => new Set(pinned.map((pin) => pin.id)), [pinned])
   const [cloudCount, setCloudCount] = useState(-1)
   const [playableCount, setPlayableCount] = useState(0)
+  const [partyCount, setPartyCount] = useState(-1)
 
   const [luminState, setLuminState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle')
   const [luminError, setLuminError] = useState('')
@@ -305,7 +308,11 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
           ? cloudCount < 0
             ? 'loading…'
             : gameCount(cloudCount)
-          : gameCount(playableCount)
+          : section === 'multiplayer'
+            ? partyCount < 0
+              ? 'loading…'
+              : gameCount(partyCount)
+            : gameCount(playableCount)
 
   return (
     <div className="games-page">
@@ -558,6 +565,10 @@ export default function GamesPage({ query = '', launchId = '', initialSection = 
 
           {section === 'playables' && (
             <PlayablesPage embedded query={search} launchId={launchId} onCount={setPlayableCount} />
+          )}
+
+          {section === 'multiplayer' && (
+            <PartyGamesPage embedded query={search} onCount={setPartyCount} />
           )}
         </div>
       </div>

@@ -59,6 +59,8 @@ import '@/legacy/lib/music/sync'
 initWallpaperEngine()
 
 /* Shared paste links use /paste/<id> on the site. */
+const partyGamesPath = () => /^\/party-games\/?$/.test(window.location.pathname)
+
 function pasteIdFromPath() {
   const match = /^\/paste\/([a-z0-9_-]{3,6})\/?$/i.exec(window.location.pathname)
   return match ? match[1].toLowerCase() : ''
@@ -483,6 +485,7 @@ export default function App() {
   useEffect(() => {
     const id = pasteIdFromPath()
     if (id) void openWindow(`pluto://paste?id=${id}`)
+    if (partyGamesPath()) void openWindow('pluto://games?section=multiplayer')
   }, [openWindow])
 
   const altCombo = useRef(false)

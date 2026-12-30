@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "include": [
+    "/party-games/*",
+    "/api/game-parties/*",
+    "/api/party/runtime/*",
+    "/api/chirpetleague/profile",
+    "/game-assets/*",
+    "/game-party-ui/*",
+    "/chirpetleague/web/*",
+    "/work/play/chirpetleague",
+    "/api/solo/granny28/*"
+  ],
+  "exclude": []
+}

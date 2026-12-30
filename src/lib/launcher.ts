@@ -19,8 +19,8 @@ export const SURFACES: Surface[] = [
     title: 'Games',
     sub: 'The GCDN catalogue plus Plutonium playables',
     icon: 'sports_esports',
-    aliases: ['game', 'arcade', 'browser games', 'gcdn'],
-    bullets: ['GCDN catalogue search and launch', 'Game artwork, categories and pins', 'Game saves and fullscreen play'],
+    aliases: ['game', 'arcade', 'browser games', 'gcdn', 'multiplayer', 'party', 'parties'],
+    bullets: ['GCDN catalogue search and launch', 'Game artwork, categories and pins', 'Game saves and fullscreen play', 'Live multiplayer parties with invite codes'],
   },
   {
     id: 'playables',

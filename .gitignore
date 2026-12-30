@@ -5,3 +5,5 @@ dist-download/
 dist-download-page/
 .dev-server-*.log
 ad/
+
+.dev.vars

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multiplayer games</title>
+<link rel="stylesheet" href="/party-games/party-games.css">
+<main data-party-network aria-label="Chirp multiplayer">
+<header><div><span>Chirp Parties</span><h1>Multiplayer</h1></div><input aria-label="Search games and sites" type="search" placeholder="Search games and sites"></header>
+<p role="status">Looking for games…</p>
+<section data-guest hidden></section>
+<section data-room hidden></section>
+<div data-directory hidden>
+<section><div class="directory-bar"><h2>Public parties <small data-total></small></h2><button type="button" data-refresh>Refresh</button></div><div data-rooms class="tiles"></div></section>
+<section><h2>Start a game</h2><p>New parties are private. You can list yours from the party menu.</p>
+<form hidden><input placeholder="Private code" required maxlength="8" pattern="[A-Za-z2-9]{8}" aria-label="Private party code"><button>Join with code</button></form>
+<div class="tiles" data-games></div></section>
+</div>
+<dialog><header><b></b><button data-close>Close</button></header></dialog>
+</main>
+<script src="/party-games/widget.js"></script>
+</html>

@@ -60,7 +60,9 @@ function queryOf(page: PlutoRoute) {
 
 function sectionOf(page: PlutoRoute): GameSection | undefined {
   const value = page.params.get('section')
-  return value === 'specialty' || value === 'browser' || value === 'cloud' || value === 'playables' ? value : undefined
+  return value === 'specialty' || value === 'browser' || value === 'cloud' || value === 'playables' || value === 'multiplayer'
+    ? value
+    : undefined
 }
 
 function socialSectionOf(page: PlutoRoute): SocialSection {
