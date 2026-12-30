@@ -160,8 +160,19 @@ async function readSession(request, env) {
   return { uid, token: data.token, fresh: false }
 }
 
+function partyConfig(env) {
+  const raw = typeof env.CHIRP_PARTY_KEY === 'string' ? env.CHIRP_PARTY_KEY : ''
+  const key = raw.trim().replace(/^['"]|['"]$/g, '').trim()
+  if (!/^cpg_[A-Za-z0-9_-]{16,}$/.test(key)) return null
+  const rawOrigin = typeof env.CHIRP_PARTY_ORIGIN === 'string' ? env.CHIRP_PARTY_ORIGIN.trim() : ''
+  const origin = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,63}$/.test(rawOrigin)
+    ? rawOrigin
+    : 'https://chirp0.com'
+  return { key, origin }
+}
+
 export async function onRequest(context) {
-  const { request, env } = context
+  const { request } = context
   const url = new URL(request.url)
   if (!handlesParty(url.pathname)) return context.next()
 
@@ -182,9 +193,15 @@ export async function onRequest(context) {
     return env.ASSETS.fetch(new Request(new URL('/', url), { method: 'GET', headers: { Accept: 'text/html' } }))
   }
 
-  if (!/^cpg_[\w-]{43}$/.test(env.CHIRP_PARTY_KEY || '')) {
-    return privateJson({ error: 'Game server settings are incomplete.' }, 503)
+  const config = partyConfig(context.env)
+  if (!config) {
+    console.error('CHIRP_PARTY_KEY is missing or invalid for this deployment.')
+    return privateJson({ error: 'Game server key is not set for this deployment.' }, 503)
   }
+  const env = Object.assign(Object.create(context.env), {
+    CHIRP_PARTY_KEY: config.key,
+    CHIRP_PARTY_ORIGIN: config.origin,
+  })
 
   const session = await readSession(request, env)
   if (!session) return privateJson({ error: 'Sign in first.' }, 401)
@@ -198,6 +215,7 @@ export async function onRequest(context) {
       files: env.ASSETS,
     })
   } catch {
+    console.error('Party upstream request failed.')
     return privateJson({ error: 'Party unavailable. Refresh and try again.' }, 503)
   }
   if (!response) return context.next()
