@@ -19,6 +19,15 @@ export const UPDATES: Update[] = [
     summary: 'A new update is live. Here is what changed.',
     sections: [
       {
+        title: 'New: Site Tutorial',
+        items: [
+          'Added a step-by-step site tutorial. It shows when you sign in as a guest or create a new account.',
+          'It opens the sidebar, menus and launcher to show you where everything is.',
+          'To replay the tutorial, go to Settings > Account and click Start the tour again.',
+          'Reload the site to get the update.',
+        ],
+      },
+      {
         title: 'New: No remote reload',
         items: [
           'Added No remote reload to Friends permissions. Turn it on to stop other people from reloading your open Plutonium client.',

@@ -12,6 +12,7 @@ import { useLockPin } from '@/lib/lock-pin'
 import { verifyAccountViaExtension } from '@/legacy/lib/clips/capture'
 import { wallpaperSrc, wallpaperVideo } from '@/shell/wallpaper'
 import { getWallpaperEngineState, subscribeWallpaperEngine } from '@/lib/wallpaper-engine'
+import { requestTutorial } from '@/lib/tutorial'
 
 const BOOT_MS = 1500
 const LEAVE_MS = 420
@@ -97,6 +98,12 @@ export default function LockScreen({
     onLeaving?.()
     window.clearTimeout(leaveTimer.current)
     leaveTimer.current = window.setTimeout(onUnlock, LEAVE_MS)
+  }
+
+  /* Guests get the guided tour the first time they open the desktop. */
+  function enterAsGuest() {
+    requestTutorial('guest')
+    leave()
   }
 
   async function unlock(event: FormEvent<HTMLFormElement>) {
@@ -275,7 +282,7 @@ export default function LockScreen({
                 <Icon name="logout" />
                 Log out
               </button>
-              <button type="button" className="btn btn--outlined btn--block lock-guest" onClick={leave} disabled={busy}>
+              <button type="button" className="btn btn--outlined btn--block lock-guest" onClick={enterAsGuest} disabled={busy}>
                 <Icon name="person" />
                 Continue as guest
               </button>
@@ -291,7 +298,7 @@ export default function LockScreen({
               </div>
               <AuthPanel onDone={leave} />
               <div className="lock-guest__or">or</div>
-              <button type="button" className="btn btn--outlined btn--block lock-guest" onClick={leave}>
+              <button type="button" className="btn btn--outlined btn--block lock-guest" onClick={enterAsGuest}>
                 <Icon name="person" />
                 Continue as guest
               </button>

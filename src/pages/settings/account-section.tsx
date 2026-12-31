@@ -5,6 +5,7 @@ import Switch from '@/ui/switch'
 import { useAccount } from '@/hooks/use-account'
 import { setAdultAllowed, useAdultAllowed } from '@/lib/adult-content'
 import { clearLockPin, isValidPin, saveLockPin, useLockPin } from '@/lib/lock-pin'
+import { restartTutorial } from '@/lib/tutorial'
 
 function LockPinCard() {
   const { user } = useAccount()
@@ -119,6 +120,21 @@ function AdultSettingCard() {
   )
 }
 
+function TutorialCard() {
+  return (
+    <section className="settings-card glass">
+      <h2 className="settings-card__title">Guided tour</h2>
+      <p className="settings-card__desc">
+        Start the step-by-step tour of Plutonium again. It opens the sidebar, menus and launcher and shows you where everything is.
+      </p>
+      <button type="button" className="btn btn--outlined acct-btn-sm" onClick={restartTutorial}>
+        <Icon name="replay" />
+        Start the tour again
+      </button>
+    </section>
+  )
+}
+
 export default function AccountSection() {
   return (
     <>
@@ -126,6 +142,7 @@ export default function AccountSection() {
         <h1>Account</h1>
         <p>Sign in to sync settings, schemes, history and supported data through Firebase.</p>
       </div>
+      <TutorialCard />
       <section className="settings-card glass">
         <h2 className="settings-card__title">Your Plutonium account</h2>
         <p className="settings-card__desc">

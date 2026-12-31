@@ -11,6 +11,7 @@ import type { Tab } from './use-tabs'
 import { usePresence } from './use-presence'
 import Join from './join'
 import WidgetManager from '@/widgets/widget-manager'
+import { TUTORIAL_SIDEBAR_EVENT } from '@/lib/tutorial'
 import { calmMotion, popItem, popProps } from './pop-motion'
 
 type PageItem = { id: string; label: string; icon: string; url?: string }
@@ -128,6 +129,26 @@ export default function Sidebar({
       window.removeEventListener('plu:open-widgets', onOpenWidgets)
       window.removeEventListener('plu:open-wallpaper', onOpenWallpaper)
     }
+  }, [])
+
+  /* The guided tour opens and closes the sidebar menus on its steps. */
+  useEffect(() => {
+    function onTutorialExpand(event: Event) {
+      const target = (event as CustomEvent<string>).detail
+      setTip((current) => (current ? { ...current, open: false } : current))
+      setWallpaperOpen(false)
+      setWidgetsOpen(false)
+      if (target === 'more') {
+        setLogoOpen(false)
+        const button = document.querySelector<HTMLElement>('.sidebar__pages .side-page[aria-label="More pages"]')
+        setMoreTop(button ? button.getBoundingClientRect().top : 220)
+        return
+      }
+      setMoreTop(null)
+      setLogoOpen(target === 'logo')
+    }
+    window.addEventListener(TUTORIAL_SIDEBAR_EVENT, onTutorialExpand)
+    return () => window.removeEventListener(TUTORIAL_SIDEBAR_EVENT, onTutorialExpand)
   }, [])
   const music = useSyncExternalStore(subscribeMusicPlayer, getMusicPlayer, getMusicPlayer)
   const track = trackOf(music)

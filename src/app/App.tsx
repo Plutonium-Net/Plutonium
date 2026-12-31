@@ -12,6 +12,14 @@ import Dashboard, { type DashTab } from '@/shell/dashboard'
 import Sliders from '@/shell/sliders'
 import Launcher from '@/shell/launcher'
 import AccountDialog from '@/shell/account-dialog'
+import Tutorial from '@/ui/tutorial'
+import {
+  markTutorialSeen,
+  TUTORIAL_REQUEST_EVENT,
+  TUTORIAL_SIDEBAR_EVENT,
+  type TutorialExpand,
+  type TutorialRequest,
+} from '@/lib/tutorial'
 import AddressBar from '@/shell/address-bar'
 import PageFrame from '@/shell/page-frame'
 import { useTabs } from '@/shell/use-tabs'
@@ -75,6 +83,8 @@ export default function App() {
     selectTab,
     closeTab,
     restoreTabs,
+    hideTabs,
+    restoreHiddenTabs,
     navigate,
     back,
     forward,
@@ -98,6 +108,10 @@ export default function App() {
   const [slidersOpen, setSlidersOpen] = useState(false)
   const [accountMenuTop, setAccountMenuTop] = useState<number | null>(null)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [tutorialOpen, setTutorialOpen] = useState(false)
+  const [tutorialRequest, setTutorialRequest] = useState<TutorialRequest | null>(null)
+  const tutorialOpenRef = useRef(false)
+  tutorialOpenRef.current = tutorialOpen
   const [reloadToken, setReloadToken] = useState(0)
   /* Per-window reload counter for the app pages. */
   const [pageKeys, setPageKeys] = useState<Record<string, number>>({})
@@ -213,6 +227,59 @@ export default function App() {
     setSlidersOpen(false)
     setAccountMenuTop(null)
   }, [])
+
+  /* Open the menu or panel that the current tour step talks about. */
+  const expandTutorial = useCallback(
+    (target: TutorialExpand) => {
+      closePopups()
+      setSlidersOpen(false)
+      setLauncherOpen(target === 'launcher')
+      if (target === 'dashboard') setDashboardTab('dashboard')
+      if (target === 'account') {
+        const anchor = document.querySelector<HTMLElement>('.side-account')
+        setAccountMenuTop(anchor ? anchor.getBoundingClientRect().top : 64)
+      }
+      window.dispatchEvent(new CustomEvent<TutorialExpand>(TUTORIAL_SIDEBAR_EVENT, { detail: target }))
+    },
+    [closePopups],
+  )
+
+  const closeTutorial = useCallback(() => {
+    setTutorialOpen(false)
+    markTutorialSeen()
+    restoreHiddenTabs()
+  }, [restoreHiddenTabs])
+
+  /* The tour starts for guests and new accounts after the lock screen leaves. */
+  useEffect(() => {
+    function onTutorialRequest(event: Event) {
+      const detail = (event as CustomEvent<TutorialRequest>).detail
+      if (detail) setTutorialRequest(detail)
+    }
+    window.addEventListener(TUTORIAL_REQUEST_EVENT, onTutorialRequest)
+    return () => window.removeEventListener(TUTORIAL_REQUEST_EVENT, onTutorialRequest)
+  }, [])
+
+  useEffect(() => {
+    if (!tutorialRequest || locked) return
+    const kind = tutorialRequest
+    closePopups()
+    setSlidersOpen(false)
+    setLauncherOpen(false)
+    setAccountOpen(false)
+    if (kind === 'restart') {
+      if (!tutorialOpenRef.current) hideTabs()
+      setTutorialOpen(false)
+    }
+    const timer = window.setTimeout(
+      () => {
+        setTutorialOpen(true)
+        setTutorialRequest(null)
+      },
+      kind === 'restart' ? 40 : 480,
+    )
+    return () => window.clearTimeout(timer)
+  }, [tutorialRequest, locked, closePopups, hideTabs])
 
   const go = useCallback(
     (input: string) => {
@@ -492,7 +559,7 @@ export default function App() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (locked) return
+      if (locked || tutorialOpen) return
       /* Alt opens the bottom launcher on a tap, not on a hold or in a combo.
          Track if another key was pressed while Alt is down. */
       if (event.key === 'Alt' && event.altKey && !event.ctrlKey && !event.shiftKey && !event.metaKey) {
@@ -544,7 +611,7 @@ export default function App() {
       }
     }
     function onKeyUp(event: KeyboardEvent) {
-      if (locked || event.key !== 'Alt') return
+      if (locked || tutorialOpen || event.key !== 'Alt') return
       if (event.ctrlKey || event.shiftKey || event.metaKey) return
       const used = altCombo.current
       altCombo.current = false
@@ -561,7 +628,7 @@ export default function App() {
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
     }
-  }, [activeId, addNewTab, closePopups, closeWindow, fullscreenId, locked, openFromLauncher, toggleFullscreen, toggleLauncher])
+  }, [activeId, addNewTab, closePopups, closeWindow, fullscreenId, locked, openFromLauncher, toggleFullscreen, toggleLauncher, tutorialOpen])
 
   const activeIsWeb = !!activeTab && isWebUrl(activeTab.url)
 
@@ -858,6 +925,7 @@ export default function App() {
       )}
 
       <AccountDialog open={accountOpen} onClose={() => setAccountOpen(false)} />
+      {tutorialOpen && <Tutorial onClose={closeTutorial} onExpand={expandTutorial} />}
       <ToastHost />
       <TransferOverlay />
       <ClipToaster />

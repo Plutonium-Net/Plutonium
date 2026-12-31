@@ -541,6 +541,19 @@ export function useTabs() {
     })
   }, [])
 
+  /* Hide every open window while the guided tour runs, then put the exact
+     windows back when the tour ends. */
+  const hiddenState = useRef<TabsState | null>(null)
+  const hideTabs = useCallback(() => {
+    hiddenState.current = stateRef.current.tabs.length ? stateRef.current : null
+    setState({ tabs: [], activeId: null })
+  }, [])
+  const restoreHiddenTabs = useCallback(() => {
+    const saved = hiddenState.current
+    hiddenState.current = null
+    if (saved) setState(saved)
+  }, [])
+
   return {
     tabs,
     activeId,
@@ -550,6 +563,8 @@ export function useTabs() {
     closeTab,
     moveTab,
     restoreTabs,
+    hideTabs,
+    restoreHiddenTabs,
     navigate,
     back,
     forward,

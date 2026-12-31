@@ -3,5 +3,6 @@
 @import "./styles/base.css";
 @import "./styles/shell.css";
 @import "./styles/lock.css";
+@import "./styles/tutorial.css";
 @import "./styles/widgets.css";
 @import "./styles/widget-layouts.css";

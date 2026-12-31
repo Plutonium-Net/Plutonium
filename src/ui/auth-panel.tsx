@@ -19,6 +19,7 @@ import {
   type OAuthProvider,
 } from '@/lib/cloud-store'
 import { pushToast } from '@/lib/toast'
+import { requestTutorial } from '@/lib/tutorial'
 import ProviderLogo from '@/ui/provider-logo'
 
 const OAUTH: { id: OAuthProvider; label: string }[] = [
@@ -506,6 +507,7 @@ export default function AuthPanel({ onDone }: { onDone?: () => void }) {
         pushToast('Signed in', 'login')
       } else {
         await signUp(email.trim(), password, name.trim())
+        requestTutorial('signup')
         pushToast('Account created', 'person_add')
       }
       setPassword('')
@@ -523,6 +525,7 @@ export default function AuthPanel({ onDone }: { onDone?: () => void }) {
     setBusy(true)
     try {
       await signInWithOAuth(provider)
+      requestTutorial('unseen')
       pushToast('Signed in', 'login')
       onDone?.()
     } catch (err) {
