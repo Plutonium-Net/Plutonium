@@ -206,7 +206,7 @@ export async function onRequest(context) {
   const session = await readSession(request, partyEnv)
   if (!session) return privateJson({ error: 'Sign in first.' }, 401)
 
-  const csrf = await hmac(partyEnv, 'csrf:' + session.uid)
+  const csrf = await hmac(partyEnv, 'csrf:' + session.uid + ':' + session.token.slice(-32))
   let response
   try {
     response = await gameServer(request, partyEnv, {

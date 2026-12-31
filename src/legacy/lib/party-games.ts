@@ -147,7 +147,12 @@ export async function partyAction(
 
 /** Same-origin path check for the game iframe from the party server. */
 export function isCourtPath(path: string | null | undefined) {
-  return typeof path === 'string' && /^\/api\/game-parties\/[A-Z2-9]{8}\/court\?/.test(path)
+  if (typeof path !== 'string') return false
+  /* Kit 2.3.0 uses /party-games/play/<code>/court. Older kits use /api/game-parties. */
+  return (
+    /^\/api\/game-parties\/[A-Z2-9]{8}\/court\?/.test(path) ||
+    /^\/party-games\/play\/[A-Z2-9]{8}\/court(?:\?|$)/.test(path)
+  )
 }
 
 export const LEAGUE_ARENAS = ['park', 'ice', 'flux', 'nightfall', 'random'] as const

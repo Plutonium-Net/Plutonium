@@ -1,6 +1,7 @@
 {
   "version": 1,
   "include": [
+    "/party-games",
     "/party-games/*",
     "/api/game-parties/*",
     "/api/party/runtime/*",

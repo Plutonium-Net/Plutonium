@@ -273,7 +273,7 @@ export default function PartyGamesPage({
       } catch (error) {
         setNotice(error instanceof Error ? error.message : 'Party unavailable. Check your account and try again.')
         if (error instanceof PartyError && error.signIn) setDirectory(null)
-        if (error instanceof PartyError && error.status === 409) void refresh()
+        if (error instanceof PartyError && (error.status === 409 || error.status === 403)) void refresh()
       } finally {
         busyRef.current = false
         setBusy(false)
@@ -467,8 +467,11 @@ export default function PartyGamesPage({
   if (mine) {
     const publicRoom = mine.visibility === 'public'
     const isLeague = mine.game === 'chirpetleague'
+    const roundMissing = mine.started && !isCourtPath(mine.path)
     const hint =
-      mine.reason ||
+      (roundMissing
+        ? 'This round did not load. Refresh the party to get the current game address.'
+        : mine.reason) ||
       (mine.players < 2
         ? 'Share your invite code or make this party public.'
         : mine.host
@@ -513,6 +516,16 @@ export default function PartyGamesPage({
           )}
 
           <div className="party-page__tools">
+            {roundMissing && (
+              <button
+                type="button"
+                className="party-page__btn is-primary"
+                onClick={() => void refresh()}
+                disabled={busy}
+              >
+                Refresh
+              </button>
+            )}
             {mine.host && (
               <button
                 type="button"
@@ -543,7 +556,7 @@ export default function PartyGamesPage({
                   type="button"
                   className="party-page__btn is-primary"
                   onClick={() => void act('start')}
-                  disabled={busy || mine.players < 2}
+                  disabled={busy || mine.players < 2 || Boolean(mine.started)}
                 >
                   Start match
                 </button>
