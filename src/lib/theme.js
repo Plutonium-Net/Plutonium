@@ -10,15 +10,17 @@ const audit = require("./audit-log");
 // is the key, so this is the file name in server_icons/ without the extension.
 // Edit these to taste.
 const THEME_COLORS = {
-    amber: 0xf5a623,
-    blue: 0x3b82f6,
-    cyan: 0x06b6d4,
-    emerald: 0x10b981,
-    fuchsia: 0xd946ef,
-    "plutonium-pink": 0xff2d78,
-    red: 0xef4444,
-    violet: 0x8b5cf6,
-    white: 0xe5e7eb,
+    "celestial-verdigris": 0x88d1fb,
+    "catppuccin-mocha": 0xb4befe,
+    "smoked-apricot": 0xff9a4d,
+    "dusk-periwinkle": 0xffffff,
+    "sanguine-obsidian": 0xa60101,
+    "ube-noir": 0xc77dff,
+    "verdant-eclipse": 0x4fbd97,
+    "sapphire-void": 0x7aa7e8,
+    "rose-quartz-noir": 0xf0a8c4,
+    "amber-nocturne": 0xdcc48e,
+    "argent-teal": 0x62c8d8,
 };
 let warnedMissingPreset = false;
 let warnedPermissions = false;
