@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isSignedIn, onAuthChange } from './cloud-store'
-import { getPref, loadPrefs, setPref } from './prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from './prefs'
 
 /* Friends permissions: switches that block what friends can do on this open
    client. Signed-in users sync through the preferences document; signed-out
@@ -134,4 +134,10 @@ onAuthChange((user) => {
     }
     adopt(normalize(remote))
   })
+})
+subscribePrefs(() => {
+  if (!isSignedIn()) return
+  const remote = getPref<unknown>(PREF)
+  if (remote === undefined) return
+  adopt(normalize(remote))
 })

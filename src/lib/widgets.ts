@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isSignedIn, onAuthChange } from './cloud-store'
-import { getPref, loadPrefs, setPref } from './prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from './prefs'
 
 /* Home screen widgets: the catalogue of 16, which ones are on the desktop,
    their sizes, and the small saved settings of the notes and timer widgets.
@@ -366,3 +366,4 @@ onAuthChange((user) => {
   if (!user) return
   void pull()
 })
+subscribePrefs(() => adopt(getPref<unknown>(PREF)))

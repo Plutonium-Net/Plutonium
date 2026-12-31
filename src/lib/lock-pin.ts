@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { onAuthChange } from './cloud-store'
-import { getPref, loadPrefs, setPref } from './prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from './prefs'
 
 /* Lock screen PIN, stored in the account preferences document so it follows
    the user between devices. A PIN is 4 to 6 digits, 0 to 9. */
@@ -62,3 +62,4 @@ onAuthChange((user) => {
   }
   void loadPrefs().then(() => adopt(getPref<unknown>(PREF)))
 })
+subscribePrefs(() => adopt(getPref<unknown>(PREF)))

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isSignedIn, onAuthChange } from './cloud-store'
-import { getPref, loadPrefs, setPref } from './prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from './prefs'
 
 /* 18+ content setting. It is edited only in Account settings. When the user
    is signed in it follows the account through the preferences document;
@@ -73,4 +73,9 @@ onAuthChange((user) => {
     const remote = getPref<unknown>(PREF)
     adopt(typeof remote === 'boolean' ? remote : false)
   })
+})
+subscribePrefs(() => {
+  if (!isSignedIn()) return
+  const remote = getPref<unknown>(PREF)
+  adopt(typeof remote === 'boolean' ? remote : false)
 })

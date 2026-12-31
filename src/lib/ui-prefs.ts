@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isSignedIn, onAuthChange } from './cloud-store'
-import { getPref, loadPrefs, setPref } from './prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from './prefs'
 
 /* Shell look and device switches: blur, motion, eco mode, volume, screen
    brightness and night light. They map to the root data attributes and the
@@ -137,3 +137,4 @@ onAuthChange((user) => {
   if (!user) return
   void pull()
 })
+subscribePrefs(() => adopt(getPref<unknown>(PREF)))

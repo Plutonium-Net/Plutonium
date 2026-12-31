@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { onAuthChange } from './cloud-store'
-import { getPref, loadPrefs, setPref } from './prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from './prefs'
 import { clearCurrentWallpaper, clearWallpaperThemeOverride, getWallpaperEngineState } from './wallpaper-engine'
 
 /* Preset colour schemes, like `caelestia scheme set`. Each id matches a
@@ -189,3 +189,4 @@ onAuthChange((user) => {
   if (!user) return
   void loadPrefs().then(() => adopt(getPref<unknown>(PREF)))
 })
+subscribePrefs(() => adopt(getPref<unknown>(PREF)))

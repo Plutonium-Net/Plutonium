@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isSignedIn, onAuthChange } from './cloud-store'
-import { getPref, loadPrefs, setPref } from './prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from './prefs'
 
 /* Quick links on the search start page. Users can remove the default links,
    add their own, and the list syncs with the account through preferences. */
@@ -167,3 +167,4 @@ onAuthChange((user) => {
   if (!user) return
   void pull()
 })
+subscribePrefs(() => adopt(getPref<unknown>(PREF)))

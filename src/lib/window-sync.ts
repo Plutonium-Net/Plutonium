@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { onAuthChange } from './cloud-store'
-import { getPref, loadPrefs, setPref } from './prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from './prefs'
 import type { Slot, ThreeLayout } from '@/app/win-geom'
 
 /* Cloud copy of the open windows: which tabs are open, which one is active,
@@ -108,3 +108,4 @@ onAuthChange((user) => {
   if (!user) return
   loadCloud()
 })
+subscribePrefs(() => adopt(getPref<unknown>(PREF)))

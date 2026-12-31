@@ -1,5 +1,5 @@
 import { onAuthChange } from '@/lib/cloud-store'
-import { getPref, loadPrefs, setPref } from '@/lib/prefs'
+import { getPref, loadPrefs, setPref, subscribePrefs } from '@/lib/prefs'
 
 export type PerformanceFeatureId =
   | 'simpleGlass'
@@ -162,3 +162,4 @@ onAuthChange((user) => {
   if (!user) return
   void loadPrefs().then(() => adopt(getPref<boolean>(ENABLED_PREF), getPref<unknown>(FEATURES_PREF)))
 })
+subscribePrefs(() => adopt(getPref<boolean>(ENABLED_PREF), getPref<unknown>(FEATURES_PREF)))
