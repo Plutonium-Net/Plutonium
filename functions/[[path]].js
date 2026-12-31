@@ -181,7 +181,7 @@ export async function onRequest(context) {
     request.method === 'GET' &&
     (url.pathname === '/party-games/widget.js' || url.pathname === '/party-games/party-games.css')
   ) {
-    return env.ASSETS.fetch(request)
+    return context.env.ASSETS.fetch(request)
   }
 
   // /party-games is a page in the Plutonium desktop. Let the SPA open it.
@@ -190,7 +190,7 @@ export async function onRequest(context) {
     (url.pathname === '/party-games' || url.pathname === '/party-games/') &&
     (request.headers.get('Accept') || '').includes('text/html')
   ) {
-    return env.ASSETS.fetch(new Request(new URL('/', url), { method: 'GET', headers: { Accept: 'text/html' } }))
+    return context.env.ASSETS.fetch(new Request(new URL('/', url), { method: 'GET', headers: { Accept: 'text/html' } }))
   }
 
   const config = partyConfig(context.env)
@@ -198,21 +198,21 @@ export async function onRequest(context) {
     console.error('CHIRP_PARTY_KEY is missing or invalid for this deployment.')
     return privateJson({ error: 'Game server key is not set for this deployment.' }, 503)
   }
-  const env = Object.assign(Object.create(context.env), {
+  const partyEnv = Object.assign(Object.create(context.env), {
     CHIRP_PARTY_KEY: config.key,
     CHIRP_PARTY_ORIGIN: config.origin,
   })
 
-  const session = await readSession(request, env)
+  const session = await readSession(request, partyEnv)
   if (!session) return privateJson({ error: 'Sign in first.' }, 401)
 
-  const csrf = await hmac(env, 'csrf:' + session.uid)
+  const csrf = await hmac(partyEnv, 'csrf:' + session.uid)
   let response
   try {
-    response = await gameServer(request, env, {
+    response = await gameServer(request, partyEnv, {
       playerId: session.uid,
       csrf,
-      files: env.ASSETS,
+      files: partyEnv.ASSETS,
     })
   } catch {
     console.error('Party upstream request failed.')
@@ -222,7 +222,7 @@ export async function onRequest(context) {
 
   if (session.fresh && request.method === 'GET' && url.pathname === '/party-games/directory' && response.ok) {
     const headers = new Headers(response.headers)
-    headers.append('Set-Cookie', await sessionCookie(session, env))
+    headers.append('Set-Cookie', await sessionCookie(session, partyEnv))
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
   }
   return response
