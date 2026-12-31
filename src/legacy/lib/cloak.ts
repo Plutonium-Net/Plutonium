@@ -1,5 +1,5 @@
 import { onAuthChange } from '@/lib/cloud-store'
-import { getPref, loadPrefs, setPref, subscribePrefs } from '@/lib/prefs'
+import { getPref, loadPrefs, setPref } from '@/lib/prefs'
 
 export type CloakScope = 'tab' | 'global'
 
@@ -94,4 +94,3 @@ onAuthChange((user) => {
   if (!user) return
   void loadPrefs().then(() => adopt(getPref<unknown>(PREF_KEY)))
 })
-subscribePrefs(() => adopt(getPref<unknown>(PREF_KEY)))
