@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="plu-mark" viewBox="55 46 190 216" width="270" height="278" role="img" aria-label="Plutonium">
+  <style>
+    /* Plutonium "P" mark, traced from icon-white.png. White, so it can sit
+       in an image on any dark screen. */
+    .plu-mark path {
+      fill: #fff;
+    }
+  </style>
+  <path d="M79.5 51.7L169.6 51.7C235.1 51.7 239.5 96.9 239.5 114.3C239.5 164.6 184.3 176.8 172.7 176.8L110.4 176.8Q107.1 176.8 107.1 180.4L107.1 220.6L60.5 256.8L60.2 158A22 22 0 0 1 82.2 136L168.6 136C199.3 136 199.5 93.7 170.3 93.7L60.2 93.7L60.2 71A19.3 19.3 0 0 1 79.5 51.7Z"/>
+</svg>
