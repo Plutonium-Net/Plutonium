@@ -1,5 +1,6 @@
 import { handlesParty, gameServer } from '../Chirp-Party-Kit/game-worker.mjs';
 import { verifyToken } from '../lib/token.js';
+import { createPartySend } from '../lib/party-3kh0.js';
 
 /*
  * Chirp Party Kit 2.4.4, Your server adapter.
@@ -17,6 +18,7 @@ const ORIGIN_RE = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,63}$/;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const tokenCache = new Map();
+const send = createPartySend();
 
 // The browser files (party-games.html, party-games.css, widget.js) are served
 // by Pages on the same site origin, so the Worker does not serve them.
@@ -63,16 +65,6 @@ export async function handle(request, env, url, path) {
     const headers = new Headers(response.headers);
     headers.append('Set-Cookie', await sessionCookie(session, partyEnv));
     response = new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-  }
-  return response;
-}
-
-// Workers reject redirect: 'error', so use 'manual' before the upstream fetch.
-async function send(input, init = {}) {
-  const options = init.redirect === 'error' ? { ...init, redirect: 'manual' } : init;
-  const response = await fetch(input, options);
-  if (!response.ok) {
-    console.error('[party] upstream', new URL(String(input)).pathname, response.status);
   }
   return response;
 }
