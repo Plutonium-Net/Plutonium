@@ -5,6 +5,7 @@ import { useHideCursor } from '@/lib/custom-cursor'
 import {
   fetchPartyDirectory,
   isCourtPath,
+  PARTY_API,
   LEAGUE_ARENAS,
   partyAction,
   PartyError,
@@ -216,7 +217,7 @@ export default function PartyGamesPage({
   const roomVersion = mine?.version ?? 0
   useEffect(() => {
     if (!user || !roomCode || typeof EventSource === 'undefined') return undefined
-    const events = new EventSource(`/api/game-parties/${roomCode}/events`)
+    const events = new EventSource(`${PARTY_API}/api/game-parties/${roomCode}/events`, { withCredentials: true })
     let queued = 0
     const update = () => {
       window.clearTimeout(queued)

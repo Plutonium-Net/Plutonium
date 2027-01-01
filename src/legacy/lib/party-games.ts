@@ -1,7 +1,12 @@
 import { getAuthHeader } from '@/lib/cloud-store'
 
-/* ChirpPartyKit JSON endpoints, served on this origin by the Pages Function
-   in functions/[[path]].js. The server key stays on the server. */
+/* ChirpPartyKit JSON endpoints, served by the API Worker at api.plutoniumnet.work.
+   The server key stays on the server. The static party page, CSS and widget stay
+   on this site in public/party-games. */
+
+export const PARTY_API = (
+  (import.meta.env.VITE_PARTY_API as string | undefined)?.trim() || 'https://api.plutoniumnet.work'
+).replace(/\/+$/, '')
 
 export type PartyGame = {
   id: string
@@ -98,10 +103,10 @@ export async function fetchPartyDirectory(): Promise<PartyDirectory> {
   const auth = await getAuthHeader()
   let response: Response
   try {
-    response = await fetch('/party-games/directory', {
+    response = await fetch(`${PARTY_API}/party-games/directory`, {
       headers: { Accept: 'application/json', ...auth },
       cache: 'no-store',
-      credentials: 'same-origin',
+      credentials: 'include',
       redirect: 'error',
       signal: AbortSignal.timeout(12000),
     })
@@ -124,7 +129,7 @@ export async function partyAction(
   const auth = await getAuthHeader()
   let response: Response
   try {
-    response = await fetch(`/party-games/room/${encodeURIComponent(action)}`, {
+    response = await fetch(`${PARTY_API}/party-games/room/${encodeURIComponent(action)}`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -134,7 +139,7 @@ export async function partyAction(
       },
       body: JSON.stringify(body),
       cache: 'no-store',
-      credentials: 'same-origin',
+      credentials: 'include',
       redirect: 'error',
       signal: AbortSignal.timeout(12000),
     })
@@ -145,13 +150,20 @@ export async function partyAction(
   return { mine: data.mine ?? null }
 }
 
-/** Same-origin path check for the game iframe from the party server. */
+/** Court path check for the game iframe from the party server. */
 export function isCourtPath(path: string | null | undefined) {
-  if (typeof path !== 'string') return false
+  if (typeof path !== 'string' || !path) return false
+  let url: URL
+  try {
+    url = new URL(path, typeof location !== 'undefined' ? location.origin : PARTY_API)
+  } catch {
+    return false
+  }
+  if (url.origin !== PARTY_API && (typeof location === 'undefined' || url.origin !== location.origin)) return false
   /* Kit 2.3.0 uses /party-games/play/<code>/court. Older kits use /api/game-parties. */
   return (
-    /^\/api\/game-parties\/[A-Z2-9]{8}\/court\?/.test(path) ||
-    /^\/party-games\/play\/[A-Z2-9]{8}\/court(?:\?|$)/.test(path)
+    /^\/api\/game-parties\/[A-Z2-9]{8}\/court\?/.test(url.pathname) ||
+    /^\/party-games\/play\/[A-Z2-9]{8}\/court(?:\?|$)/.test(url.pathname)
   )
 }
 

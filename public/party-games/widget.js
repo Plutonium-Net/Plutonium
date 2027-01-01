@@ -1,4 +1,5 @@
 (()=>{
+  const API='https://api.plutoniumnet.work'
   const layout="<main data-party-network aria-label=\"Chirp multiplayer\">\n<header><div><span>Chirp Parties</span><h1>Multiplayer</h1></div><input aria-label=\"Search games and sites\" type=\"search\" placeholder=\"Search games and sites\"></header>\n<p role=\"status\">Looking for games\u2026</p>\n<section data-guest hidden></section>\n<section data-room hidden></section>\n<div data-directory hidden>\n<section><div class=\"directory-bar\"><h2>Public parties <small data-total></small></h2><button type=\"button\" data-refresh>Refresh</button></div><div data-rooms class=\"tiles\"></div></section>\n<section><h2>Start a game</h2><p>New parties are private. You can list yours from the party menu.</p>\n<form hidden><input placeholder=\"Private code\" required maxlength=\"8\" pattern=\"[A-Za-z2-9]{8}\" aria-label=\"Private party code\"><button>Join with code</button></form>\n<div class=\"tiles\" data-games></div></section>\n</div>\n<dialog><header><b></b><button data-close>Close</button></header></dialog>\n</main>"
   function mount(root,compact=false){
   if(compact)root.dataset.compact=''
@@ -25,7 +26,7 @@
     finally{busy=false}
   }
   async function api(url,body){
-    const response=await fetch('/party-games/'+url,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000),...(body?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},body:JSON.stringify(body)}:{})})
+    const response=await fetch(API+'/party-games/'+url,{credentials:'include',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000),...(body?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},body:JSON.stringify(body)}:{})})
     if(response.status===401||response.status===403)throw Object.assign(Error('Sign in on this site and refresh the party list.'),{signIn:true})
     if(!response.ok)throw Error((await response.json().catch(()=>null))?.error||'Party unavailable. Check your account and try again.')
     return response.json()
@@ -38,7 +39,7 @@
     draw()
   }
   async function visitor(op,body={}){
-    const response=await fetch('/party-games/visit/'+op,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json','X-Party-Seat':access},body:JSON.stringify(body),signal:AbortSignal.timeout(11000)})
+    const response=await fetch(API+'/party-games/visit/'+op,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json','X-Party-Seat':access},body:JSON.stringify(body),signal:AbortSignal.timeout(11000)})
     if(!response.ok){
       if(op==='state'&&[403,409,410].includes(response.status))finish('This seat has closed. Reopen the party list.')
       throw Error('That action is unavailable. Check the room and try again.')
@@ -72,7 +73,7 @@
   }
   function leaveGuest(){
     if(!access)return
-    fetch('/party-games/visit/leave',{method:'POST',body:'{}',credentials:'omit',redirect:'error',keepalive:true,headers:{'Content-Type':'application/json','X-Party-Seat':access}}).catch(()=>{})
+    fetch(API+'/party-games/visit/leave',{method:'POST',body:'{}',credentials:'omit',redirect:'error',keepalive:true,headers:{'Content-Type':'application/json','X-Party-Seat':access}}).catch(()=>{})
     access=''
   }
   function frame(src,title){
@@ -133,7 +134,7 @@
     watched=code
     clearTimeout(queued)
     if(!code||!window.EventSource)return
-    events=new EventSource('/api/game-parties/'+code+'/events')
+    events=new EventSource(API+'/api/game-parties/'+code+'/events',{withCredentials:true})
     function update(){
       clearTimeout(queued)
       queued=setTimeout(refresh,80)
@@ -213,7 +214,8 @@
     let next=current
     if(current&&current.getAttribute('src')!==me.path){current.remove();next=null}
     if(me.started&&me.path){
-      if(!/^\/api\/game-parties\/[A-Z2-9]{8}\/court\?/.test(me.path))throw Error('Refresh your game.')
+      const local=me.path?.startsWith(API)?me.path.slice(API.length):me.path
+      if(!/^\/api\/game-parties\/[A-Z2-9]{8}\/court\?/.test(local))throw Error('Refresh your game.')
       if(!next){
         next=frame(me.path,me.title)
         next.addEventListener('load',()=>{
