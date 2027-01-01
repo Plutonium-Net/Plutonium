@@ -52,7 +52,7 @@ zone_name = "plutoniumnet.work"
 pattern   = "plutoniumnet.work/chirpetleague/web/*"
 zone_name = "plutoniumnet.work"
 [[routes]]
-pattern   = "plutoniumnet.work/work/play/chirpetleague"
+pattern   = "plutoniumnet.work/work/play/chirpetleague*"
 zone_name = "plutoniumnet.work"
 [[routes]]
 pattern   = "plutoniumnet.work/api/solo/granny28/*"
