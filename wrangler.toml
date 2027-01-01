@@ -12,6 +12,43 @@ crons = ["0 4 * * *"]
 pattern   = "api.plutoniumnet.work/*"
 zone_name = "plutoniumnet.work"
 
+# Multiplayer game server on the main site origin. Only the game server paths
+# go to this Worker; the static party files (widget.js, party-games.css,
+# party-games.html) and the rest of the site stay on Pages.
+[[routes]]
+pattern   = "plutoniumnet.work/party-games/directory"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/party-games/room/*"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/party-games/play/*"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/api/game-parties/*"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/api/party/runtime/*"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/api/chirpetleague/profile"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/game-assets/*"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/game-party-ui/*"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/chirpetleague/web/*"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/work/play/chirpetleague"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/api/solo/granny28/*"
+zone_name = "plutoniumnet.work"
+
 [assets]
 directory = "./public"
 

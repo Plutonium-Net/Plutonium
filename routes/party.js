@@ -4,10 +4,12 @@ import { verifyToken } from '../lib/token.js';
 /*
  * Multiplayer game server (Chirp Party Kit).
  *
- * This Worker now owns the server side of the games on the approved site
- * origin: it verifies the player's session (Firebase ID token or signed cookie),
- * checks CSRF and origin, and talks to Chirp with CHIRP_PARTY_KEY from this
- * Worker's secrets. The static party page, CSS and widget stay on the main site.
+ * This Worker owns the server side of the games on the approved site origin:
+ * zone routes send the game paths on the main site to this Worker, so the
+ * widget, the game frame and the game API share the main site origin. It
+ * verifies the player's session (Firebase ID token or signed cookie), checks
+ * CSRF and origin, and talks to Chirp with CHIRP_PARTY_KEY from this Worker's
+ * secrets. The static party page, CSS and widget stay on the main site.
  */
 
 const COOKIE_NAME = 'plu_party_session';
@@ -74,7 +76,7 @@ export async function handle(request, env, url, path) {
       csrf,
       files: noFiles,
       appOrigin: site,
-      base: url.origin,
+      base: '',
     });
   } catch (err) {
     console.error('[party] request failed', err && err.message ? err.message : err);
