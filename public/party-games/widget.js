@@ -44,14 +44,14 @@
   }
   function report(me){
     const current=me?.code||access||''
-    const change=me?JSON.stringify([current,me.game,me.round,me.players,me.visibility,me.phase,me.started,me.map,me.roster?.map(m=>[m.name,m.site,m.host])]):''
+    const change=me?JSON.stringify([current,me.game,me.round,me.players,me.visibility,me.phase,me.started,me.practice,me.map,me.roster?.map(m=>[m.name,m.site,m.host])]):''
     const id=me?.started?JSON.stringify([current,me.game,me.round,me.heat??0]):''
     if(observed!==current)roundKey=''
     const transition=change!==prior,start=id&&id!==roundKey
     observed=current
     prior=change
     roundKey=id
-    const data=me?{joined:true,game:me.game,title:me.title,round:me.round??1,players:me.players,visibility:me.visibility,host:!!me.host,started:!!me.started}:{joined:false}
+    const data=me?{joined:true,game:me.game,title:me.title,round:me.round??1,players:me.players,visibility:me.visibility,host:!!me.host,started:!!me.started,practice:!!me.practice}:{joined:false}
     if(transition)fire('party-change',data)
     if(start)fire('round-start',{...data,heat:me.heat??0})
   }
@@ -237,8 +237,60 @@
   }
   signal.addEventListener('abort',()=>{audio?.close().catch(()=>{});resetSocial()},{once:true})
   const closeChat=find('[data-chat-close]')
+  const bar=make('div')
+  bar.setAttribute('data-game-tools','')
+  const floating=make('button'),members=make('button','Party'),exit=make('button')
+  for(const button of [floating,members,exit])button.type='button'
+  floating.setAttribute('aria-label','Party chat')
+  floating.setAttribute('data-floating-chat','')
+  floating.hidden=true
+  exit.setAttribute('aria-label','Exit fullscreen')
+  exit.title='Exit fullscreen'
+  floating.title='Party chat'
+  members.setAttribute('aria-expanded','false')
+  function glyph(b,d){
+    const ns='http://www.w3.org/2000/svg'
+    const svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path')
+    svg.setAttribute('viewBox','0 0 24 24')
+    svg.setAttribute('aria-hidden','true')
+    p.setAttribute('d',d)
+    svg.append(p)
+    b.append(svg)
+  }
+  glyph(floating,'M21 11.5a9 9 0 0 1-9 8.5 9 9 0 0 1-4-.8L3 21l1.5-4.9A8 8 0 0 1 3 11.5a9 8.5 0 0 1 18 0ZM8.5 10h7m-7 4h4')
+  glyph(exit,'M9 4v5H4m11-5v5h5m-5 11v-5h5M9 20v-5H4')
+  bar.append(floating,members,exit)
+  live.append(bar)
+  function partyMenu(on){
+    live.toggleAttribute('data-controls-open',on)
+    members.setAttribute('aria-expanded',String(on))
+    if(on)showChat(false)
+  }
+  function full(){return live.matches(':fullscreen')||live.getRootNode().fullscreenElement===live}
+  let previousChat
+  function fullChange(){
+    if(full()&&previousChat===undefined){
+      previousChat=expanded
+      showChat(false)
+      partyMenu(false)
+    }else if(!full()&&previousChat!==undefined){
+      partyMenu(false)
+      showChat(previousChat)
+      previousChat=undefined
+    }
+  }
+  document.addEventListener('fullscreenchange',fullChange,{signal})
+  exit.onclick=()=>document.exitFullscreen?.().catch(()=>{})
+  members.onclick=()=>partyMenu(!live.hasAttribute('data-controls-open'))
+  floating.onclick=()=>{
+    partyMenu(false)
+    showChat(!expanded)
+    if(expanded)text.focus({preventScroll:true})
+    else room.querySelector('iframe')?.focus()
+  }
   if(chatOnly)closeChat.hidden=true
   function showChat(show){
+    if(show&&live.hasAttribute('data-controls-open'))partyMenu(false)
     expanded=chatOnly||show
     if(!expanded&&thread){typing(false);if(pickerId)endPicker()}
     chat.hidden=!expanded||!thread
@@ -255,6 +307,10 @@
     const number=(state?.mine?.messages||[]).filter(m=>!m.me&&m.id>read).length
     toggle.textContent=number?'Party chat · '+number:'Party chat'
     toggle.setAttribute('data-unread',number?'yes':'no')
+    floating.hidden=!thread
+    floating.setAttribute('aria-expanded',String(!chat.hidden))
+    floating.dataset.count=number?String(number):''
+    floating.setAttribute('aria-label',chat.hidden?toggle.textContent:'Close party chat')
     toggle.setAttribute('aria-expanded',String(!chat.hidden))
   }
   function chatButton(actions){
@@ -266,11 +322,12 @@
     actions.append(toggle)
     updateChatButton()
   }
-  closeChat.onclick=()=>{showChat(false);toggle?.focus()}
+  closeChat.onclick=()=>{showChat(false);(full()?floating:toggle)?.focus()}
   function resetChat(){
     resetSocial()
     thread=lastChat=''
     retry=toggle=null
+    floating.hidden=true
     read=0
     sending=false
     notice.textContent=text.value=''
@@ -358,8 +415,22 @@
     loading.hidden=true
     frame.removeAttribute('data-pending')
     reason.textContent=code
-    faultText.textContent=issues[code]
+    const practice=frame.hasAttribute('data-practice')
+    problem.querySelector('strong').textContent=practice?'Practice paused':'Game interrupted'
+    faultText.textContent=practice?'You can retry practice or keep waiting here. Your invite still works.':issues[code]
     problem.hidden=false
+  }
+  function sourceFor(me){
+    if(!me?.server||!/^[A-Z2-9]{8}$/.test(me.code))return null
+    const src=me.started?me.path:me.practice?me.practicePath:null
+    if(!src)return null
+    const url=new URL(src,location.origin)
+    const base='/api/game-parties/'+me.code
+    const names=me.started?[base+'/court','/party-games/play/'+me.code+'/court']:[base+'/wait']
+    if(!src.startsWith('/')||url.origin!==location.origin||!names.includes(url.pathname)||url.hash||
+      url.searchParams.get('round')!==String(me.round)||(me.started?url.searchParams.get('match')!==me.code:
+      url.searchParams.get('practice')!=='1'||url.searchParams.has('match')))throw Error('Refresh your party.')
+    return src
   }
   function supervise(f){
     clearProblem()
@@ -379,11 +450,11 @@
           try{result=JSON.parse(doc.body?.textContent||'')}catch{}
           return explain(result?.code||(['Sign in first.','Unauthorized'].includes(result?.error)?'SIGN_IN':'FRAME_UNAVAILABLE'),f)
         }
-        if(!doc.querySelector('script[src*="/api/party/runtime/"],canvas'))return explain('FRAME_UNAVAILABLE',f)
+        if(!doc.querySelector(f.hasAttribute('data-practice')?'script,canvas':'script[src*="/api/party/runtime/"],canvas'))return explain('FRAME_UNAVAILABLE',f)
         clearProblem()
         f.removeAttribute('data-pending')
         f.hidden=false
-        if(state?.mine?.connected===false){
+        if(!f.hasAttribute('data-practice')&&state?.mine?.connected===false){
           gameTimer=setTimeout(()=>{
             if(state?.mine?.connected===false)explain('SOCKET_WAIT',f)
           },35000)
@@ -399,10 +470,10 @@
     if(closed)return
     state=next
     draw()
-    if(before&&room.contains(before)&&next.mine?.path===before.getAttribute('src')){
+    if(before&&room.contains(before)&&sourceFor(next.mine)===before.getAttribute('src')){
       before.hidden=false
       supervise(before)
-      before.src=next.mine.path
+      before.src=sourceFor(next.mine)
     }
   }
   find('[data-retry]').onclick=()=>execute(reconnect)
@@ -556,6 +627,7 @@
       if(liveGame)liveGame.hidden=false
       clearProblem()
     }
+    members.textContent=me.game==='chirpetleague'&&!me.started&&me.host&&me.players>1?'Party · Start match':'Party · '+me.players
     const sig=JSON.stringify({...me,messages:null,typing:null,activity:null,version:null,connected:null})
     if(sig===roomKey)return
     roomKey=sig
@@ -619,16 +691,27 @@
     }
     chatButton(controls)
     const current=room.querySelector('iframe')
+    const src=sourceFor(me)
     let next=current
-    if(current&&current.getAttribute('src')!==me.path){clearProblem();current.remove();next=null}
-    if(me.started&&me.path){
-      if(!/^\/(?:api\/game-parties|party-games\/play)\/[A-Z2-9]{8}\/court\?/.test(me.path)||me.path.split('/')[3]!==me.code)throw Error('Refresh your game.')
+    if(current&&current.getAttribute('src')!==src){
+      clearProblem()
+      current.remove()
+      next=null
+      partyMenu(false)
+    }
+    if(src){
       if(!next){
-        next=frame(me.path,me.title)
+        next=frame(src,me.title+(me.practice?' · Practice':''))
+        next.toggleAttribute('data-practice',me.practice)
         supervise(next)
       }
-      controls.append(action('Fullscreen',()=>next.requestFullscreen()),action('Reconnect',reconnect))
-    }
+      if(live.requestFullscreen&&document.fullscreenEnabled!==false){
+        const button=action('Fullscreen',()=>live.requestFullscreen())
+        button.setAttribute('data-expand','')
+        controls.append(button)
+      }
+      controls.append(action('Reconnect',reconnect))
+    }else if(full())exit.click()
     const leave=action(me.host?'End party':'Leave party',async()=>{
       if(!me.host||me.players<2||confirm('End this party for everyone?')){await act('leave');last=''}
     })
@@ -641,9 +724,14 @@
       room.replaceChildren(panel)
     }
     panel.replaceChildren(top,roster,controls)
-    if(!me.started){
+    if(me.practice){
+      const note=make('p',me.game==='chirpetleague'?'Free play stays open until the host starts the match.':'Play solo while you wait. The match opens when another player joins.')
+      note.setAttribute('data-practice-note','')
+      panel.append(note)
+    }else if(!me.started){
       panel.append(make('p',me.reason||(me.players<2?'Share your invite code or make this party public.':me.host?'Choose an arena and start when everyone is ready.':'Waiting for the host to start.')))
-    }else if(next&&!room.contains(next))room.append(next)
+    }
+    if(next&&!room.contains(next))room.append(next)
   }
   window.addEventListener('message',e=>{
     const game=room.querySelector('iframe')
@@ -653,7 +741,10 @@
       chat.scrollIntoView({block:'nearest'})
     }
     if(e.data?.type==='chirpetleague:load-error')explain('GAME_UNAVAILABLE',game)
-    if(e.data?.type==='chirpetleague:leave')execute(()=>act('leave'))
+    if(e.data?.type==='chirpetleague:leave'){
+      if(game.hasAttribute('data-practice')){if(full())partyMenu(true);else room.scrollIntoView({block:'nearest'})}
+      else execute(()=>act('leave'))
+    }
   },{signal})
 
 
@@ -665,6 +756,7 @@
     const active=!!me&&!secondary
     live.hidden=!active
     if(!active){
+      if(full())exit.click()
       if(roomKey)last=''
       if(thread)resetChat()
       clearProblem()
@@ -828,7 +920,7 @@
       const shadow=this.shadowRoot||this.attachShadow({mode:'open'})
       const css=document.createElement('link'),template=document.createElement('template')
       css.rel='stylesheet'
-      css.href='/party-games/party-games.css?v=243'
+      css.href='/party-games/party-games.css?v=244'
       template.innerHTML=layout
       shadow.replaceChildren(css,template.content.cloneNode(true))
       const root=shadow.querySelector('[data-party-network]')

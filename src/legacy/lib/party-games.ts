@@ -1,8 +1,8 @@
 import { getAuthHeader } from '@/lib/cloud-store'
 
-/* ChirpPartyKit JSON endpoints, served same-origin by the API Worker through
-   zone routes on this site (game paths only). The server key stays on the
-   server. The static party page, CSS and widget stay on this site in
+/* Chirp Party Kit 2.4.4 JSON endpoints, served same-origin by the API Worker
+   through zone routes on this site (game paths only). The server key stays on
+   the server. The static party page, CSS and widget stay on this site in
    public/party-games. */
 
 const PARTY_API = ((import.meta.env.VITE_PARTY_API as string | undefined)?.trim() || '').replace(/\/+$/, '')

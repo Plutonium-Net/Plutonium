@@ -4,7 +4,7 @@ import { fetchPartyDirectory, type PartyGame } from '@/legacy/lib/party-games'
 import './party-games-page.css'
 
 /*
- * The multiplayer UI is the official Chirp Party Kit 2.4.3 widget
+ * The multiplayer UI is the official Chirp Party Kit 2.4.4 widget
  * (`<chirp-parties>`), loaded from /party-games/widget.js on this site.
  * This component gates it behind the Plutonium account, primes the API
  * Worker session cookie with the Bearer token, and keeps the games hub
@@ -12,7 +12,7 @@ import './party-games-page.css'
  */
 
 /* Versioned URL so a cached old widget build is never loaded after a kit update. */
-const WIDGET_SRC = '/party-games/widget.js?v=243'
+const WIDGET_SRC = '/party-games/widget.js?v=244'
 let widgetLoad: Promise<void> | null = null
 
 function loadWidget(): Promise<void> {
