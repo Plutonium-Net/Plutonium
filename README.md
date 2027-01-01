@@ -31,7 +31,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/title` | GET, HEAD | Page title lookup and cache |
 | `/search` | GET, HEAD | Web search through Exa (DuckDuckGo Lite fallback) |
 | `/admin/reload` | GET, HEAD | Reload every open client signed in with one user ID |
-| `/party/*` | GET, POST, WebSocket | Chirp multiplayer upstream proxy; the site's Pages Function calls it with the player's token |
+| `/party-games/*`, `/api/game-parties/*`, `/game-assets/*` and related paths | GET, POST, WebSocket | Chirp multiplayer game server (session, CSRF, key, assets, sockets) |
 
 ### Firebase gateway
 
@@ -41,9 +41,9 @@ Chirp is a custom provider. Sign in uses Chirp Partner Connect at `https://chirp
 
 `/firestore/*` and `/rtdb/*` forward to the project's REST endpoints, so the browser never holds privileged credentials. Requests that act on a user's data carry a Firebase ID token as a bearer token and the Worker verifies it with `lib/token.js`.
 
-### Multiplayer proxy
+### Multiplayer games
 
-`/party/*` forwards multiplayer game calls to Chirp's partner API (`/api/party-partners/v1`). It accepts `GET` and `POST` for `directory`, `launch` and `play/*` (including game resources and WebSocket upgrades). The caller sends a Firebase ID token as a bearer token; the Worker verifies it, adds `CHIRP_PARTY_KEY`, derives the site player reference and forwards the call. This keeps the multiplayer key in this Worker's secrets instead of the Pages project.
+This Worker serves the Chirp multiplayer game paths (`/party-games/*`, `/api/game-parties/*`, `/api/party/runtime/*`, `/api/chirpetleague/profile`, `/game-assets/*`, `/game-party-ui/*`, `/chirpetleague/web/*`, `/work/play/chirpetleague`, `/api/solo/granny28/*`). The static party page, CSS and widget stay on the main site; the page and app call this Worker directly with credentials. Sessions use a Firebase ID token (`Authorization: Bearer`) or the signed `plu_party_session` cookie, and `CHIRP_PARTY_KEY` stays in this Worker's secrets. The site origin comes from `SITE_URL` (default `https://plutoniumnet.work`), and the approved origin plus local development origins are allowed by CORS.
 
 ### AI
 

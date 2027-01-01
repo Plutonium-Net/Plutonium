@@ -1,87 +1,118 @@
-import { json, fail } from '../lib/responses.js';
+import { handlesParty, gameServer } from '../lib/chirp-party-kit/game-worker.mjs';
 import { verifyToken } from '../lib/token.js';
 
 /*
- * Proxy for the Chirp multiplayer game server.
+ * Multiplayer game server (Chirp Party Kit).
  *
- * The site's Pages Function (functions/[[path]].js) verifies the player's
- * session and forwards each upstream call here with the player's Firebase ID
- * token in the Authorization header. This Worker holds CHIRP_PARTY_KEY in its
- * own secrets, verifies the token again, derives the site player reference and
- * forwards the call to Chirp. The key never leaves this deployment.
+ * This Worker now owns the server side of the games on the approved site
+ * origin: it verifies the player's session (Firebase ID token or signed cookie),
+ * checks CSRF and origin, and talks to Chirp with CHIRP_PARTY_KEY from this
+ * Worker's secrets. The static party page, CSS and widget stay on the main site.
  */
 
-const ROOT = '/api/party-partners/v1';
+const COOKIE_NAME = 'plu_party_session';
+const COOKIE_MAX_AGE = 3600;
+const DEFAULT_SITE = 'https://plutoniumnet.work';
 const ORIGIN_RE = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,63}$/;
-const PLAY_PATH_RE = /^\/play\/[A-Za-z0-9/_.-]+$/;
+const LOCAL_DEV_RE = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
+const KEY_RE = /^cpg_[\w-]{43}$/;
 const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 const tokenCache = new Map();
 
-export async function handle(request, env, url, subpath) {
-  const noStore = { 'Cache-Control': 'private, no-store' };
+const noFiles = {
+  fetch: () => new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } }),
+};
 
-  if (request.method !== 'GET' && request.method !== 'POST') {
-    return fail('Invalid game action', 405);
+export function handles(path) {
+  return handlesParty(path);
+}
+
+export function preflight(request, env) {
+  const origin = allowedOrigin(env, request.headers.get('Origin'));
+  const headers = {
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-CSRF-Token, X-Party-Seat',
+    'Access-Control-Max-Age': '86400',
+    'Cache-Control': 'private, no-store',
+  };
+  if (origin) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Credentials'] = 'true';
+    headers['Vary'] = 'Origin';
   }
+  return new Response(null, { status: 204, headers });
+}
 
-  const token = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim();
-  const uid = await verifyCaller(token, env);
-  if (!uid) return json({ error: 'Sign in first.' }, 401, noStore);
+export async function handle(request, env, url, path) {
+  const site = siteOrigin(env);
+
+  // Static party files stay on the main site. Send old links there.
+  if (request.method === 'GET' && isStaticPartyFile(path)) {
+    return Response.redirect(site + (path.startsWith('/party-games/') ? path : '/party-games'), 302);
+  }
 
   const key = cleanSecret(env.CHIRP_PARTY_KEY);
-  if (!/^cpg_[\w-]{43}$/.test(key)) {
-    console.error('CHIRP_PARTY_KEY is missing or invalid on the API Worker.');
-    return json({ error: 'Game server key is not set for this deployment.' }, 503, noStore);
+  if (!KEY_RE.test(key)) {
+    console.error('CHIRP_PARTY_KEY is missing or invalid for this deployment.');
+    return withCors(request, env, json({ error: 'Game server key is not set for this deployment.' }, 503));
   }
 
-  const rawOrigin = cleanSecret(env.CHIRP_PARTY_ORIGIN);
-  const origin = ORIGIN_RE.test(rawOrigin) ? rawOrigin : 'https://chirp0.com';
+  const partyEnv = Object.assign(Object.create(env), {
+    CHIRP_PARTY_KEY: key,
+    CHIRP_PARTY_ORIGIN: partyOrigin(env),
+  });
 
-  const allowed =
-    subpath === '/directory' || subpath === '/launch' || (subpath.length < 3000 && PLAY_PATH_RE.test(subpath));
-  if (!allowed) return fail('Not found', 404);
+  const session = await readSession(request, partyEnv);
+  if (!session) return withCors(request, env, json({ error: 'Sign in first.' }, 401));
 
-  const site = siteOrigin(env, request);
-  if (!site) return json({ error: 'Open the game on this site.' }, 400, noStore);
-
-  const headers = new Headers();
-  headers.set('Authorization', 'Bearer ' + key);
-  headers.set('x-party-player', await playerRef(key, uid));
-  headers.set('x-party-site', site);
-  for (const name of ['content-type', 'x-party-dest', 'upgrade', 'accept']) {
-    const value = request.headers.get(name);
-    if (value) headers.set(name, value);
-  }
-
-  let upstream;
+  const csrf = await hmac(partyEnv, 'csrf:' + session.uid + ':' + session.token.slice(-32));
+  let response;
   try {
-    upstream = await fetch(origin + ROOT + subpath + url.search, {
-      method: request.method,
-      headers,
-      body: request.method === 'GET' ? undefined : request.body,
-      redirect: 'error',
-      signal: request.signal,
+    response = await gameServer(request, partyEnv, {
+      playerId: session.uid,
+      csrf,
+      files: noFiles,
+      site,
+      publicBase: url.origin,
     });
   } catch (err) {
-    console.error('[party] upstream request failed', err && err.message ? err.message : err);
-    return json({ error: 'Party unavailable. Refresh and try again.' }, 503, noStore);
+    console.error('[party] request failed', err && err.message ? err.message : err);
+    return withCors(request, env, json({ error: 'Party unavailable. Refresh and try again.' }, 503));
   }
+  if (!response) return withCors(request, env, json({ error: 'Not found.' }, 404));
 
-  // WebSocket upgrades keep their 101 response and socket.
-  if (upstream.status === 101) return upstream;
-
-  const out = new Headers({
-    'Content-Type': upstream.headers.get('content-type') || 'application/octet-stream',
-    'Cache-Control': upstream.headers.get('cache-control') || 'private, no-store',
-  });
-  for (const name of ['content-security-policy', 'content-encoding', 'vary']) {
-    const value = upstream.headers.get(name);
-    if (value) out.set(name, value);
+  if (
+    session.fresh &&
+    request.method === 'GET' &&
+    new URL(request.url).pathname === '/party-games/directory' &&
+    response.ok
+  ) {
+    const headers = new Headers(response.headers);
+    headers.append('Set-Cookie', await sessionCookie(session, partyEnv));
+    response = new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
-  return new Response(upstream.body, {
-    status: upstream.status,
-    statusText: upstream.statusText,
-    headers: out,
+  return withCors(request, env, response);
+}
+
+function isStaticPartyFile(path) {
+  return (
+    path === '/party-games' ||
+    path === '/party-games/' ||
+    path === '/party-games/widget.js' ||
+    path === '/party-games/party-games.css' ||
+    path === '/party-games/party-games.html'
+  );
+}
+
+function json(value, status = 200, extra = {}) {
+  return new Response(JSON.stringify(value), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'private, no-store',
+      ...extra,
+    },
   });
 }
 
@@ -90,15 +121,82 @@ function cleanSecret(value) {
   return value.trim().replace(/^['"]|['"]$/g, '').trim();
 }
 
-/* The Pages Function sends the site origin. Fall back to SITE_URL for direct use. */
-function siteOrigin(env, request) {
-  const forwarded = (request.headers.get('x-party-site') || '').trim().replace(/\/+$/, '');
-  if (ORIGIN_RE.test(forwarded)) return forwarded;
+function siteOrigin(env) {
   const configured = cleanSecret(env.SITE_URL).replace(/\/+$/, '');
-  return ORIGIN_RE.test(configured) ? configured : '';
+  return ORIGIN_RE.test(configured) ? configured : DEFAULT_SITE;
 }
 
-async function verifyCaller(token, env) {
+function partyOrigin(env) {
+  const raw = cleanSecret(env.CHIRP_PARTY_ORIGIN);
+  return ORIGIN_RE.test(raw) ? raw : 'https://chirp0.com';
+}
+
+function allowedOrigin(env, origin) {
+  if (!origin) return '';
+  if (origin === siteOrigin(env)) return origin;
+  if (LOCAL_DEV_RE.test(origin)) return origin;
+  return '';
+}
+
+function withCors(request, env, response) {
+  const origin = allowedOrigin(env, request.headers.get('Origin'));
+  if (!origin || response.status === 101) return response;
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', origin);
+  headers.set('Access-Control-Allow-Credentials', 'true');
+  const vary = headers.get('Vary');
+  if (!vary) headers.set('Vary', 'Origin');
+  else if (!/\bOrigin\b/i.test(vary)) headers.set('Vary', vary + ', Origin');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+/* ------------------------------------------------------------ session */
+
+function base64url(bytes) {
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64url(value) {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((value.length + 3) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+async function hmac(env, value) {
+  const raw = env.CHIRP_PARTY_SESSION_SECRET || env.CHIRP_PARTY_KEY || '';
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode('plu-party:' + raw),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(value));
+  return base64url(new Uint8Array(signature));
+}
+
+function sameString(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function cookieValue(request, name) {
+  const header = request.headers.get('Cookie') || '';
+  for (const part of header.split(';')) {
+    const index = part.indexOf('=');
+    if (index === -1) continue;
+    if (part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
+  }
+  return '';
+}
+
+async function verifyFirebaseIdToken(token, env) {
   if (typeof token !== 'string' || token.length < 30 || token.length > 4096) return null;
 
   const cacheKey = token.length + ':' + token.slice(-96);
@@ -121,19 +219,35 @@ async function verifyCaller(token, env) {
   return verified.uid;
 }
 
-/* Same derivation as game-worker.mjs: base64url(HMAC-SHA256(key, 'party-player:' + uid)). */
-async function playerRef(key, uid) {
-  const secret = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(key),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const signature = new Uint8Array(
-    await crypto.subtle.sign('HMAC', secret, encoder.encode('party-player:' + uid)),
-  );
-  let binary = '';
-  for (const byte of signature) binary += String.fromCharCode(byte);
-  return btoa(binary).replaceAll('/', '_').replaceAll('+', '-').replace(/=+$/, '');
+async function sessionCookie(session, env) {
+  const payload = base64url(encoder.encode(JSON.stringify({ uid: session.uid, token: session.token })));
+  const signature = await hmac(env, 'session:' + payload);
+  return `${COOKIE_NAME}=v1.${payload}.${signature}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${COOKIE_MAX_AGE}`;
+}
+
+async function readSession(request, env) {
+  const header = request.headers.get('Authorization') || '';
+  const bearer = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim() || '';
+  if (bearer) {
+    const uid = await verifyFirebaseIdToken(bearer, env);
+    return uid ? { uid, token: bearer, fresh: true } : null;
+  }
+
+  const raw = cookieValue(request, COOKIE_NAME);
+  const parts = raw.split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') return null;
+  const payload = parts[1];
+  const expected = await hmac(env, 'session:' + payload);
+  if (!sameString(parts[2], expected)) return null;
+
+  let data;
+  try {
+    data = JSON.parse(decoder.decode(fromBase64url(payload)));
+  } catch {
+    return null;
+  }
+  if (typeof data?.uid !== 'string' || typeof data?.token !== 'string') return null;
+  const uid = await verifyFirebaseIdToken(data.token, env);
+  if (!uid || uid !== data.uid) return null;
+  return { uid, token: data.token, fresh: false };
 }

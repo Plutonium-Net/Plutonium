@@ -23,18 +23,20 @@ import * as party from './routes/party.js';
 
 export default {
   async fetch(request, env) {
-    if (request.method === 'OPTIONS') return preflight();
-
     const url  = new URL(request.url);
     const path = normalizePath(url.pathname);
+
+    if (request.method === 'OPTIONS') {
+      return party.handles(path) ? party.preflight(request, env) : preflight();
+    }
 
     try {
       if (path === '/') return html(landingPage());
 
       if (path === '/healthz') return healthz(env);
 
-      if (path === '/party' || path.startsWith('/party/')) {
-        return await party.handle(request, env, url, path.slice(6) || '/');
+      if (party.handles(path)) {
+        return await party.handle(request, env, url, path);
       }
 
       if (
