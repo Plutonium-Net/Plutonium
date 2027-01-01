@@ -2,7 +2,7 @@
 const social=require('./party-social.cjs')
 const codePattern=/^[A-Z2-9]{8}$/
 const namePattern=/^[a-z0-9][a-z0-9-]{0,99}$/
-const socketPath=/^\/api\/game-parties\/([A-Z2-9]{8})\/((?:[a-z]+-)?socket)$/
+const socketPath=/^\/(?:api\/game-parties|party-games\/play)\/([A-Z2-9]{8})\/((?:[a-z]+-)?socket)$/
 function message(data){
   const text=typeof data?.text==='string'?data.text.trim():''
   if(!text||text.length>500||typeof data.nonce!=='string'||!/^[\w-]{8,64}$/.test(data.nonce))throw Error('Enter a message up to 500 characters.')
@@ -17,7 +17,7 @@ function launchIssue(status,dest){
   if(status===429)return {code:'BUSY',error:'Wait a few seconds before reconnecting.'}
   return {code:'GAME_UNAVAILABLE',error:'The game could not load. Try again shortly.'}
 }
-function control({directory,call,base=''}){
+function control({directory,call}){
   function view(room,viewer,feed){
     if(!room)return null
     const item=feed.games.find(g=>g.id===room.game)
@@ -25,6 +25,9 @@ function control({directory,call,base=''}){
     const league=room.game==='chirpetleague',playing=room.phase==='playing'||(!league&&room.phase==='selecting')
     const params=new URLSearchParams({round:room.round,match:room.code})
     if(room.game==='basket-bros')params.set('roomId',room.nativeRoom)
+    const practice=!playing&&room.practice===true
+    const wait=new URLSearchParams({round:room.round,practice:1})
+    if(league)wait.set('embed','1')
     const member=room.members.find(m=>m.id===viewer)
     if(!member)throw Error('Reopen your party.')
     return {server:true,code:room.code,round:room.round,version:room.version,game:room.game,title:item.title,
@@ -32,7 +35,8 @@ function control({directory,call,base=''}){
       roster:room.members.map(m=>({name:m.name||m.display,site:m.site,host:room.host===m.id,me:m.id===viewer,score:m.score,ready:m.ready,watching:m.watching,place:m.place})),
       messages:room.messages,social:room.social===true,activity:room.activity||[],typing:(room.typing||[]).filter(m=>m.slot!==viewer),connected:room.connected,score:room.score,heat:room.heat,survivalPhase:room.survivalPhase,
       started:playing,phase:room.phase,reason:room.reason,map:room.map,track:room.track,side:member.side,
-      path:playing?base+'/party-games/play/'+room.code+'/court?'+params:null}
+      practice,practicePath:practice?'/api/game-parties/'+room.code+'/wait?'+wait:null,
+      path:playing?(league?'/api/game-parties/':'/party-games/play/')+room.code+'/court?'+params:null}
   }
   async function mine(user,feed){
     const info=await call(user,'/mine')

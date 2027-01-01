@@ -4,6 +4,9 @@ compatibility_date = "2025-07-01"
 
 keep_vars = true
 
+[vars]
+CHIRP_PARTY_ORIGIN = "https://chirp.ghostinc.online"
+
 # Daily cleanup of expired pastes.
 [triggers]
 crons = ["0 4 * * *"]

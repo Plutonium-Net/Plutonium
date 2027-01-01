@@ -1,27 +1,25 @@
-import { handlesParty, gameServer } from '../lib/chirp-party-kit/game-worker.mjs';
+import { handlesParty, gameServer } from '../Chirp-Party-Kit/game-worker.mjs';
 import { verifyToken } from '../lib/token.js';
 
 /*
- * Multiplayer game server (Chirp Party Kit).
+ * Chirp Party Kit 2.4.4, Your server adapter.
  *
- * This Worker owns the server side of the games on the approved site origin:
- * zone routes send the game paths on the main site to this Worker, so the
- * widget, the game frame and the game API share the main site origin. It
- * verifies the player's session (Firebase ID token or signed cookie), checks
- * CSRF and origin, and talks to Chirp with CHIRP_PARTY_KEY from this Worker's
- * secrets. The static party page, CSS and widget stay on the main site.
+ * Game paths on plutoniumnet.work are routed to this Worker by zone routes,
+ * so the lobby, game frame, assets and sockets all stay on the page origin.
+ * This route verifies the Plutonium session, gives the kit a stable player ID
+ * and CSRF token, and lets the unmodified kit worker relay to Chirp.
  */
 
 const COOKIE_NAME = 'plu_party_session';
 const COOKIE_MAX_AGE = 3600;
-const DEFAULT_SITE = 'https://plutoniumnet.work';
+const CHIRP_ORIGIN = 'https://chirp.ghostinc.online';
 const ORIGIN_RE = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,63}$/;
-const LOCAL_DEV_RE = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/;
-const KEY_RE = /^cpg_[\w-]{43}$/;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const tokenCache = new Map();
 
+// The browser files (party-games.html, party-games.css, widget.js) are served
+// by Pages on the same site origin, so the Worker does not serve them.
 const noFiles = {
   fetch: () => new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } }),
 };
@@ -30,90 +28,42 @@ export function handles(path) {
   return handlesParty(path);
 }
 
-export function preflight(request, env) {
-  const origin = allowedOrigin(env, request.headers.get('Origin'));
-  const headers = {
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-CSRF-Token, X-Party-Seat',
-    'Access-Control-Max-Age': '86400',
-    'Cache-Control': 'private, no-store',
-  };
-  if (origin) {
-    headers['Access-Control-Allow-Origin'] = origin;
-    headers['Access-Control-Allow-Credentials'] = 'true';
-    headers['Vary'] = 'Origin';
-  }
-  return new Response(null, { status: 204, headers });
-}
-
 export async function handle(request, env, url, path) {
-  const site = siteOrigin(env);
+  const session = await readSession(request, env);
+  if (!session) return json({ error: 'Sign in first.' }, 401);
 
-  // Static party files stay on the main site. Send old links there.
-  if (request.method === 'GET' && isStaticPartyFile(path)) {
-    return Response.redirect(site + (path.startsWith('/party-games/') ? path : '/party-games'), 302);
-  }
-
-  const key = cleanSecret(env.CHIRP_PARTY_KEY);
-  if (!KEY_RE.test(key)) {
-    console.error('CHIRP_PARTY_KEY is missing or invalid for this deployment.');
-    return withCors(request, env, json({ error: 'Game server key is not set for this deployment.' }, 503));
-  }
-
+  const csrf = await hmac(env, 'csrf:' + session.uid + ':' + session.token.slice(-32));
   const partyEnv = Object.assign(Object.create(env), {
-    CHIRP_PARTY_KEY: key,
-    CHIRP_PARTY_ORIGIN: partyOrigin(env),
+    CHIRP_PARTY_KEY: cleanSecret(env.CHIRP_PARTY_KEY),
+    CHIRP_PARTY_ORIGIN: cleanOrigin(env.CHIRP_PARTY_ORIGIN),
   });
 
-  const session = await readSession(request, partyEnv);
-  if (!session) return withCors(request, env, json({ error: 'Sign in first.' }, 401));
-
-  // The game frame must stay on the same site that owns the room. The main
-  // site uses a relative path; the api host keeps its own origin.
-  const base = url.origin === site ? '' : url.origin;
-
-  const csrf = await hmac(partyEnv, 'csrf:' + session.uid + ':' + session.token.slice(-32));
   let response;
   try {
     response = await gameServer(request, partyEnv, {
       playerId: session.uid,
       csrf,
       files: noFiles,
-      appOrigin: site,
-      base,
     });
   } catch (err) {
     console.error('[party] request failed', err && err.message ? err.message : err);
-    return withCors(request, env, json({ error: 'Party unavailable. Refresh and try again.' }, 503));
+    return json({ error: 'Party unavailable. Refresh and try again.' }, 503);
   }
-  if (!response) return withCors(request, env, json({ error: 'Not found.' }, 404));
+  if (!response) return json({ error: 'Not found.' }, 404);
 
   if (response.status >= 400 && (response.headers.get('content-type') || '').includes('application/json')) {
     const detail = await response.clone().text().catch(() => '');
     console.error('[party]', request.method, path, response.status, detail.slice(0, 200));
   }
 
-  if (
-    session.fresh &&
-    request.method === 'GET' &&
-    new URL(request.url).pathname === '/party-games/directory' &&
-    response.ok
-  ) {
+  // The site authenticates with a Firebase ID token. Store it in a signed
+  // host-only cookie so frames, assets, events and sockets keep that session.
+  if (session.fresh && request.method === 'GET' && path === '/party-games/directory' && response.ok) {
     const headers = new Headers(response.headers);
     headers.append('Set-Cookie', await sessionCookie(session, partyEnv));
     response = new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
-  return withCors(request, env, response);
-}
-
-function isStaticPartyFile(path) {
-  return (
-    path === '/party-games' ||
-    path === '/party-games/' ||
-    path === '/party-games/widget.js' ||
-    path === '/party-games/party-games.css' ||
-    path === '/party-games/party-games.html'
-  );
+  return response;
 }
 
 function json(value, status = 200, extra = {}) {
@@ -132,51 +82,9 @@ function cleanSecret(value) {
   return value.trim().replace(/^['"]|['"]$/g, '').trim();
 }
 
-function siteOrigin(env) {
-  const configured = cleanSecret(env.SITE_URL).replace(/\/+$/, '');
-  return ORIGIN_RE.test(configured) ? configured : DEFAULT_SITE;
-}
-
-function partyOrigin(env) {
-  const raw = cleanSecret(env.CHIRP_PARTY_ORIGIN);
-  return ORIGIN_RE.test(raw) ? raw : 'https://chirp0.com';
-}
-
-function hostOf(value) {
-  try {
-    return new URL(value).hostname.toLowerCase();
-  } catch (_) {
-    return '';
-  }
-}
-
-function relatedHost(a, b) {
-  const x = hostOf(a);
-  const y = hostOf(b);
-  if (!x || !y) return false;
-  return x === y || x.endsWith('.' + y) || y.endsWith('.' + x);
-}
-
-function allowedOrigin(env, origin) {
-  if (!origin) return '';
-  const site = siteOrigin(env);
-  if (origin === site) return origin;
-  if (LOCAL_DEV_RE.test(origin)) return origin;
-  // The main site and its subdomains (for example www) share the game Worker.
-  if (ORIGIN_RE.test(origin) && relatedHost(site, origin)) return origin;
-  return '';
-}
-
-function withCors(request, env, response) {
-  const origin = allowedOrigin(env, request.headers.get('Origin'));
-  if (!origin || response.status === 101) return response;
-  const headers = new Headers(response.headers);
-  headers.set('Access-Control-Allow-Origin', origin);
-  headers.set('Access-Control-Allow-Credentials', 'true');
-  const vary = headers.get('Vary');
-  if (!vary) headers.set('Vary', 'Origin');
-  else if (!/\bOrigin\b/i.test(vary)) headers.set('Vary', vary + ', Origin');
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+function cleanOrigin(value) {
+  const raw = cleanSecret(value).replace(/\/+$/, '');
+  return ORIGIN_RE.test(raw) ? raw : CHIRP_ORIGIN;
 }
 
 /* ------------------------------------------------------------ session */

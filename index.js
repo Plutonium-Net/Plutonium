@@ -27,7 +27,7 @@ export default {
     const path = normalizePath(url.pathname);
 
     if (request.method === 'OPTIONS') {
-      return party.handles(path) ? party.preflight(request, env) : preflight();
+      return preflight();
     }
 
     try {
