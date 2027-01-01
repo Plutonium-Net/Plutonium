@@ -82,6 +82,11 @@ export async function handle(request, env, url, path) {
   }
   if (!response) return withCors(request, env, json({ error: 'Not found.' }, 404));
 
+  if (response.status >= 400 && (response.headers.get('content-type') || '').includes('application/json')) {
+    const detail = await response.clone().text().catch(() => '');
+    console.error('[party]', request.method, path, response.status, detail.slice(0, 200));
+  }
+
   if (
     session.fresh &&
     request.method === 'GET' &&
