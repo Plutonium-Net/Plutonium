@@ -11,7 +11,8 @@ import './party-games-page.css'
  * search and count in sync.
  */
 
-const WIDGET_SRC = '/party-games/widget.js'
+/* Versioned URL so a cached old widget build is never loaded after a kit update. */
+const WIDGET_SRC = '/party-games/widget.js?v=243'
 let widgetLoad: Promise<void> | null = null
 
 function loadWidget(): Promise<void> {
