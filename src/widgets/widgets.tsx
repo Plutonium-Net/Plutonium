@@ -28,17 +28,17 @@ import {
   type WidgetPlacement,
   type WidgetSize,
 } from '@/lib/widgets'
-import { useMusicPlayer } from '@/legacy/hooks/use-music-player'
-import { useRadioPlayer } from '@/legacy/hooks/use-radio-player'
-import { artUrl } from '@/legacy/lib/music/api'
-import { nextTrack, prevTrack, togglePlay, trackOf } from '@/legacy/lib/music/player'
-import { pauseRadio, playChannel } from '@/legacy/lib/radio/player'
-import { useSocial } from '@/legacy/hooks/use-social'
-import { subscribePresence, type PresenceRecord } from '@/legacy/lib/presence/api'
-import { listDrive, subscribeDrive, driveUsage, type DriveFile } from '@/legacy/lib/drive/db'
-import { useCloak } from '@/legacy/hooks/use-cloak'
-import { presetFor } from '@/legacy/lib/cloak-presets'
-import { setCloakScope } from '@/legacy/lib/cloak'
+import { useMusicPlayer } from '@/features/hooks/use-music-player'
+import { useRadioPlayer } from '@/features/hooks/use-radio-player'
+import { artUrl } from '@/features/lib/music/api'
+import { nextTrack, prevTrack, togglePlay, trackOf } from '@/features/lib/music/player'
+import { pauseRadio, playChannel } from '@/features/lib/radio/player'
+import { useSocial } from '@/features/hooks/use-social'
+import { subscribePresence, type PresenceRecord } from '@/features/lib/presence/api'
+import { listDrive, subscribeDrive, driveUsage, type DriveFile } from '@/features/lib/drive/db'
+import { useCloak } from '@/features/hooks/use-cloak'
+import { presetFor } from '@/features/lib/cloak-presets'
+import { setCloakScope } from '@/features/lib/cloak'
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const DOW_SHORT = ['S', 'M', 'T', 'W', 'T', 'F', 'S']

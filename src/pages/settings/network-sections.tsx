@@ -1,22 +1,22 @@
 import { useEffect, useState } from 'react'
 import Icon from '@/ui/icon'
 import { useNet } from '@/hooks/use-net'
-import { useMusicServer } from '@/legacy/hooks/use-music-server'
-import { useBookServer } from '@/legacy/hooks/use-book-server'
+import { useMusicServer } from '@/features/hooks/use-music-server'
+import { useBookServer } from '@/features/hooks/use-book-server'
 import {
   MUSIC_SERVERS,
   autoSelectMusicServer,
   probeMusicServers,
   setMusicServerPreference,
   type MusicServerPing,
-} from '@/legacy/lib/music/api'
+} from '@/features/lib/music/api'
 import {
   BOOK_SERVERS,
   autoSelectBooksServer,
   probeBooksServers,
   setBooksServerPreference,
   type BookServerPing,
-} from '@/legacy/lib/books/api'
+} from '@/features/lib/books/api'
 import { ENGINES, familyFor, type EngineId } from '@/lib/net/engines'
 import { serversFor, type RegionFamily } from '@/lib/net/regions'
 

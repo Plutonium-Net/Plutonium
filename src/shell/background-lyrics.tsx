@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useMusicPlayer } from '@/legacy/hooks/use-music-player'
-import { trackOf } from '@/legacy/lib/music/player'
-import { trackKey } from '@/legacy/lib/music/api'
-import { fetchLyrics, type LyricLine } from '@/legacy/lib/music/lyrics'
+import { useMusicPlayer } from '@/features/hooks/use-music-player'
+import { trackOf } from '@/features/lib/music/player'
+import { trackKey } from '@/features/lib/music/api'
+import { fetchLyrics, type LyricLine } from '@/features/lib/music/lyrics'
 
 /* Lyrics painted on the wallpaper while music plays. The current line sits
    big in the lower part of the desktop, the line before and after fade around

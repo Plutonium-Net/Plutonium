@@ -1,9 +1,9 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useScheme } from '@/lib/scheme'
-import { getAnalyser as getMusicAnalyser } from '@/legacy/lib/music/analyser'
-import { getMusicPlayer, subscribeMusicPlayer } from '@/legacy/lib/music/player'
-import { getAnalyser as getRadioAnalyser } from '@/legacy/lib/radio/analyser'
-import { getRadioPlayer, subscribeRadioPlayer } from '@/legacy/lib/radio/player'
+import { getAnalyser as getMusicAnalyser } from '@/features/lib/music/analyser'
+import { getMusicPlayer, subscribeMusicPlayer } from '@/features/lib/music/player'
+import { getAnalyser as getRadioAnalyser } from '@/features/lib/radio/analyser'
+import { getRadioPlayer, subscribeRadioPlayer } from '@/features/lib/radio/player'
 
 /* Full-width audio strip along the bottom of the wallpaper. Bars grow up from
    the bottom edge. It shows only while music or radio is playing, sits above

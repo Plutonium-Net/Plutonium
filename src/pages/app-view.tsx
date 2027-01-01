@@ -1,26 +1,26 @@
 import { lazy, Suspense } from 'react'
-import type { SocialSection } from '@/legacy/components/social-page/social-page'
-import type { GameSection } from '@/legacy/components/games-page/games-page'
-import { isSpecialtyGame } from '@/legacy/lib/specialty-games'
+import type { SocialSection } from '@/features/components/social-page/social-page'
+import type { GameSection } from '@/features/components/games-page/games-page'
+import { isSpecialtyGame } from '@/features/lib/specialty-games'
 import type { PlutoRoute } from '@/lib/pluto-routes'
 
 /* Every feature page is split into its own chunk, so the shell and the home hub
    load first and a feature downloads the first time a tab opens it. */
-const AiPage = lazy(() => import('@/legacy/components/ai-page/ai-page'))
-const SocialPage = lazy(() => import('@/legacy/components/social-page/social-page'))
-const ClipsPage = lazy(() => import('@/legacy/components/clips-page/clips-page'))
-const DrivePage = lazy(() => import('@/legacy/components/drive-page/drive-page'))
-const PTransferPage = lazy(() => import('@/legacy/components/ptransfer-page/ptransfer-page'))
-const GamesPage = lazy(() => import('@/legacy/components/games-page/games-page'))
-const McPage = lazy(() => import('@/legacy/components/mc-page/mc-page'))
-const MediaPage = lazy(() => import('@/legacy/components/media-page/media-page'))
-const LiteraturePage = lazy(() => import('@/legacy/components/literature-page/literature-page'))
-const MusicPage = lazy(() => import('@/legacy/components/music-page/music-page'))
-const PartnersPage = lazy(() => import('@/legacy/components/partners-page/partners-page'))
-const SoundsPage = lazy(() => import('@/legacy/components/sounds-page/sounds-page'))
-const ScreensPage = lazy(() => import('@/legacy/components/screens-page/screens-page'))
-const SpecialtyPage = lazy(() => import('@/legacy/components/specialty-page/specialty-page'))
-const VmsPage = lazy(() => import('@/legacy/components/vms-page/vms-page'))
+const AiPage = lazy(() => import('@/features/components/ai-page/ai-page'))
+const SocialPage = lazy(() => import('@/features/components/social-page/social-page'))
+const ClipsPage = lazy(() => import('@/features/components/clips-page/clips-page'))
+const DrivePage = lazy(() => import('@/features/components/drive-page/drive-page'))
+const PTransferPage = lazy(() => import('@/features/components/ptransfer-page/ptransfer-page'))
+const GamesPage = lazy(() => import('@/features/components/games-page/games-page'))
+const McPage = lazy(() => import('@/features/components/mc-page/mc-page'))
+const MediaPage = lazy(() => import('@/features/components/media-page/media-page'))
+const LiteraturePage = lazy(() => import('@/features/components/literature-page/literature-page'))
+const MusicPage = lazy(() => import('@/features/components/music-page/music-page'))
+const PartnersPage = lazy(() => import('@/features/components/partners-page/partners-page'))
+const SoundsPage = lazy(() => import('@/features/components/sounds-page/sounds-page'))
+const ScreensPage = lazy(() => import('@/features/components/screens-page/screens-page'))
+const SpecialtyPage = lazy(() => import('@/features/components/specialty-page/specialty-page'))
+const VmsPage = lazy(() => import('@/features/components/vms-page/vms-page'))
 
 /* Routes that are backed by the ported Plutonium feature pages. Settings stays
    on the v4 page; everything else mounts the full feature inside the shell. */

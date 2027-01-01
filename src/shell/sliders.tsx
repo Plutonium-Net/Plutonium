@@ -3,8 +3,8 @@ import { motion } from 'motion/react'
 import Icon from '@/ui/icon'
 import Join from './join'
 import { getUiPrefs, setUiPref, useUiPrefs } from '@/lib/ui-prefs'
-import { setMusicVolume } from '@/legacy/lib/music/player'
-import { setVolume as setRadioVolume } from '@/legacy/lib/radio/player'
+import { setMusicVolume } from '@/features/lib/music/player'
+import { setVolume as setRadioVolume } from '@/features/lib/radio/player'
 import { popProps } from './pop-motion'
 
 /* The shell volume drives the music and radio players as well. */

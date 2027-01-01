@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Icon from '@/ui/icon'
-import ProfileAvatar from '@/legacy/components/profile-avatar/profile-avatar'
+import ProfileAvatar from '@/features/components/profile-avatar/profile-avatar'
 import { useAccount } from '@/hooks/use-account'
 import { useProfilePhoto } from '@/hooks/use-profile-photo'
-import { loadAccount } from '@/legacy/lib/pchat/api'
-import { BIO_MAX, saveAccountBio } from '@/legacy/lib/social/api'
+import { loadAccount } from '@/features/lib/pchat/api'
+import { BIO_MAX, saveAccountBio } from '@/features/lib/social/api'
 import {
   changePassword,
   deleteAccount,
