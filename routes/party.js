@@ -73,8 +73,8 @@ export async function handle(request, env, url, path) {
       playerId: session.uid,
       csrf,
       files: noFiles,
-      site,
-      publicBase: url.origin,
+      appOrigin: site,
+      base: url.origin,
     });
   } catch (err) {
     console.error('[party] request failed', err && err.message ? err.message : err);
