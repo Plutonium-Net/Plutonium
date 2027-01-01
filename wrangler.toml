@@ -25,6 +25,12 @@ zone_name = "plutoniumnet.work"
 pattern   = "plutoniumnet.work/party-games/play/*"
 zone_name = "plutoniumnet.work"
 [[routes]]
+pattern   = "plutoniumnet.work/party-games/launch"
+zone_name = "plutoniumnet.work"
+[[routes]]
+pattern   = "plutoniumnet.work/party-games/visit/*"
+zone_name = "plutoniumnet.work"
+[[routes]]
 pattern   = "plutoniumnet.work/api/game-parties/*"
 zone_name = "plutoniumnet.work"
 [[routes]]
