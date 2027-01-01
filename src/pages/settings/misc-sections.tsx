@@ -93,7 +93,7 @@ const CREDITS_TEAM = [
     role: 'Co-Owner & Community Manager',
     avatar: '/img/about-images/mizzery.png',
     links: [
-      { label: 'Portfolio', href: 'https://xxmizzeryxx.github.io/mizzery.github.io' },
+      { label: 'Portfolio', href: 'https://mizzery.xyz' },
       { label: 'GitHub', href: 'https://github.com/xXmizzeryXx' },
     ],
   },
