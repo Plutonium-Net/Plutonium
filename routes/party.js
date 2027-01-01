@@ -44,6 +44,7 @@ export async function handle(request, env, url, path) {
       playerId: session.uid,
       csrf,
       files: noFiles,
+      send,
     });
   } catch (err) {
     console.error('[party] request failed', err && err.message ? err.message : err);
@@ -62,6 +63,16 @@ export async function handle(request, env, url, path) {
     const headers = new Headers(response.headers);
     headers.append('Set-Cookie', await sessionCookie(session, partyEnv));
     response = new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
+  return response;
+}
+
+// Workers reject redirect: 'error', so use 'manual' before the upstream fetch.
+async function send(input, init = {}) {
+  const options = init.redirect === 'error' ? { ...init, redirect: 'manual' } : init;
+  const response = await fetch(input, options);
+  if (!response.ok) {
+    console.error('[party] upstream', new URL(String(input)).pathname, response.status);
   }
   return response;
 }
