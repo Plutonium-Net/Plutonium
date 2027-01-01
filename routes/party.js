@@ -131,10 +131,28 @@ function partyOrigin(env) {
   return ORIGIN_RE.test(raw) ? raw : 'https://chirp0.com';
 }
 
+function hostOf(value) {
+  try {
+    return new URL(value).hostname.toLowerCase();
+  } catch (_) {
+    return '';
+  }
+}
+
+function relatedHost(a, b) {
+  const x = hostOf(a);
+  const y = hostOf(b);
+  if (!x || !y) return false;
+  return x === y || x.endsWith('.' + y) || y.endsWith('.' + x);
+}
+
 function allowedOrigin(env, origin) {
   if (!origin) return '';
-  if (origin === siteOrigin(env)) return origin;
+  const site = siteOrigin(env);
+  if (origin === site) return origin;
   if (LOCAL_DEV_RE.test(origin)) return origin;
+  // The main site and its subdomains (for example www) share the game Worker.
+  if (ORIGIN_RE.test(origin) && relatedHost(site, origin)) return origin;
   return '';
 }
 
