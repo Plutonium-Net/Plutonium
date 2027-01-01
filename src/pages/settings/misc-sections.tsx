@@ -109,7 +109,8 @@ export function CreditsSection() {
   ]
   const thanks = [
     { icon: 'auto_awesome', title: 'Mercury Workshop', text: 'Scramjet V1 source code' },
-    { icon: 'code', title: 'Freebuff', text: 'UV source code' },
+    { icon: 'code', title: 'TitaniumNetwork', text: 'UV source code' },
+    { icon: 'smart_toy', title: 'Freebuff', text: 'AI code and help' },
     { icon: 'favorite', title: 'Our Community', text: 'Thank you for feedback and support' },
     { icon: 'dns', title: 'Render', text: 'Hosting free relay servers' },
   ]
