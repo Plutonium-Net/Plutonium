@@ -1,12 +1,11 @@
 import { getAuthHeader } from '@/lib/cloud-store'
 
-/* ChirpPartyKit JSON endpoints, served by the API Worker at api.plutoniumnet.work.
-   The server key stays on the server. The static party page, CSS and widget stay
-   on this site in public/party-games. */
+/* ChirpPartyKit JSON endpoints, served same-origin by the API Worker through
+   zone routes on this site (game paths only). The server key stays on the
+   server. The static party page, CSS and widget stay on this site in
+   public/party-games. */
 
-export const PARTY_API = (
-  (import.meta.env.VITE_PARTY_API as string | undefined)?.trim() || 'https://api.plutoniumnet.work'
-).replace(/\/+$/, '')
+const PARTY_API = ((import.meta.env.VITE_PARTY_API as string | undefined)?.trim() || '').replace(/\/+$/, '')
 
 export type PartyGame = {
   id: string
@@ -155,11 +154,11 @@ export function isCourtPath(path: string | null | undefined) {
   if (typeof path !== 'string' || !path) return false
   let url: URL
   try {
-    url = new URL(path, typeof location !== 'undefined' ? location.origin : PARTY_API)
+    url = new URL(path, typeof location !== 'undefined' ? location.origin : 'https://plutoniumnet.work')
   } catch {
     return false
   }
-  if (url.origin !== PARTY_API && (typeof location === 'undefined' || url.origin !== location.origin)) return false
+  if (typeof location === 'undefined' || url.origin !== location.origin) return false
   /* Kit 2.3.0 uses /party-games/play/<code>/court. Older kits use /api/game-parties. */
   return (
     /^\/api\/game-parties\/[A-Z2-9]{8}\/court\?/.test(url.pathname) ||

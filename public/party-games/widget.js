@@ -1,6 +1,4 @@
 (()=>{
-  const API='https://api.plutoniumnet.work'
-  const localPath=p=>typeof p==='string'&&p.startsWith(API)?p.slice(API.length):p
   const layout="<main data-party-network aria-label=\"Chirp multiplayer\">\n<header><div><span data-brand>Chirp Parties</span><h1>Multiplayer</h1></div><input aria-label=\"Search games and sites\" type=\"search\" placeholder=\"Search games and sites\"></header>\n<p role=\"status\">Looking for games\u2026</p>\n<section data-guest hidden></section>\n<div data-live data-side=\"closed\" hidden>\n<div data-board>\n<div data-fault role=\"alert\" hidden><div><strong>Game interrupted</strong><p data-explanation></p><small data-reason></small></div><button type=\"button\" data-retry>Retry</button></div>\n<section data-room hidden></section>\n<div data-loading role=\"status\" aria-live=\"polite\" hidden><span aria-hidden=\"true\"></span><b>Loading game\u2026</b></div>\n</div>\n<aside data-chat aria-label=\"Party chat\" hidden>\n<div data-chat-head><h2>Party chat</h2><button data-sounds aria-label=\"Chat sounds\" type=\"button\" aria-pressed=\"false\" title=\"Turn on chat sounds\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linejoin=\"round\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M3 3l18 18M5 6c-2 4 1 7-2 11h14M9 4a6 6 0 0 1 9 5v3m-8 9h4\"></path></svg></button><button type=\"button\" aria-label=\"Close chat\" data-chat-close><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"></path></svg></button></div>\n<div data-chat-log role=\"log\" aria-live=\"polite\" aria-label=\"Party messages\" tabindex=\"0\"></div>\n<button data-react-icon type=\"button\" aria-expanded=\"false\" hidden><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linejoin=\"round\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M22 12A10 10 0 1 1 12 2M8 14q4 5 8 0M8.5 10h.01M14.5 10h.01M19 2v6M16 5h6\"></path></svg></button>\n<div data-quick hidden><div><small data-react-to></small><button data-react-close type=\"button\" aria-label=\"Close reactions\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linejoin=\"round\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"m6 6 12 12M18 6 6 18\"></path></svg></button></div><div data-react-picker role=\"group\" aria-label=\"Quick reactions\" hidden></div></div>\n<p data-typing aria-live=\"polite\"></p>\n<p data-chat-note role=\"alert\"></p>\n<form data-send><input type=\"text\" data-text maxlength=\"500\" autocomplete=\"off\" aria-label=\"Message the party\" placeholder=\"Message the party\"><button data-submit type=\"submit\" aria-label=\"Send message\" disabled><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linejoin=\"round\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M12 20V4m-7 7 7-7 7 7\"></path></svg></button></form>\n</aside>\n</div>\n<div data-directory hidden>\n<section><div class=\"directory-bar\"><h2>Public parties <small data-total></small></h2><button type=\"button\" data-refresh>Refresh</button></div><div data-rooms class=\"tiles\"></div></section>\n<section><h2>Start a game</h2><p>New parties are private. You can list yours from the party menu.</p>\n<form data-invite hidden><input placeholder=\"Private code\" autocomplete=\"off\" required maxlength=\"8\" pattern=\"[A-Za-z2-9]{8}\" aria-label=\"Private party code\"><button>Join with code</button></form>\n<div class=\"tiles\" data-games></div></section>\n</div>\n<dialog><header><b></b><button data-close>Close</button></header></dialog>\n</main>"
   function style(root,source){
     const mode=source.getAttribute('layout'),label=source.getAttribute('brand-label'),accent=source.getAttribute('accent')
@@ -375,11 +373,7 @@
       try{
         const doc=f.contentDocument
         if(doc?.location.href==='about:blank')return
-        if(doc&&doc.location.origin!==location.origin)return explain('FRAME_UNAVAILABLE',f)
-        if(!doc){
-          if(!String(f.src).startsWith(API+'/party-games/play/'))return explain('FRAME_UNAVAILABLE',f)
-          clearProblem();f.removeAttribute('data-pending');f.hidden=false;return
-        }
+        if(!doc||doc.location.origin!==location.origin)return explain('FRAME_UNAVAILABLE',f)
         if(doc.contentType!=='text/html'){
           let result
           try{result=JSON.parse(doc.body?.textContent||'')}catch{}
@@ -427,7 +421,7 @@
     finally{busy=false;if(pending){pending=false;refresh()}}
   }
   async function api(url,body){
-    const response=await fetch(API+'/party-games/'+url,{credentials:'include',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000),...(body?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},body:JSON.stringify(body)}:{})})
+    const response=await fetch('/party-games/'+url,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000),...(body?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':state.csrf},body:JSON.stringify(body)}:{})})
     if(response.status===401||response.status===403){
       const data=await response.json().catch(()=>null)
       throw Object.assign(Error(data?.error||'Sign in on this site and refresh the party list.'),{signIn:true})
@@ -445,7 +439,7 @@
     for(const other of mounts)if(other!==refresh)other()
   }
   async function visitor(op,body={}){
-    const response=await fetch(API+'/party-games/visit/'+op,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json','X-Party-Seat':access},body:JSON.stringify(body),signal:AbortSignal.timeout(11000)})
+    const response=await fetch('/party-games/visit/'+op,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json','X-Party-Seat':access},body:JSON.stringify(body),signal:AbortSignal.timeout(11000)})
     if(!response.ok){
       if(op==='state'&&[403,409,410].includes(response.status))finish('This seat has closed. Reopen the party list.')
       throw Error('That action is unavailable. Check the room and try again.')
@@ -480,7 +474,7 @@
   }
   function leaveGuest(){
     if(!access)return
-    fetch(API+'/party-games/visit/leave',{method:'POST',body:'{}',credentials:'omit',redirect:'error',keepalive:true,headers:{'Content-Type':'application/json','X-Party-Seat':access}}).catch(()=>{})
+    fetch('/party-games/visit/leave',{method:'POST',body:'{}',credentials:'omit',redirect:'error',keepalive:true,headers:{'Content-Type':'application/json','X-Party-Seat':access}}).catch(()=>{})
     access=''
   }
   function frame(src,title){
@@ -541,7 +535,7 @@
     watched=code
     clearTimeout(queued)
     if(!code||!window.EventSource)return
-    events=new EventSource(API+'/api/game-parties/'+code+'/events',{withCredentials:true})
+    events=new EventSource('/api/game-parties/'+code+'/events')
     function update(){
       clearTimeout(queued)
       queued=setTimeout(()=>{if(busy||reading)pending=true;else refresh()},80)
@@ -628,8 +622,7 @@
     let next=current
     if(current&&current.getAttribute('src')!==me.path){clearProblem();current.remove();next=null}
     if(me.started&&me.path){
-      const local=localPath(me.path)
-      if(!/^\/(?:api\/game-parties|party-games\/play)\/[A-Z2-9]{8}\/court\?/.test(local)||local.split('/')[3]!==me.code)throw Error('Refresh your game.')
+      if(!/^\/(?:api\/game-parties|party-games\/play)\/[A-Z2-9]{8}\/court\?/.test(me.path)||me.path.split('/')[3]!==me.code)throw Error('Refresh your game.')
       if(!next){
         next=frame(me.path,me.title)
         supervise(next)
@@ -654,7 +647,7 @@
   }
   window.addEventListener('message',e=>{
     const game=room.querySelector('iframe')
-    if(!game||(e.origin!==location.origin&&e.origin!==API)||e.source!==game.contentWindow||!state?.mine?.server)return
+    if(!game||e.origin!==location.origin||e.source!==game.contentWindow||!state?.mine?.server)return
     if(e.data?.type==='chirp-open-game-party'){
       showChat(true)
       chat.scrollIntoView({block:'nearest'})
