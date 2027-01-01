@@ -68,6 +68,10 @@ export async function handle(request, env, url, path) {
   const session = await readSession(request, partyEnv);
   if (!session) return withCors(request, env, json({ error: 'Sign in first.' }, 401));
 
+  // The game frame must stay on the same site that owns the room. The main
+  // site uses a relative path; the api host keeps its own origin.
+  const base = url.origin === site ? '' : url.origin;
+
   const csrf = await hmac(partyEnv, 'csrf:' + session.uid + ':' + session.token.slice(-32));
   let response;
   try {
@@ -76,7 +80,7 @@ export async function handle(request, env, url, path) {
       csrf,
       files: noFiles,
       appOrigin: site,
-      base: '',
+      base,
     });
   } catch (err) {
     console.error('[party] request failed', err && err.message ? err.message : err);
