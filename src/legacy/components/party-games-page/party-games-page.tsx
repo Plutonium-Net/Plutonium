@@ -12,7 +12,7 @@ import './party-games-page.css'
  */
 
 /* Versioned URL so a cached old widget build is never loaded after a kit update. */
-const WIDGET_SRC = '/party-games/widget.js?v=244'
+const WIDGET_SRC = '/party-games/widget.js?v=245'
 let widgetLoad: Promise<void> | null = null
 
 function loadWidget(): Promise<void> {
@@ -97,6 +97,7 @@ export default function PartyGamesPage({
       const widget = document.createElement('chirp-parties')
       widget.setAttribute('brand-label', 'Plutonium Parties')
       widget.setAttribute('layout', 'sidebar')
+      widget.setAttribute('embedded', '')
       host.append(widget)
       setReady(true)
     })()

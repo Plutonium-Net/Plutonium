@@ -920,7 +920,7 @@
       const shadow=this.shadowRoot||this.attachShadow({mode:'open'})
       const css=document.createElement('link'),template=document.createElement('template')
       css.rel='stylesheet'
-      css.href='/party-games/party-games.css?v=244'
+      css.href='/party-games/party-games.css?v=245'
       template.innerHTML=layout
       shadow.replaceChildren(css,template.content.cloneNode(true))
       const root=shadow.querySelector('[data-party-network]')
