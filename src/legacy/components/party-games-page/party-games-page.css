@@ -23,6 +23,13 @@
 .party-page__widget chirp-parties {
   display: block;
   min-width: 0;
+  /* Theme the widget (shadow DOM) with the active Plutonium scheme tokens. */
+  --cp-bg: var(--surface-low);
+  --cp-card: var(--surface-container);
+  --cp-accent: var(--primary);
+  --cp-on-accent: var(--on-primary);
+  --cp-radius: var(--radius-lg);
+  --cp-font: var(--font-ui);
 }
 
 .party-page .party-page__title {

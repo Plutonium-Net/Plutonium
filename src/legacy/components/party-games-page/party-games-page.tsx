@@ -40,15 +40,6 @@ function loadWidget(): Promise<void> {
   return widgetLoad
 }
 
-function themeAccent(): string {
-  const styles = getComputedStyle(document.documentElement)
-  for (const name of ['--plu-highlight', '--primary', '--accent']) {
-    const value = styles.getPropertyValue(name).trim()
-    if (value) return value
-  }
-  return ''
-}
-
 export default function PartyGamesPage({
   embedded = false,
   query = '',
@@ -105,8 +96,6 @@ export default function PartyGamesPage({
       const widget = document.createElement('chirp-parties')
       widget.setAttribute('brand-label', 'Plutonium Parties')
       widget.setAttribute('layout', 'sidebar')
-      const accent = themeAccent()
-      if (accent) widget.setAttribute('accent', accent)
       host.append(widget)
       setReady(true)
     })()
