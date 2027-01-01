@@ -31,6 +31,7 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 | `/title` | GET, HEAD | Page title lookup and cache |
 | `/search` | GET, HEAD | Web search through Exa (DuckDuckGo Lite fallback) |
 | `/admin/reload` | GET, HEAD | Reload every open client signed in with one user ID |
+| `/party/*` | GET, POST, WebSocket | Chirp multiplayer upstream proxy; the site's Pages Function calls it with the player's token |
 
 ### Firebase gateway
 
@@ -39,6 +40,10 @@ It is a single ES module Worker (`index.js`) that dispatches to `routes/` by pat
 Chirp is a custom provider. Sign in uses Chirp Partner Connect at `https://chirp0.com/partner-connect` with PKCE: `/auth/oauth/start?provider=chirp` sends the popup to Chirp, and Chirp returns to `/auth/chirp/callback`. The callback exchanges the code for `{ sub, name }`, matches the account by `sub` and mints a Firebase custom token for the user. Linking uses `/auth/chirp/link` to get a one-time nonce, then opens the same popup in `mode=link`; the callback stores the link in the `PLU_AUTH` KV binding. Register the callback URL (`https://api.plutoniumnet.work/auth/chirp/callback` unless `CHIRP_CALLBACK` is set) with Chirp.
 
 `/firestore/*` and `/rtdb/*` forward to the project's REST endpoints, so the browser never holds privileged credentials. Requests that act on a user's data carry a Firebase ID token as a bearer token and the Worker verifies it with `lib/token.js`.
+
+### Multiplayer proxy
+
+`/party/*` forwards multiplayer game calls to Chirp's partner API (`/api/party-partners/v1`). It accepts `GET` and `POST` for `directory`, `launch` and `play/*` (including game resources and WebSocket upgrades). The caller sends a Firebase ID token as a bearer token; the Worker verifies it, adds `CHIRP_PARTY_KEY`, derives the site player reference and forwards the call. This keeps the multiplayer key in this Worker's secrets instead of the Pages project.
 
 ### AI
 
@@ -196,6 +201,8 @@ Set these with `wrangler secret put` for anything sensitive. `wrangler.toml` hol
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign in |
 | `CHIRP_CLIENT_ID`, `CHIRP_CLIENT_SECRET` | Chirp sign in through Chirp Partner Connect |
 | `CHIRP_CALLBACK` | Chirp callback URL, defaults to `<worker origin>/auth/chirp/callback` |
+| `CHIRP_PARTY_KEY` | Chirp multiplayer server key (`cpg_...`) for `/party/*` |
+| `CHIRP_PARTY_ORIGIN` | Chirp origin for `/party/*`, defaults to `https://chirp0.com` |
 | `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY` | Service account key for Firebase custom tokens (Chirp users) and the Firebase wallpaper name cache |
 | `SITE_URL` | OAuth redirect base |
 | `GROQ_API_KEY` | AI chat, speech and transcription |

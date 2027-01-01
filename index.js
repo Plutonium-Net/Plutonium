@@ -19,6 +19,7 @@ import * as favicon from './routes/favicon.js';
 import * as title from './routes/title.js';
 import * as search from './routes/search.js';
 import * as admin from './routes/admin.js';
+import * as party from './routes/party.js';
 
 export default {
   async fetch(request, env) {
@@ -31,6 +32,10 @@ export default {
       if (path === '/') return html(landingPage());
 
       if (path === '/healthz') return healthz(env);
+
+      if (path === '/party' || path.startsWith('/party/')) {
+        return await party.handle(request, env, url, path.slice(6) || '/');
+      }
 
       if (
         path === '/config' ||
