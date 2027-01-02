@@ -1,0 +1,460 @@
+/* Status: the Plutonium mark with a ring system and a mind map of separate
+   HTML items on a zoomable grid. */
+.page:has(.status) {
+  padding: 0;
+  overflow: hidden;
+}
+
+.page:has(.status) .page__inner {
+  height: 100%;
+  max-width: none;
+}
+
+.feature.status {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+/* The camera lives in CSS variables: --z is the zoom, --px and --py are the
+   pan offset. Items read them directly so text stays crisp and each item is
+   its own element. */
+.status__net {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  --z: 1;
+  --px: 0px;
+  --py: 0px;
+}
+
+.status__net.is-panning {
+  cursor: grabbing;
+}
+
+.status__grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.09) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.09) 1.5px, transparent 1.5px),
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size:
+    240px 240px,
+    240px 240px,
+    48px 48px,
+    48px 48px;
+  background-position: center center;
+}
+
+.status__web {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.status__edge {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.status__nodes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* One item: own dot, own label, own position. */
+.status__node {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(calc(var(--x) * var(--z) + var(--px)), calc(var(--y) * var(--z) + var(--py)));
+  width: 0;
+  height: 0;
+}
+
+.status__dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: calc(var(--dot) * var(--z));
+  height: calc(var(--dot) * var(--z));
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid var(--c, #ffffff);
+  background: var(--surface-low, #0b0b0b);
+  transition: box-shadow var(--t-fast, 140ms) var(--ease, ease);
+}
+
+.status__dot-core {
+  display: block;
+  width: calc(var(--core) * var(--z));
+  height: calc(var(--core) * var(--z));
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+/* Names sit in their own layer above every dot, so a dot never covers text. */
+.status__labels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.status__label-anchor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(calc(var(--x) * var(--z) + var(--px)), calc(var(--y) * var(--z) + var(--py)));
+  width: 0;
+  height: 0;
+}
+
+.status__label {
+  position: absolute;
+  top: 0;
+  left: calc(var(--gap) * var(--z));
+  transform: translateY(-50%);
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-size: calc(var(--fs) * var(--z));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-shadow:
+    0 0 4px var(--surface-low, #0b0b0b),
+    0 0 8px var(--surface-low, #0b0b0b);
+}
+
+.status__label-anchor.is-left .status__label {
+  left: auto;
+  right: calc(var(--gap) * var(--z));
+  text-align: right;
+}
+
+/* First-level names are the main branches: bolder than the leaves. */
+.status__label-anchor.is-root .status__label {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* First-level items with a description can be clicked. */
+.status__node.is-clickable,
+.status__label-anchor.is-clickable {
+  cursor: pointer;
+}
+
+.status__node.is-clickable .status__dot,
+.status__label-anchor.is-clickable .status__label {
+  pointer-events: auto;
+}
+
+.status__label-anchor.is-clickable:hover .status__label,
+.status__label-anchor.is-selected .status__label {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.status__node.is-clickable:hover .status__dot,
+.status__node.is-selected .status__dot {
+  border-color: var(--c, #ffffff);
+  box-shadow: 0 0 0 calc(3px * var(--z)) color-mix(in srgb, var(--c, #ffffff) 45%, transparent);
+}
+
+/* Big description panel that slides in on the left side. */
+.status__info {
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  bottom: 18px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, calc(100% - 36px));
+  padding: 26px 24px 24px;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 55%, transparent);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--surface-container, #121212) 88%, transparent);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+  overflow-y: auto;
+  animation: status-info-in 280ms var(--ease, ease) both;
+}
+
+@keyframes status-info-in {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-motion='off'] .status__info,
+[data-eco='on'] .status__info {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status__info {
+    animation: none;
+  }
+}
+
+.status__info-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 45%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface-high, #222) 60%, transparent);
+  color: var(--on-surface, #ffffff);
+  cursor: pointer;
+  transition: background var(--t-fast, 140ms) var(--ease, ease);
+}
+
+.status__info-close:hover {
+  background: color-mix(in srgb, var(--surface-highest, #333) 80%, transparent);
+}
+
+.status__info-close .msi {
+  font-size: 19px;
+}
+
+.status__info-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.status__info-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status__legend {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  transform: translateX(-50%);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-container, #121212) 80%, transparent);
+  backdrop-filter: blur(14px);
+  font-size: 12px;
+  color: var(--on-surface, #ffffff);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.status__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status__legend-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.status__info-title {
+  margin: 0;
+  padding-right: 40px;
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.status__info-rule {
+  width: 44px;
+  height: 3px;
+  margin: 16px 0 18px;
+  border-radius: 2px;
+  opacity: 0.85;
+}
+
+.status__info-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--on-surface, #ffffff);
+  white-space: pre-line;
+}
+
+.status__core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 320px;
+  height: 320px;
+  transform-origin: center center;
+  transform: translate(-50%, -50%) translate(var(--px), var(--py)) scale(var(--z));
+  pointer-events: none;
+}
+
+.status__rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--primary, #ffffff);
+  pointer-events: none;
+}
+
+.status__ring {
+  transform-origin: 200px 200px;
+  transform-box: view-box;
+  will-change: transform;
+}
+
+.s-bright {
+  stroke: var(--primary, #ffffff);
+  stroke-linecap: round;
+  opacity: 0.95;
+}
+
+.s-thick {
+  stroke: var(--primary, #ffffff);
+  stroke-linecap: butt;
+  opacity: 0.9;
+}
+
+.s-thin {
+  stroke: var(--primary, #ffffff);
+}
+
+.s-tick {
+  stroke: var(--primary, #ffffff);
+  stroke-linecap: butt;
+}
+
+.s-dot {
+  stroke: var(--primary, #ffffff);
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 10.8;
+  opacity: 0.9;
+}
+
+.status__logo {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 38%;
+  height: auto;
+  user-select: none;
+}
+
+.status__ring--slow {
+  animation: status-spin 90s linear infinite;
+}
+.status__ring--rev {
+  animation: status-spin 64s linear infinite reverse;
+}
+.status__ring--mid {
+  animation: status-spin 46s linear infinite;
+}
+.status__ring--rev-fast {
+  animation: status-spin 30s linear infinite reverse;
+}
+
+@keyframes status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-motion='off'] .status__ring,
+[data-eco='on'] .status__ring {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status__ring {
+    animation: none;
+  }
+}
+
+.status__controls {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.status__controls button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 50%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-container) 82%, transparent);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease);
+}
+
+.status__controls button:hover {
+  background: color-mix(in srgb, var(--surface-high) 86%, transparent);
+}
+
+.status__controls button .msi {
+  font-size: 20px;
+}
+
+.status__hint {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  z-index: 3;
+  margin: 0;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--on-surface-variant) 85%, transparent);
+  pointer-events: none;
+}

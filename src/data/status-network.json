@@ -1,0 +1,368 @@
+{
+  "items": [
+    {
+      "id": "bapi",
+      "label": "BAPI",
+      "parent": null,
+      "description": "The books and manga backend for Literature. It serves search, covers, details and chapter lists. It runs on five region servers and uses the fastest one."
+    },
+    {
+      "id": "bapi-us-west",
+      "label": "BAPI US West",
+      "parent": "bapi"
+    },
+    {
+      "id": "bapi-europe",
+      "label": "BAPI Europe",
+      "parent": "bapi"
+    },
+    {
+      "id": "bapi-us-east",
+      "label": "BAPI US East",
+      "parent": "bapi"
+    },
+    {
+      "id": "bapi-us-central",
+      "label": "BAPI US Central",
+      "parent": "bapi"
+    },
+    {
+      "id": "bapi-asia",
+      "label": "BAPI Asia",
+      "parent": "bapi"
+    },
+    {
+      "id": "specialty-games",
+      "label": "Specialty Games",
+      "parent": null,
+      "description": "The games catalogue and launcher for ROUNDS, Subnautica, Geometry Dash, Madalin Stunt Cars 2, Scrap Metal 3, Block Torture and the Plutonium Client. Rounds also runs its own session and region servers."
+    },
+    {
+      "id": "plutonium-client",
+      "label": "Plutonium Client",
+      "parent": "specialty-games"
+    },
+    {
+      "id": "rounds",
+      "label": "Rounds",
+      "parent": "specialty-games"
+    },
+    {
+      "id": "rounds-orchestrator",
+      "label": "Rounds Orchestrator",
+      "parent": "rounds"
+    },
+    {
+      "id": "rounds-us-west",
+      "label": "Rounds US West",
+      "parent": "rounds"
+    },
+    {
+      "id": "rounds-us-east",
+      "label": "Rounds US East",
+      "parent": "rounds"
+    },
+    {
+      "id": "rounds-us-central",
+      "label": "Rounds US Central",
+      "parent": "rounds"
+    },
+    {
+      "id": "rounds-europe",
+      "label": "Rounds Europe",
+      "parent": "rounds"
+    },
+    {
+      "id": "rounds-asia",
+      "label": "Rounds Asia",
+      "parent": "rounds"
+    },
+    {
+      "id": "subnautica",
+      "label": "Subnautica",
+      "parent": "specialty-games"
+    },
+    {
+      "id": "geometry-dash",
+      "label": "Geometry Dash",
+      "parent": "specialty-games"
+    },
+    {
+      "id": "stunt-cars-2",
+      "label": "Madalin Stunt Cars 2",
+      "parent": "specialty-games"
+    },
+    {
+      "id": "scrap-metal-3",
+      "label": "Scrap Metal 3",
+      "parent": "specialty-games"
+    },
+    {
+      "id": "block-torture",
+      "label": "Block Torture",
+      "parent": "specialty-games"
+    },
+    {
+      "id": "wisp",
+      "label": "Wisp",
+      "parent": null,
+      "description": "Wisp relays for the proxy engines. They carry proxied web traffic for the Core, Runtime V1 and Runtime V2 engines. It includes region relays, backup regions and Cloudflare Wisp."
+    },
+    {
+      "id": "wisp-asia",
+      "label": "Wisp Asia",
+      "parent": "wisp"
+    },
+    {
+      "id": "wisp-us-west-backup",
+      "label": "Wisp US West Backup",
+      "parent": "wisp"
+    },
+    {
+      "id": "wisp-us-east",
+      "label": "Wisp US East",
+      "parent": "wisp"
+    },
+    {
+      "id": "wisp-europe",
+      "label": "Wisp Europe",
+      "parent": "wisp"
+    },
+    {
+      "id": "wisp-us-west",
+      "label": "Wisp US West",
+      "parent": "wisp"
+    },
+    {
+      "id": "wisp-us-east-backup",
+      "label": "Wisp US East Backup",
+      "parent": "wisp"
+    },
+    {
+      "id": "cloudflare-wisp",
+      "label": "Cloudflare Wisp",
+      "parent": "wisp"
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "parent": null,
+      "description": "The music backend for Music. It serves search, playback, playlists, albums and word-synced lyrics. It runs on five region servers and uses the fastest one."
+    },
+    {
+      "id": "music-us-east",
+      "label": "Music US East",
+      "parent": "music"
+    },
+    {
+      "id": "music-us-west",
+      "label": "Music US West",
+      "parent": "music"
+    },
+    {
+      "id": "music-asia",
+      "label": "Music Asia",
+      "parent": "music"
+    },
+    {
+      "id": "music-us-central",
+      "label": "Music US Central",
+      "parent": "music"
+    },
+    {
+      "id": "music-europe",
+      "label": "Music Europe",
+      "parent": "music"
+    },
+    {
+      "id": "p-transfer",
+      "label": "pTransfer",
+      "parent": null,
+      "description": "pTransfer sends one file from one person to another. The file goes peer to peer and is not stored on a server. Each region server shows its queue depth and speed."
+    },
+    {
+      "id": "p-transfer-us-west",
+      "label": "pTransfer US West",
+      "parent": "p-transfer"
+    },
+    {
+      "id": "p-transfer-us-east",
+      "label": "pTransfer US East",
+      "parent": "p-transfer"
+    },
+    {
+      "id": "p-transfer-europe",
+      "label": "pTransfer Europe",
+      "parent": "p-transfer"
+    },
+    {
+      "id": "p-transfer-asia",
+      "label": "pTransfer Asia",
+      "parent": "p-transfer"
+    },
+    {
+      "id": "p-transfer-us-central",
+      "label": "pTransfer US Central",
+      "parent": "p-transfer"
+    },
+    {
+      "id": "compaxy",
+      "label": "Compaxy",
+      "parent": null,
+      "description": "Compaxy is the all-in-one proxy for proxied web tabs and apps. It runs on Cloudflare and on five region servers, and the app picks the fastest reachable one."
+    },
+    {
+      "id": "compaxy-asia",
+      "label": "Compaxy Asia",
+      "parent": "compaxy"
+    },
+    {
+      "id": "compaxy-us-west",
+      "label": "Compaxy US West",
+      "parent": "compaxy"
+    },
+    {
+      "id": "compaxy-us-central",
+      "label": "Compaxy US Central",
+      "parent": "compaxy"
+    },
+    {
+      "id": "compaxy-us-east",
+      "label": "Compaxy US East",
+      "parent": "compaxy"
+    },
+    {
+      "id": "compaxy-europe",
+      "label": "Compaxy Europe",
+      "parent": "compaxy"
+    },
+    {
+      "id": "cloudflare-compaxy",
+      "label": "Cloudflare Compaxy",
+      "parent": "compaxy"
+    },
+    {
+      "id": "rapi",
+      "label": "RAPI",
+      "parent": null,
+      "description": "RAPI is the radio backend. It serves the station catalogue, live stream links, genres and now-playing data for Radio in Music."
+    },
+    {
+      "id": "rapi-us-west",
+      "label": "RAPI US West",
+      "parent": "rapi"
+    },
+    {
+      "id": "rapi-us-east",
+      "label": "RAPI US East",
+      "parent": "rapi"
+    },
+    {
+      "id": "rapi-europe",
+      "label": "RAPI Europe",
+      "parent": "rapi"
+    },
+    {
+      "id": "rapi-asia",
+      "label": "RAPI Asia",
+      "parent": "rapi"
+    },
+    {
+      "id": "rapi-us-central",
+      "label": "RAPI US Central",
+      "parent": "rapi"
+    },
+    {
+      "id": "cgapi",
+      "label": "CGAPI",
+      "parent": null,
+      "description": "CGAPI is the Cloud Gaming backend. It starts game sessions on five region servers and streams them to your browser over WebRTC."
+    },
+    {
+      "id": "cgapi-us-west",
+      "label": "CGAPI US West",
+      "parent": "cgapi"
+    },
+    {
+      "id": "cgapi-us-east",
+      "label": "CGAPI US East",
+      "parent": "cgapi"
+    },
+    {
+      "id": "cgapi-europe",
+      "label": "CGAPI Europe",
+      "parent": "cgapi"
+    },
+    {
+      "id": "cgapi-asia",
+      "label": "CGAPI Asia",
+      "parent": "cgapi"
+    },
+    {
+      "id": "cgapi-us-central",
+      "label": "CGAPI US Central",
+      "parent": "cgapi"
+    },
+    {
+      "id": "vc-api",
+      "label": "VCAPI",
+      "parent": null,
+      "description": "VCAPI is the voice call signaling service. It connects callers for one-to-one calls in Phone and Chat. Servers are ranked by latency and call load."
+    },
+    {
+      "id": "vcapi-us-west",
+      "label": "VCAPI US West",
+      "parent": "vc-api"
+    },
+    {
+      "id": "vcapi-us-east",
+      "label": "VCAPI US East",
+      "parent": "vc-api"
+    },
+    {
+      "id": "vcapi-europe",
+      "label": "VCAPI Europe",
+      "parent": "vc-api"
+    },
+    {
+      "id": "vcapi-asia",
+      "label": "VCAPI Asia",
+      "parent": "vc-api"
+    },
+    {
+      "id": "vcapi-us-central",
+      "label": "VCAPI US Central",
+      "parent": "vc-api"
+    },
+    {
+      "id": "gcdn",
+      "label": "GCDN",
+      "parent": null,
+      "description": "The default games catalogue in Games. It lists browser games with artwork, categories, saves and fullscreen play, and connects to multiplayer parties."
+    },
+    {
+      "id": "stelena",
+      "label": "Stelena",
+      "parent": null,
+      "description": "Stelena is the Plutonium AI assistant. It powers AI chat, voice mode, image tools, file reading and memory. It also stores encrypted clips and images for signed-in accounts."
+    },
+    {
+      "id": "surl",
+      "label": "SURL",
+      "parent": null,
+      "description": "SURL is the short link service on plul.ink. It serves Links and makes codes of 3 to 6 characters with expiry, warning pages and reports."
+    },
+    {
+      "id": "clip-extension",
+      "label": "Clip Extension",
+      "parent": null,
+      "description": "Plutonium Clip is the Chrome extension for recording gameplay and tabs. Chrome only lets an extension record a tab without the share picker. It also verifies your account on the lock screen."
+    },
+    {
+      "id": "api",
+      "label": "API",
+      "parent": null,
+      "description": "The main Plutonium API Worker. It handles accounts, cloud saves, AI requests, search, weather, paste, Check URL, VM sessions, soundboard, presence and more."
+    }
+  ]
+}
