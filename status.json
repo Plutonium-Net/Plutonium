@@ -2,34 +2,124 @@
   "comment": "What Stelena pings every minute. Edit this file and redeploy, or publish it on the website and point STATUS_TARGETS_URL at it to change the list without a redeploy. Each entry is one ping: any answer below 500 counts as up, so a 401 from an auth-gated endpoint is a healthy service. Optional keys: slowMs (slower than this counts as degraded), timeoutMs, group, id.",
   "targets": [
     {
-      "id": "home",
-      "name": "Plutonium Main Site",
-      "group": "Website pages",
-      "url": "https://plutoniumnet.work/"
+      "id": "bapi-us-west",
+      "name": "BAPI US West",
+      "group": "BAPI Servers",
+      "url": "https://bapi-us-west.plutoniumnet.work/"
     },
     {
-      "id": "about",
-      "name": "Plutonium About Showcase Page",
-      "group": "Website pages",
-      "url": "https://about.plutoniumnet.work/"
+      "id": "bapi-europe",
+      "name": "BAPI Europe",
+      "group": "BAPI Servers",
+      "url": "https://bapi-europe.plutoniumnet.work/"
     },
     {
-      "id": "lite",
-      "name": "Plutonium Lite Page",
-      "group": "Website pages",
-      "url": "https://lite.plutoniumnet.work/"
+      "id": "bapi-us-east",
+      "name": "BAPI US East",
+      "group": "BAPI Servers",
+      "url": "https://bapi-us-east-1.plutoniumnet.work/"
     },
     {
-      "id": "status",
-      "name": "Status Page",
-      "group": "Website pages",
-      "url": "https://status.plutoniumnet.work/"
+      "id": "bapi-us-central",
+      "name": "BAPI US Central",
+      "group": "BAPI Servers",
+      "url": "https://bapi-us-east-2.plutoniumnet.work/"
     },
     {
-      "id": "wisp-us-west",
-      "name": "Wisp US West",
+      "id": "bapi-asia",
+      "name": "BAPI Asia",
+      "group": "BAPI Servers",
+      "url": "https://bapi-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "plutonium-client",
+      "name": "Plutonium Client",
+      "group": "Specialty Games",
+      "url": "https://mc.plutoniumnet.work/"
+    },
+    {
+      "id": "rounds",
+      "name": "Rounds",
+      "group": "Specialty Games",
+      "url": "https://rounds.plutoniumnet.work/"
+    },
+    {
+      "id": "subnautica",
+      "name": "Subnautica",
+      "group": "Specialty Games",
+      "url": "https://subnautica.plutoniumnet.work/"
+    },
+    {
+      "id": "geometry-dash",
+      "name": "Geometry Dash",
+      "group": "Specialty Games",
+      "url": "https://gd.plutoniumnet.work/"
+    },
+    {
+      "id": "stunt-cars-2",
+      "name": "Madalin Stunt Cars 2",
+      "group": "Specialty Games",
+      "url": "https://msc2.plutoniumnet.work/"
+    },
+    {
+      "id": "scrap-metal-3",
+      "name": "Scrap Metal 3",
+      "group": "Specialty Games",
+      "url": "https://sm3.plutoniumnet.work/"
+    },
+    {
+      "id": "block-torture",
+      "name": "Block Torture",
+      "group": "Specialty Games",
+      "url": "https://blocks.plutoniumnet.work/"
+    },
+    {
+      "id": "rounds-orchestrator",
+      "name": "Rounds Orchestrator",
+      "group": "Rounds Servers",
+      "url": "https://rounds-orchestrator.plutoniumnet.work/"
+    },
+    {
+      "id": "rounds-us-west",
+      "name": "Rounds US West",
+      "group": "Rounds Servers",
+      "url": "https://rounds-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "rounds-us-east",
+      "name": "Rounds US East",
+      "group": "Rounds Servers",
+      "url": "https://rounds-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "rounds-us-central",
+      "name": "Rounds US Central",
+      "group": "Rounds Servers",
+      "url": "https://rounds-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "rounds-europe",
+      "name": "Rounds Europe",
+      "group": "Rounds Servers",
+      "url": "https://rounds-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "rounds-asia",
+      "name": "Rounds Asia",
+      "group": "Rounds Servers",
+      "url": "https://rounds-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "wisp-asia",
+      "name": "Wisp Asia",
       "group": "Wisp Servers",
-      "url": "https://wisp-us-west.plutoniumnet.work/"
+      "url": "https://wisp-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "wisp-us-west-backup",
+      "name": "Wisp US West Backup",
+      "group": "Wisp Servers",
+      "url": "https://wisp-us-west-backup.plutoniumnet.work/"
     },
     {
       "id": "wisp-us-east",
@@ -44,16 +134,10 @@
       "url": "https://wisp-europe.plutoniumnet.work/"
     },
     {
-      "id": "wisp-asia",
-      "name": "Wisp Asia",
+      "id": "wisp-us-west",
+      "name": "Wisp US West",
       "group": "Wisp Servers",
-      "url": "https://wisp-asia.plutoniumnet.work/"
-    },
-        {
-      "id": "wisp-us-west-backup",
-      "name": "Wisp US West Backup",
-      "group": "Wisp Servers",
-      "url": "https://wisp-us-west-backup.plutoniumnet.work/"
+      "url": "https://wisp-us-west.plutoniumnet.work/"
     },
     {
       "id": "wisp-us-east-backup",
@@ -62,118 +146,58 @@
       "url": "https://wisp-us-east-backup.plutoniumnet.work/"
     },
     {
-      "id": "compaxy-us-west",
-      "name": "Compaxy US West",
-      "group": "Compaxy Servers",
-      "url": "https://compaxy-us-west.plutoniumnet.work/"
+      "id": "cloudflare-wisp",
+      "name": "Cloudflare Wisp",
+      "group": "Wisp Servers",
+      "url": "https://wisp.plutoniumnet.work/"
     },
     {
-      "id": "compaxy-us-east-1",
-      "name": "Compaxy US East 1",
-      "group": "Compaxy Servers",
-      "url": "https://compaxy-us-east-1.plutoniumnet.work/"
+      "id": "music-us-east",
+      "name": "Music US East",
+      "group": "Music Servers",
+      "url": "https://mapi-us-east-1.plutoniumnet.work/"
     },
     {
-      "id": "compaxy-us-east-2",
-      "name": "Compaxy US East 2",
-      "group": "Compaxy Servers",
-      "url": "https://compaxy-us-east-2.plutoniumnet.work/"
+      "id": "music-us-west",
+      "name": "Music US West",
+      "group": "Music Servers",
+      "url": "https://mapi-us-west.plutoniumnet.work/"
     },
     {
-      "id": "compaxy-europe",
-      "name": "Compaxy Europe",
-      "group": "Compaxy Servers",
-      "url": "https://compaxy-europe.plutoniumnet.work/"
+      "id": "music-asia",
+      "name": "Music Asia",
+      "group": "Music Servers",
+      "url": "https://mapi-asia.plutoniumnet.work/"
     },
     {
-      "id": "compaxy-asia",
-      "name": "Compaxy Asia",
-      "group": "Compaxy Servers",
-      "url": "https://compaxy-asia.plutoniumnet.work/"
+      "id": "music-us-central",
+      "name": "Music US Central",
+      "group": "Music Servers",
+      "url": "https://mapi-us-east-2.plutoniumnet.work/"
     },
     {
-      "id": "radio-asia",
-      "name": "Radio Asia",
-      "group": "Radio Servers",
-      "url": "https://rapi-asia.plutoniumnet.work/"
+      "id": "music-europe",
+      "name": "Music Europe",
+      "group": "Music Servers",
+      "url": "https://mapi-europe.plutoniumnet.work/"
     },
     {
-      "id": "radio-asia",
-      "name": "Radio Asia",
-      "group": "Radio Servers",
-      "url": "https://rapi-asia.plutoniumnet.work/"
-    },
-    {
-      "id": "radio-europe",
-      "name": "Radio Europe",
-      "group": "Radio Servers",
-      "url": "https://rapi-europe.plutoniumnet.work/"
-    },
-    {
-      "id": "radio-us-west",
-      "name": "Radio US West",
-      "group": "Radio Servers",
-      "url": "https://rapi-us-west.plutoniumnet.work/"
-    },
-    {
-      "id": "radio-us-east",
-      "name": "Radio US East 1",
-      "group": "Radio Servers",
-      "url": "https://rapi-us-east-1.plutoniumnet.work/"
-    },
-    {
-      "id": "radio-us-east-2",
-      "name": "Radio US East 2",
-      "group": "Radio Servers",
-      "url": "https://rapi-us-east-2.plutoniumnet.work/"
-    },
-    {
-      "id": "cgapi-asia",
-      "name": "CGAPI Asia",
-      "group": "CGAPI Servers",
-      "url": "https://cgapi-asia.plutoniumnet.work/"
-    },
-    {
-      "id": "cgapi-europe",
-      "name": "CGAPI Europe",
-      "group": "CGAPI Servers",
-      "url": "https://cgapi-europe.plutoniumnet.work/"
-    },
-    {
-      "id": "cgapi-us-east-1",
-      "name": "CGAPI US East 1",
-      "group": "CGAPI Servers",
-      "url": "https://cgapi-us-east-1.plutoniumnet.work/"
-    },
-    {
-      "id": "cgapi-us-east-2",
-      "name": "CGAPI US East 2",
-      "group": "CGAPI Servers",
-      "url": "https://cgapi-us-east-2.plutoniumnet.work/"
-    },
-    {
-      "id": "cgapi-west",
-      "name": "CGAPI US West",
-      "group": "CGAPI Servers",
-      "url": "https://cgapi-us-west.plutoniumnet.work/"
-    },
-    {
-      "id": "ptransfer-west",
+      "id": "ptransfer-us-west",
       "name": "pTransfer US West",
       "group": "pTransfer Servers",
       "url": "https://pt-us-west.plutoniumnet.work/"
     },
     {
-      "id": "ptransfer-us-east-1",
-      "name": "pTransfer US East 1",
+      "id": "ptransfer-us-east",
+      "name": "pTransfer US East",
       "group": "pTransfer Servers",
       "url": "https://pt-us-east-1.plutoniumnet.work/"
     },
     {
-      "id": "ptransfer-us-east-2",
-      "name": "pTransfer US East 2",
+      "id": "ptransfer-europe",
+      "name": "pTransfer Europe",
       "group": "pTransfer Servers",
-      "url": "https://pt-us-east-2.plutoniumnet.work/"
+      "url": "https://pt-europe.plutoniumnet.work/"
     },
     {
       "id": "ptransfer-asia",
@@ -182,26 +206,164 @@
       "url": "https://pt-asia.plutoniumnet.work/"
     },
     {
-      "id": "ptransfer-europe",
-      "name": "pTransfer Europe",
+      "id": "ptransfer-us-central",
+      "name": "pTransfer US Central",
       "group": "pTransfer Servers",
-      "url": "https://pt-europe.plutoniumnet.work/"
+      "url": "https://pt-us-east-2.plutoniumnet.work/"
     },
-        {
+    {
+      "id": "compaxy-asia",
+      "name": "Compaxy Asia",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-us-west",
+      "name": "Compaxy US West",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-us-central",
+      "name": "Compaxy US Central",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-us-east",
+      "name": "Compaxy US East",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "compaxy-europe",
+      "name": "Compaxy Europe",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "cloudflare-compaxy",
+      "name": "Cloudflare Compaxy",
+      "group": "Compaxy Servers",
+      "url": "https://compaxy.plutoniumnet.work/"
+    },
+    {
+      "id": "rapi-us-west",
+      "name": "RAPI US West",
+      "group": "RAPI Servers",
+      "url": "https://rapi-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "rapi-us-east",
+      "name": "RAPI US East",
+      "group": "RAPI Servers",
+      "url": "https://rapi-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "rapi-europe",
+      "name": "RAPI Europe",
+      "group": "RAPI Servers",
+      "url": "https://rapi-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "rapi-asia",
+      "name": "RAPI Asia",
+      "group": "RAPI Servers",
+      "url": "https://rapi-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "rapi-us-central",
+      "name": "RAPI US Central",
+      "group": "RAPI Servers",
+      "url": "https://rapi-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-us-west",
+      "name": "CGAPI US West",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-us-east",
+      "name": "CGAPI US East",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-europe",
+      "name": "CGAPI Europe",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-asia",
+      "name": "CGAPI Asia",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "cgapi-us-central",
+      "name": "CGAPI US Central",
+      "group": "CGAPI Servers",
+      "url": "https://cgapi-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "vcapi-us-west",
+      "name": "VCAPI US West",
+      "group": "VCAPI Servers",
+      "url": "https://vcapi-us-west.plutoniumnet.work/"
+    },
+    {
+      "id": "vcapi-us-east",
+      "name": "VCAPI US East",
+      "group": "VCAPI Servers",
+      "url": "https://vcapi-us-east-1.plutoniumnet.work/"
+    },
+    {
+      "id": "vcapi-europe",
+      "name": "VCAPI Europe",
+      "group": "VCAPI Servers",
+      "url": "https://vcapi-europe.plutoniumnet.work/"
+    },
+    {
+      "id": "vcapi-asia",
+      "name": "VCAPI Asia",
+      "group": "VCAPI Servers",
+      "url": "https://vcapi-asia.plutoniumnet.work/"
+    },
+    {
+      "id": "vcapi-us-central",
+      "name": "VCAPI US Central",
+      "group": "VCAPI Servers",
+      "url": "https://vcapi-us-east-2.plutoniumnet.work/"
+    },
+    {
+      "id": "gcdn",
+      "name": "GCDN",
+      "group": "Plutonium Features",
+      "url": "https://g.cdn.plutoniumnet.work/"
+    },
+    {
       "id": "stelena",
       "name": "Stelena",
       "group": "Plutonium Features",
       "url": "https://stelena.plutoniumnet.work/"
     },
     {
-      "id": "plutonium-games",
-      "name": "Plutonium Games API",
+      "id": "surl",
+      "name": "SURL",
       "group": "Plutonium Features",
-      "url": "https://g.cdn.plutoniumnet.work/"
+      "url": "https://plul.ink/"
     },
     {
-      "id": "plutonium-api",
-      "name": "Plutonium Backend API, Accounts, AI, Vms, Hyperbeam.",
+      "id": "clip-extension",
+      "name": "Clip Extension",
+      "group": "Plutonium Features",
+      "url": "https://chromewebstore.google.com/detail/okopoldhmhhnhpddpldagcijagolbfni"
+    },
+    {
+      "id": "api",
+      "name": "Plutonium API",
       "group": "Plutonium Features",
       "url": "https://api.plutoniumnet.work/"
     }
