@@ -9496,10 +9496,16 @@ createWasm().then(() => run());
   const status = document.getElementById("status");
   const canvas = document.getElementById("canvas");
   const query = new URLSearchParams(location.search);
-  // the game code and files: straight from the R2 bucket's public address, not through the site's /assets/ Function
+  // The game server: matchmaking and match rooms at /mm, plus the shared game files it serves.
+  // Local pages (localhost / 127.0.0.1) use their own server; other pages use the public server.
+  // ?server=<url> or window.UEW_SERVER_URL sets another server base.
+  const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/i.test(location.hostname);
+  const SERVER_BASE = (query.get("server") || window.UEW_SERVER_URL || (LOCAL_HOST ? location.origin : "https://rl-server.plutoniumnet.work")).replace(/\/+$/, "");
+  window.uewServerUrl = SERVER_BASE;
+  // the game code and files: the server's address or a set base, not through a site /assets/ Function
   // (Cloudflare's free plan stops Functions for the day after 100,000 requests, and every 1 MB block is a request).
   // ?assets=/assets goes back to the Function route; window.UEW_ASSET_BASE sets another base
-  const ASSET_BASE = (query.get("assets") || window.UEW_ASSET_BASE || location.origin).replace(/\/+$/, "");
+  const ASSET_BASE = (query.get("assets") || window.UEW_ASSET_BASE || SERVER_BASE).replace(/\/+$/, "");
   const asset = path => /^(https?:|\.\/)/.test(path) ? path : `${ASSET_BASE}/${path}`; // single-file-jsdelivr: code parts are absolute or page-relative URLs
 
   // on-demand shader cache (default; ?sclazy=0 for the normal one): RefShaderCache with every shader stubbed and the
@@ -9512,9 +9518,8 @@ createWasm().then(() => run());
   const absBase = new URL(ASSET_BASE + "/", location.href).href;
   const ours = u => u.startsWith(ASSET_BASE + "/") || u.startsWith(absBase);
   // split game data: entry chunks 0-18425 come from rl-1, entries 18426-21127 from rl-2.
-  // data-sclazy/, r2-gz-c22/ and index-v2.txt stay on this site (ASSET_BASE).
+  // data-sclazy/, r2-gz-c22/ and index-v2.txt stay on ASSET_BASE (the game server).
   // The local server (127.0.0.1 / localhost) keeps using its own data/ path.
-  const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/i.test(location.hostname);
   const RL_SPLIT = (!LOCAL_HOST && !query.get("assets") && !window.UEW_ASSET_BASE)
     ? { boundary: 18425, a: "https://rl-1.plutoniumnet.work", b: "https://rl-2.plutoniumnet.work" }
     : null;
@@ -10319,7 +10324,7 @@ createWasm().then(() => run());
   "use strict";
 
   const query = new URLSearchParams(location.search);
-  const GATEWAY = location.origin + "/mm";
+  const GATEWAY = (window.uewServerUrl || location.origin) + "/mm";
   const DIRECT = "";   // the matchmaker Worker has no public address any more (workers_dev off); only the gateway reaches it
   const override = (query.get("mm") || window.UEW_MM_URL || "").replace(/\/+$/, "");
   let API = (override || GATEWAY).replace(/\/+$/, "");
@@ -11081,7 +11086,7 @@ createWasm().then(() => run());
 (() => {
   "use strict";
 
-  const GATEWAY = location.origin + "/mm";
+  const GATEWAY = (window.uewServerUrl || location.origin) + "/mm";
   const override = (new URLSearchParams(location.search).get("mm") || window.UEW_MM_URL || "").replace(/\/+$/, "");
   const bases = [override || GATEWAY];   // the matchmaker has no public address; only the gateway reaches it
   let baseIndex = 0;
