@@ -1,0 +1,1 @@
+import{Gt as e,Wt as t,ii as n,qt as r,si as i}from"../app.f1f8b45.js";var a=i(n(),1);function o(n){let i=a.useId(),o=r(n),s=o?JSON.stringify(o):``;a.useEffect(()=>{e(i,s?JSON.parse(s):null)},[i,s]),a.useEffect(()=>()=>t(i),[i])}export{o as t};
