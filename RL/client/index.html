@@ -9496,6 +9496,13 @@ createWasm().then(() => run());
   const realFetch = window.fetch.bind(window);
   const absBase = new URL(ASSET_BASE + "/", location.href).href;
   const ours = u => u.startsWith(ASSET_BASE + "/") || u.startsWith(absBase);
+  // split game data: entry chunks 0-18425 come from rl-1, entries 18426-21127 from rl-2.
+  // data-sclazy/, r2-gz-c22/ and index-v2.txt stay on this site (ASSET_BASE).
+  // The local server (127.0.0.1 / localhost) keeps using its own data/ path.
+  const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/i.test(location.hostname);
+  const RL_SPLIT = (!LOCAL_HOST && !query.get("assets") && !window.UEW_ASSET_BASE)
+    ? { boundary: 18425, a: "https://rl-1.plutoniumnet.work", b: "https://rl-2.plutoniumnet.work" }
+    : null;
   const re = new RegExp(String.raw`\/data\/(index\.txt|(?:${SCLAZY.cache}|${SCLAZY.store})(?:\.\d+)?)$`);
   const swap = u => LAZY_SHADERS && ours(u) ? u.replace(re, "/data-sclazy/$1") : u;
 
@@ -9577,14 +9584,22 @@ createWasm().then(() => run());
   // the file lists live under index-v2.txt; index.txt is gone, so copies of older pages (which re-read every block
   // from R2 on every visit) stop loading instead of running up the bill
   const ver = u => ours(u) ? u.replace(/(\/data(?:-[a-z0-9]+)?)\/index\.txt$/, "$1/index-v2.txt") : u;
+  // send a chunk request (/data/<id> or /data/<id>.<part>) to its split site; other paths stay put
+  const splitChunk = u => {
+    if (!RL_SPLIT || !ours(u)) return u;
+    const rel = u.startsWith(absBase) ? "/" + u.slice(absBase.length) : u.slice(ASSET_BASE.length);
+    if (!m) return u;
+    const host = +m[1] <= RL_SPLIT.boundary ? RL_SPLIT.a : RL_SPLIT.b;
+    return `${host}/data/${m[1]}${m[2] !== undefined ? "." + m[2] : ""}`;
+  };
   window.fetch = (input, init) => {
     if (typeof input === "string") {
-      const u = ver(swap(input));
+      const u = splitChunk(ver(swap(input)));
       if (ours(u) && (DATA_URL.test(u) || INDEX_URL.test(u)) && pageCache())
         return cachedFetch(u, init).catch(e => { console.warn(`[cache] ${u}: ${e && e.message || e}; fetched without the cache`); return realFetch(u, init); });
       return realFetch(u, init);
     }
-    if (input instanceof Request) { const u = ver(swap(input.url)); if (u !== input.url) return realFetch(new Request(u, input), init); }
+    if (input instanceof Request) { const u = splitChunk(ver(swap(input.url))); if (u !== input.url) return realFetch(new Request(u, input), init); }
     return realFetch(input, init);
   };
   if (LAZY_SHADERS) {
