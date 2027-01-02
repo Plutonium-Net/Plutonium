@@ -1,10 +1,12 @@
-// Local server for the Rocket League web port clone.
+// Local/Render server for the Rocket League web port clone.
 // Serves the page and static files from ../client and the game files from
-// ./cache. A file that is not in ./cache is fetched from the LFS site
-// (https://lfs.plutoniumnet.work, repo Plutonium-Net/Plutonium-LFS). Set
-// RL_LFS_BASE to another base URL, or to "" to turn the remote off (missing
-// files then answer 404). mirror.mjs fills ./cache from the internet when
-// run by hand, so the game also runs from disk alone.
+// ./cache. A file that is not in ./cache is fetched from the split LFS sites
+// (chunks 0-18425 from https://rl-1.plutoniumnet.work, chunks 18426-21127
+// from https://rl-2.plutoniumnet.work; shared data-sclazy/, r2-gz-c22/ and
+// index-v2.txt from rl-1). Set RL_LFS_BASE to one base URL for every file, or
+// to "" to turn the remote off (missing files then answer 404). mirror.mjs
+// fills ./cache when run by hand, so the game also runs from disk alone.
+// On Render it listens on 0.0.0.0 and uses the PORT Render sets.
 // Also runs the local multiplayer server at /mm (mm.mjs).
 import http from "node:http";
 import fs from "node:fs";
@@ -17,9 +19,18 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SITE = path.join(ROOT, "..", "client");
 const CACHE = path.join(ROOT, "cache");
-const LFS_BASE = (process.env.RL_LFS_BASE ?? "https://lfs.plutoniumnet.work").replace(/\/+$/, "");
-const PORT = Number(process.env.RL_PORT) || 8787;
-const HOST = "127.0.0.1";
+const LFS_BASE = process.env.RL_LFS_BASE === undefined ? null : process.env.RL_LFS_BASE.replace(/\/+$/, "");
+const RL1 = "https://rl-1.plutoniumnet.work";
+const RL2 = "https://rl-2.plutoniumnet.work";
+const SPLIT_BOUNDARY = 18425;
+// which upstream serves a game file path when RL_LFS_BASE is not set
+function upstreamFor(urlPath) {
+  const m = /^\/data\/(\d+)(?:\.\d+)?$/.exec(urlPath);
+  if (m && Number(m[1]) > SPLIT_BOUNDARY) return RL2;
+  return RL1;
+}
+const PORT = Number(process.env.PORT || process.env.RL_PORT) || 8787;
+const HOST = process.env.PORT ? "0.0.0.0" : "127.0.0.1";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -80,7 +91,8 @@ async function serveStatic(req, res, urlPath) {
 // Game files not in ./cache come from the LFS site, with the same range and
 // CORS behaviour as a local file.
 async function proxyGameFile(req, res, urlPath) {
-  const url = LFS_BASE + urlPath;
+  const base = LFS_BASE !== null ? LFS_BASE : upstreamFor(urlPath);
+  const url = base + urlPath;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       const headers = {};
@@ -93,7 +105,7 @@ async function proxyGameFile(req, res, urlPath) {
       if (r.status === 404) {
         if (!missingLogged.has(urlPath)) {
           missingLogged.add(urlPath);
-          console.log(`[cache] MISSING ${urlPath} (not in ./cache and not at ${LFS_BASE})`);
+          console.log(`[cache] MISSING ${urlPath} (not in ./cache and not at ${base})`);
         }
         res.writeHead(404, { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" });
         return res.end("not in local cache");
@@ -131,7 +143,7 @@ async function serveGameFile(req, res, urlPath) {
   let st;
   try { st = await fsp.stat(file); } catch {}
   if (st && st.isFile()) return sendFileRange(req, res, file, st.size, "application/octet-stream");
-  if (LFS_BASE) return proxyGameFile(req, res, urlPath);
+  if (LFS_BASE !== "") return proxyGameFile(req, res, urlPath);
   // remote turned off: report the missing file once and answer 404
   if (!missingLogged.has(urlPath)) {
     missingLogged.add(urlPath);
@@ -165,6 +177,6 @@ server.on("upgrade", (req, socket, head) => {
 server.listen(PORT, HOST, () => {
   console.log(`Rocket League local clone: http://${HOST}:${PORT}/`);
   console.log(`client dir: ${SITE}`);
-  console.log(`game files: ${CACHE}, then ${LFS_BASE || "no remote (RL_LFS_BASE is empty)"}`);
+  console.log(`game files: ${CACHE}, then ${LFS_BASE !== null ? (LFS_BASE || "no remote (RL_LFS_BASE is empty)") : `split (${RL1}, ${RL2})`}`);
   console.log(`multiplayer server: http://${HOST}:${PORT}/mm (same protocol as the port's worker)`);
 });
