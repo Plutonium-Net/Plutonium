@@ -9588,6 +9588,7 @@ createWasm().then(() => run());
   const splitChunk = u => {
     if (!RL_SPLIT || !ours(u)) return u;
     const rel = u.startsWith(absBase) ? "/" + u.slice(absBase.length) : u.slice(ASSET_BASE.length);
+    const m = /^\/data\/(\d+)(?:\.(\d+))?$/.exec(rel);
     if (!m) return u;
     const host = +m[1] <= RL_SPLIT.boundary ? RL_SPLIT.a : RL_SPLIT.b;
     return `${host}/data/${m[1]}${m[2] !== undefined ? "." + m[2] : ""}`;
