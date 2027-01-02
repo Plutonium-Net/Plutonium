@@ -483,6 +483,19 @@ export default function Sidebar({
             {...popItem(4)}
             onClick={() => {
               setLogoOpen(false)
+              onNavigate('pluto://status')
+            }}
+          >
+            <Icon name="monitor_heart" />
+            Status
+          </motion.button>
+          <motion.button
+            type="button"
+            className="side-menu__item"
+            role="menuitem"
+            {...popItem(5)}
+            onClick={() => {
+              setLogoOpen(false)
               onSettings()
             }}
           >
