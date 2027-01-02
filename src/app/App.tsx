@@ -30,6 +30,7 @@ import FeaturePage from '@/pages/feature-page'
 import CheckUrlPage from '@/pages/check-url-page'
 import LinksPage from '@/pages/links-page'
 import UpdatesPage from '@/pages/updates-page'
+import StatusPage from '@/pages/status-page'
 import SearchPage from '@/pages/search-page'
 
 /* The paste page carries the code highlighter, so it loads on its own chunk. */
@@ -892,6 +893,8 @@ export default function App() {
                         <LinksPage />
                       ) : tabOwn.id === 'updates' ? (
                         <UpdatesPage />
+                      ) : tabOwn.id === 'status' ? (
+                        <StatusPage />
                       ) : tabOwn.id === 'paste' ? (
                         <Suspense
                           fallback={
